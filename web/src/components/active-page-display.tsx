@@ -175,7 +175,7 @@ export function ActivePageDisplay() {
 
   // Derive temporary override info from the active-schedule response (no extra API call)
   const temporaryOverride = activeScheduleData?.temporary_override ?? null;
-  const overrideActive = temporaryOverride?.active === true;
+  const overrideActive = isPrimaryBoard && temporaryOverride?.active === true;
   const overrideRemainingMinutes =
     overrideActive && temporaryOverride?.remaining_seconds ? Math.floor(temporaryOverride.remaining_seconds / 60) : 0;
 
@@ -482,6 +482,16 @@ export function ActivePageDisplay() {
     return pages.find((p) => p.id === resolvedPageId) || null;
   }, [activeCollection, resolvedPageId, pages]);
 
+  // The schedule endpoint reports the underlying schedule alongside the
+  // primary board's override. Use the override for the header, without
+  // changing the scheduled/manual selection that will resume afterwards.
+  const overridePageId = overrideActive ? temporaryOverride?.page_id : null;
+  const displayedPage = overrideActive ? pages.find((p) => p.id === overridePageId) : activePage;
+  const displayedCollection = overrideActive
+    ? collectionsData?.collections?.find((c) => c.id === overridePageId)
+    : activeCollection;
+  const displayedCollectionPage = overrideActive ? null : resolvedCollectionPage;
+
   // Get the active page name for display
   const activePageName = useMemo(() => {
     if (!activePageId && scheduleEnabled) {
@@ -649,7 +659,7 @@ export function ActivePageDisplay() {
           {/* Active page name and status */}
           <Flex align="center" gap="4" wrap className="text-xs text-muted-foreground mt-3">
             <Flex align="center" gap="1.5">
-              {silencePage ? (
+              {silencePage && !overrideActive ? (
                 // Silence "page" mode: the board is frozen on the configured
                 // silence page (issue #1637), so name and link that page here —
                 // it takes precedence over the scheduled/manual/collection page
@@ -662,53 +672,53 @@ export function ActivePageDisplay() {
                 >
                   {silencePage.name}
                 </Link>
-              ) : activeCollection ? (
+              ) : displayedCollection ? (
                 // A Collection drives the display through its own logic. Link the
                 // collection name to its editor so the user can adjust that logic
                 // (issue #1513), then link the member page the collection is
                 // currently rendering so they can jump straight to that design.
                 <>
                   <Link
-                    href={`/collections/${encodeURIComponent(activeCollection.id)}`}
+                    href={`/collections/${encodeURIComponent(displayedCollection.id)}`}
                     className="inline-flex items-center text-xs font-medium text-foreground underline-offset-2 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                    aria-label={t("editCollection", { collectionName: activeCollection.name })}
-                    title={t("editCollection", { collectionName: activeCollection.name })}
+                    aria-label={t("editCollection", { collectionName: displayedCollection.name })}
+                    title={t("editCollection", { collectionName: displayedCollection.name })}
                   >
-                    {activeCollection.name}
+                    {displayedCollection.name}
                   </Link>
-                  {resolvedCollectionPage && (
+                  {displayedCollectionPage && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                       <Link
-                        href={`/pages/edit/${resolvedCollectionPage.id}`}
+                        href={`/pages/edit/${displayedCollectionPage.id}`}
                         className="inline-flex items-center text-xs font-medium text-foreground underline-offset-2 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                        aria-label={t("editActivePage", { pageName: resolvedCollectionPage.name })}
-                        title={t("editActivePage", { pageName: resolvedCollectionPage.name })}
+                        aria-label={t("editActivePage", { pageName: displayedCollectionPage.name })}
+                        title={t("editActivePage", { pageName: displayedCollectionPage.name })}
                       >
-                        {resolvedCollectionPage.name}
+                        {displayedCollectionPage.name}
                       </Link>
                     </>
                   )}
                 </>
-              ) : activePage ? (
+              ) : displayedPage ? (
                 // When a saved Page is generating the display, link straight to
                 // its editor so the user can jump to the design they're seeing
                 // (issue #1473). Schedule gaps stay plain text.
                 // Sizing and color live on the anchor rather than an inner Text
                 // so `hover:text-primary` isn't overridden on the name itself.
                 <Link
-                  href={`/pages/edit/${activePage.id}`}
+                  href={`/pages/edit/${displayedPage.id}`}
                   className="inline-flex items-center text-xs font-medium text-foreground underline-offset-2 hover:underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                  aria-label={t("editActivePage", { pageName: activePage.name })}
-                  title={t("editActivePage", { pageName: activePage.name })}
+                  aria-label={t("editActivePage", { pageName: displayedPage.name })}
+                  title={t("editActivePage", { pageName: displayedPage.name })}
                 >
-                  {activePage.name}
+                  {displayedPage.name}
                 </Link>
-              ) : (
+              ) : !overrideActive ? (
                 <Text as="span" size="xs" weight="medium">
                   {activePageName}
                 </Text>
-              )}
+              ) : null}
             </Flex>
             {liveMessageForBoard ? (
               <Badge
@@ -749,7 +759,7 @@ export function ActivePageDisplay() {
                 )}
               </Badge>
             )}
-            {activeCollection && (
+            {displayedCollection && (
               <Badge variant="outline" className="text-xs gap-1">
                 <GalleryHorizontalEnd className="h-3 w-3" />
                 {t("collectionBadge")}
