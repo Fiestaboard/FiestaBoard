@@ -3232,8 +3232,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
     previewBoardId,
   ]);
+  // The board a formula renders against even while the template is empty (FABLE-2685 M4).
+  const formulaIdeBoard = useMemo(
+    () => ({ deviceType, notesWide, notesTall, grid: panelGrid, boardId: previewBoardId, rows: dims.rows }),
+    [deviceType, notesWide, notesTall, panelGrid, previewBoardId, dims.rows],
+  );
   const formulaIde = useFormulaIde({
     target: formulaIdeTarget,
+    board: formulaIdeBoard,
     live: {
       diagnostics: previewDiagnostics,
       lines: (preview ?? "").split("\n"),

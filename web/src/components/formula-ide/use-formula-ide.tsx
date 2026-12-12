@@ -96,6 +96,12 @@ export interface UseFormulaIdeOptions {
   stopMirroring: () => void;
   /** Board width in tiles (fit reports). */
   boardCols: number;
+  /**
+   * The board a formula renders against, even while the page's template is
+   * empty and `target` is null: a first formula on a new page gets its result
+   * (FABLE-2685 M4). Falls back to `target`'s board.
+   */
+  board?: Omit<RenderTarget, "template" | "lineMetadata"> & { rows: number };
   /** Rewrites one template line (one-tap fixes). */
   editTemplateLine: (index: number, edit: (line: string) => string) => void;
 }
@@ -141,6 +147,7 @@ export function useFormulaIde({
   mirroring,
   stopMirroring,
   boardCols,
+  board,
   editTemplateLine,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
@@ -235,22 +242,24 @@ export function useFormulaIde({
           },
     [target, variablePaths],
   );
+  const boardSource = board ?? target;
   const formulaPreview = useMemo<FormulaPreviewTarget | null>(
     () =>
-      target === null
+      boardSource == null
         ? null
         : {
             target: {
-              deviceType: target.deviceType,
-              notesWide: target.notesWide,
-              notesTall: target.notesTall,
-              grid: target.grid,
-              boardId: target.boardId,
+              deviceType: boardSource.deviceType,
+              notesWide: boardSource.notesWide,
+              notesTall: boardSource.notesTall,
+              grid: boardSource.grid,
+              boardId: boardSource.boardId,
             },
             context: previewContext,
             boardCols,
+            boardRows: board?.rows ?? 0,
           },
-    [target, previewContext, boardCols],
+    [boardSource, board?.rows, previewContext, boardCols],
   );
   const variableRender = useQuery<FormulaDebugRenderResponse>({
     queryKey: ["formula-ide", "variables", probeTarget, previewContext],

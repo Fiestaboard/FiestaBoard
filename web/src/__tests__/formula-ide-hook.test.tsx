@@ -130,6 +130,7 @@ function Harness({
     mirroring,
     stopMirroring: vi.fn(),
     boardCols: 22,
+    board: { deviceType: "flagship", boardId: "kitchen", rows: 6 },
     editTemplateLine: vi.fn(),
   });
   return (
@@ -158,6 +159,9 @@ function Chip({ onOpen }: { onOpen?: () => void }) {
     <div>
       <span data-testid="hint">{hint ? `${hint.state}:${JSON.stringify(hint.value)}` : "none"}</span>
       <span data-testid="variable-hint">{variable ? JSON.stringify(variable.value) : "none"}</span>
+      <span data-testid="formula-preview">
+        {bridge?.preview ? `${bridge.preview.target.boardId} · ${bridge.preview.boardRows} rows` : "none"}
+      </span>
       <button
         type="button"
         onClick={() => {
@@ -492,4 +496,16 @@ describe("useFormulaIde", () => {
     expect(screen.queryByRole("button", { name: "View" })).toBeNull();
     expect(document.querySelector('[data-slot="preview-caption"]')).toBeNull();
   });
+});
+
+// FABLE-2685 must-fix 4: a first formula on an empty new page gets its result
+// row: the formula renders against the board, not the page's (empty) template.
+it("gives a formula the board to render against on an empty page, with the board's rows", () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <Harness desktop empty />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByTestId("formula-preview")).toHaveTextContent("kitchen · 6 rows");
 });

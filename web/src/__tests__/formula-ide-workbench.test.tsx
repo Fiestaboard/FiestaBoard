@@ -210,7 +210,7 @@ describe("FormulaCodeCard result row (Y-6)", () => {
     hint: () => undefined,
     openFormula: () => false,
     inspectFormula: () => undefined,
-    preview: { target: { deviceType: "flagship", boardId: "kitchen" }, context: null, boardCols: 22 },
+    preview: { target: { deviceType: "flagship", boardId: "kitchen" }, context: null, boardCols: 22, boardRows: 6 },
   };
   function renders(value: string) {
     server.use(
@@ -299,4 +299,75 @@ it("puts nothing under the template while Code is open on a chip", () => {
     />,
   );
   expect(screen.queryByTestId("line-produces")).toBeNull();
+});
+
+// FABLE-2685 must-fix 4: the row counts what the board shows and uses the board's rows.
+describe("FormulaCodeCard result row, review follow-up (FABLE-2685 M4)", () => {
+  const bridge: FormulaIdeBridge = {
+    hint: () => undefined,
+    openFormula: () => false,
+    inspectFormula: () => undefined,
+    preview: { target: { deviceType: "flagship", boardId: "kitchen" }, context: null, boardCols: 22, boardRows: 6 },
+  };
+  function renders(value: string, error: { error: string; message: string } | null = null) {
+    const formula = {
+      line: 1,
+      start: 0,
+      end: 9,
+      source: "x",
+      value,
+      error: error?.error ?? null,
+      error_at: null,
+      message: error?.message ?? null,
+    };
+    server.use(
+      http.post("/api/templates/render", () =>
+        HttpResponse.json({
+          rendered: value,
+          lines: [value],
+          line_count: 1,
+          diagnostics: { formulas: [formula], lines: [] },
+        }),
+      ),
+    );
+  }
+  function openCode(expression: string, extra?: Partial<WorkbenchProps>) {
+    return wrap(
+      <FormulaIdeContext.Provider value={bridge}>
+        <Workbench
+          card={(p) => <FormulaCodeCard {...p} />}
+          initial={opened({ tab: "code", expression })}
+          extra={extra}
+        />
+      </FormulaIdeContext.Provider>,
+    );
+  }
+
+  it("counts a colour code as the one tile the board shows, and draws it as a tile", async () => {
+    renders("{66}");
+    openCode('COLOR("green")');
+    const row = await screen.findByTestId("formula-result-row");
+    await waitFor(() => expect(row).toHaveTextContent("1 of 22 columns"));
+    expect(row).not.toHaveTextContent("{66}");
+    expect(row.querySelectorAll('[data-slot="result-tile"]')).toHaveLength(1);
+  });
+
+  it("names the missing value as the no-data row, not as a formula it can't read", async () => {
+    renders("", { error: "#REF", message: "No value at date_time.day_of_week" });
+    openCode("UPPER(date_time.day_of_week)");
+    const row = await screen.findByTestId("formula-result-row");
+    await waitFor(() => expect(row).toHaveTextContent("→ #REF · no value for date_time.day_of_week"));
+    expect(row).not.toHaveTextContent("Can’t read this yet");
+  });
+
+  it("measures past-the-board against the board's rows, not the rendered lines", async () => {
+    renders("SOUP");
+    openCode("date_time.day", {
+      formula: { line: 3, start: 0, end: 4, source: "x", value: "SOUP", error: null, error_at: null, message: null },
+      rendered: ["ONE"],
+    });
+    const row = await screen.findByTestId("formula-result-row");
+    await waitFor(() => expect(row).toHaveTextContent("→ SOUP"));
+    expect(row).not.toHaveTextContent("past the board");
+  });
 });

@@ -17,6 +17,8 @@ export interface FormulaPreviewTarget {
   context: RenderPreviewContext | null;
   /** Board width in tiles, for "4 of 22 columns". */
   boardCols: number;
+  /** The board's rows, for "Line 8 is past the board’s 6 rows" (FABLE-2685 M4). */
+  boardRows: number;
 }
 
 export interface OpenFormulaRequest {

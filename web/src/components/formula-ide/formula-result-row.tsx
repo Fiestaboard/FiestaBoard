@@ -12,6 +12,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useTranslations } from "@/i18n/translations";
 import { formulaDebugApi } from "@/lib/api/formula-debug";
+import { getBoardColor } from "@/lib/board-colors";
+import { lineTiles } from "@/lib/complex-editing";
 import { errorTag } from "@/lib/formula-ide/hints";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +38,39 @@ export interface FormulaResultRowProps {
   boardRows: number;
 }
 
-export function FormulaResultRow({ expression, invalid, line, boardRows }: FormulaResultRowProps) {
+/** The value as the board draws it: text, and a colour code (`{66}`) as its tile. */
+function BoardValue({ tiles }: { tiles: readonly string[] }) {
+  return (
+    <>
+      {tiles.map((tile, i) => {
+        const code = /^\{(\d+)\}$/.exec(tile)?.[1];
+        return code ? (
+          <Text
+            as="span"
+            key={i}
+            data-slot="result-tile"
+            aria-label={tile}
+            className="mx-px inline-block size-3 rounded-[2px] align-middle"
+            style={{ backgroundColor: getBoardColor(code) }}
+          />
+        ) : (
+          tile
+        );
+      })}
+    </>
+  );
+}
+
+/** The variable a #REF is missing: the trace's, else the hub's "No value at …". */
+function missingName(message: string | null, traced: string | undefined): string | null {
+  return traced ?? /\bat\s+([\w.:-]+)/.exec(message ?? "")?.[1] ?? null;
+}
+
+export function FormulaResultRow({ expression, invalid, line, boardRows: rowsFallback }: FormulaResultRowProps) {
   const t = useTranslations("formulaIde");
   const preview = useFormulaIdeBridge()?.preview ?? null;
+  // The board's rows (FABLE-2685 M4), not the lines a render happened to return.
+  const boardRows = preview?.boardRows || rowsFallback;
   const pastBoard = line !== null && boardRows > 0 && line > boardRows;
   const body = expression.trim();
   const enabled = preview !== null && !!body && !invalid && !pastBoard;
@@ -69,15 +101,36 @@ export function FormulaResultRow({ expression, invalid, line, boardRows }: Formu
   } else if (enabled && data) {
     const formula = data.diagnostics?.formulas[0];
     const tag = formula ? errorTag(formula) : null;
-    if (formula && tag) {
+    const missing = data.debug?.trace?.events.find((event) => event.kind === "variable" && !event.value);
+    if (formula && tag === "#REF") {
+      // No data, not a formula the hub can't read (FABLE-2685 M4).
+      const name = missingName(formula.message, missing?.label);
+      tone = "warning";
+      content = (
+        <>
+          <Text as="span" aria-hidden className="text-warning">
+            →
+          </Text>{" "}
+          <Text as="span" size="sm" weight="semibold" className="font-mono">
+            {tag}
+          </Text>
+          {name && (
+            <Text as="span" size="xs" tone="muted" className="shrink-0">
+              {` · ${t("resultNoValue", { name })}`}
+            </Text>
+          )}
+        </>
+      );
+    } else if (formula && tag) {
       tone = "destructive";
       content = <Text size="sm">{t("resultCantRead", { message: formula.message ?? tag })}</Text>;
     } else if (formula) {
       // Board case: the board has no lower case.
       const value = (formula.value.split("\n")[0] ?? "").trim().toUpperCase();
       const cols = preview!.boardCols;
-      const used = [...value].length;
-      const missing = data.debug?.trace?.events.find((event) => event.kind === "variable" && !event.value);
+      // Tiles, as the overflow card counts them: a colour code is one (FABLE-2685 M4).
+      const tiles = lineTiles(value);
+      const used = tiles.length;
       const notes = [
         !value && missing ? t("resultNoValue", { name: missing.label }) : null,
         used > cols ? t("resultCutOff", { used, cols, cut: used - cols }) : t("resultColumns", { used, cols }),
@@ -89,7 +142,7 @@ export function FormulaResultRow({ expression, invalid, line, boardRows }: Formu
             →
           </Text>{" "}
           <Text as="span" size="sm" weight="semibold" className="min-w-0 truncate font-mono whitespace-pre">
-            {value || "—"}
+            {value ? <BoardValue tiles={tiles} /> : "—"}
           </Text>
           <Text as="span" size="xs" tone="muted" className="shrink-0">
             {notes.map((note) => ` · ${note}`).join("")}
