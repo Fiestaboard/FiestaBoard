@@ -363,7 +363,9 @@
     "renameLabel": "页面名称",
     "renameAction": "重命名",
     "toastRenamed": "已重命名为“{name}”",
-    "exportMenu": "导出…"
+    "exportMenu": "导出…",
+    "renameConflict": "此页面已在其他地方更改。请重试。",
+    "renameNameTaken": "已有另一个页面名为“{name}”。"
   },
   "collections": {
     "title": "轮播",

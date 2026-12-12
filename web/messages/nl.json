@@ -363,7 +363,9 @@
     "renameLabel": "Paginanaam",
     "renameAction": "Naam wijzigen",
     "toastRenamed": "Naam gewijzigd in ‘{name}’",
-    "exportMenu": "Exporteren…"
+    "exportMenu": "Exporteren…",
+    "renameConflict": "Deze pagina is ergens anders gewijzigd. Probeer het opnieuw.",
+    "renameNameTaken": "Er is al een andere pagina met de naam ‘{name}’."
   },
   "collections": {
     "title": "Carrousels",

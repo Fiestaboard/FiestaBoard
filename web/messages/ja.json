@@ -363,7 +363,9 @@
     "renameLabel": "ページ名",
     "renameAction": "名前を変更",
     "toastRenamed": "「{name}」に名前を変更しました",
-    "exportMenu": "エクスポート…"
+    "exportMenu": "エクスポート…",
+    "renameConflict": "このページは別の場所で変更されました。もう一度お試しください。",
+    "renameNameTaken": "「{name}」という名前のページがすでにあります。"
   },
   "collections": {
     "title": "カルーセル",

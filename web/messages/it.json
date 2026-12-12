@@ -363,7 +363,9 @@
     "renameLabel": "Nome pagina",
     "renameAction": "Rinomina",
     "toastRenamed": "Rinominata in «{name}»",
-    "exportMenu": "Esporta…"
+    "exportMenu": "Esporta…",
+    "renameConflict": "Questa pagina è stata modificata altrove. Riprova.",
+    "renameNameTaken": "Un’altra pagina si chiama già «{name}»."
   },
   "collections": {
     "title": "Caroselli",

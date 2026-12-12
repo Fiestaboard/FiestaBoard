@@ -363,7 +363,9 @@
     "renameLabel": "Nazwa strony",
     "renameAction": "Zmień nazwę",
     "toastRenamed": "Zmieniono nazwę na „{name}”",
-    "exportMenu": "Eksportuj…"
+    "exportMenu": "Eksportuj…",
+    "renameConflict": "Ta strona została zmieniona gdzie indziej. Spróbuj ponownie.",
+    "renameNameTaken": "Inna strona ma już nazwę „{name}”."
   },
   "collections": {
     "title": "Karuzele",

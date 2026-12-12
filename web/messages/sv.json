@@ -363,7 +363,9 @@
     "renameLabel": "Sidnamn",
     "renameAction": "Byt namn",
     "toastRenamed": "Namnet är nu ”{name}”",
-    "exportMenu": "Exportera…"
+    "exportMenu": "Exportera…",
+    "renameConflict": "Sidan har ändrats någon annanstans. Försök igen.",
+    "renameNameTaken": "En annan sida heter redan ”{name}”."
   },
   "collections": {
     "title": "Karuseller",

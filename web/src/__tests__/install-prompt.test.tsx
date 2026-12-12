@@ -171,6 +171,17 @@ describe("InstallPrompt (WEB-12)", () => {
     expect(screen.getByRole("dialog", { name: /add to your home screen/i })).toBeInTheDocument();
   });
 
+  // Review S3 (FABLE-2678): a library Rename is a name-only PUT; it is not the
+  // "saved a page" moment, and opened the sheet over "Renamed to …".
+  it("does not count a page saved outside the editor (a library rename)", () => {
+    setBrowser({ ua: IPHONE_SAFARI });
+    route.pathname = "/pages";
+    render(<InstallPrompt />);
+    act(() => emitApiSuccess("PUT", "/v1/pages/p1"));
+    expect(screen.queryByRole("dialog", { name: /add to your home screen/i })).toBeNull();
+    expect(readInstallTrigger().saves).toBe(0);
+  });
+
   it("does not spend the offer while it waits in the editor", () => {
     setBrowser({ ua: IPHONE_SAFARI });
     route.pathname = "/pages/edit/p1";

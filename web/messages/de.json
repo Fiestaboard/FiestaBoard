@@ -363,7 +363,9 @@
     "renameLabel": "Seitenname",
     "renameAction": "Umbenennen",
     "toastRenamed": "Umbenannt in „{name}“",
-    "exportMenu": "Exportieren…"
+    "exportMenu": "Exportieren…",
+    "renameConflict": "Diese Seite wurde woanders geändert. Versuche es noch einmal.",
+    "renameNameTaken": "Eine andere Seite heißt bereits „{name}“."
   },
   "collections": {
     "title": "Karussells",

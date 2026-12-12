@@ -363,7 +363,9 @@
     "renameLabel": "Sayfa adı",
     "renameAction": "Yeniden adlandır",
     "toastRenamed": "Yeni adı: “{name}”",
-    "exportMenu": "Dışa aktar…"
+    "exportMenu": "Dışa aktar…",
+    "renameConflict": "Bu sayfa başka bir yerde değişti. Yeniden deneyin.",
+    "renameNameTaken": "Başka bir sayfanın adı zaten “{name}”."
   },
   "collections": {
     "title": "Döngüler",

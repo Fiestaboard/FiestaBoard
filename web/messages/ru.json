@@ -363,7 +363,9 @@
     "renameLabel": "Название страницы",
     "renameAction": "Переименовать",
     "toastRenamed": "Новое название: «{name}»",
-    "exportMenu": "Экспортировать…"
+    "exportMenu": "Экспортировать…",
+    "renameConflict": "Эта страница изменена в другом месте. Попробуйте ещё раз.",
+    "renameNameTaken": "Другая страница уже называется «{name}»."
   },
   "collections": {
     "title": "Карусели",

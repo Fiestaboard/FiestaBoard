@@ -363,7 +363,9 @@
     "renameLabel": "페이지 이름",
     "renameAction": "이름 바꾸기",
     "toastRenamed": "이름을 “{name}”(으)로 바꿨습니다",
-    "exportMenu": "내보내기…"
+    "exportMenu": "내보내기…",
+    "renameConflict": "이 페이지가 다른 곳에서 변경되었습니다. 다시 시도하세요.",
+    "renameNameTaken": "“{name}”(이)라는 다른 페이지가 이미 있습니다."
   },
   "collections": {
     "title": "캐러셀",

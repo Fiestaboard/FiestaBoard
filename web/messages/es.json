@@ -363,7 +363,9 @@
     "renameLabel": "Nombre de la página",
     "renameAction": "Cambiar nombre",
     "toastRenamed": "Ahora se llama «{name}»",
-    "exportMenu": "Exportar…"
+    "exportMenu": "Exportar…",
+    "renameConflict": "Esta página cambió en otro lugar. Inténtalo de nuevo.",
+    "renameNameTaken": "Ya hay otra página llamada «{name}»."
   },
   "collections": {
     "title": "Carruseles",

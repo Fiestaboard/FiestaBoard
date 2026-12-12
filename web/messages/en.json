@@ -319,7 +319,9 @@
     "renameLabel": "Page name",
     "renameAction": "Rename",
     "toastRenamed": "Renamed to “{name}”",
-    "exportMenu": "Export…"
+    "exportMenu": "Export…",
+    "renameConflict": "This page changed somewhere else. Try again.",
+    "renameNameTaken": "Another page is already called “{name}”."
   },
   "collections": {
     "title": "Collections",

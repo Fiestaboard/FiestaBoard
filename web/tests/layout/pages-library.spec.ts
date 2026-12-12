@@ -72,3 +72,17 @@ test("the card menu is about the page (X-10)", async ({ page }) => {
     ),
   ).toEqual(["Open", "Show now…", "Add to Schedule", "Duplicate", "Rename…", "Export…", "Delete…"]);
 });
+
+// Review M1 (FABLE-2678): from the context menu the dialog keeps the keys.
+test("right-click → Rename… types into the field and stays on Pages", async ({ page }) => {
+  await openLibrary(page);
+  await card(page).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  const field = page.getByRole("textbox", { name: "Page name" });
+  await expect(field).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Weekly");
+  await expect(field).toHaveValue("Weekly");
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveCount(1);
+  await expect(page).toHaveTitle("Pages · FiestaBoard");
+});

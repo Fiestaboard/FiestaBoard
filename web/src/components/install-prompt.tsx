@@ -116,6 +116,10 @@ export function InstallPrompt() {
         if (!kind) return;
         if (isStandalone() || isPanelPath(window.location.pathname)) return;
         if (!canInstallOnSecureOrigin()) return;
+        // An update to a page outside the editor is the library's Rename… (a
+        // name-only PUT): not the "saved a page" moment, and the offer would
+        // open over its own toast (review S3, FABLE-2678).
+        if (kind === "save" && event.method === "PUT" && !editingRef.current) return;
         const counts = readInstallTrigger();
         if (!recordInstallSuccess(kind)) return;
         if (editingRef.current) return;
