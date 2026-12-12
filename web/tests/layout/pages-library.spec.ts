@@ -86,3 +86,30 @@ test("right-click → Rename… types into the field and stays on Pages", async 
   await expect(page.getByRole("textbox", { name: /page name/i })).toHaveCount(1);
   await expect(page).toHaveTitle("Pages · FiestaBoard");
 });
+
+// Review S4 (FABLE-2678): a rename that re-sorts the card brings it into view.
+test("a renamed card that re-sorts off screen is brought into view and focused", async ({ page }) => {
+  let pages = [...fillers, kitchenMorning];
+  await openLibrary(page);
+  await page.route(
+    (url) => url.pathname === "/api/v1/pages",
+    (route) =>
+      route.request().method() === "GET" ? route.fulfill({ json: { pages, total: pages.length } }) : route.fallback(),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/v1/pages/filler-0",
+    async (route) => {
+      const { name } = route.request().postDataJSON() as { name: string };
+      pages = pages.map((p) => (p.id === "filler-0" ? { ...p, name } : p));
+      await route.fulfill({ json: { page: pages.find((p) => p.id === "filler-0"), incompatible_references: [] } });
+    },
+  );
+  await page.getByRole("button", { name: "Actions for A page 01" }).click();
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await page.getByRole("textbox", { name: "Page name" }).fill("Zz last page");
+  await page.keyboard.press("Enter");
+  const renamed = page.locator('[data-section-item="filler-0"]');
+  await expect(renamed).toContainText("Zz last page");
+  await expect(renamed).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Actions for Zz last page" })).toBeFocused();
+});

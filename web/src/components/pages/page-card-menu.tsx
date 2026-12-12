@@ -127,14 +127,31 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
   const rename = useMutation({
     mutationFn: (name: string) => api.updatePage(page.id, { name, expected_revision: page.revision ?? undefined }),
     onSuccess: async (data) => {
+      const cardSelector = `[data-section-item="${CSS.escape(page.id)}"]`;
+      const pageTop = () => {
+        const el = document.querySelector<HTMLElement>(cardSelector);
+        return el ? el.getBoundingClientRect().top + window.scrollY : null;
+      };
+      const before = pageTop();
       setRenameTo(null);
       queryClient.invalidateQueries({ queryKey: ["page", page.id] });
       toast.success(t("toastRenamed", { name: data.page.name }));
       await refreshLibrary();
-      // Review S4: the new name may sort the card off screen; bring it back.
-      const card = document.querySelector<HTMLElement>(`[data-section-item="${CSS.escape(page.id)}"]`);
-      const rect = card?.getBoundingClientRect();
-      if (card && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) card.scrollIntoView({ block: "center" });
+      // Review S4: the new name may sort the card off screen. The refetch
+      // resolves before the grid re-sorts and paints, so wait until the card
+      // has moved (or a moment has passed: the name kept its place), then
+      // centre it if it is out of view and put focus on its ···.
+      for (let frame = 0; frame < 30 && pageTop() === before; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const card = document.querySelector<HTMLElement>(cardSelector);
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) card.scrollIntoView({ block: "center" });
+      card.closest("[data-page-card-menu]")?.querySelector<HTMLElement>("[data-page-card-actions]")?.focus({
+        preventScroll: true,
+      });
     },
     onError: (error: Error) => {
       // Review S1: a stale revision. Re-read the library so the retry carries
