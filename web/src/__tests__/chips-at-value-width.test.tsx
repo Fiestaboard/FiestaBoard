@@ -277,6 +277,7 @@ describe("the chip the caret touches", () => {
     await waitFor(() => expect(readout).toHaveTextContent("date_time.day_of_week = ??? · blank in Missing data"));
   });
 
+  // binding: openChip
   it("opens the touched formula with Ctrl+Enter", async () => {
     const openFormula = vi.fn((_request: OpenFormulaRequest) => true);
     const editor = await renderEditor(
