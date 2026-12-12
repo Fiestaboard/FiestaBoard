@@ -203,8 +203,10 @@ describe("PageCardMenu (X-10)", () => {
     await user.click(within(menu).getByRole("menuitem", { name: "Rename…" }));
     const dialog = await screen.findByRole("dialog", { name: "Rename page" });
     const field = within(dialog).getByRole("textbox", { name: "Page name" });
-    await user.clear(field);
-    await user.type(field, "evening news");
+    // Type once the dialog has settled with focus in the field (it used to
+    // move after the first keys, which then went nowhere).
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.keyboard("{Control>}a{/Control}evening news");
     expect(await within(dialog).findByText("Another page is already called “Evening news”.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Rename" })).toBeEnabled();
   });
