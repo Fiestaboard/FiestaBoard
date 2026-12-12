@@ -363,17 +363,18 @@ for (const width of [1280, 1440]) {
     await expect(header).toContainText("Live preview");
     expect(await height()).toBeLessThanOrEqual(40);
 
-    // D3 (DD-W159): a saved page's meta is plain text that truncates; no popup, no size row.
+    // D3 (DD-W159): a saved page's meta is plain text; no popup, no size row.
     await expect(page.getByRole("combobox", { name: "Change board size" })).toHaveCount(0);
     await expect(header.getByTestId("preview-target-trigger")).toHaveCount(0);
     const target = header.getByTestId("preview-target-meta");
     await expect(target).toHaveText("Kitchen board · Flagship 22 × 6");
     await expect(target).toHaveAttribute("title", "Kitchen board · Flagship 22 × 6");
-    const style = await target.evaluate((el) => {
+    // X-16: a drop order, not an ellipsis (editor-header.spec.ts measures it).
+    const style = await target.getByTestId("preview-target-model").evaluate((el) => {
       const cs = getComputedStyle(el);
       return { overflow: cs.textOverflow, size: cs.fontSize, family: cs.fontFamily };
     });
-    expect(style.overflow).toBe("ellipsis");
+    expect(style.overflow).not.toBe("ellipsis");
     // The header meta's 12 px mono (307:46094), not body text.
     expect(style.size).toBe("12px");
     expect(style.family).toMatch(/mono/i);

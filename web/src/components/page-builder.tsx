@@ -3304,18 +3304,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const boardAnimationsEnabled = useBoardAnimationsEnabled();
   // Nothing to replay when the user's settings (or reduced motion) turn the flaps off.
   const canReplay = boardAnimationsEnabled && !drawMode && !baselineDisplay && !isLedModel(previewModel);
-  const previewTargetLabel = [
-    previewBoard?.name,
-    boardMeta(previewBoard ?? undefined, {
-      deviceType,
-      notesWide,
-      notesTall,
-      gridRows: gridRows ?? undefined,
-      gridCols: gridCols ?? undefined,
-    }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const previewTargetModel = boardMeta(previewBoard ?? undefined, {
+    deviceType,
+    notesWide,
+    notesTall,
+    gridRows: gridRows ?? undefined,
+    gridCols: gridCols ?? undefined,
+  });
+  const previewTargetLabel = [previewBoard?.name, previewTargetModel].filter(Boolean).join(" · ");
   // D3 (BB-E-6): a NEW page's target, board size and board colour, behind the
   // preview header's meta. A saved page has none of this: its display is
   // Inspector › Shows on's, where another size is a copy (DD-W159).
@@ -4341,9 +4337,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             {...anchorProps("page-editor.device")}
                             title={previewTargetLabel}
                             data-testid="preview-target-meta"
-                            className="block min-w-0 truncate font-mono"
+                            // X-16: a drop order, not an ellipsis (as the template card's meta,
+                            // W-7). Reversed and wrapping, so the board name is the first part
+                            // pushed onto the second line the fixed height clips, then the
+                            // device model; neither is cut. Never "Den TV (…" or "Flagshi…":
+                            // the header's meta line states both anyway.
+                            className="flex h-4 min-w-0 flex-row-reverse flex-wrap justify-end overflow-hidden whitespace-pre font-mono leading-4"
                           >
-                            {previewTargetLabel}
+                            {/* Holds the line, so a model too wide for it wraps away too:
+                                flex-wrap never moves a line's only item. */}
+                            <Text as="span" size="xs" aria-hidden="true" className="order-0 h-4 w-0" />
+                            {previewBoard?.name && previewTargetModel && (
+                              <Text as="span" size="xs" data-testid="preview-target-board" className="order-2 shrink-0">
+                                {`${previewBoard.name} · `}
+                              </Text>
+                            )}
+                            <Text as="span" size="xs" data-testid="preview-target-model" className="order-1 shrink-0">
+                              {previewTargetModel || previewBoard?.name}
+                            </Text>
                           </Text>
                         ) : (
                           <PreviewTargetPopover

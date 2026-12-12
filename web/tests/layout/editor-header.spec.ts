@@ -101,3 +101,31 @@ test("editor toasts sit bottom-right, under the modal layer (UX-8-2)", async ({ 
   ]);
   expect(toastZ).toBeLessThan(modalZ);
 });
+
+// X-16: squeezed, the preview meta drops the board name whole before it cuts
+// the device model ("Kitchen…" in 62 of 175 px at 1024 was the bug).
+for (const width of [1440, 1024]) {
+  test(`${width}px: the preview meta drops the board name, never ellipsises it (X-16)`, async ({ page }) => {
+    await openEditor(page, width);
+    const meta = page.getByTestId("preview-target-meta");
+    await expect(meta).toHaveText("Kitchen board · Flagship 22 × 6");
+    const parts = await meta.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const part = (id: string) => {
+        const node = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+        const r = node.getBoundingClientRect();
+        return {
+          shown: r.top < box.bottom - 1 && r.width > 0,
+          cut: node.scrollWidth > node.clientWidth + 1 || r.right > box.right + 1,
+        };
+      };
+      return { board: part("preview-target-board"), model: part("preview-target-model") };
+    });
+    // Each part is whole on the line or not on it at all; the name goes before the model.
+    expect(parts.model.shown && parts.model.cut).toBe(false);
+    expect(parts.board.shown && parts.board.cut).toBe(false);
+    if (parts.board.shown) expect(parts.model.shown).toBe(true);
+    // 1440 has the room for both.
+    if (width >= 1440) expect([parts.board.shown, parts.model.shown]).toEqual([true, true]);
+  });
+}

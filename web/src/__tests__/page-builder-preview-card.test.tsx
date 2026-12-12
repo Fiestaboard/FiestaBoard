@@ -132,7 +132,12 @@ describe("Preview card (BB-E-5, BB-E-6)", () => {
     expect(meta).toHaveTextContent("Living Room · Flagship 22 × 6");
     expect(meta).toHaveAttribute("title", "Living Room · Flagship 22 × 6");
     expect(meta.closest("button")).toBeNull();
-    expect(meta).toHaveClass("truncate", "min-w-0");
+    // X-16: a drop order, not an ellipsis. Squeezed, the board name goes (onto a
+    // clipped second line), then the device model; neither is cut ("Den TV (…").
+    expect(meta).toHaveClass("min-w-0", "flex-wrap", "overflow-hidden");
+    expect(within(meta).getByTestId("preview-target-model")).toHaveTextContent(/^Flagship 22 × 6$/);
+    expect(within(meta).getByTestId("preview-target-board")).not.toHaveClass("truncate");
+    expect(within(meta).getByTestId("preview-target-model")).not.toHaveClass("truncate");
     // The header meta's type (307:46094): 12 px muted mono, as the new page's popover trigger draws it.
     expect(meta).toHaveClass("font-mono", "text-xs", "text-muted-foreground", "font-medium");
     expect(meta).not.toHaveClass("text-sm");
