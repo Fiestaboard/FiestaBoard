@@ -3924,7 +3924,9 @@
     "previewTarget": "미리보기 대상",
     "previewTargetTrigger": "{target}에서 미리보기",
     "discardDraft": "버리기",
-    "lastSaved": "마지막 저장 {time}"
+    "lastSaved": "마지막 저장 {time}",
+    "moreGroupPreview": "미리보기",
+    "moreGroupPage": "페이지"
   },
   "editorHeader": {
     "justNow": "방금",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "맞지 않음",
     "fitReport": "{line}번째 줄은 {cols}열 중 {widest}열",
     "nothingCut": "잘린 부분 없음",
-    "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다"
+    "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다",
+    "renderAtRowTitle": "미리보기 시간"
   },
   "templateCard": {
     "lines": "{used} / {max}줄",

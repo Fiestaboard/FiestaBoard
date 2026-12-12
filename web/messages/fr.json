@@ -3924,7 +3924,9 @@
     "previewTarget": "Cible de l’aperçu",
     "previewTargetTrigger": "Aperçu sur {target}",
     "discardDraft": "Ignorer",
-    "lastSaved": "dernier enregistrement {time}"
+    "lastSaved": "dernier enregistrement {time}",
+    "moreGroupPreview": "Aperçu",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "à l’instant",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Ne tient pas",
     "fitReport": "La ligne {line} fait {widest} sur {cols} colonnes",
     "nothingCut": "rien de coupé",
-    "missingOff": "{plugin} est désactivé dans Intégrations"
+    "missingOff": "{plugin} est désactivé dans Intégrations",
+    "renderAtRowTitle": "Aperçu à"
   },
   "templateCard": {
     "lines": "{used} / {max} lignes",

@@ -3924,7 +3924,9 @@
     "previewTarget": "プレビュー先",
     "previewTargetTrigger": "{target} でプレビュー",
     "discardDraft": "破棄",
-    "lastSaved": "最終保存 {time}"
+    "lastSaved": "最終保存 {time}",
+    "moreGroupPreview": "プレビュー",
+    "moreGroupPage": "ページ"
   },
   "editorHeader": {
     "justNow": "たった今",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "収まらない",
     "fitReport": "{line} 行目は {cols} 列中 {widest} 列",
     "nothingCut": "切り詰めなし",
-    "missingOff": "{plugin} は連携でオフになっています"
+    "missingOff": "{plugin} は連携でオフになっています",
+    "renderAtRowTitle": "プレビュー時刻"
   },
   "templateCard": {
     "lines": "{used} / {max} 行",

@@ -3924,7 +3924,9 @@
     "previewTarget": "Cel podglądu",
     "previewTargetTrigger": "Podgląd na {target}",
     "discardDraft": "Odrzuć",
-    "lastSaved": "ostatni zapis {time}"
+    "lastSaved": "ostatni zapis {time}",
+    "moreGroupPreview": "Podgląd",
+    "moreGroupPage": "Strona"
   },
   "editorHeader": {
     "justNow": "przed chwilą",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Nie mieści się",
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
-    "missingOff": "{plugin} jest wyłączone w Integracjach"
+    "missingOff": "{plugin} jest wyłączone w Integracjach",
+    "renderAtRowTitle": "Podgląd o godzinie"
   },
   "templateCard": {
     "lines": "{used} / {max} wierszy",

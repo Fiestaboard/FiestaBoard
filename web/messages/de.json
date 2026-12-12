@@ -3924,7 +3924,9 @@
     "previewTarget": "Vorschauziel",
     "previewTargetTrigger": "Vorschau auf {target}",
     "discardDraft": "Verwerfen",
-    "lastSaved": "zuletzt gespeichert {time}"
+    "lastSaved": "zuletzt gespeichert {time}",
+    "moreGroupPreview": "Vorschau",
+    "moreGroupPage": "Seite"
   },
   "editorHeader": {
     "justNow": "gerade eben",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Passt nicht",
     "fitReport": "Zeile {line} ist {widest} von {cols} Spalten",
     "nothingCut": "nichts abgeschnitten",
-    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet"
+    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet",
+    "renderAtRowTitle": "Vorschau um"
   },
   "templateCard": {
     "lines": "{used} / {max} Zeilen",

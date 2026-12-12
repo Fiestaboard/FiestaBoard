@@ -3924,7 +3924,9 @@
     "previewTarget": "预览目标",
     "previewTargetTrigger": "在 {target} 上预览",
     "discardDraft": "放弃",
-    "lastSaved": "上次保存 {time}"
+    "lastSaved": "上次保存 {time}",
+    "moreGroupPreview": "预览",
+    "moreGroupPage": "页面"
   },
   "editorHeader": {
     "justNow": "刚刚",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "放不下",
     "fitReport": "第 {line} 行占 {cols} 列中的 {widest} 列",
     "nothingCut": "无截断",
-    "missingOff": "{plugin} 已在集成中关闭"
+    "missingOff": "{plugin} 已在集成中关闭",
+    "renderAtRowTitle": "预览时间"
   },
   "templateCard": {
     "lines": "{used} / {max} 行",
