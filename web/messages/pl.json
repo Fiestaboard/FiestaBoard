@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
     "discardChangedLine": "Wiersz {line} ({text})",
-    "discardChangedLineEmpty": "Wiersz {line} (pusty)"
+    "discardChangedLineEmpty": "Wiersz {line} (pusty)",
+    "exportPageItem": "Eksportuj stronę…",
+    "importFromBoard": "Importuj z tablicy…",
+    "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2915,7 +2918,12 @@
     "wrapLine": "Zawijaj ten wiersz",
     "clipboard": "Schowek",
     "colorsHint": "Dotknij koloru, aby wstawić kafelek przy kursorze. Panel pozostaje otwarty, aby można było dodać kolejne; przesuń w dół, dotknij ✕ lub naciśnij Esc, aby zamknąć.",
-    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora."
+    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora.",
+    "toolVariable": "Zmienna",
+    "toolColor": "Kolor",
+    "toolDraw": "Rysuj",
+    "wrapOntoRowsBelow": "Zawiń ten wiersz do wierszy poniżej",
+    "colorsPopoverHint": "Wybierz kolor lub naciśnij 1–8, aby wstawić kafelek przy kursorze. Menu zostaje otwarte na następny; Esc lub kliknięcie obok je zamyka."
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Indeks: {index}",
     "configureHint": "Skonfiguruj {arrayName} w Ustawieniach, aby zobaczyć tu indeksowane zmienne.",
     "configureExample": "Przykład:",
-    "noMatchingVariables": "Nie znaleziono pasujących zmiennych."
+    "noMatchingVariables": "Nie znaleziono pasujących zmiennych.",
+    "listLabel": "Zmienne",
+    "hintMove": "przenieś",
+    "hintInsert": "wstaw",
+    "hintClose": "zamknij",
+    "hintKeepText": "zostaw jako tekst",
+    "noVariableMatches": "Żadna zmienna nie pasuje do „{query}”",
+    "openIntegrations": "Otwórz Integracje",
+    "noneConfigured": "(Nic nie skonfigurowano)"
   },
   "login": {
     "signInTitle": "Zaloguj się do FiestaBoard",

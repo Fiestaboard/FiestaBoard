@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "Les écrans continuent d’afficher la version enregistrée.",
     "discardChangedLabel": "Modifié",
     "discardChangedLine": "Ligne {line} ({text})",
-    "discardChangedLineEmpty": "Ligne {line} (vide)"
+    "discardChangedLineEmpty": "Ligne {line} (vide)",
+    "exportPageItem": "Exporter la page…",
+    "importFromBoard": "Importer depuis le tableau…",
+    "importFromBoardHint": "Remplace le modèle par ce qu’affiche {board} maintenant"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",
@@ -2915,7 +2918,12 @@
     "wrapLine": "Renvoyer cette ligne à la ligne",
     "clipboard": "Presse-papiers",
     "colorsHint": "Touchez une couleur pour insérer une tuile au curseur. Le panneau reste ouvert pour en ajouter plusieurs ; balayez vers le bas, touchez ✕ ou appuyez sur Échap pour le fermer.",
-    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur."
+    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur.",
+    "toolVariable": "Variable",
+    "toolColor": "Couleur",
+    "toolDraw": "Dessiner",
+    "wrapOntoRowsBelow": "Faire continuer cette ligne sur les rangées en dessous",
+    "colorsPopoverHint": "Choisissez une couleur, ou appuyez sur 1–8, pour insérer une case au curseur. Le menu reste ouvert pour la suivante ; Échap ou un clic à l’extérieur le ferme."
   },
   "variablePicker": {
     "noVariablesAvailable": "Aucune variable disponible",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Index : {index}",
     "configureHint": "Configurez {arrayName} dans les paramètres pour voir ici les variables indexées.",
     "configureExample": "Exemple :",
-    "noMatchingVariables": "Aucune variable correspondante trouvée."
+    "noMatchingVariables": "Aucune variable correspondante trouvée.",
+    "listLabel": "Variables",
+    "hintMove": "déplacer",
+    "hintInsert": "insérer",
+    "hintClose": "fermer",
+    "hintKeepText": "garder le texte",
+    "noVariableMatches": "Aucune variable ne correspond à « {query} »",
+    "openIntegrations": "Ouvrir les intégrations",
+    "noneConfigured": "(Rien de configuré)"
   },
   "login": {
     "signInTitle": "Se connecter à FiestaBoard",

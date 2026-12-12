@@ -96,7 +96,8 @@ export function PlainTemplateVariablePicker({
       <PopoverTrigger asChild ref={triggerRef}>
         {trigger}
       </PopoverTrigger>
-      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="max-h-[60dvh] overflow-y-auto p-3">
+      {/* The picker sizes itself (400 px, min(560px, 70vh)) and scrolls its own list (X-8). */}
+      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="w-auto overflow-hidden p-0">
         {content}
       </PopoverContent>
     </Popover>

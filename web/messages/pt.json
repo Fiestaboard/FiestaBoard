@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
     "discardChangedLine": "Linha {line} ({text})",
-    "discardChangedLineEmpty": "Linha {line} (vazia)"
+    "discardChangedLineEmpty": "Linha {line} (vazia)",
+    "exportPageItem": "Exportar página…",
+    "importFromBoard": "Importar do quadro…",
+    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2915,7 +2918,12 @@
     "wrapLine": "Quebrar esta linha",
     "clipboard": "Área de transferência",
     "colorsHint": "Toque em uma cor para inserir um bloco no cursor. O painel permanece aberto para adicionar vários; deslize para baixo, toque em ✕ ou pressione Esc para fechar.",
-    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor."
+    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor.",
+    "toolVariable": "Variável",
+    "toolColor": "Cor",
+    "toolDraw": "Desenhar",
+    "wrapOntoRowsBelow": "Continuar esta linha nas filas abaixo",
+    "colorsPopoverHint": "Escolha uma cor, ou prima 1–8, para inserir uma peça no cursor. Fica aberto para a próxima; Esc ou um clique fora fecha-o."
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Índice: {index}",
     "configureHint": "Configure {arrayName} em Definições para ver aqui variáveis indexadas.",
     "configureExample": "Exemplo:",
-    "noMatchingVariables": "Não foram encontradas variáveis correspondentes."
+    "noMatchingVariables": "Não foram encontradas variáveis correspondentes.",
+    "listLabel": "Variáveis",
+    "hintMove": "mover",
+    "hintInsert": "inserir",
+    "hintClose": "fechar",
+    "hintKeepText": "manter como texto",
+    "noVariableMatches": "Nenhuma variável corresponde a «{query}»",
+    "openIntegrations": "Abrir Integrações",
+    "noneConfigured": "(Nada configurado)"
   },
   "login": {
     "signInTitle": "Entrar no FiestaBoard",

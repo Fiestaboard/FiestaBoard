@@ -4,6 +4,8 @@
  * Full page creation/editing lifecycle through the UI,
  * covering the biggest coverage gap in the test suite.
  */
+import type { Page } from "@playwright/test";
+
 import {
   API_URL,
   authHeaders,
@@ -184,19 +186,17 @@ test.describe("Page Builder", () => {
       await page.goto("/pages/new");
       await expect(page.locator("#page-name")).toBeVisible({ timeout: 15_000 });
 
-      // The toolbar's Variables button is labelled for its state, so wait for
+      // The toolbar's Variable button is labelled for its state, so wait for
       // the loaded, non-empty picker trigger rather than any "variable" text.
-      const variables = page.getByRole("button", { name: "Variables", exact: true });
+      const variables = page.getByRole("button", { name: "Variable", exact: true });
       await expect(variables).toBeEnabled({ timeout: 15_000 });
       await variables.click();
 
       // Assert inside the picker, not the first "time" text on the page
       // (that matched the hidden sidebar's "Language & time" link).
-      // The picker titles each plugin group from its id ("date_time" -> "Date Time").
-      await expect(page.getByText("Date Time", { exact: true })).toBeVisible({ timeout: 5_000 });
-      // Each variable is an insert button whose name starts with the variable
-      // and may be followed by a live preview value ("hour14").
-      await expect(page.getByRole("button", { name: /^hour/ }).first()).toBeVisible();
+      // X-8: each variable is a row (label · mono id · sample) in a group
+      // named for its integration.
+      await expect(page.getByRole("option", { name: /date_time\.hour/ }).first()).toBeVisible({ timeout: 5_000 });
     } finally {
       if (!wasEnabled) await disablePlugin("date_time");
     }
@@ -224,16 +224,21 @@ test.describe("Page Builder", () => {
 // template is one ordinary, undoable edit that saves nothing.
 test.describe("Import from board", () => {
   const IMPORT = "Import from board…";
+  // X-7: from 1024 px it is an item in the header's Export ▾ menu.
+  const importItem = async (page: Page) => {
+    await page.getByRole("button", { name: "Export page" }).click();
+    return page.getByRole("menuitem", { name: new RegExp(`^${IMPORT}`) });
+  };
 
   test("is offered on a new page and on a saved page", async ({ page }) => {
     await page.goto("/pages/new");
     await expect(page.locator("#page-name")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: IMPORT })).toBeVisible({ timeout: 10_000 });
+    await expect(await importItem(page)).toBeVisible({ timeout: 10_000 });
 
     const pageId = await createPage("Import Button Saved Page");
     await page.goto(`/pages/edit/${pageId}`);
     await expect(page.locator("#page-name")).toHaveValue("Import Button Saved Page", { timeout: 15_000 });
-    await expect(page.getByRole("button", { name: IMPORT })).toBeVisible({ timeout: 10_000 });
+    await expect(await importItem(page)).toBeVisible({ timeout: 10_000 });
     await deletePage(pageId);
   });
 
@@ -249,7 +254,7 @@ test.describe("Import from board", () => {
       await expect(page.locator("#page-name")).toBeVisible({ timeout: 15_000 });
       const [response] = await Promise.all([
         page.waitForResponse((res) => res.url().includes("/api/pages/current-display"), { timeout: 10_000 }),
-        page.getByRole("button", { name: IMPORT }).click(),
+        importItem(page).then((item) => item.click()),
       ]);
       expect(response.status()).toBe(404);
       const dialog = page.getByRole("alertdialog");
@@ -274,7 +279,7 @@ test.describe("Import from board", () => {
       const editor = page.getByRole("textbox", { name: "Template editor" });
       await expect(editor).toContainText("KEEP ME", { timeout: 15_000 });
 
-      await page.getByRole("button", { name: IMPORT }).click();
+      await (await importItem(page)).click();
       const dialog = page.getByRole("alertdialog");
       await expect(dialog).toContainText("Replace this template with what");
       await dialog.getByRole("button", { name: "Replace template" }).click();

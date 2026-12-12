@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "显示屏会继续显示已保存的版本。",
     "discardChangedLabel": "已更改",
     "discardChangedLine": "第 {line} 行（{text}）",
-    "discardChangedLineEmpty": "第 {line} 行（空白）"
+    "discardChangedLineEmpty": "第 {line} 行（空白）",
+    "exportPageItem": "导出页面…",
+    "importFromBoard": "从展板导入…",
+    "importFromBoardHint": "用 {board} 当前显示的内容替换模板"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",
@@ -2915,7 +2918,12 @@
     "wrapLine": "此行自动换行",
     "clipboard": "剪贴板",
     "colorsHint": "点击颜色即可在光标处插入色块。面板保持打开，方便连续添加；向下滑动、点击 ✕ 或按 Esc 关闭。",
-    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。"
+    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。",
+    "toolVariable": "变量",
+    "toolColor": "颜色",
+    "toolDraw": "绘制",
+    "wrapOntoRowsBelow": "将此行折到下面的行",
+    "colorsPopoverHint": "选择一种颜色或按 1–8，在光标处插入色块。菜单保持打开以便继续选择；按 Esc 或点击外部关闭。"
   },
   "variablePicker": {
     "noVariablesAvailable": "没有可用的变量",
@@ -2926,7 +2934,15 @@
     "indexLabel": "索引:{index}",
     "configureHint": "在设置中配置 {arrayName} 以在此查看索引变量。",
     "configureExample": "示例:",
-    "noMatchingVariables": "未找到匹配的变量。"
+    "noMatchingVariables": "未找到匹配的变量。",
+    "listLabel": "变量",
+    "hintMove": "移动",
+    "hintInsert": "插入",
+    "hintClose": "关闭",
+    "hintKeepText": "保留为文本",
+    "noVariableMatches": "没有与“{query}”匹配的变量",
+    "openIntegrations": "打开集成",
+    "noneConfigured": "（未配置）"
   },
   "login": {
     "signInTitle": "登录 FiestaBoard",

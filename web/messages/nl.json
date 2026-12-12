@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "Schermen blijven de opgeslagen versie tonen.",
     "discardChangedLabel": "Gewijzigd",
     "discardChangedLine": "Regel {line} ({text})",
-    "discardChangedLineEmpty": "Regel {line} (leeg)"
+    "discardChangedLineEmpty": "Regel {line} (leeg)",
+    "exportPageItem": "Pagina exporteren…",
+    "importFromBoard": "Importeren van bord…",
+    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",
@@ -2915,7 +2918,12 @@
     "wrapLine": "Deze regel laten doorlopen",
     "clipboard": "Klembord",
     "colorsHint": "Tik op een kleur om een tegel bij de cursor in te voegen. Het paneel blijft open om meerdere tegels toe te voegen; veeg omlaag, tik op ✕ of druk op Esc om te sluiten.",
-    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor."
+    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor.",
+    "toolVariable": "Variabele",
+    "toolColor": "Kleur",
+    "toolDraw": "Tekenen",
+    "wrapOntoRowsBelow": "Deze regel doorlopen op de rijen eronder",
+    "colorsPopoverHint": "Kies een kleur, of druk op 1–8, om een tegel bij de cursor in te voegen. Het blijft open voor de volgende; Esc of een klik ernaast sluit het."
   },
   "variablePicker": {
     "noVariablesAvailable": "Geen variabelen beschikbaar",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Configureer {arrayName} in Instellingen om geïndexeerde variabelen hier te zien.",
     "configureExample": "Voorbeeld:",
-    "noMatchingVariables": "Geen overeenkomende variabelen gevonden."
+    "noMatchingVariables": "Geen overeenkomende variabelen gevonden.",
+    "listLabel": "Variabelen",
+    "hintMove": "verplaatsen",
+    "hintInsert": "invoegen",
+    "hintClose": "sluiten",
+    "hintKeepText": "als tekst houden",
+    "noVariableMatches": "Geen variabele komt overeen met ‘{query}’",
+    "openIntegrations": "Integraties openen",
+    "noneConfigured": "(Niets ingesteld)"
   },
   "login": {
     "signInTitle": "Inloggen bij FiestaBoard",

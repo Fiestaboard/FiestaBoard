@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "I display continuano a mostrare la versione salvata.",
     "discardChangedLabel": "Modificato",
     "discardChangedLine": "Riga {line} ({text})",
-    "discardChangedLineEmpty": "Riga {line} (vuota)"
+    "discardChangedLineEmpty": "Riga {line} (vuota)",
+    "exportPageItem": "Esporta pagina…",
+    "importFromBoard": "Importa dalla bacheca…",
+    "importFromBoardHint": "Sostituisce il modello con ciò che {board} mostra ora"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",
@@ -2915,7 +2918,12 @@
     "wrapLine": "A capo su questa riga",
     "clipboard": "Appunti",
     "colorsHint": "Tocca un colore per inserire una tessera al cursore. Il pannello rimane aperto per aggiungerne altre; scorri verso il basso, tocca ✕ o premi Esc per chiuderlo.",
-    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore."
+    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore.",
+    "toolVariable": "Variabile",
+    "toolColor": "Colore",
+    "toolDraw": "Disegna",
+    "wrapOntoRowsBelow": "Manda a capo questa riga nelle righe sotto",
+    "colorsPopoverHint": "Scegli un colore, o premi 1–8, per inserire una casella al cursore. Resta aperto per la prossima; Esc o un clic fuori lo chiude."
   },
   "variablePicker": {
     "noVariablesAvailable": "Nessuna variabile disponibile",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Indice: {index}",
     "configureHint": "Configura {arrayName} in Impostazioni per vedere qui le variabili indicizzate.",
     "configureExample": "Esempio:",
-    "noMatchingVariables": "Nessuna variabile corrispondente trovata."
+    "noMatchingVariables": "Nessuna variabile corrispondente trovata.",
+    "listLabel": "Variabili",
+    "hintMove": "sposta",
+    "hintInsert": "inserisci",
+    "hintClose": "chiudi",
+    "hintKeepText": "tieni come testo",
+    "noVariableMatches": "Nessuna variabile corrisponde a «{query}»",
+    "openIntegrations": "Apri Integrazioni",
+    "noneConfigured": "(Nessuna configurata)"
   },
   "login": {
     "signInTitle": "Accedi a FiestaBoard",

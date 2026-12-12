@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
     "discardChangedLine": "Zeile {line} ({text})",
-    "discardChangedLineEmpty": "Zeile {line} (leer)"
+    "discardChangedLineEmpty": "Zeile {line} (leer)",
+    "exportPageItem": "Seite exportieren…",
+    "importFromBoard": "Vom Board importieren…",
+    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2915,7 +2918,12 @@
     "wrapLine": "Diese Zeile umbrechen",
     "clipboard": "Zwischenablage",
     "colorsHint": "Tippe auf eine Farbe, um am Cursor eine Kachel einzufügen. Das Fenster bleibt für weitere Kacheln geöffnet. Zum Schließen nach unten wischen, auf ✕ tippen oder Esc drücken.",
-    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition."
+    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition.",
+    "toolVariable": "Variable",
+    "toolColor": "Farbe",
+    "toolDraw": "Zeichnen",
+    "wrapOntoRowsBelow": "Diese Zeile in die Zeilen darunter umbrechen",
+    "colorsPopoverHint": "Wähle eine Farbe oder drücke 1–8, um an der Cursorposition eine Kachel einzufügen. Das Menü bleibt für die nächste offen; Esc oder ein Klick daneben schließt es."
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",
@@ -2926,7 +2934,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Konfiguriere {arrayName} in den Einstellungen, um indizierte Variablen hier zu sehen.",
     "configureExample": "Beispiel:",
-    "noMatchingVariables": "Keine passenden Variablen gefunden."
+    "noMatchingVariables": "Keine passenden Variablen gefunden.",
+    "listLabel": "Variablen",
+    "hintMove": "bewegen",
+    "hintInsert": "einfügen",
+    "hintClose": "schließen",
+    "hintKeepText": "als Text behalten",
+    "noVariableMatches": "Keine Variable passt zu „{query}“",
+    "openIntegrations": "Integrationen öffnen",
+    "noneConfigured": "(Nichts eingerichtet)"
   },
   "login": {
     "signInTitle": "Bei FiestaBoard anmelden",

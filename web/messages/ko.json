@@ -1797,7 +1797,10 @@
     "discardChangesDisplaysKeep": "디스플레이에는 저장된 버전이 계속 표시됩니다.",
     "discardChangedLabel": "변경됨",
     "discardChangedLine": "{line}번째 줄 ({text})",
-    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)"
+    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
+    "exportPageItem": "페이지 내보내기…",
+    "importFromBoard": "보드에서 가져오기…",
+    "importFromBoardHint": "템플릿을 {board}에 지금 표시된 내용으로 바꿉니다"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",
@@ -2915,7 +2918,12 @@
     "wrapLine": "이 줄 줄바꿈",
     "clipboard": "클립보드",
     "colorsHint": "색상을 탭하면 커서 위치에 타일이 삽입됩니다. 여러 개를 추가할 수 있도록 패널이 열린 상태로 유지됩니다. 아래로 스와이프하거나 ✕를 탭하거나 Esc를 눌러 닫으세요.",
-    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다."
+    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다.",
+    "toolVariable": "변수",
+    "toolColor": "색상",
+    "toolDraw": "그리기",
+    "wrapOntoRowsBelow": "이 줄을 아래 행으로 줄바꿈",
+    "colorsPopoverHint": "색상을 고르거나 1–8을 눌러 커서 위치에 타일을 넣으세요. 다음 색상을 위해 열려 있으며, Esc나 바깥 클릭으로 닫힙니다."
   },
   "variablePicker": {
     "noVariablesAvailable": "사용 가능한 변수가 없습니다",
@@ -2926,7 +2934,15 @@
     "indexLabel": "인덱스: {index}",
     "configureHint": "여기서 인덱싱된 변수를 보려면 설정에서 {arrayName}을(를) 구성하세요.",
     "configureExample": "예시:",
-    "noMatchingVariables": "일치하는 변수를 찾을 수 없습니다."
+    "noMatchingVariables": "일치하는 변수를 찾을 수 없습니다.",
+    "listLabel": "변수",
+    "hintMove": "이동",
+    "hintInsert": "삽입",
+    "hintClose": "닫기",
+    "hintKeepText": "텍스트로 유지",
+    "noVariableMatches": "“{query}”와 일치하는 변수가 없습니다",
+    "openIntegrations": "연동 열기",
+    "noneConfigured": "(설정 안 됨)"
   },
   "login": {
     "signInTitle": "FiestaBoard에 로그인",

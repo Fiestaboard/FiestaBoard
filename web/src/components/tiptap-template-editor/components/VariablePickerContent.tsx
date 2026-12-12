@@ -19,23 +19,31 @@ import {
   Skeleton,
   Stack,
   Text,
+  TextLink,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@fiestaboard/ui";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 import { icons as lucideIcons, Search } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useId, useMemo, useState } from "react";
+import { useInRouterContext, useNavigate } from "react-router";
 
 import { useTranslations } from "@/i18n/translations";
 import type { PluginManifest } from "@/lib/api";
 import { api } from "@/lib/api";
 import { itemFieldMeta, itemFieldNames } from "@/lib/plugin-variables";
+import { cn } from "@/lib/utils";
+
+import { useVariableCatalog } from "./use-variable-catalog";
+import { filterVariableGroups } from "./variable-rows";
+import { flattenVariableRows, VariableKeyHints, variableOptionId, VariableRowList } from "./VariableRowList";
 
 interface VariablePickerContentProps {
   onInsert: (variable: string) => void;
+  /** The whole picker's max height (search, list and key hints); the list scrolls inside it. */
   maxHeight?: string;
   autoFocusSearch?: boolean;
   /** Extra classes applied to the root div — use to override min-width in constrained layouts */
@@ -132,20 +140,6 @@ function getArrayNames(manifest: PluginManifest | undefined): string[] {
 function matchesSearch(text: string, searchQuery: string): boolean {
   if (!searchQuery.trim()) return true;
   return text.toLowerCase().includes(searchQuery.toLowerCase());
-}
-
-function matchesVariablePath(category: string, variable: string, searchQuery: string): boolean {
-  if (!searchQuery.trim()) return true;
-  const q = searchQuery.toLowerCase();
-  const c = category.toLowerCase();
-  const v = variable.toLowerCase();
-  return (
-    c.includes(q) ||
-    v.includes(q) ||
-    `${c}.${v}`.includes(q) ||
-    c.split(/[._-]/).some((w) => w.includes(q)) ||
-    v.split(/[._-]/).some((w) => w.includes(q))
-  );
 }
 
 function renderSubArraySection(
@@ -419,45 +413,45 @@ function renderArraySection(
   );
 }
 
+/** Inside the app the link navigates in-app, so an unsaved page's leave guard still asks. */
+function RouterIntegrationsLink({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <TextLink
+      href="/integrations"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        void navigate("/integrations");
+      }}
+    >
+      {children}
+    </TextLink>
+  );
+}
+
+/** "Open Integrations" (07c 437:60758); a plain link outside a router (stories, tests). */
+function IntegrationsLink({ children }: { children: React.ReactNode }) {
+  return useInRouterContext() ? (
+    <RouterIntegrationsLink>{children}</RouterIntegrationsLink>
+  ) : (
+    <TextLink href="/integrations">{children}</TextLink>
+  );
+}
+
 export function VariablePickerContent({
   onInsert,
-  maxHeight = "400px",
+  maxHeight = "min(560px, 70vh)",
   autoFocusSearch = true,
   className,
 }: VariablePickerContentProps) {
   const t = useTranslations("variablePicker");
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listId = useId();
 
-  const { data: templateVars, isLoading: isLoadingVars } = useQuery({
-    queryKey: ["template-variables"],
-    queryFn: api.getTemplateVariables,
-  });
-
-  const enabledPlugins = useMemo(() => {
-    if (!templateVars?.variables) return [];
-    return Object.keys(templateVars.variables);
-  }, [templateVars]);
-
-  const manifestQueries = useQueries({
-    queries: enabledPlugins.map((pluginId) => ({
-      queryKey: ["plugin-manifest", pluginId],
-      queryFn: () => api.getPluginManifest(pluginId),
-      enabled: !!pluginId,
-      retry: 1,
-    })),
-  });
-
-  const isLoadingManifests = manifestQueries.some((query) => query.isLoading);
-
-  const manifests = useMemo(() => {
-    const map: Record<string, PluginManifest | undefined> = {};
-    manifestQueries.forEach((query, index) => {
-      if (query.data) {
-        map[enabledPlugins[index]] = query.data;
-      }
-    });
-    return map;
-  }, [manifestQueries, enabledPlugins]);
+  const { templateVars, manifests, groups, isLoadingVars, isLoadingManifests } = useVariableCatalog();
+  const enabledPlugins = useMemo(() => Object.keys(templateVars?.variables ?? {}), [templateVars]);
 
   const pluginsWithArrays = useMemo(() => {
     return enabledPlugins.filter((pluginId) => hasNestedArrays(manifests[pluginId]));
@@ -485,9 +479,10 @@ export function VariablePickerContent({
 
   const deferredPluginData = useDeferredValue(pluginData);
 
-  // Extract metadata and groups from the template variables response
-  const variableMetadata = templateVars?.variable_metadata ?? {};
-  const variableGroups = templateVars?.variable_groups ?? {};
+  // X-8: the plain variables are one keyboard list; arrays keep their sections.
+  const rowGroups = useMemo(() => filterVariableGroups(groups, searchQuery), [groups, searchQuery]);
+  const rows = useMemo(() => flattenVariableRows(rowGroups), [rowGroups]);
+  const active = rows.length ? Math.min(activeIndex, rows.length - 1) : -1;
 
   if (isLoadingVars || isLoadingManifests) {
     return (
@@ -507,246 +502,116 @@ export function VariablePickerContent({
     );
   }
 
-  const categories = Object.entries(templateVars.variables);
-
-  const filteredCategories = categories.filter(([category, vars]) => {
-    if (!searchQuery.trim()) return true;
-
-    const q = searchQuery.toLowerCase();
-    const cLower = category.toLowerCase();
-
-    if (
-      matchesSearch(category, searchQuery) ||
-      cLower
-        .replace(/_/g, " ")
-        .split(/\s+/)
-        .some((w) => w.includes(q))
-    ) {
-      return true;
-    }
-
+  /** Array sections of one plugin that still match the query (unchanged from before X-8). */
+  const arraySections = (category: string) => {
     const manifest = manifests[category];
     const arrayNames = getArrayNames(manifest);
-    const simpleVars = vars.filter((v) => !v.includes(".") || !v.includes(".*."));
-    const generalVars =
-      arrayNames.length > 0 ? simpleVars.filter((v) => !arrayNames.some((a) => v.startsWith(a + "."))) : simpleVars;
-
-    if (generalVars.some((v) => matchesVariablePath(category, v, searchQuery))) return true;
-    if (arrayNames.some((a) => matchesSearch(a, searchQuery))) return true;
-
-    for (const arrayName of arrayNames) {
+    if (!manifest || arrayNames.length === 0) return [];
+    const q = searchQuery.trim();
+    const categoryMatches =
+      !!q &&
+      (matchesSearch(category, q) ||
+        category
+          .toLowerCase()
+          .replace(/_/g, " ")
+          .split(/\s+/)
+          .some((w) => w.includes(q.toLowerCase())));
+    const IconComp = resolveIcon(manifest.icon);
+    return arrayNames.flatMap((arrayName) => {
       const arrayData = asItemArray(deferredPluginData[category]?.[arrayName]);
-      if (arrayData && arrayData.length > 0) {
-        const arraySchema = manifest?.variables?.arrays?.[arrayName];
-        if (arraySchema) {
-          const hasMatch = arrayData.some((item) => {
-            const itemLabel = String(item[arraySchema.label_field || "name"] || "");
-            return (
-              matchesSearch(itemLabel, searchQuery) ||
-              itemFieldNames(arraySchema.item_fields).some((f: string) => matchesSearch(f, searchQuery))
-            );
-          });
-          if (hasMatch) return true;
-        }
-      }
-    }
+      const arraySchema = manifest.variables?.arrays?.[arrayName];
+      const matches =
+        !q ||
+        categoryMatches ||
+        matchesSearch(arrayName, q) ||
+        (!!arrayData &&
+          !!arraySchema &&
+          arrayData.some(
+            (item) =>
+              matchesSearch(String(item[arraySchema.label_field || "name"] || ""), q) ||
+              itemFieldNames(arraySchema.item_fields).some((f: string) => matchesSearch(f, q)),
+          ));
+      if (!matches) return [];
+      return [
+        <Stack key={`${category}-${arrayName}`} gap="1.5" className="px-2 pt-2">
+          <Text size="xs" tone="muted" className="flex items-center gap-1">
+            {IconComp && <IconComp className="h-3 w-3" />}
+            {arrayName.charAt(0).toUpperCase() + arrayName.slice(1)}{" "}
+            {arrayData ? `(${arrayData.length})` : t("noneConfigured")}
+          </Text>
+          {renderArraySection(category, arrayName, arrayData, manifest, onInsert, q, categoryMatches, IconComp, t)}
+        </Stack>,
+      ];
+    });
+  };
+  const arrays = enabledPlugins.flatMap(arraySections);
+  const nothing = rows.length === 0 && arrays.length === 0;
 
-    return false;
-  });
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (rows.length === 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex((active + step + rows.length) % rows.length);
+    } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onInsert(rows[active].value);
+    }
+  };
 
   return (
     <TooltipProvider delayDuration={300}>
-      <Flex direction="col" className={`w-full min-w-[min(340px,calc(100vw-24px))]${className ? ` ${className}` : ""}`}>
-        <Box className="p-2 border-b">
+      <Flex
+        direction="col"
+        data-testid="variable-picker"
+        className={cn("w-[min(400px,calc(100vw-24px))] min-h-0", className)}
+        style={{ maxHeight }}
+      >
+        <Box className="p-2 border-b shrink-0">
           <Box className="relative">
             <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               autoFocus={autoFocusSearch}
               type="text"
+              role="combobox"
+              aria-expanded={!nothing}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={active >= 0 ? variableOptionId(listId, active) : undefined}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={onKeyDown}
               className="pl-8 h-9"
             />
           </Box>
         </Box>
 
-        <ScrollArea className="flex-1" style={{ height: maxHeight }}>
-          <Stack gap="3" className="p-2">
-            {filteredCategories.length === 0 ? (
-              <Text tone="muted" className="p-3 text-center">
-                {t("noVariablesFound", { searchQuery })}
-              </Text>
-            ) : (
-              filteredCategories.map(([category, vars]) => {
-                const manifest = manifests[category];
-                const arrayNames = getArrayNames(manifest);
-                const pluginMeta = variableMetadata[category] ?? {};
-                const pluginGroups = variableGroups[category] ?? {};
-                const hasGroups = Object.keys(pluginGroups).length > 0;
-
-                const IconComp = resolveIcon(manifest?.icon);
-
-                const simpleVars = vars.filter((v) => !v.includes(".*."));
-                const generalVars =
-                  arrayNames.length > 0
-                    ? simpleVars.filter((v) => !arrayNames.some((a) => v === a || v.startsWith(a + ".")))
-                    : simpleVars;
-
-                const categoryMatches =
-                  searchQuery.trim() &&
-                  (matchesSearch(category, searchQuery) ||
-                    category
-                      .toLowerCase()
-                      .replace(/_/g, " ")
-                      .split(/\s+/)
-                      .some((w) => w.includes(searchQuery.toLowerCase())));
-
-                const filteredGeneralVars = categoryMatches
-                  ? generalVars
-                  : generalVars.filter((v) => !searchQuery.trim() || matchesVariablePath(category, v, searchQuery));
-
-                const hasArrayMatches =
-                  arrayNames.length > 0 &&
-                  arrayNames.some((arrayName) => {
-                    if (!searchQuery.trim() || categoryMatches) return true;
-                    if (matchesSearch(arrayName, searchQuery)) return true;
-                    const arrayData = asItemArray(deferredPluginData[category]?.[arrayName]);
-                    if (!arrayData || arrayData.length === 0) return false;
-                    const arraySchema = manifest?.variables?.arrays?.[arrayName];
-                    if (!arraySchema) return false;
-                    return arrayData.some((item) => {
-                      const label = String(item[arraySchema.label_field || "name"] || "");
-                      return (
-                        matchesSearch(label, searchQuery) ||
-                        itemFieldNames(arraySchema.item_fields).some((f: string) => matchesSearch(f, searchQuery))
-                      );
-                    });
-                  });
-
-                if (filteredGeneralVars.length === 0 && !hasArrayMatches) return null;
-
-                // Group simple variables by their group field (from metadata)
-                const groupedVars: Record<string, string[]> = {};
-                if (hasGroups) {
-                  for (const v of filteredGeneralVars) {
-                    const group = pluginMeta[v]?.group || "";
-                    const key = group && pluginGroups[group] ? group : "__ungrouped__";
-                    (groupedVars[key] ??= []).push(v);
-                  }
-                }
-
-                const renderVarPill = (variable: string) => {
-                  const meta = pluginMeta[variable];
-                  const varValue = `{{${category}.${variable}}}`;
-                  return (
-                    <VariablePill
-                      key={variable}
-                      label={variable}
-                      value={varValue}
-                      description={meta?.description}
-                      preview={meta?.preview}
-                      onInsert={() => onInsert(varValue)}
-                    />
-                  );
-                };
-
-                return (
-                  <Stack key={category} gap="1.5">
-                    <Flex align="center" gap="2" className="bg-muted/30 rounded px-2 py-1.5 -mx-1">
-                      {IconComp && <IconComp className="h-3 w-3 text-muted-foreground" />}
-                      <Text as="span" size="xs" weight="semibold">
-                        {category.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
-                      </Text>
-                    </Flex>
-
-                    {/* Grouped variables */}
-                    {hasGroups ? (
-                      <>
-                        {Object.entries(pluginGroups).map(([groupId, groupDef]) => {
-                          const groupVars = groupedVars[groupId];
-                          if (!groupVars || groupVars.length === 0) return null;
-                          return (
-                            <Box key={groupId}>
-                              {/* No opacity modifier on --muted-foreground here or in the two
-                                  sibling headers below. It used to be `/70`, which
-                                  @fiestaboard/ui 4.0.0 pushed under AA: surfaces stopped being
-                                  chroma-0 and took a warm cast, so at 9px this composited to
-                                  3.81:1 against #f5f3f1 where 4.5:1 is required, failing the
-                                  Storybook axe run in both themes. The token is already
-                                  contrast-tuned by the design system; thinning it here
-                                  overrides that tuning by eye. */}
-                              <Text className="text-[9px] uppercase tracking-widest text-muted-foreground mt-1 mb-1 pb-0.5 border-b border-border/30">
-                                {groupDef.label}
-                              </Text>
-                              <Flex wrap gap="1.5">
-                                {groupVars.map(renderVarPill)}
-                              </Flex>
-                            </Box>
-                          );
-                        })}
-                        {groupedVars["__ungrouped__"] && groupedVars["__ungrouped__"].length > 0 && (
-                          <Box>
-                            <Text className="text-[9px] uppercase tracking-widest text-muted-foreground mt-1 mb-1 pb-0.5 border-b border-border/30">
-                              {t("general")}
-                            </Text>
-                            <Flex wrap gap="1.5">
-                              {groupedVars["__ungrouped__"].map(renderVarPill)}
-                            </Flex>
-                          </Box>
-                        )}
-                      </>
-                    ) : (
-                      filteredGeneralVars.length > 0 && (
-                        <Box>
-                          <Text className="text-[9px] uppercase tracking-widest text-muted-foreground mt-1 mb-1 pb-0.5 border-b border-border/30">
-                            {t("general")}
-                          </Text>
-                          <Flex wrap gap="1.5">
-                            {filteredGeneralVars.map(renderVarPill)}
-                          </Flex>
-                        </Box>
-                      )
-                    )}
-
-                    {/* Array Sections -- iterate all arrays */}
-                    {arrayNames.map((arrayName) => {
-                      const arrayData = asItemArray(deferredPluginData[category]?.[arrayName]);
-                      const shouldShow =
-                        !searchQuery.trim() ||
-                        categoryMatches ||
-                        matchesSearch(arrayName, searchQuery) ||
-                        (arrayData && arrayData.length > 0);
-                      if (!shouldShow) return null;
-
-                      return (
-                        <Stack key={arrayName} gap="1.5">
-                          <Text size="xs" tone="muted" className="flex items-center gap-1">
-                            {IconComp && <IconComp className="h-3 w-3" />}
-                            {arrayName.charAt(0).toUpperCase() + arrayName.slice(1)}{" "}
-                            {arrayData ? `(${arrayData.length})` : "(None configured)"}
-                          </Text>
-                          {renderArraySection(
-                            category,
-                            arrayName,
-                            arrayData,
-                            manifest!,
-                            onInsert,
-                            searchQuery,
-                            !!categoryMatches,
-                            IconComp,
-                            t,
-                          )}
-                        </Stack>
-                      );
-                    })}
-                  </Stack>
-                );
-              })
-            )}
-          </Stack>
-        </ScrollArea>
+        {nothing ? (
+          <Text tone="muted" size="sm" className="px-3 py-4 text-center">
+            <Text as="span">{t("noVariableMatches", { query: searchQuery.trim() })}</Text>
+            {" · "}
+            <IntegrationsLink>{t("openIntegrations")}</IntegrationsLink>
+          </Text>
+        ) : (
+          <Box className="min-h-0 flex-1 overflow-y-auto">
+            <VariableRowList
+              listId={listId}
+              label={t("listLabel")}
+              groups={rowGroups}
+              activeIndex={active}
+              onActiveIndexChange={setActiveIndex}
+              onPick={(row) => onInsert(row.value)}
+              className="overflow-visible"
+            />
+            {arrays}
+          </Box>
+        )}
+        <VariableKeyHints escape={t("hintClose")} onlyEscape={nothing} />
       </Flex>
     </TooltipProvider>
   );
