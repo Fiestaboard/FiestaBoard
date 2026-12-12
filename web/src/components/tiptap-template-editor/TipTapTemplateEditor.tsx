@@ -392,6 +392,11 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
     // Store editor ref for use in handlers
     const editorRef = useRef<ReturnType<typeof useEditor> | null>(null);
+    // Where the toolbar is portalled, for Alt+F10 (read by the mount-time key handler).
+    const toolbarContainerRef = useRef<Element | null>(toolbarContainer ?? null);
+    useEffect(() => {
+      toolbarContainerRef.current = toolbarContainer ?? null;
+    }, [toolbarContainer]);
     // Track drag state to handle moves properly
     const dragStateRef = useRef<{ from: number; to: number } | null>(null);
     // An empty template shows its prompt on row 1 and takes every click there (W-4).
@@ -486,6 +491,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           "aria-multiline": "true",
         },
         handleKeyDown: (view, event) => {
+          // Z-5: Alt+F10 goes to the toolbar (Docs / Word); Esc there comes back.
+          if (matchesShortcut(event, EDITOR_SHORTCUTS.focusToolbar)) {
+            const scope = toolbarContainerRef.current ?? view.dom.closest<HTMLElement>('[data-slot="template-editor"]');
+            const bar = scope?.querySelector<HTMLElement>('[role="toolbar"]');
+            const tool =
+              bar?.querySelector<HTMLElement>("[data-toolbar-item][data-roving-stop]:not(:disabled)") ??
+              bar?.querySelector<HTMLElement>("[data-toolbar-item]:not(:disabled), button:not(:disabled)");
+            if (!tool) return false;
+            event.preventDefault();
+            tool.focus();
+            return true;
+          }
           // ⌘E inserts a formula at the caret, as the toolbar's Formula does (UX-9-1).
           if (matchesShortcut(event, EDITOR_SHORTCUTS.insertFormula)) {
             event.preventDefault();

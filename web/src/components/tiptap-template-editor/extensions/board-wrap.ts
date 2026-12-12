@@ -11,7 +11,7 @@
  */
 import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { type EditorState, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 import { boardBreaks, type WrapRows } from "@/lib/complex-editing";
@@ -122,6 +122,43 @@ function wrapDecorations(doc: PMNode, { cols, layout }: BoardWrapSettings): Deco
   return DecorationSet.create(doc, decorations);
 }
 
+/** The 0-based template line a document position is on. */
+function lineAt(lines: readonly Line[], pos: number): number {
+  for (let k = lines.length - 1; k > 0; k--) if (pos >= lines[k].start) return k;
+  return 0;
+}
+
+/**
+ * Z-5 (464:75980): the blank lines a wrap fills are drawn at no height, so
+ * the caret never stays in one. A move forward into one goes on to the next
+ * numbered line; a move back goes to the end of the line that wraps into it.
+ */
+function caretOutOfCollapsedRows(
+  oldState: EditorState,
+  newState: EditorState,
+  { layout }: BoardWrapSettings,
+): Transaction | null {
+  const { selection } = newState;
+  const paragraph = newState.doc.firstChild;
+  if (!selection.empty || !paragraph || layout.collapsed.length === 0) return null;
+  const collapsed = new Set(layout.collapsed);
+  const lines = splitLines(paragraph);
+  const line = lineAt(lines, selection.head);
+  if (!collapsed.has(line)) return null;
+  const lineEnd = (k: number) => lines[k].breakPos ?? paragraph.content.size + 1;
+  let target: number;
+  let next = line;
+  while (collapsed.has(next)) next++;
+  if (selection.head >= oldState.selection.head && next < lines.length) {
+    target = lines[next].start;
+  } else {
+    let owner = line;
+    while (owner > 0 && collapsed.has(owner)) owner--;
+    target = lineEnd(owner);
+  }
+  return newState.tr.setSelection(TextSelection.create(newState.doc, target));
+}
+
 /** What the editor draws now (the plugin's settings). */
 export function boardWrapSettings(state: EditorState): BoardWrapSettings | undefined {
   return boardWrapKey.getState(state);
@@ -147,6 +184,12 @@ export const BoardWrap = Extension.create({
         state: {
           init: () => EMPTY,
           apply: (tr, value) => (tr.getMeta(boardWrapKey) as BoardWrapSettings | undefined) ?? value,
+        },
+        appendTransaction(transactions, oldState, newState) {
+          // Only a caret move: an edit redraws the rows first (its own plan, Z-5).
+          if (transactions.some((tr) => tr.docChanged) || !transactions.some((tr) => tr.selectionSet)) return null;
+          const settings = boardWrapKey.getState(newState);
+          return settings ? caretOutOfCollapsedRows(oldState, newState, settings) : null;
         },
         props: {
           decorations(state: EditorState) {

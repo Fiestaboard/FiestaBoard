@@ -164,6 +164,31 @@ describe("Insert a formula (Mod+E)", () => {
   });
 });
 
+describe("Go to the toolbar (Alt+F10, Z-5)", () => {
+  // binding: focusToolbar
+  it("moves focus from the template to the toolbar's first tool it can use", async () => {
+    renderEditor({ showToolbar: true });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus("start");
+    });
+    const event = fireEvent.keyDown(editor.view.dom, { key: "F10", altKey: true });
+    expect(event).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Paste" }));
+  });
+
+  it("goes back to the template on Esc", async () => {
+    renderEditor({ showToolbar: true });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus("start");
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "F10", altKey: true });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(document.activeElement).toBe(editor.view.dom);
+  });
+});
+
 describe("toolbar labels", () => {
   it("names each shortcut in the tooltip and keeps the accessible names plain (UX-2-3)", async () => {
     const user = userEvent.setup();
