@@ -1,6 +1,6 @@
 /**
  * BB-FP-18 (Figma 184:159319): the console's Problems / Warnings / Sent tabs
- * share the list's width, and a formula problem reads "#REF · Row 2" with the
+ * share the list's width, and a formula problem reads "#REF · Line 2" with the
  * hub's message beside it, not "Formula error · Row 2" over "Formula #REF: …".
  */
 import { render, screen } from "@testing-library/react";
@@ -27,7 +27,7 @@ describe("console fidelity (BB-FP-18)", () => {
         ]}
       />,
     );
-    expect(screen.getByText("#REF · Row 2")).toBeInTheDocument();
+    expect(screen.getByText("#REF · Line 2")).toBeInTheDocument();
     expect(screen.getByText("Unknown source: missing")).toBeInTheDocument();
     expect(screen.queryByText(/Formula error/)).toBeNull();
   });

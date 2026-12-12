@@ -392,8 +392,8 @@ describe("Creator IDE below 1024 px", () => {
     expect(tabs).toHaveLength(6);
     expect(screen.queryByRole("region", { name: "Console" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Problems/ }));
-    expect(await screen.findByText("#REF · Row 2")).toBeInTheDocument();
-    expect(screen.getByText("Substitution · Row 1")).toBeInTheDocument();
+    expect(await screen.findByText("#REF · Line 2")).toBeInTheDocument();
+    expect(screen.getByText("Substitution · Line 1")).toBeInTheDocument();
     expect(screen.getByText("Not shown · the send failed")).toBeInTheDocument();
   });
 

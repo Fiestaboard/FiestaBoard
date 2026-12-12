@@ -191,7 +191,7 @@ export function IdeConsole({
   }
   const substitutions = substitutionSummary(ide.warnings);
   // Y-8: the cards above own what they show; the list keeps only the rest.
-  const { carded, rest } = splitCarded(ide.problems, ide.builder.carded);
+  const { carded, rest } = splitCarded(ide.problems, ide.builder?.carded);
   const sentLine = latest
     ? [
         t("sentSummary", {
