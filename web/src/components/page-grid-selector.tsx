@@ -329,7 +329,9 @@ const stateKey = (state: LibraryPageState | null | undefined) =>
         state.pinned,
         state.window?.id,
         state.windowAt?.getTime(),
+        state.windowToday,
         state.hasDraft,
+        state.showing.map((now) => `${now.boardId}:${now.held}:${now.pinned}:${now.until}`).join(","),
       ].join("|")
     : "";
 
@@ -485,12 +487,15 @@ const PageListItem = memo(
     isPending,
     onSelect,
     hasActions = false,
+    meta = null,
   }: {
     page: Page;
     isActive: boolean;
     isPending: boolean;
     onSelect: (pageId: string) => void;
     hasActions?: boolean;
+    /** The library's card state (#2686 follow-up S3): the row carries the grid's chips. */
+    meta?: PageCardMeta | null;
   }) {
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -539,27 +544,53 @@ const PageListItem = memo(
         {...anchorProps(`page.${page.id}`)}
       >
         <LayoutTemplate className={iconClassName} aria-hidden="true" />
-        <Text as="span" className={nameClassName}>
-          {page.name}
-        </Text>
-        <PanelFitNote
-          deviceType={page.device_type || "flagship"}
-          notesWide={page.notes_wide}
-          notesTall={page.notes_tall}
-          gridRows={page.grid_rows}
-          gridCols={page.grid_cols}
-          className="min-w-0 truncate"
-        />
+        {meta?.state ? (
+          // The library's row says what its grid card says (#2686 follow-up
+          // S3, 466:76032): the name, then the state chip, its detail and
+          // Draft. The row's date is the card's Edited detail. On a phone the
+          // size joins the name, as on the card's line 1, so the chips keep
+          // the row's width.
+          <Stack gap="0.5" className="min-w-0 flex-1" data-row-meta="">
+            <Text as="span" className="flex min-w-0 items-baseline gap-1.5">
+              <Text as="span" className={cn(nameClassName, "min-w-0 max-w-full shrink")}>
+                {page.name}
+              </Text>
+              <Text as="span" size="xs" tone="muted" className="shrink-0 sm:hidden">
+                {`${dimensionsOf(page).cols} × ${dimensionsOf(page).rows}`}
+              </Text>
+            </Text>
+            <LibraryCardStatus state={meta.state} edited={null} />
+          </Stack>
+        ) : (
+          <>
+            <Text as="span" className={nameClassName}>
+              {page.name}
+            </Text>
+            <PanelFitNote
+              deviceType={page.device_type || "flagship"}
+              notesWide={page.notes_wide}
+              notesTall={page.notes_tall}
+              gridRows={page.grid_rows}
+              gridCols={page.grid_cols}
+              className="min-w-0 truncate"
+            />
+          </>
+        )}
         <BoardSizeIndicator
           deviceType={page.device_type || "flagship"}
           notesWide={page.notes_wide}
           notesTall={page.notes_tall}
           gridRows={page.grid_rows}
           gridCols={page.grid_cols}
-          className="ml-auto shrink-0"
+          className={cn("ml-auto shrink-0", meta?.state && "max-sm:hidden")}
         />
         {formattedDate && (
-          <Text as="span" size="xs" tone="muted" className="ml-auto flex items-center gap-1 shrink-0">
+          <Text
+            as="span"
+            size="xs"
+            tone="muted"
+            className={cn("ml-auto flex items-center gap-1 shrink-0", meta?.state && "max-sm:hidden")}
+          >
             <Clock className="h-3 w-3" aria-hidden="true" />
             {formattedDate}
           </Text>
@@ -573,7 +604,8 @@ const PageListItem = memo(
       prevProps.isActive === nextProps.isActive &&
       prevProps.isPending === nextProps.isPending &&
       prevProps.page.updated_at === nextProps.page.updated_at &&
-      prevProps.hasActions === nextProps.hasActions
+      prevProps.hasActions === nextProps.hasActions &&
+      stateKey(prevProps.meta?.state) === stateKey(nextProps.meta?.state)
     );
   },
 );
@@ -755,23 +787,25 @@ export interface PageGridSelectorProps {
   libraryQuery?: PageLibraryQuery;
   /**
    * The library's per-card menu (BB-B-8): given the card, returns it wrapped
-   * with its menu (a ··· button, right-click and long-press). Pickers leave
-   * it out.
+   * with its menu (a ··· button, right-click and long-press), and the card's
+   * state, which the menu's Stop and Delete read (F6-4). Pickers leave it out.
    */
-  renderPageActions?: (page: Page, card: ReactNode) => ReactNode;
+  renderPageActions?: (page: Page, card: ReactNode, state: LibraryPageState | null) => ReactNode;
 }
 
 /** A card, wrapped with the library's menu when there is one. */
 function WithPageActions({
   page,
   render,
+  state = null,
   children,
 }: {
   page: Page;
   render?: PageGridSelectorProps["renderPageActions"];
+  state?: LibraryPageState | null;
   children: ReactNode;
 }) {
-  return <>{render ? render(page, children) : children}</>;
+  return <>{render ? render(page, children, state) : children}</>;
 }
 
 export function PageGridSelector({
@@ -1144,8 +1178,9 @@ export function PageGridSelector({
     viewMode === "list" ? (
       <Stack gap="3" role="group" aria-label={t("pagesAriaLabel")}>
         {pages.map((page) => (
-          <WithPageActions key={page.id} page={page} render={renderPageActions}>
+          <WithPageActions key={page.id} page={page} render={renderPageActions} state={cardMeta[page.id]?.state}>
             <PageListItem
+              meta={cardMeta[page.id] ?? null}
               page={page}
               isActive={page.id === activePageId}
               isPending={isPending}
@@ -1164,7 +1199,7 @@ export function PageGridSelector({
         aria-label={t("pagesAriaLabel")}
       >
         {pages.map((page) => (
-          <WithPageActions key={page.id} page={page} render={renderPageActions}>
+          <WithPageActions key={page.id} page={page} render={renderPageActions} state={cardMeta[page.id]?.state}>
             <PageButton
               meta={cardMeta[page.id] ?? null}
               hasActions={!!renderPageActions}

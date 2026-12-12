@@ -824,8 +824,9 @@ describe("Pages library card menu", () => {
   }
 
   // BB-FP-3 (Figma 299:6080) as X-10 (FABLE-WALK-3) revised it: a label with
-  // the page's name, then Open (E) · Show now… · Add to Schedule · Duplicate
-  // (⌘D) · Rename… · Export… │ Delete…. The old contract had Change Page…
+  // the page's name, then Edit (E) · Show now… · Add to Schedule · Duplicate
+  // (⌘D) · Rename… · Export share string │ Delete page… (words per Figma
+  // 466:76032). The old contract had Change Page…
   // (Home's whole-library picker), Pause <display> (a board action) and no
   // Delete on a desktop.
   it("lists the page's own actions under its name, with shortcuts", async () => {
@@ -835,19 +836,19 @@ describe("Pages library card menu", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("Alpha", { selector: "[data-slot=dropdown-menu-label]" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Open" })).toHaveAttribute("aria-keyshortcuts", "E");
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("aria-keyshortcuts", "E");
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute(
       "aria-keyshortcuts",
       expect.stringMatching(/^(Meta|Control)\+D$/),
     );
     expect(menuItemNames()).toEqual([
-      "OpenE",
+      "EditE",
       "Show now…",
       "Add to Schedule",
       expect.stringMatching(/^Duplicate(⌘D|Ctrl\+D)$/),
       "Rename…",
-      "Export…",
-      "Delete…",
+      "Export share string",
+      "Delete page…",
     ]);
   });
 
@@ -859,13 +860,13 @@ describe("Pages library card menu", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
     await screen.findByRole("menu");
     expect(menuItemNames()).toEqual([
-      "Open",
+      "Edit",
       "Show now…",
       "Add to Schedule",
       "Duplicate",
       "Rename…",
-      "Export…",
-      "Delete…",
+      "Export share string",
+      "Delete page…",
     ]);
   });
 
@@ -877,7 +878,7 @@ describe("Pages library card menu", () => {
     renderLibrary();
     await screen.findByText("Alpha");
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Export…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export share string" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("textbox", { name: "Page code" })).toHaveValue("FB1:alpha");
   });
@@ -909,7 +910,7 @@ describe("Pages library card menu", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Notey" }));
     await screen.findByRole("menu");
     expect(screen.queryByRole("menuitem", { name: "Show now…" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
   });
 
   it("edits with E and duplicates with Mod+D from a focused card", async () => {
@@ -948,7 +949,7 @@ describe("Pages library card menu", () => {
     await screen.findByText("Alpha");
 
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Open" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     expect(push).toHaveBeenCalledWith("/pages/edit/alpha");
 
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
@@ -968,7 +969,7 @@ describe("Pages library card menu", () => {
     renderLibrary();
     await screen.findByText("Alpha");
     await user.click(screen.getByRole("button", { name: "Actions for Beta" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete page…" }));
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Delete page" }));
     await waitFor(() => expect(deleted).toEqual(["beta"]));
@@ -996,7 +997,7 @@ describe("Pages library card menu", () => {
     renderLibrary();
     await screen.findByText("Alpha");
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete page…" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete page" }));
     await waitFor(() => expect(screen.queryByText("Alpha")).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("button", { name: "Actions for Beta" })).toHaveFocus());

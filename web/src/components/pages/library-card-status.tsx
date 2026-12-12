@@ -33,10 +33,9 @@ export function LibraryCardStatus({ state, edited }: { state: LibraryPageState; 
   const until = formatWallTime(state.liveUntil, locale);
   // A next window that is not today leads with its day ("Mon 6:00 AM–9:00 AM"),
   // so a weekday window read on a Saturday does not look open now (S2).
+  // "Today" and the day are the hub's: windowAt is its wall clock.
   const windowDay =
-    state.windowAt && state.windowAt.toDateString() !== new Date().toDateString()
-      ? `${state.windowAt.toLocaleDateString(locale, { weekday: "short" })} `
-      : "";
+    state.windowAt && !state.windowToday ? `${state.windowAt.toLocaleDateString(locale, { weekday: "short" })} ` : "";
   const detail =
     state.display === "live"
       ? state.pinned

@@ -75,10 +75,17 @@ describe("Pages library card names (BB-B-28)", () => {
     expect(card.querySelector("[data-card-preview]")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("lets the list name take its room before the fit note", async () => {
+  // #2686 follow-up S3 changed this contract: a library row now has the
+  // grid card's layout, the name on its own line above the state chips, and
+  // no fit note to make room for (the card dropped it in Z-3). The name keeps
+  // the column's whole width; pickers keep BB-B-28's shrink-0 name.
+  it("gives the list name its own line, with no fit note beside it", async () => {
     localStorage.setItem("fiestaboard_pages_view_mode", "list");
     renderLibrary();
-    const name = await screen.findByText("Alpha");
-    expect(name).toHaveClass("shrink-0");
+    const name = await screen.findByText("Den TV Family Board");
+    const line = name.parentElement!;
+    expect(line.parentElement).toHaveAttribute("data-row-meta");
+    expect(line).not.toHaveTextContent(/Panel|Fits/);
+    expect(name).toHaveClass("max-w-full");
   });
 });
