@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Regel {line} (leeg)",
     "exportPageItem": "Pagina exporteren…",
     "importFromBoard": "Importeren van bord…",
-    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont"
+    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont",
+    "exportOrImport": "Exporteren of importeren"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",
@@ -2923,7 +2924,7 @@
     "toolColor": "Kleur",
     "toolDraw": "Tekenen",
     "wrapOntoRowsBelow": "Deze regel doorlopen op de rijen eronder",
-    "colorsPopoverHint": "Kies een kleur, of druk op 1–8, om een tegel bij de cursor in te voegen. Het blijft open voor de volgende; Esc of een klik ernaast sluit het."
+    "colorsPopoverHint": "Blijft open · 1–8 kiezen · Esc sluit"
   },
   "variablePicker": {
     "noVariablesAvailable": "Geen variabelen beschikbaar",

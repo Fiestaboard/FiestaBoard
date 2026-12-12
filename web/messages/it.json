@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Riga {line} (vuota)",
     "exportPageItem": "Esporta pagina…",
     "importFromBoard": "Importa dalla bacheca…",
-    "importFromBoardHint": "Sostituisce il modello con ciò che {board} mostra ora"
+    "importFromBoardHint": "Sostituisce il modello con ciò che {board} mostra ora",
+    "exportOrImport": "Esporta o importa"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",
@@ -2923,7 +2924,7 @@
     "toolColor": "Colore",
     "toolDraw": "Disegna",
     "wrapOntoRowsBelow": "Manda a capo questa riga nelle righe sotto",
-    "colorsPopoverHint": "Scegli un colore, o premi 1–8, per inserire una casella al cursore. Resta aperto per la prossima; Esc o un clic fuori lo chiude."
+    "colorsPopoverHint": "Resta aperto · 1–8 scelgono · Esc chiude"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nessuna variabile disponibile",

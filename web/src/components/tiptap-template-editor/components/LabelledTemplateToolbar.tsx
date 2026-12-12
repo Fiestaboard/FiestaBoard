@@ -3,11 +3,14 @@
 import {
   AVAILABLE_COLORS,
   Box,
-  ColorPickerContent,
+  type ColorPickerLabels,
+  colorSwatchClassName,
   DrawCharPickerContent,
+  Flex,
   FormattingPickerContent,
   getBoardColor,
   insertTemplateContent,
+  resolveCode62Glyph,
   type TemplateEditorToolbarLabels,
   type TemplateEditorToolbarProps,
   Text,
@@ -26,11 +29,13 @@ import {
   Copy,
   Download,
   Eraser,
+  Heart,
   House,
   Palette,
   Redo2,
   Scissors,
-  SquareFunction,
+  Sigma,
+  Thermometer,
   Type,
   Undo2,
   Variable,
@@ -169,13 +174,81 @@ function useRovingTabStop(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /**
+ * The Colors popover as one row (FABLE-2681 S3): eight swatches carrying the
+ * digit that picks them, then the board's code-62 glyph (degree or heart), and
+ * a one-line hint. Swatch classes and the glyph rule are the kit's.
+ */
+function ColorStrip({
+  onInsert,
+  deviceType,
+  code62Glyph,
+  labels,
+  hint,
+}: {
+  onInsert: (value: string) => void;
+  deviceType?: TemplateEditorToolbarProps["deviceType"];
+  code62Glyph?: TemplateEditorToolbarProps["code62Glyph"];
+  labels?: Partial<ColorPickerLabels>;
+  hint: string;
+}) {
+  const heart = resolveCode62Glyph(deviceType ?? "flagship", code62Glyph) === "heart";
+  const name = (color: (typeof AVAILABLE_COLORS)[number]) => labels?.colorNames?.[color] ?? color;
+  return (
+    <Box className="p-1.5">
+      <Flex role="listbox" aria-label={labels?.colorPickerAriaLabel} gap="1.5" align="center">
+        {AVAILABLE_COLORS.map((color, index) => (
+          <Tooltip key={color}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                role="option"
+                aria-selected={false}
+                aria-label={labels?.colorOptionLabel?.(name(color)) ?? name(color)}
+                onClick={() => onInsert(`{{${color}}}`)}
+                className={colorSwatchClassName(color, "default", "h-9 w-9 focus-ring tabular-nums")}
+              >
+                {index + 1}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <Text>{name(color)}</Text>
+            </TooltipContent>
+          </Tooltip>
+        ))}
+        <Box aria-hidden className="mx-0.5 h-6 w-px bg-border" />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              role="option"
+              aria-selected={false}
+              aria-label={heart ? labels?.heartCharacterAriaLabel : labels?.degreeCharacterAriaLabel}
+              onClick={() => onInsert("°")}
+              className="focus-ring flex h-9 w-9 items-center justify-center rounded-md border border-input bg-muted hover:bg-accent"
+            >
+              {heart ? <Heart className="size-4 fill-current text-board-red" /> : <Thermometer className="size-4" />}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <Text>{heart ? labels?.insertHeartTooltip : labels?.insertDegreeTooltip}</Text>
+          </TooltipContent>
+        </Tooltip>
+      </Flex>
+      <Text size="xs" tone="muted" className="pt-1.5 whitespace-nowrap">
+        {hint}
+      </Text>
+    </Box>
+  );
+}
+
+/**
  * The desktop template toolbar (FABLE-WALK-3 X-7; 07c 435:58992 at 1440,
  * 437:60460 at 1024): undo · redo | cut · copy · paste | Variable, Home
  * Assistant, Color, Draw, Spacing, Formula | wrap | align. From 1280 px the
  * insert tools carry their label; below it they are icons with tooltips.
  * Import from board lives in the header's Export ▾ menu.
  *
- * Composed from kit pickers (ColorPickerContent, FormattingPickerContent,
+ * Composed from kit pickers (colour swatches, FormattingPickerContent,
  * DrawCharPickerContent, insertTemplateContent): the kit's own toolbar row
  * draws every tool as a bare icon in a fixed order, which is what X-7 changes.
  * Touch keeps the kit's toolbar.
@@ -216,6 +289,7 @@ export function LabelledTemplateToolbar({
   const [pendingEntity, setPendingEntity] = useState<string | null>(null);
   const [entityOpen, setEntityOpen] = useState(false);
   const [colorsOpen, setColorsOpen] = useState(false);
+  const colorsRef = useRef<HTMLDivElement>(null);
   const brush = drawBrush ?? { kind: "color", color: "red" };
 
   useEffect(() => {
@@ -251,14 +325,20 @@ export function LabelledTemplateToolbar({
     return () => cancelAnimationFrame(frame);
   }, [pendingEntity, insert]);
 
-  // X-9: while Colors is open, 1–8 pick a colour (the order of the swatches).
+  // X-9: while Colors is open, 1–8 pick a colour (the order of the swatches) —
+  // only while focus is in Colors itself. A digit typed in the template is
+  // text (FABLE-2681 M1). After a digit pick focus goes back to the Color
+  // button, so a run of digits keeps picking.
   useEffect(() => {
     if (!colorsOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || !/^[1-8]$/.test(event.key)) return;
+      const colors = colorsRef.current;
+      if (!colors || !colors.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();
       insert(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
+      colors.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
@@ -494,24 +574,26 @@ export function LabelledTemplateToolbar({
               </>
             )}
             {hasColors && (
-              <ToolbarDropdown
-                label={strings.color}
-                showLabel
-                returnFocus={focusEditor}
-                onOpenChange={setColorsOpen}
-                icon={<Palette className="size-4" />}
-              >
-                {/* X-9: picking keeps the popover open, as the phone sheet does. */}
-                <ColorPickerContent
-                  onInsert={insert}
-                  deviceType={deviceType}
-                  code62Glyph={code62Glyph}
-                  labels={colorPickerLabels}
-                />
-                <Text size="xs" tone="muted" className="max-w-64 px-3 pb-2">
-                  {strings.colorsHint}
-                </Text>
-              </ToolbarDropdown>
+              <Box ref={colorsRef} className="contents">
+                <ToolbarDropdown
+                  label={strings.color}
+                  showLabel
+                  returnFocus={focusEditor}
+                  onOpenChange={setColorsOpen}
+                  closeOnTabOut
+                  icon={<Palette className="size-4" />}
+                >
+                  {/* X-9: picking keeps it open, as the phone sheet does. S3: one
+                      numbered row, so it covers only the card's header line. */}
+                  <ColorStrip
+                    onInsert={insert}
+                    deviceType={deviceType}
+                    code62Glyph={code62Glyph}
+                    labels={colorPickerLabels}
+                    hint={strings.colorsHint}
+                  />
+                </ToolbarDropdown>
+              </Box>
             )}
           </>
         )}
@@ -541,7 +623,7 @@ export function LabelledTemplateToolbar({
             )}
             <Tool
               name={labels.insertFormula}
-              icon={<SquareFunction className="size-4" />}
+              icon={<Sigma className="size-4" />}
               label={strings.formula}
               onClick={() =>
                 editor

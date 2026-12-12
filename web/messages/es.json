@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Línea {line} (vacía)",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar del tablero…",
-    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}"
+    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}",
+    "exportOrImport": "Exportar o importar"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
@@ -2923,7 +2924,7 @@
     "toolColor": "Color",
     "toolDraw": "Dibujar",
     "wrapOntoRowsBelow": "Continuar esta línea en las filas de abajo",
-    "colorsPopoverHint": "Elige un color, o pulsa 1–8, para insertar una casilla en el cursor. Sigue abierto para el siguiente; Esc o un clic fuera lo cierra."
+    "colorsPopoverHint": "Sigue abierto · 1–8 eligen · Esc cierra"
   },
   "variablePicker": {
     "noVariablesAvailable": "No hay variables disponibles",

@@ -28,6 +28,8 @@ interface ToolbarDropdownProps {
   returnFocus?: () => void;
   /** Told when the panel opens and closes. */
   onOpenChange?: (open: boolean) => void;
+  /** Close when Tab moves focus out of the trigger and panel (a panel that stays open after a pick). */
+  closeOnTabOut?: boolean;
   "data-testid"?: string;
 }
 
@@ -42,6 +44,7 @@ export function ToolbarDropdown({
   showLabel = false,
   returnFocus,
   onOpenChange,
+  closeOnTabOut = false,
   "data-testid": dataTestId,
 }: ToolbarDropdownProps) {
   const [isOpen, setIsOpenState] = useState(false);
@@ -51,6 +54,7 @@ export function ToolbarDropdown({
   };
   const dropdownRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const tabbing = useRef(false);
   const [panelShift, setPanelShift] = useState(0);
 
   // The panel is plain `absolute top-full left-0` with no collision handling,
@@ -136,7 +140,22 @@ export function ToolbarDropdown({
 
   return (
     <TooltipProvider>
-      <Box ref={dropdownRef} className="relative">
+      <Box
+        ref={dropdownRef}
+        className="relative"
+        // Tab or Shift+Tab out of the trigger and panel closes a panel that stays
+        // open after a pick; a pick that hands focus to the template does not.
+        onKeyDown={(event: React.KeyboardEvent) => {
+          tabbing.current = event.key === "Tab";
+        }}
+        onBlur={(event: React.FocusEvent) => {
+          const viaTab = tabbing.current;
+          tabbing.current = false;
+          if (!closeOnTabOut || !isOpen || !viaTab) return;
+          const next = event.relatedTarget as Node | null;
+          if (!next || !dropdownRef.current?.contains(next)) handleClose();
+        }}
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <button

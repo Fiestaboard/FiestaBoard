@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Rad {line} (tom)",
     "exportPageItem": "Exportera sida…",
     "importFromBoard": "Importera från tavlan…",
-    "importFromBoardHint": "Ersätter mallen med det {board} visar nu"
+    "importFromBoardHint": "Ersätter mallen med det {board} visar nu",
+    "exportOrImport": "Exportera eller importera"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",
@@ -2923,7 +2924,7 @@
     "toolColor": "Färg",
     "toolDraw": "Rita",
     "wrapOntoRowsBelow": "Bryt den här raden till raderna nedanför",
-    "colorsPopoverHint": "Välj en färg, eller tryck 1–8, för att infoga en ruta vid markören. Den förblir öppen för nästa; Esc eller ett klick utanför stänger den."
+    "colorsPopoverHint": "Förblir öppen · 1–8 väljer · Esc stänger"
   },
   "variablePicker": {
     "noVariablesAvailable": "Inga variabler tillgängliga",

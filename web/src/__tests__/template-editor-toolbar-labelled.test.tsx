@@ -12,7 +12,14 @@ import { TemplateEditorToolbar } from "@/components/tiptap-template-editor/compo
 const inserted: string[] = [];
 vi.mock("@fiestaboard/ui", async (importOriginal) => {
   const mod = (await importOriginal()) as Record<string, unknown>;
-  return { ...mod, insertTemplateContent: (_editor: unknown, text: string) => inserted.push(text) };
+  return {
+    ...mod,
+    // As the real one does, insertion takes focus away from the toolbar.
+    insertTemplateContent: (_editor: unknown, text: string) => {
+      inserted.push(text);
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    },
+  };
 });
 
 function fakeEditor() {
@@ -193,5 +200,44 @@ describe("Colors popover (X-9)", () => {
     await user.keyboard("{Escape}");
     await user.keyboard("3");
     expect(inserted).toEqual([]);
+  });
+
+  // FABLE-2681 M1: after a swatch click the caret is back in the template;
+  // "3 PM" typed there is text, not a yellow tile.
+  it("leaves digits typed in the template to the template while it is open", async () => {
+    const user = await openColors();
+    const template = document.body.appendChild(document.createElement("textarea"));
+    await user.click(screen.getByRole("option", { name: /Blue/ }));
+    template.focus();
+    await user.keyboard("3 PM");
+    expect(inserted).toEqual(["{{blue}}"]);
+    expect(template.value).toBe("3 PM");
+    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+    template.remove();
+  });
+
+  it("puts focus back on Color after a digit pick, so a run of digits keeps picking", async () => {
+    const user = await openColors();
+    await user.keyboard("3");
+    expect(screen.getByRole("button", { name: "Color" })).toHaveFocus();
+  });
+
+  it("closes when Tab leaves it", async () => {
+    const user = await openColors();
+    // Tab from Color walks into the strip (still inside); Shift+Tab leaves.
+    await user.tab();
+    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+  });
+
+  // FABLE-2681 S3: one row that covers only the card's header line.
+  it("is one numbered strip: eight swatches labelled 1–8", async () => {
+    await openColors();
+    const strip = screen.getByRole("listbox", { name: /color/i });
+    const swatches = within(strip).getAllByRole("option").slice(0, 8);
+    expect(swatches.map((s) => s.textContent)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(screen.getByText("Stays open · 1–8 pick · Esc closes")).toBeInTheDocument();
   });
 });

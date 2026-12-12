@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Satır {line} (boş)",
     "exportPageItem": "Sayfayı dışa aktar…",
     "importFromBoard": "Panodan içe aktar…",
-    "importFromBoardHint": "Şablonu {board} panosunun şu anda gösterdiğiyle değiştirir"
+    "importFromBoardHint": "Şablonu {board} panosunun şu anda gösterdiğiyle değiştirir",
+    "exportOrImport": "Dışa veya içe aktar"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",
@@ -2923,7 +2924,7 @@
     "toolColor": "Renk",
     "toolDraw": "Çiz",
     "wrapOntoRowsBelow": "Bu satırı alttaki satırlara kaydır",
-    "colorsPopoverHint": "İmlecin olduğu yere kutucuk eklemek için bir renk seçin ya da 1–8’e basın. Sonraki için açık kalır; Esc ya da dışarıya tıklamak kapatır."
+    "colorsPopoverHint": "Açık kalır · 1–8 seçer · Esc kapatır"
   },
   "variablePicker": {
     "noVariablesAvailable": "Kullanılabilir değişken yok",

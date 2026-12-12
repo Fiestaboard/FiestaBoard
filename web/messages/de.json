@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Zeile {line} (leer)",
     "exportPageItem": "Seite exportieren…",
     "importFromBoard": "Vom Board importieren…",
-    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt"
+    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt",
+    "exportOrImport": "Exportieren oder importieren"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2923,7 +2924,7 @@
     "toolColor": "Farbe",
     "toolDraw": "Zeichnen",
     "wrapOntoRowsBelow": "Diese Zeile in die Zeilen darunter umbrechen",
-    "colorsPopoverHint": "Wähle eine Farbe oder drücke 1–8, um an der Cursorposition eine Kachel einzufügen. Das Menü bleibt für die nächste offen; Esc oder ein Klick daneben schließt es."
+    "colorsPopoverHint": "Bleibt offen · 1–8 wählen · Esc schließt"
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",

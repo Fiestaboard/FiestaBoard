@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "{line} 行目（空白）",
     "exportPageItem": "ページをエクスポート…",
     "importFromBoard": "ボードから取り込む…",
-    "importFromBoardHint": "テンプレートを {board} の現在の表示で置き換えます"
+    "importFromBoardHint": "テンプレートを {board} の現在の表示で置き換えます",
+    "exportOrImport": "エクスポートまたは取り込み"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",
@@ -2923,7 +2924,7 @@
     "toolColor": "色",
     "toolDraw": "描く",
     "wrapOntoRowsBelow": "この行を下の行へ折り返す",
-    "colorsPopoverHint": "色を選ぶか 1–8 を押すと、カーソル位置にタイルを挿入します。続けて選べるよう開いたままです。Esc か外側のクリックで閉じます。"
+    "colorsPopoverHint": "開いたまま · 1–8 で選択 · Esc で閉じる"
   },
   "variablePicker": {
     "noVariablesAvailable": "利用可能な変数がありません",

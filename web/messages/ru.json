@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Строка {line} (пустая)",
     "exportPageItem": "Экспорт страницы…",
     "importFromBoard": "Импорт с табло…",
-    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас"
+    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас",
+    "exportOrImport": "Экспорт или импорт"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",
@@ -2923,7 +2924,7 @@
     "toolColor": "Цвет",
     "toolDraw": "Рисовать",
     "wrapOntoRowsBelow": "Перенести эту строку на ряды ниже",
-    "colorsPopoverHint": "Выберите цвет или нажмите 1–8, чтобы вставить плитку у курсора. Меню остаётся открытым для следующей; Esc или щелчок снаружи закрывает его."
+    "colorsPopoverHint": "Остаётся открытым · 1–8 — выбор · Esc — закрыть"
   },
   "variablePicker": {
     "noVariablesAvailable": "Нет доступных переменных",

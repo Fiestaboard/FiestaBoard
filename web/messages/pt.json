@@ -1800,7 +1800,8 @@
     "discardChangedLineEmpty": "Linha {line} (vazia)",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar do quadro…",
-    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora"
+    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora",
+    "exportOrImport": "Exportar ou importar"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2923,7 +2924,7 @@
     "toolColor": "Cor",
     "toolDraw": "Desenhar",
     "wrapOntoRowsBelow": "Continuar esta linha nas filas abaixo",
-    "colorsPopoverHint": "Escolha uma cor, ou prima 1–8, para inserir uma peça no cursor. Fica aberto para a próxima; Esc ou um clique fora fecha-o."
+    "colorsPopoverHint": "Fica aberto · 1–8 escolhem · Esc fecha"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",
