@@ -207,6 +207,8 @@ describe("Phone state line and More's NOW group (Y-9)", () => {
     await user.click(more[more.length - 1]);
     const now = await screen.findByTestId("editor-more-now");
     expect(within(now).getByText("Live until 4:00 PM · Kitchen goes back to its schedule")).toBeInTheDocument();
+    // FABLE-2684 S3: the row says what it discards, as History does.
+    expect(within(now).getByRole("button", { name: /^Discard draft/ })).toBeInTheDocument();
     await user.click(within(now).getByRole("button", { name: /Stop showing on Kitchen/ }));
     await waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });

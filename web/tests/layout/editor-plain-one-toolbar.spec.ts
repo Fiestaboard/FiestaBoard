@@ -113,3 +113,20 @@ test("1440px: {{ in the Plain field opens the variable list and Enter writes the
   await expect(list).toHaveCount(0);
   await expect(field).toHaveValue(/ \{\{weather\.temperature\}\}$/);
 });
+
+// FABLE-2684 should-fix 5: a query nothing matches says so, as the Rich picker does.
+test("1440px: {{ with no match in the Plain field says so and points to Integrations", async ({ page }) => {
+  await open(page);
+  await mode(page).getByRole("button", { name: "Plain", exact: true }).click();
+  const field = page.locator("#page-template-plain");
+  await field.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" {{zzzq");
+  const list = page.getByTestId("inline-variable-suggestion");
+  await expect(list).toContainText("No variable matches “zzzq”");
+  await expect(list.getByRole("link", { name: "Open Integrations" })).toBeVisible();
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(field).toHaveValue(/ \{\{zzzq$/);
+});

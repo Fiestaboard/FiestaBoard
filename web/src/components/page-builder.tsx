@@ -3425,7 +3425,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             <ListRow
               render={<button type="button" />}
               leading={<Undo2 aria-hidden className="size-4" />}
-              title={tTouch("discardDraft")}
+              title={tIde("discardDraft")}
               description={tPhone("discardDraftWhy")}
               onClick={(event) => closeMoreThen(event, () => void draftState.onDiscard?.())}
             />

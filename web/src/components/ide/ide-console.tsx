@@ -246,14 +246,23 @@ export function IdeConsole({
                   onClick={() => {
                     const cards = document.querySelector<HTMLElement>('[data-slot="line-overflow-warnings"]');
                     cards?.scrollIntoView({ block: "nearest" });
-                    cards?.querySelector<HTMLElement>("button:not(:disabled), [tabindex]")?.focus();
+                    const target = cards?.querySelector<HTMLElement>("button:not(:disabled)");
+                    // FABLE-2684 S1: no fix to press, so the cards themselves take focus.
+                    if (target) target.focus();
+                    else if (cards) {
+                      cards.tabIndex = -1;
+                      cards.focus();
+                    }
                   }}
                 >
                   {t("problemsAbove", { count: carded.length })}
                 </Button>
-                <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
-                  {`· ${t("problemsAboveHint")}`}
-                </Text>
+                {/* Only overflow cards offer a fix (Wrap); past-the-board cards don't. */}
+                {carded.some((problem) => problem.kind === "line_too_long") && (
+                  <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
+                    {`· ${t("problemsAboveHint")}`}
+                  </Text>
+                )}
               </Flex>
             )}
             {(rest.length > 0 || carded.length === 0) && (

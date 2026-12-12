@@ -471,6 +471,35 @@ describe("Creator IDE at 1024 px and wider", () => {
     expect(within(console).queryByText(/Line 3|Line 13/)).not.toBeInTheDocument();
   });
 
+  // FABLE-2684 should-fix 1: with no fix to press, the link still lands on the cards.
+  it("puts focus on the cards when they offer no button, and promises no fixes", async () => {
+    mockHub();
+    server.use(
+      http.post("/api/templates/validate", () =>
+        HttpResponse.json({
+          valid: false,
+          rows: 12,
+          cols: 29,
+          errors: [{ line: 13, column: 0, message: "Line 13 is past the board", code: "beyond_board" }],
+        }),
+      ),
+    );
+    const builder = fakeBuilder();
+    (builder as unknown as { getCardedLines: () => unknown }).getCardedLines = () => ({
+      overflow: [],
+      pastBoard: [13],
+    });
+    const cards = document.createElement("div");
+    cards.setAttribute("data-slot", "line-overflow-warnings");
+    document.body.append(cards);
+    renderIde(builder);
+    const console = screen.getByRole("region", { name: "Console" });
+    const link = await within(console).findByRole("button", { name: "1 problem above" });
+    expect(within(console).queryByText(/with their fixes/)).not.toBeInTheDocument();
+    fireEvent.click(link);
+    expect(document.activeElement).toBe(cards);
+  });
+
   it("lists every problem when no card shows any of them", async () => {
     mockHub();
     server.use(

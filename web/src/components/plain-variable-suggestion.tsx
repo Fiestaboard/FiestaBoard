@@ -1,8 +1,9 @@
 "use client";
 
-import { Box } from "@fiestaboard/ui";
+import { Box, Text, TextLink } from "@fiestaboard/ui";
 import { type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useInRouterContext, useNavigate } from "react-router";
 
 import { placeInlineList } from "@/components/tiptap-template-editor/components/InlineVariableSuggestion";
 import { useVariableCatalog } from "@/components/tiptap-template-editor/components/use-variable-catalog";
@@ -18,6 +19,32 @@ import {
   VariableRowList,
 } from "@/components/tiptap-template-editor/components/VariableRowList";
 import { useTranslations } from "@/i18n/translations";
+
+/** "Open Integrations", in-app inside the router so an unsaved page's leave guard still asks. */
+function RouterIntegrationsLink({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <TextLink
+      href="/integrations"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        void navigate("/integrations");
+      }}
+    >
+      {children}
+    </TextLink>
+  );
+}
+
+function IntegrationsLink({ children }: { children: React.ReactNode }) {
+  return useInRouterContext() ? (
+    <RouterIntegrationsLink>{children}</RouterIntegrationsLink>
+  ) : (
+    <TextLink href="/integrations">{children}</TextLink>
+  );
+}
 
 /** The open `{{query` the caret ends, as the rich editor reads it (X-8). */
 const OPEN_TOKEN = /\{\{([A-Za-z0-9_.]*)$/;
@@ -127,7 +154,9 @@ export function PlainVariableSuggestion({
   );
   const rowGroups = useMemo<VariableRowGroup[]>(() => [{ plugin: "__inline", name: "", rows }], [rows]);
   const active = rows.length ? Math.min(activeIndex, rows.length - 1) : -1;
-  const open = !!trigger && rows.length > 0;
+  // FABLE-2684 S5: a query nothing matches says so, as the Rich picker does.
+  const nothing = !!trigger && trigger.query.length > 0 && rows.length === 0;
+  const open = !!trigger && (rows.length > 0 || nothing);
 
   const latest = useRef({ rows, active, trigger, open });
   useEffect(() => {
@@ -173,11 +202,12 @@ export function PlainVariableSuggestion({
       switch (event.key) {
         case "ArrowDown":
         case "ArrowUp":
+          if (!current.length) return;
           setActiveIndex((index + (event.key === "ArrowDown" ? 1 : -1) + current.length) % current.length);
           break;
         case "Enter":
         case "Tab":
-          if (event.shiftKey) used = false;
+          if (event.shiftKey || !current.length) used = false;
           else pickRef.current(current[index]);
           break;
         case "Escape":
@@ -223,7 +253,7 @@ export function PlainVariableSuggestion({
     if (!open || !textarea) return;
     textarea.setAttribute("aria-expanded", "true");
     textarea.setAttribute("aria-controls", listId);
-    textarea.setAttribute("aria-activedescendant", variableOptionId(listId, active));
+    if (active >= 0) textarea.setAttribute("aria-activedescendant", variableOptionId(listId, active));
     return () => {
       textarea.removeAttribute("aria-expanded");
       textarea.removeAttribute("aria-controls");
@@ -261,16 +291,24 @@ export function PlainVariableSuggestion({
       style={{ visibility: "hidden" }}
       className="fixed z-50 flex w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
     >
-      <VariableRowList
-        listId={listId}
-        label={t("listLabel")}
-        groups={rowGroups}
-        showGroups={false}
-        activeIndex={active}
-        onActiveIndexChange={setActiveIndex}
-        onPick={pick}
-        className="max-h-[224px] min-h-0"
-      />
+      {nothing ? (
+        <Text tone="muted" size="sm" className="px-3 py-4 text-center">
+          <Text as="span">{t("noVariableMatches", { query: trigger.query })}</Text>
+          {" · "}
+          <IntegrationsLink>{t("openIntegrations")}</IntegrationsLink>
+        </Text>
+      ) : (
+        <VariableRowList
+          listId={listId}
+          label={t("listLabel")}
+          groups={rowGroups}
+          showGroups={false}
+          activeIndex={active}
+          onActiveIndexChange={setActiveIndex}
+          onPick={pick}
+          className="max-h-[224px] min-h-0"
+        />
+      )}
       <VariableKeyHints escape={t("hintKeepText")} />
     </Box>,
     document.body,

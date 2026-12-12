@@ -272,6 +272,8 @@ export function ChangePageDialog({
         toast.success(
           time ? t("toastShownUntil", { board: displayName, time }) : t("toastShownNow", { board: displayName }),
           {
+            // FABLE-2684 S2: the only one-tap Stop stays up long enough to reach.
+            duration: 10_000,
             action: {
               label: t("toastStop"),
               onClick: () =>
@@ -282,6 +284,10 @@ export function ChangePageDialog({
                     nudgeDisplay(board?.id);
                     onShown?.();
                     toast(t("toastStopped", { board: displayName }));
+                    // Focus goes back to the editor's Show now, as Shows on's Stop does (S2).
+                    requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>('[data-slot="page-editor-primary-action"]')?.focus(),
+                    );
                   })
                   .catch(() => toast.error(t("toastStopFailed", { board: displayName }))),
             },

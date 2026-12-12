@@ -247,6 +247,25 @@ describe("ChangePageDialog (desktop)", () => {
     await waitFor(() => expect(cleared).toEqual(["kitchen"]));
   });
 
+  // FABLE-2684 should-fix 2: the one-tap Stop stays long enough to reach, and lands focus on Show now.
+  it("from the editor, keeps the Show now toast up for 10 s and puts focus on Show now after Stop", async () => {
+    captureOverride();
+    server.use(http.delete(`${API}/settings/temporary-override`, () => HttpResponse.json({ active: false })));
+    const showNow = document.createElement("button");
+    showNow.setAttribute("data-slot", "page-editor-primary-action");
+    document.body.append(showNow);
+    const success = vi.spyOn(toast, "success");
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    const options = success.mock.lastCall![1] as unknown as { duration: number; action: { onClick: () => void } };
+    expect(options.duration).toBe(10_000);
+    options.action.onClick();
+    await waitFor(() => expect(document.activeElement).toBe(showNow));
+    showNow.remove();
+  });
+
   it("previews the page at Fit with no zoom pills: the whole board it is about to show (X-11)", async () => {
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
     const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
