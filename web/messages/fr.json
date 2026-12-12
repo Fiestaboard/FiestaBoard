@@ -1663,8 +1663,7 @@
     "toastPaused": "Enregistré. {page} s’affichera à la reprise de {board}.",
     "toastNotSent": "Enregistré, mais l’envoi vers {board} a échoué.",
     "toastError": "Impossible de changer la page",
-    "showPageTitle": "Afficher {page} sur {board}",
-    "showPageDescription": "Pendant combien de temps ?"
+    "showPageTitle": "Afficher {page} sur {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Application inaccessible. Vérifiez votre réseau ou que FiestaBoard est en cours d'exécution.",

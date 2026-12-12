@@ -1663,8 +1663,7 @@
     "toastPaused": "Сохранено. «{page}» появится, когда вы возобновите {board}.",
     "toastNotSent": "Сохранено, но отправить на {board} не удалось.",
     "toastError": "Не удалось сменить страницу",
-    "showPageTitle": "Показать {page} на {board}",
-    "showPageDescription": "Как долго?"
+    "showPageTitle": "Показать {page} на {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Не удаётся подключиться к приложению. Проверьте сеть или запущен ли FiestaBoard.",

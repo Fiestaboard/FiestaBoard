@@ -1663,8 +1663,7 @@
     "toastPaused": "保存しました。{board} を再開すると {page} が表示されます。",
     "toastNotSent": "保存しましたが、{board} への送信に失敗しました。",
     "toastError": "ページを変更できませんでした",
-    "showPageTitle": "{page} を {board} に表示",
-    "showPageDescription": "表示する時間は?"
+    "showPageTitle": "{page} を {board} に表示"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "アプリに接続できません。ネットワークまたは FiestaBoard の起動を確認してください。",

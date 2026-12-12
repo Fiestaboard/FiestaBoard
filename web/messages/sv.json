@@ -1663,8 +1663,7 @@
     "toastPaused": "Sparat. {page} visas när du återupptar {board}.",
     "toastNotSent": "Sparat, men det gick inte att skicka till {board}.",
     "toastError": "Det gick inte att byta sida",
-    "showPageTitle": "Visa {page} på {board}",
-    "showPageDescription": "Hur länge?"
+    "showPageTitle": "Visa {page} på {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan inte nå appen. Kontrollera nätverket eller att FiestaBoard körs.",

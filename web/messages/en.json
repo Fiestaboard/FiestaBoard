@@ -3853,8 +3853,7 @@
     "toastPaused": "Saved. {page} shows when you resume {board}.",
     "toastNotSent": "Saved, but sending to {board} failed.",
     "toastError": "Couldn’t change the page",
-    "showPageTitle": "Show {page} on {board}",
-    "showPageDescription": "How long?"
+    "showPageTitle": "Show {page} on {board}"
   },
   "editorHeaderPhone": {
     "draftSaved": "Draft saved",

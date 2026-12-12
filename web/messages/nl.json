@@ -1663,8 +1663,7 @@
     "toastPaused": "Opgeslagen. {page} verschijnt als je {board} hervat.",
     "toastNotSent": "Opgeslagen, maar verzenden naar {board} is mislukt.",
     "toastError": "Pagina wisselen mislukt",
-    "showPageTitle": "{page} tonen op {board}",
-    "showPageDescription": "Hoe lang?"
+    "showPageTitle": "{page} tonen op {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan de app niet bereiken. Controleer je netwerk of of FiestaBoard draait.",

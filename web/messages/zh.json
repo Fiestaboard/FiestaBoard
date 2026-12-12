@@ -1663,8 +1663,7 @@
     "toastPaused": "已保存。继续 {board} 后将显示 {page}。",
     "toastNotSent": "已保存，但发送到 {board} 失败。",
     "toastError": "无法更换页面",
-    "showPageTitle": "在 {board} 上显示 {page}",
-    "showPageDescription": "显示多久?"
+    "showPageTitle": "在 {board} 上显示 {page}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "无法连接应用。请检查网络或 FiestaBoard 是否在运行。",

@@ -1663,8 +1663,7 @@
     "toastPaused": "Kaydedildi. {board} devam ettirildiğinde {page} gösterilir.",
     "toastNotSent": "Kaydedildi ama {board} cihazına gönderilemedi.",
     "toastError": "Sayfa değiştirilemedi",
-    "showPageTitle": "{page} sayfasını {board} üzerinde göster",
-    "showPageDescription": "Ne kadar süre?"
+    "showPageTitle": "{page} sayfasını {board} üzerinde göster"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Uygulamaya ulaşılamıyor. Ağınızı veya FiestaBoard'un çalışıp çalışmadığını kontrol edin.",

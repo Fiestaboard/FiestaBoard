@@ -67,7 +67,19 @@ export interface HomeBoardProps {
   /** Announce each change through the kit's polite live region: only for the
    *  live board, when this browser asked to hear board changes (07e). */
   announceUpdates?: boolean;
+  /**
+   * The whole board at Fit, with no Fit / Actual pills and no caption, and
+   * the session's mode left alone: a dialog's preview of the board it asks
+   * about (X-11). A scrolling preview there cropped the very board in question.
+   */
+  fit?: boolean;
 }
+
+/**
+ * A dialog's board preview (X-11): Fit, no pills, and no "Overview · tap
+ * Actual to read" caption (`minTile` 1: a dialog has no Actual size to offer).
+ */
+export const DIALOG_FIT = { mode: "fit", persist: false, showModeToggle: false, minTile: 1 } as const;
 
 /**
  * One display, drawn the way it looks on the wall: an LED board as its LED
@@ -87,6 +99,7 @@ export function HomeBoard({
   previewLabel,
   layout,
   announceUpdates = false,
+  fit = false,
 }: HomeBoardProps) {
   return (
     <DevicePreview
@@ -114,6 +127,7 @@ export function HomeBoard({
         // Which code-62 flap this board carries (issue #1657).
         code62Glyph={resolveCode62Glyph(geometry.deviceType, board?.code62_glyph ?? fallbackGlyph)}
         announceUpdates={announceUpdates}
+        {...(fit && DIALOG_FIT)}
       />
     </DevicePreview>
   );

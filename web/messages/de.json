@@ -1663,8 +1663,7 @@
     "toastPaused": "Gespeichert. {page} erscheint, sobald {board} fortgesetzt wird.",
     "toastNotSent": "Gespeichert, aber das Senden an {board} ist fehlgeschlagen.",
     "toastError": "Seite konnte nicht gewechselt werden",
-    "showPageTitle": "{page} auf {board} zeigen",
-    "showPageDescription": "Wie lange?"
+    "showPageTitle": "{page} auf {board} zeigen"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "App nicht erreichbar. Netzwerk prüfen oder prüfen, ob FiestaBoard läuft.",

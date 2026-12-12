@@ -214,7 +214,8 @@ describe("ChangePageDialog (desktop)", () => {
     const onShown = vi.fn();
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday", onShown });
     const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
-    expect(within(dialog).getByText("How long?")).toBeInTheDocument();
+    // X-11: the question is asked once, by the duration step, not again under the title.
+    expect(within(dialog).queryByText("How long?")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("searchbox")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("radio", { name: "Collections" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Good night/ })).not.toBeInTheDocument();
@@ -222,6 +223,19 @@ describe("ChangePageDialog (desktop)", () => {
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]).toMatchObject({ board_id: "kitchen", page_id: "taco" });
     await waitFor(() => expect(onShown).toHaveBeenCalledTimes(1));
+  });
+
+  it("previews the page at Fit with no zoom pills: the whole board it is about to show (X-11)", async () => {
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    const viewport = await waitFor(() => {
+      const root = dialog.querySelector<HTMLElement>("[data-mode]");
+      expect(root).not.toBeNull();
+      return root!;
+    });
+    expect(viewport).toHaveAttribute("data-mode", "fit");
+    expect(within(dialog).queryByRole("radio", { name: "Actual size" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Actual size" })).not.toBeInTheDocument();
   });
 
   it("from the editor, can show a page the cached list does not have yet (a page just saved)", async () => {
@@ -310,7 +324,7 @@ describe("ChangePageDialog (phone, two steps)", () => {
     asPhone();
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
     const sheet = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
-    expect(within(sheet).getByText("How long?")).toBeInTheDocument();
+    expect(within(sheet).queryByText("How long?")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Show now" })).toBeEnabled();
   });

@@ -1663,8 +1663,7 @@
     "toastPaused": "Salvato. {page} compare quando riprendi {board}.",
     "toastNotSent": "Salvato, ma l’invio a {board} non è riuscito.",
     "toastError": "Impossibile cambiare la pagina",
-    "showPageTitle": "Mostra {page} su {board}",
-    "showPageDescription": "Per quanto tempo?"
+    "showPageTitle": "Mostra {page} su {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Impossibile raggiungere l'app. Controlla la rete o che FiestaBoard sia in esecuzione.",
