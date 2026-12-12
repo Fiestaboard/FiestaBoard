@@ -51,6 +51,7 @@ import { useTranslations } from "@/i18n/translations";
 
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
+import { rowTileCounts } from "./utils/length-calculator";
 
 /** A single painted board cell within a stroke, in row/col board coordinates. */
 export interface StrokePaint {
@@ -312,6 +313,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const [editorLineCount, setEditorLineCount] = useState(() => (value || "").split("\n").length);
     // Actual rendered pixel height of each board line (for gutter alignment)
     const [lineHeights, setLineHeights] = useState<number[]>(() => Array.from({ length: boardLines }, () => 24));
+    // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
+    const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
     const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
     const activeLineTop =
@@ -1091,6 +1094,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
         while (heights.length < boardLines) heights.push(24);
         setLineHeights(heights);
+        const tiles = rowTileCounts(editor.getJSON());
+        setRowTiles((current) =>
+          current.length === tiles.length && current.every((n, i) => n === tiles[i]) ? current : tiles,
+        );
       } catch {
         // ignore transient measurement errors
       }
@@ -1609,6 +1616,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               {/* Positioned, so it paints over the active-line band. */}
               <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
                 {/* Line numbers gutter */}
+                {/* The numbers are for sighted reading only; a wrap glyph says what it means (W4-A). */}
                 <Box
                   className="select-none shrink-0 text-right"
                   style={{
@@ -1616,7 +1624,6 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     lineHeight: "1.5rem",
                     minWidth: "1.25rem",
                   }}
-                  aria-hidden="true"
                 >
                   {Array.from({ length: totalRows }, (_, i) => (
                     <Box
@@ -1634,14 +1641,27 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                               : "var(--muted-foreground)",
                       }}
                     >
-                      {i + 1}
+                      <Box aria-hidden="true">{i + 1}</Box>
                       {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
                       {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
-                      {(lineHeights[i] ?? 24) >= 40 && (
-                        <Box data-testid="template-row-wraps" className="text-muted-foreground">
-                          ↪
-                        </Box>
-                      )}
+                      {(lineHeights[i] ?? 24) >= 40 &&
+                        (() => {
+                          // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                          const note = tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", {
+                            cols: boardWidth,
+                          });
+                          return (
+                            <Box
+                              data-testid="template-row-wraps"
+                              role="img"
+                              aria-label={note}
+                              title={note}
+                              className="cursor-help text-muted-foreground"
+                            >
+                              ↪
+                            </Box>
+                          );
+                        })()}
                     </Box>
                   ))}
                 </Box>

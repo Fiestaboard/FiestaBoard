@@ -4495,6 +4495,8 @@
     "missingOff": "{plugin} отключено в разделе «Интеграции»"
   },
   "templateCard": {
+    "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
+    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",

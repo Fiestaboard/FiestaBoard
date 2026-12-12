@@ -4495,6 +4495,8 @@
     "missingOff": "{plugin} è disattivato in Integrazioni"
   },
   "templateCard": {
+    "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
+    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",

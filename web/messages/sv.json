@@ -4495,6 +4495,8 @@
     "missingOff": "{plugin} är avstängt under Integrationer"
   },
   "templateCard": {
+    "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
+    "wrapsLonger": "Radbryts på skärmen. Längre än tavlans {cols} kolumner.",
     "lines": "{used} / {max} rader",
     "rowsPastBoard": "{rows} > {max} rader",
     "caret": "Rad {line}, Kol {column}",

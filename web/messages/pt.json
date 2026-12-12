@@ -4495,6 +4495,8 @@
     "missingOff": "{plugin} está desativado em Integrações"
   },
   "templateCard": {
+    "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

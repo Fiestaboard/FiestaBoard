@@ -4495,6 +4495,8 @@
     "missingOff": "{plugin} está desactivado en Integraciones"
   },
   "templateCard": {
+    "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
+    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",
