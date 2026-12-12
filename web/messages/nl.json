@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Klik of sleep om te schilderen",
     "exportPageItem": "Pagina exporteren…",
     "importFromBoard": "Importeren van bord…",
-    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont"
+    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont",
+    "finishDrawingToReplay": "Stop met tekenen om opnieuw af te spelen"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",

@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Cliquez ou faites glisser pour peindre",
     "exportPageItem": "Exporter la page…",
     "importFromBoard": "Importer depuis le tableau…",
-    "importFromBoardHint": "Remplace le modèle par ce qu’affiche {board} maintenant"
+    "importFromBoardHint": "Remplace le modèle par ce qu’affiche {board} maintenant",
+    "finishDrawingToReplay": "Terminez le dessin pour rejouer"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",

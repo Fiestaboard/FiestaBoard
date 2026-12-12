@@ -20,6 +20,9 @@ import {
   Stack,
   Text,
   ToolbarDropdown,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@fiestaboard/ui";
 import {
   AlignCenter,
@@ -204,19 +207,29 @@ export function PlainTemplateToolbar({
     </Dialog>
   );
   if (variant === "plain") {
-    const icon = (label: string, glyph: ReactNode, onClick?: () => void, disabled = !onClick) => (
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        // A disabled tool still takes the hover that says why (DisabledToolReasons).
-        className="disabled:pointer-events-auto disabled:cursor-not-allowed"
-      >
-        {glyph}
-      </Button>
-    );
+    // Every tool has a kit tooltip: its name when live, why not when it is off.
+    // Off tools are `aria-disabled`, not `disabled`, so they stay in the Tab
+    // order and the reason shows on keyboard focus as well as hover (FABLE-2682).
+    const icon = (label: string, glyph: ReactNode, onClick?: () => void, reason?: string | false) => {
+      const off = !onClick || !!reason;
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={label}
+              aria-disabled={off || undefined}
+              onClick={off ? undefined : onClick}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            >
+              {glyph}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{(off && reason) || label}</TooltipContent>
+        </Tooltip>
+      );
+    };
     const rich = (tool: string) => t("worksInRich", { tool });
     const plainToolbar = (
       <Flex
@@ -229,47 +242,50 @@ export function PlainTemplateToolbar({
         data-capabilities="plain-text"
         className="w-full rounded-t-md border bg-background p-2"
       >
-        {icon(t("drawMode"), <Pencil />)}
-        {icon(t("undoAriaLabel"), <Undo2 />, onUndo, !canUndo)}
-        {icon(t("redoAriaLabel"), <Redo2 />, onRedo, !canRedo)}
+        {icon(t("drawMode"), <Pencil />, undefined, rich(t("draw")))}
+        {icon(t("undoAriaLabel"), <Undo2 />, onUndo, !canUndo && t("nothingToUndo"))}
+        {icon(t("redoAriaLabel"), <Redo2 />, onRedo, !canRedo && t("nothingToRedo"))}
         {icon(t("cutAriaLabel"), <Scissors />, onCut)}
         {icon(t("copyAriaLabel"), <Copy />, onCopy)}
         {icon(t("pasteAriaLabel"), <ClipboardPaste />, onPaste)}
-        <PlainTemplateVariablePicker
-          trigger={
-            <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
-              <Code />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PlainTemplateVariablePicker
+              trigger={
+                <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
+                  <Code />
+                </Button>
+              }
+              onInsert={onInsert}
+            />
+          </TooltipTrigger>
+          <TooltipContent>{t("variables")}</TooltipContent>
+        </Tooltip>
+        {icon(t("colors"), <Palette />, undefined, rich(t("colors")))}
+        {icon(tCard("spacing"), <Type />, undefined, rich(tCard("spacing")))}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              ref={formulaTriggerRef}
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("formula")}
+              onClick={openFormula}
+            >
+              <Sigma />
             </Button>
-          }
-          onInsert={onInsert}
-        />
-        {icon(t("colors"), <Palette />)}
-        {icon(tCard("spacing"), <Type />)}
-        <Button ref={formulaTriggerRef} size="icon-sm" variant="ghost" aria-label={t("formula")} onClick={openFormula}>
-          <Sigma />
-        </Button>
-        {icon(t("toggleWrap"), <WrapText />)}
-        {icon(t("alignLeft"), <AlignLeft />)}
-        {icon(t("alignCenter"), <AlignCenter />)}
-        {icon(t("alignRight"), <AlignRight />)}
+          </TooltipTrigger>
+          <TooltipContent>{t("formula")}</TooltipContent>
+        </Tooltip>
+        {icon(t("toggleWrap"), <WrapText />, undefined, rich(t("wrap")))}
+        {icon(t("alignLeft"), <AlignLeft />, undefined, rich(t("align")))}
+        {icon(t("alignCenter"), <AlignCenter />, undefined, rich(t("align")))}
+        {icon(t("alignRight"), <AlignRight />, undefined, rich(t("align")))}
       </Flex>
     );
     return (
       <>
         {container && createPortal(plainToolbar, container)}
-        <DisabledToolReasons
-          reasons={{
-            [t("undoAriaLabel")]: t("nothingToUndo"),
-            [t("redoAriaLabel")]: t("nothingToRedo"),
-            [t("drawMode")]: rich(t("draw")),
-            [t("colors")]: rich(t("colors")),
-            [tCard("spacing")]: rich(tCard("spacing")),
-            [t("toggleWrap")]: rich(t("wrap")),
-            [t("alignLeft")]: rich(t("align")),
-            [t("alignCenter")]: rich(t("align")),
-            [t("alignRight")]: rich(t("align")),
-          }}
-        />
         {formulaDialog}
       </>
     );

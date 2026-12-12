@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
     "exportPageItem": "Eksportuj stronę…",
     "importFromBoard": "Importuj z tablicy…",
-    "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz"
+    "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz",
+    "finishDrawingToReplay": "Zakończ rysowanie, aby odtworzyć"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",

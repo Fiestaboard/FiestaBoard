@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Нажмите или проведите, чтобы закрасить",
     "exportPageItem": "Экспорт страницы…",
     "importFromBoard": "Импорт с табло…",
-    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас"
+    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас",
+    "finishDrawingToReplay": "Завершите рисование, чтобы воспроизвести"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",

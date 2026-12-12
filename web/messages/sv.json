@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Klicka eller dra för att måla",
     "exportPageItem": "Exportera sida…",
     "importFromBoard": "Importera från tavlan…",
-    "importFromBoardHint": "Ersätter mallen med det {board} visar nu"
+    "importFromBoardHint": "Ersätter mallen med det {board} visar nu",
+    "finishDrawingToReplay": "Sluta rita för att spela upp"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",

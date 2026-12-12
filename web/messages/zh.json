@@ -1814,7 +1814,8 @@
     "drawPaintHint": "点击或拖动以涂色",
     "exportPageItem": "导出页面…",
     "importFromBoard": "从展板导入…",
-    "importFromBoardHint": "用 {board} 当前显示的内容替换模板"
+    "importFromBoardHint": "用 {board} 当前显示的内容替换模板",
+    "finishDrawingToReplay": "完成绘制后才能重播"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",

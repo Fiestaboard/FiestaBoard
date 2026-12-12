@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
     "exportPageItem": "Sayfayı dışa aktar…",
     "importFromBoard": "Panodan içe aktar…",
-    "importFromBoardHint": "Şablonu {board} panosunun şu anda gösterdiğiyle değiştirir"
+    "importFromBoardHint": "Şablonu {board} panosunun şu anda gösterdiğiyle değiştirir",
+    "finishDrawingToReplay": "Yeniden oynatmak için çizimi bitirin"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",

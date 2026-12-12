@@ -1726,7 +1726,8 @@
     "drawPaintHint": "Click or drag to paint",
     "exportPageItem": "Export page…",
     "importFromBoard": "Import from board…",
-    "importFromBoardHint": "Replaces the template with what {board} shows now"
+    "importFromBoardHint": "Replaces the template with what {board} shows now",
+    "finishDrawingToReplay": "Finish drawing to replay"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",

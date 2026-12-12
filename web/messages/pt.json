@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Clique ou arraste para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar do quadro…",
-    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora"
+    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora",
+    "finishDrawingToReplay": "Termine o desenho para reproduzir"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",

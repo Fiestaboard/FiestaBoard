@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Klicken oder ziehen zum Malen",
     "exportPageItem": "Seite exportieren…",
     "importFromBoard": "Vom Board importieren…",
-    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt"
+    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt",
+    "finishDrawingToReplay": "Zeichnen beenden, um erneut abzuspielen"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",

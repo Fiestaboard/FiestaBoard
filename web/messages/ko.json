@@ -1814,7 +1814,8 @@
     "drawPaintHint": "클릭하거나 드래그해서 칠하기",
     "exportPageItem": "페이지 내보내기…",
     "importFromBoard": "보드에서 가져오기…",
-    "importFromBoardHint": "템플릿을 {board}에 지금 표시된 내용으로 바꿉니다"
+    "importFromBoardHint": "템플릿을 {board}에 지금 표시된 내용으로 바꿉니다",
+    "finishDrawingToReplay": "다시 재생하려면 그리기를 마치세요"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",

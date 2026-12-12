@@ -125,6 +125,7 @@ import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/
 import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
   DrawHistoryEvent,
@@ -2905,11 +2906,21 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field. */}
       {plainCard && (
         <Popover>
-          <PopoverTrigger asChild>
-            <Button size="icon-sm" variant="ghost" className="ms-auto rounded-full" aria-label={tPlain("syntaxTitle")}>
-              <CircleHelp aria-hidden="true" />
-            </Button>
-          </PopoverTrigger>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="ms-auto rounded-full"
+                  aria-label={tPlain("syntaxTitle")}
+                >
+                  <CircleHelp aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+            </TooltipTrigger>
+            <TooltipContent>{tPlain("syntaxTitle")}</TooltipContent>
+          </Tooltip>
           <PopoverContent label={tPlain("syntaxTitle")} className="w-80 p-3">
             <Stack gap="2">
               <Text as="p" size="sm" weight="semibold">
@@ -2960,6 +2971,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Keys come from the shortcut registry the `?` list reads (slice 2.7).
       if (matchesShortcut(e, EDITOR_SHORTCUTS.exitDrawMode)) {
         setDrawMode(false);
+        // The palette unmounts with Draw: focus lands on the Draw toggle, not <body> (FABLE-2682).
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          if (!active || active === document.body)
+            document.querySelector<HTMLElement>('[data-testid="draw-mode-toggle"]')?.focus();
+        });
         return;
       }
       if (matchesShortcut(e, EDITOR_SHORTCUTS.undo)) {
@@ -3431,7 +3448,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   });
   const boardAnimationsEnabled = useBoardAnimationsEnabled();
   // Nothing to replay when the user's settings (or reduced motion) turn the flaps off.
-  const canReplay = boardAnimationsEnabled && !drawMode && !baselineDisplay && !isLedModel(previewModel);
+  // While drawing Replay stays, disabled with a reason, so the card keeps its height (X-6, 437:72076).
+  const showsReplay = boardAnimationsEnabled && !baselineDisplay && !isLedModel(previewModel);
+  const canReplay = showsReplay && !drawMode;
   const previewTargetModel = boardMeta(previewBoard ?? undefined, {
     deviceType,
     notesWide,
@@ -3683,7 +3702,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     () => (complexEditing.noteArray ? seamStraddles(renderedRows, notesWide) : []),
     [complexEditing.noteArray, renderedRows, notesWide],
   );
-  const rowBandsEnabled = complexEditing.bigBoard && isXlUp;
+  // Not `bigBoard`, which drawing pauses: the gutter stays while drawing, inert
+  // and dimmed like the card, so the text neither moves nor re-wraps (FABLE-2682).
+  const rowBandsEnabled = complexEditing.ownsZoom && isXlUp;
   const applyTemplateRows = (next: { lines: string[]; alignments: LineAlignment[]; wraps: boolean[] }) => {
     setTemplateInputStarted(true);
     setTemplateLines(next.lines);
@@ -4190,15 +4211,20 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             )}
                           />
                           {rowBandsEnabled && (
-                            <Suspense fallback={null}>
-                              <RowBandGutter
-                                enabled
-                                state={{ lines: templateLines, alignments: lineAlignments, wraps: lineWrapEnabled }}
-                                rows={numLines}
-                                editorRootRef={richTemplateContainerRef}
-                                onChange={(next) => applyTemplateRows(next as Parameters<typeof applyTemplateRows>[0])}
-                              />
-                            </Suspense>
+                            // Not positioned: the gutter still places itself against the card.
+                            <Box inert={drawMode} className={cn(drawMode && "opacity-50")}>
+                              <Suspense fallback={null}>
+                                <RowBandGutter
+                                  enabled
+                                  state={{ lines: templateLines, alignments: lineAlignments, wraps: lineWrapEnabled }}
+                                  rows={numLines}
+                                  editorRootRef={richTemplateContainerRef}
+                                  onChange={(next) =>
+                                    applyTemplateRows(next as Parameters<typeof applyTemplateRows>[0])
+                                  }
+                                />
+                              </Suspense>
+                            </Box>
                           )}
                           {/* Template editor with device-specific dimensions */}
                           <Suspense
@@ -4297,6 +4323,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               />
                             )}
                           </Suspense>
+                          {/* While drawing, the disabled Replay says why on hover (X-6). */}
+                          {drawMode && (
+                            <DisabledToolReasons reasons={{ [tTouch("replay")]: t("finishDrawingToReplay") }} />
+                          )}
                           {/* X-6: said in the card's own foot, so the caption moves nothing. */}
                           {drawMode && (
                             <Text
@@ -4513,12 +4543,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       // Inspector › Shows on's); a new page's is the target popover. The dock keeps the name.
                       boardName={dockedPreview ? previewBoard?.name : undefined}
                       details={
-                        dockedPreview ? undefined : drawMode ? (
-                          // X-6: while drawing, the meta says what the board is for now.
-                          <Text as="span" size="xs" tone="muted" className="block min-w-0 truncate font-mono">
-                            {t("drawPaintHint")}
-                          </Text>
-                        ) : pageId ? (
+                        dockedPreview ? undefined : pageId || drawMode ? (
                           <Text
                             as="span"
                             size="xs"
@@ -4527,24 +4552,31 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             {...anchorProps("page-editor.device")}
                             title={previewTargetLabel}
                             data-testid="preview-target-meta"
-                            // X-16: a drop order, not an ellipsis (as the template card's meta,
-                            // W-7). Reversed and wrapping, so the board name is the first part
-                            // pushed onto the second line the fixed height clips, then the
-                            // device model; neither is cut. Never "Den TV (…" or "Flagshi…":
-                            // the header's meta line states both anyway.
-                            className="flex h-4 min-w-0 flex-row-reverse flex-wrap justify-end overflow-hidden whitespace-pre font-mono leading-4"
+                            // X-16 (FABLE-2682): a drop order, not an ellipsis. The board name
+                            // leads and stays: it is what the preview is of. The second part
+                            // (the model, or while drawing the paint hint, X-6) carries the
+                            // separator and wraps whole onto the line the fixed height clips.
+                            // Only a name too long for the slot alone is cut, as a last resort.
+                            className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre font-mono leading-4"
                           >
-                            {/* Holds the line, so a model too wide for it wraps away too:
-                                flex-wrap never moves a line's only item. */}
-                            <Text as="span" size="xs" aria-hidden="true" className="order-0 h-4 w-0" />
-                            {previewBoard?.name && previewTargetModel && (
-                              <Text as="span" size="xs" data-testid="preview-target-board" className="order-2 shrink-0">
-                                {`${previewBoard.name} · `}
+                            {/* With no name to hold the line, this keeps a part too wide for it
+                                from sitting there cut: flex-wrap never moves a line's only item. */}
+                            {!previewBoard?.name && <Text as="span" size="xs" aria-hidden="true" className="h-4 w-0" />}
+                            {previewBoard?.name && (
+                              <Text as="span" size="xs" data-testid="preview-target-board" className="min-w-0 truncate">
+                                {previewBoard.name}
                               </Text>
                             )}
-                            <Text as="span" size="xs" data-testid="preview-target-model" className="order-1 shrink-0">
-                              {previewTargetModel || previewBoard?.name}
-                            </Text>
+                            {(drawMode || previewTargetModel) && (
+                              <Text
+                                as="span"
+                                size="xs"
+                                data-testid={drawMode ? "preview-target-hint" : "preview-target-model"}
+                                className="shrink-0"
+                              >
+                                {`${previewBoard?.name ? " · " : ""}${drawMode ? t("drawPaintHint") : previewTargetModel}`}
+                              </Text>
+                            )}
                           </Text>
                         ) : (
                           <PreviewTargetPopover
@@ -4556,13 +4588,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         )
                       }
                       liveAction={
-                        canReplay ? (
+                        showsReplay ? (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={previewReplay.replay}
-                            title={tTouch("replayHint")}
+                            disabled={!canReplay}
+                            title={canReplay ? tTouch("replayHint") : undefined}
                             data-testid="preview-replay"
+                            // The disabled Replay still takes the hover that says why (DisabledToolReasons).
+                            className="disabled:pointer-events-auto disabled:cursor-not-allowed"
                           >
                             <Play aria-hidden />
                             {tTouch("replay")}

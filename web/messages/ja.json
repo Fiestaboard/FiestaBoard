@@ -1814,7 +1814,8 @@
     "drawPaintHint": "クリックまたはドラッグで塗る",
     "exportPageItem": "ページをエクスポート…",
     "importFromBoard": "ボードから取り込む…",
-    "importFromBoardHint": "テンプレートを {board} の現在の表示で置き換えます"
+    "importFromBoardHint": "テンプレートを {board} の現在の表示で置き換えます",
+    "finishDrawingToReplay": "再生するには描画を終了してください"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",

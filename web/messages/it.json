@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Fai clic o trascina per dipingere",
     "exportPageItem": "Esporta pagina…",
     "importFromBoard": "Importa dalla bacheca…",
-    "importFromBoardHint": "Sostituisce il modello con ciò che {board} mostra ora"
+    "importFromBoardHint": "Sostituisce il modello con ciò che {board} mostra ora",
+    "finishDrawingToReplay": "Termina il disegno per riprodurre"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",

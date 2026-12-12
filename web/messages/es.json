@@ -1814,7 +1814,8 @@
     "drawPaintHint": "Haz clic o arrastra para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar del tablero…",
-    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}"
+    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}",
+    "finishDrawingToReplay": "Termina de dibujar para reproducir"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
