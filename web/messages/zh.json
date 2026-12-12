@@ -4215,7 +4215,6 @@
     "sentUnavailable": "此 Hub 不提供发送历史。",
     "sendFailed": "未显示 · 发送失败",
     "sendSilenced": "未显示 · 静音时段已开启",
-    "timelineLabel": "时间线 · 本周 {page} · {board}",
     "weekLabel": "此页面本周的排程",
     "notThisWeek": "本周未排程。",
     "overlap": "与另一条排程重叠",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "未保存 · 来自别处的草稿在历史记录中等待"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "下次 {when}",
     "consoleClear": "没有问题",
     "consoleWarnings": "{count, plural, other {# 个警告}}",
     "consoleSent": "{time} 已发送到 {board}",
     "weekLine": "{days} {window}",
     "weekMore": "另 {count} 项",
-    "notThisWeek": "本周未安排",
     "addToSchedule": "添加到日程",
     "fallbackHint": "为公式添加备用值即可设置此项",
     "displayGroup": "显示屏",

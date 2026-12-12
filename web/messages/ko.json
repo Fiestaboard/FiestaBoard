@@ -4215,7 +4215,6 @@
     "sentUnavailable": "이 허브에서는 전송 기록을 사용할 수 없습니다.",
     "sendFailed": "표시 안 됨 · 전송 실패",
     "sendSilenced": "표시 안 됨 · 무음 모드가 켜져 있었음",
-    "timelineLabel": "타임라인 · 이번 주 {page} · {board}",
     "weekLabel": "이 페이지의 이번 주 일정",
     "notThisWeek": "이번 주에는 예약되지 않았습니다.",
     "overlap": "다른 항목과 겹칩니다",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "저장 안 됨 · 다른 곳의 초안이 기록에서 기다리고 있습니다"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "다음 {when}",
     "consoleClear": "문제 없음",
     "consoleWarnings": "{count, plural, other {경고 #개}}",
     "consoleSent": "{time}에 {board}(으)로 보냄",
     "weekLine": "{days} {window}",
     "weekMore": "외 {count}개",
-    "notThisWeek": "이번 주 예약 없음",
     "addToSchedule": "일정에 추가",
     "fallbackHint": "설정하려면 수식에 대체 값을 추가하세요",
     "displayGroup": "디스플레이",

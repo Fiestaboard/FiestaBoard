@@ -4215,7 +4215,6 @@
     "sentUnavailable": "L’historique des envois n’est pas disponible sur ce hub.",
     "sendFailed": "Non affichée · l’envoi a échoué",
     "sendSilenced": "Non affichée · le mode Silence était activé",
-    "timelineLabel": "Chronologie · {page} cette semaine · {board}",
     "weekLabel": "Programmation de cette page pour la semaine",
     "notThisWeek": "Non planifiée cette semaine.",
     "overlap": "Chevauche une autre entrée",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Non enregistré · un brouillon venu d’ailleurs attend dans Historique"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} sur {board}",
-    "nextAt": "prochaine {when}",
     "consoleClear": "Aucun problème",
     "consoleWarnings": "{count, plural, one {# avertissement} other {# avertissements}}",
     "consoleSent": "Envoyée {time} à {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} de plus",
-    "notThisWeek": "Non programmée cette semaine",
     "addToSchedule": "Ajouter au planning",
     "fallbackHint": "Ajoutez une valeur de repli à une formule pour le définir",
     "displayGroup": "Écran",

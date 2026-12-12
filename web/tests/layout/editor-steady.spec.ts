@@ -30,15 +30,12 @@ const templateColumn = (page: Page) => page.locator('[data-slot="page-editor-tem
 const previewColumn = (page: Page) => page.locator('[data-slot="page-editor-preview-column"]');
 const templateCard = (page: Page) => page.locator('[data-slot="page-editor-template-card"]');
 
-/** The tops of the template column, its card, the Console and the Timeline. */
+/** The tops of the template column, its card and the Console (no Timeline card until the WeekStrip, X-13). */
 async function leftColumnTops(page: Page) {
   return page.evaluate(() =>
-    [
-      '[data-slot="page-editor-template-column"]',
-      '[data-slot="template-card"]',
-      "#ide-console",
-      '[data-slot="ide-timeline"]',
-    ].map((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top)),
+    ['[data-slot="page-editor-template-column"]', '[data-slot="template-card"]', "#ide-console"].map((selector) =>
+      Math.round(document.querySelector(selector)!.getBoundingClientRect().top),
+    ),
   );
 }
 

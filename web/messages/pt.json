@@ -4215,7 +4215,6 @@
     "sentUnavailable": "O histórico de envios não está disponível neste hub.",
     "sendFailed": "Não exibida · falha no envio",
     "sendSilenced": "Não exibida · o Silêncio estava ativado",
-    "timelineLabel": "Linha do tempo · {page} nesta semana · {board}",
     "weekLabel": "Programação desta página para esta semana",
     "notThisWeek": "Não agendada nesta semana.",
     "overlap": "Sobrepõe outra entrada",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} em {board}",
-    "nextAt": "próxima {when}",
     "consoleClear": "Sem problemas",
     "consoleWarnings": "{count, plural, one {# aviso} other {# avisos}}",
     "consoleSent": "Enviada {time} para {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} mais",
-    "notThisWeek": "Não agendada esta semana",
     "addToSchedule": "Adicionar à programação",
     "fallbackHint": "Adicione um valor alternativo a uma fórmula para definir isto",
     "displayGroup": "Ecrã",

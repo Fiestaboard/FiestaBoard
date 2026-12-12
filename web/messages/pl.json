@@ -4215,7 +4215,6 @@
     "sentUnavailable": "Historia wysyłania nie jest dostępna na tym hubie.",
     "sendFailed": "Niewyświetlona · wysyłanie nie powiodło się",
     "sendSilenced": "Niewyświetlona · cisza była włączona",
-    "timelineLabel": "Oś czasu · {page} w tym tygodniu · {board}",
     "weekLabel": "Harmonogram tej strony na ten tydzień",
     "notThisWeek": "Niezaplanowana w tym tygodniu.",
     "overlap": "Nakłada się na inny wpis",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} na {board}",
-    "nextAt": "następnie {when}",
     "consoleClear": "Brak problemów",
     "consoleWarnings": "{count, plural, one {# ostrzeżenie} few {# ostrzeżenia} many {# ostrzeżeń} other {# ostrzeżenia}}",
     "consoleSent": "Wysłano {time} do {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} więcej",
-    "notThisWeek": "Nie zaplanowano w tym tygodniu",
     "addToSchedule": "Dodaj do harmonogramu",
     "fallbackHint": "Dodaj wartość zastępczą do formuły, aby to ustawić",
     "displayGroup": "Wyświetlacz",

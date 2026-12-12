@@ -4215,7 +4215,6 @@
     "sentUnavailable": "Gönderim geçmişi bu hub’da kullanılamıyor.",
     "sendFailed": "Gösterilmedi · gönderim başarısız oldu",
     "sendSilenced": "Gösterilmedi · Sessiz mod açıktı",
-    "timelineLabel": "Zaman çizelgesi · bu hafta {page} · {board}",
     "weekLabel": "Bu sayfanın bu haftaki takvimi",
     "notThisWeek": "Bu hafta zamanlanmadı.",
     "overlap": "Başka bir girişle çakışıyor",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "sonraki {when}",
     "consoleClear": "Sorun yok",
     "consoleWarnings": "{count, plural, one {# uyarı} other {# uyarı}}",
     "consoleSent": "{time} {board} ekranına gönderildi",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} daha",
-    "notThisWeek": "Bu hafta planlanmadı",
     "addToSchedule": "Programa ekle",
     "fallbackHint": "Bunu ayarlamak için bir formüle yedek değer ekleyin",
     "displayGroup": "Ekran",

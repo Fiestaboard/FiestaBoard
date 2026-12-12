@@ -4215,7 +4215,6 @@
     "sentUnavailable": "La cronologia degli invii non è disponibile su questo hub.",
     "sendFailed": "Non mostrata · invio non riuscito",
     "sendSilenced": "Non mostrata · Silenzio era attivo",
-    "timelineLabel": "Cronologia · {page} questa settimana · {board}",
     "weekLabel": "Programmazione di questa pagina per questa settimana",
     "notThisWeek": "Non programmata questa settimana.",
     "overlap": "Si sovrappone a un’altra voce",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} su {board}",
-    "nextAt": "prossima {when}",
     "consoleClear": "Nessun problema",
     "consoleWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
     "consoleSent": "Inviata {time} a {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} altri",
-    "notThisWeek": "Non programmata questa settimana",
     "addToSchedule": "Aggiungi alla programmazione",
     "fallbackHint": "Aggiungi un valore di riserva a una formula per impostarlo",
     "displayGroup": "Display",

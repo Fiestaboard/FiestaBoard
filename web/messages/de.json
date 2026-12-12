@@ -4215,7 +4215,6 @@
     "sentUnavailable": "Der Sendeverlauf ist auf diesem Hub nicht verfügbar.",
     "sendFailed": "Nicht angezeigt · Senden fehlgeschlagen",
     "sendSilenced": "Nicht angezeigt · Ruhezeiten waren aktiv",
-    "timelineLabel": "Zeitleiste · {page} diese Woche · {board}",
     "weekLabel": "Zeitplan dieser Seite für diese Woche",
     "notThisWeek": "Diese Woche nicht geplant.",
     "overlap": "Überschneidet sich mit einem anderen Eintrag",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} auf {board}",
-    "nextAt": "nächste {when}",
     "consoleClear": "Keine Probleme",
     "consoleWarnings": "{count, plural, one {# Warnung} other {# Warnungen}}",
     "consoleSent": "Gesendet {time} an {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} weitere",
-    "notThisWeek": "Diese Woche nicht geplant",
     "addToSchedule": "Zum Zeitplan hinzufügen",
     "fallbackHint": "Füge einer Formel einen Ersatzwert hinzu, um dies festzulegen",
     "displayGroup": "Anzeige",

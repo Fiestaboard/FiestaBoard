@@ -4215,7 +4215,6 @@
     "sentUnavailable": "Sändningshistorik är inte tillgänglig på den här hubben.",
     "sendFailed": "Inte visad · sändningen misslyckades",
     "sendSilenced": "Inte visad · Tystnad var på",
-    "timelineLabel": "Tidslinje · {page} den här veckan · {board}",
     "weekLabel": "Den här sidans schema för veckan",
     "notThisWeek": "Inte schemalagd den här veckan.",
     "overlap": "Överlappar en annan post",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} på {board}",
-    "nextAt": "nästa {when}",
     "consoleClear": "Inga problem",
     "consoleWarnings": "{count, plural, one {# varning} other {# varningar}}",
     "consoleSent": "Skickad {time} till {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} till",
-    "notThisWeek": "Inte schemalagd den här veckan",
     "addToSchedule": "Lägg till i schemat",
     "fallbackHint": "Lägg till ett reservvärde i en formel för att ställa in detta",
     "displayGroup": "Skärm",

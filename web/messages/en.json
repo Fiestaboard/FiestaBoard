@@ -4215,7 +4215,6 @@
     "sentUnavailable": "Send history isn’t available on this hub.",
     "sendFailed": "Not shown · the send failed",
     "sendSilenced": "Not shown · Silence was on",
-    "timelineLabel": "Timeline · {page} this week · {board}",
     "weekLabel": "This week’s schedule for this page",
     "notThisWeek": "Not scheduled this week.",
     "overlap": "Overlaps another entry",
@@ -4329,14 +4328,11 @@
     "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} on {board}",
-    "nextAt": "next {when}",
     "consoleClear": "No problems",
     "consoleWarnings": "{count, plural, one {# warning} other {# warnings}}",
     "consoleSent": "Sent {time} to {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} more",
-    "notThisWeek": "Not scheduled this week",
     "addToSchedule": "Add to schedule",
     "fallbackHint": "Add a fallback to a formula to set this",
     "displayGroup": "Display",
