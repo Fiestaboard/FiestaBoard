@@ -92,6 +92,54 @@ test("a wrap past the last row is one problem, in the same words everywhere (W-1
   await page.screenshot({ path: path.join(shots, "wrap-past-board-1440.png") });
 });
 
+// FABLE-2659 / OPUS-2662 S1: a wrap a line below stops short is the same one
+// problem as a wrap past the board, named for what happened (wrap_stopped).
+test("a wrap cut short by the line below is one problem, in the same words everywhere", async ({ page }, testInfo) => {
+  const STOPPED = "Line 5 wraps into line 6 · 2 rows won't show";
+  await openLunchPage(page, { wrapped: true });
+  // FOOTER on row 6 stops LUNCH's wrap after one row; the hub says so.
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ...kitchenMorning,
+          template: ["", "", "", "HELLO WORLD", LUNCH, "FOOTER"],
+          line_metadata: Array.from({ length: 6 }, (_, index) => ({ alignment: "left", wrap: index === 4 })),
+        },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) =>
+      route.fulfill({
+        json: {
+          valid: false,
+          rows: 6,
+          cols: 22,
+          errors: [{ line: 5, column: 0, code: "wrap_stopped", message: STOPPED, max_length: null }],
+        },
+      }),
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+
+  await expect(card(page)).toHaveCount(1);
+  await expect(card(page)).toContainText("Wrap cut short");
+  await expect(card(page)).not.toContainText("Past the last row");
+  await expect(card(page)).toContainText(STOPPED);
+  const status = page.locator('[data-slot="preview-status"]');
+  await expect(status.getByRole("button", { name: "1 problem" })).toBeVisible();
+  await status.getByRole("button", { name: "1 problem" }).click();
+  const consoleRegion = page.getByRole("region", { name: "Console" });
+  await expect(consoleRegion.getByRole("tab", { name: "Problems 1" })).toBeVisible();
+  await expect(consoleRegion.getByRole("listitem")).toContainText(["Wrap cut short · Row 5"]);
+  await expect(consoleRegion.getByRole("listitem")).toContainText([STOPPED]);
+  const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
+  await mkdir(shots, { recursive: true });
+  await page.screenshot({ path: path.join(shots, "wrap-stopped-1440.png") });
+});
+
 for (const width of [1440, 1024, 390]) {
   test(`${width}px: the first save's toast sits bottom-right, clear of the header actions (W-3)`, async ({
     page,
