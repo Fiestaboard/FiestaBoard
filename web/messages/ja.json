@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard コントロール",
-    "appDescription": "スプリットフラップディスプレイのコントロールセンター"
+    "appDescription": "スプリットフラップディスプレイのコントロールセンター",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "新しいページ"
   },
   "navigation": {
     "home": "ホーム",
@@ -322,8 +324,8 @@
     "createFirstPage": "最初のページを作成",
     "importPage": "インポート",
     "importDialogTitle": "ページをインポート",
-    "importDialogDescription": "共有文字列を貼り付けてページをコレクションに追加します。",
-    "importDialogPlaceholder": "共有文字列をここに貼り付け...",
+    "importDialogDescription": "ページコードを貼り付けて「ページ」に追加します。",
+    "importDialogPlaceholder": "ここにページコードを貼り付け…",
     "importDialogCancel": "キャンセル",
     "importDialogImport": "インポート",
     "importDialogImporting": "インポート中...",
@@ -351,10 +353,19 @@
     "duplicate": "複製",
     "cardEdited": "{when}に編集",
     "cardScheduled": "スケジュール {time}",
-    "exportShareString": "共有文字列をエクスポート",
-    "deletePage": "ページを削除…",
+    "deletePage": "削除…",
     "toastDuplicated": "「{name}」を作成しました",
-    "actionFailed": "できませんでした。もう一度お試しください。"
+    "actionFailed": "できませんでした。もう一度お試しください。",
+    "openPage": "開く",
+    "showNowMenu": "今すぐ表示…",
+    "renameMenu": "名前を変更…",
+    "renameDialogTitle": "ページ名を変更",
+    "renameLabel": "ページ名",
+    "renameAction": "名前を変更",
+    "toastRenamed": "「{name}」に名前を変更しました",
+    "exportMenu": "エクスポート…",
+    "renameConflict": "このページは別の場所で変更されました。もう一度お試しください。",
+    "renameNameTaken": "「{name}」という名前のページがすでにあります。"
   },
   "collections": {
     "title": "カルーセル",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "ページをエクスポート",
     "exportPageTooltip": "ページをエクスポート",
     "exportDisabledTooltip": "エクスポートする前に変更を保存してください",
-    "exportFailed": "共有文字列の取得に失敗",
+    "exportFailed": "ページコードを取得できませんでした",
     "exportDialogTitle": "ページをエクスポート",
-    "exportDialogDescription": "この共有文字列をコピーしてページを他の人と共有します。",
-    "exportStringAriaLabel": "共有文字列",
-    "exportCopyAriaLabel": "共有文字列をコピー",
+    "exportDialogDescription": "ページコードをコピーして、このページを他の人と共有します。",
+    "exportStringAriaLabel": "ページコード",
+    "exportCopyAriaLabel": "ページコードをコピー",
     "notesWideOption": "横 {count} 枚",
     "notesTallOption": "縦 {count} 枚",
     "transitionMenuTitle": "トランジション",
@@ -4275,7 +4286,6 @@
     "noLogic": "このページには数式がありません。",
     "overview": "OVERVIEW",
     "stateDraft": "下書き",
-    "stateLive": "ライブ",
     "compare": "比較",
     "comparison": "バージョン比較",
     "restore": "復元",
@@ -4327,7 +4337,8 @@
     "liveOn": "{board} で表示中",
     "deletePage": "ページを削除…",
     "deletePageDetail": "すべてのスケジュールとコレクションから削除されます",
-    "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります"
+    "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります",
+    "statePublished": "公開済み"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window}・{board}",

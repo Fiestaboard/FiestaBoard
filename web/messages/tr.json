@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard Kontrol",
-    "appDescription": "Split-flap ekranınız için kontrol merkezi"
+    "appDescription": "Split-flap ekranınız için kontrol merkezi",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Yeni sayfa"
   },
   "navigation": {
     "home": "Ana Sayfa",
@@ -322,8 +324,8 @@
     "createFirstPage": "İlk sayfanızı oluşturun",
     "importPage": "İçe Aktar",
     "importDialogTitle": "Sayfayı İçe Aktar",
-    "importDialogDescription": "Koleksiyonunuza bir sayfa eklemek için paylaşım dizgesini yapıştırın.",
-    "importDialogPlaceholder": "Paylaşım dizgesini buraya yapıştırın...",
+    "importDialogDescription": "Sayfalar'a eklemek için bir sayfa kodu yapıştırın.",
+    "importDialogPlaceholder": "Sayfa kodunu buraya yapıştırın…",
     "importDialogCancel": "İptal",
     "importDialogImport": "İçe Aktar",
     "importDialogImporting": "İçe aktarılıyor...",
@@ -351,10 +353,19 @@
     "duplicate": "Çoğalt",
     "cardEdited": "{when} düzenlendi",
     "cardScheduled": "Program {time}",
-    "exportShareString": "Paylaşım dizgesini dışa aktar",
-    "deletePage": "Sayfayı sil…",
+    "deletePage": "Sil…",
     "toastDuplicated": "“{name}” oluşturuldu",
-    "actionFailed": "Yapılamadı. Tekrar deneyin."
+    "actionFailed": "Yapılamadı. Tekrar deneyin.",
+    "openPage": "Aç",
+    "showNowMenu": "Şimdi göster…",
+    "renameMenu": "Yeniden adlandır…",
+    "renameDialogTitle": "Sayfayı yeniden adlandır",
+    "renameLabel": "Sayfa adı",
+    "renameAction": "Yeniden adlandır",
+    "toastRenamed": "Yeni adı: “{name}”",
+    "exportMenu": "Dışa aktar…",
+    "renameConflict": "Bu sayfa başka bir yerde değişti. Yeniden deneyin.",
+    "renameNameTaken": "Başka bir sayfanın adı zaten “{name}”."
   },
   "collections": {
     "title": "Döngüler",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "Sayfayı dışa aktar",
     "exportPageTooltip": "Sayfayı dışa aktar",
     "exportDisabledTooltip": "Dışa aktarmadan önce değişikliklerinizi kaydedin",
-    "exportFailed": "Paylaşım dizgesi alınamadı",
+    "exportFailed": "Sayfa kodu alınamadı",
     "exportDialogTitle": "Sayfayı Dışa Aktar",
-    "exportDialogDescription": "Sayfanızı başkalarıyla paylaşmak için bu paylaşım dizgesini kopyalayın.",
-    "exportStringAriaLabel": "Paylaşım dizgesi",
-    "exportCopyAriaLabel": "Paylaşım dizgesini kopyala",
+    "exportDialogDescription": "Bu sayfayı başkalarıyla paylaşmak için sayfa kodunu kopyalayın.",
+    "exportStringAriaLabel": "Sayfa kodu",
+    "exportCopyAriaLabel": "Sayfa kodunu kopyala",
     "notesWideOption": "{count} genişlik",
     "notesTallOption": "{count} yükseklik",
     "transitionMenuTitle": "Geçiş",
@@ -4275,7 +4286,6 @@
     "noLogic": "Bu sayfada formül yok.",
     "overview": "OVERVIEW",
     "stateDraft": "Taslak",
-    "stateLive": "Canlı",
     "compare": "Karşılaştır",
     "comparison": "Sürüm karşılaştırması",
     "restore": "Geri yükle",
@@ -4327,7 +4337,8 @@
     "liveOn": "{board} üzerinde yayında",
     "deletePage": "Sayfayı sil…",
     "deletePageDetail": "Tüm programlardan ve koleksiyonlardan kaldırır",
-    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor"
+    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor",
+    "statePublished": "Yayımlandı"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",

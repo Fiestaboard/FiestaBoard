@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard-Steuerung",
-    "appDescription": "Zentrale für Ihr Split-Flap-Display"
+    "appDescription": "Zentrale für Ihr Split-Flap-Display",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Neue Seite"
   },
   "navigation": {
     "home": "Startseite",
@@ -322,8 +324,8 @@
     "createFirstPage": "Erste Seite erstellen",
     "importPage": "Importieren",
     "importDialogTitle": "Seite importieren",
-    "importDialogDescription": "Füge eine Freigabezeichenfolge ein, um eine Seite zu deiner Sammlung hinzuzufügen.",
-    "importDialogPlaceholder": "Freigabezeichenfolge hier einfügen...",
+    "importDialogDescription": "Füge einen Seitencode ein, um die Seite zu „Seiten“ hinzuzufügen.",
+    "importDialogPlaceholder": "Seitencode hier einfügen…",
     "importDialogCancel": "Abbrechen",
     "importDialogImport": "Importieren",
     "importDialogImporting": "Importiere...",
@@ -351,10 +353,19 @@
     "duplicate": "Duplizieren",
     "cardEdited": "Bearbeitet {when}",
     "cardScheduled": "Zeitplan {time}",
-    "exportShareString": "Freigabezeichenfolge exportieren",
-    "deletePage": "Seite löschen…",
+    "deletePage": "Löschen…",
     "toastDuplicated": "„{name}“ erstellt",
-    "actionFailed": "Das hat nicht geklappt. Versuche es erneut."
+    "actionFailed": "Das hat nicht geklappt. Versuche es erneut.",
+    "openPage": "Öffnen",
+    "showNowMenu": "Jetzt anzeigen…",
+    "renameMenu": "Umbenennen…",
+    "renameDialogTitle": "Seite umbenennen",
+    "renameLabel": "Seitenname",
+    "renameAction": "Umbenennen",
+    "toastRenamed": "Umbenannt in „{name}“",
+    "exportMenu": "Exportieren…",
+    "renameConflict": "Diese Seite wurde woanders geändert. Versuche es noch einmal.",
+    "renameNameTaken": "Eine andere Seite heißt bereits „{name}“."
   },
   "collections": {
     "title": "Karussells",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "Seite exportieren",
     "exportPageTooltip": "Seite exportieren",
     "exportDisabledTooltip": "Speichere deine Änderungen vor dem Exportieren",
-    "exportFailed": "Freigabezeichenfolge konnte nicht abgerufen werden",
+    "exportFailed": "Seitencode konnte nicht abgerufen werden",
     "exportDialogTitle": "Seite exportieren",
-    "exportDialogDescription": "Kopiere diese Freigabezeichenfolge, um deine Seite mit anderen zu teilen.",
-    "exportStringAriaLabel": "Freigabezeichenfolge",
-    "exportCopyAriaLabel": "Freigabezeichenfolge kopieren",
+    "exportDialogDescription": "Kopiere den Seitencode, um diese Seite mit anderen zu teilen.",
+    "exportStringAriaLabel": "Seitencode",
+    "exportCopyAriaLabel": "Seitencode kopieren",
     "notesWideOption": "{count} breit",
     "notesTallOption": "{count} hoch",
     "transitionMenuTitle": "Übergang",
@@ -4275,7 +4286,6 @@
     "noLogic": "Diese Seite hat keine Formeln.",
     "overview": "OVERVIEW",
     "stateDraft": "Entwurf",
-    "stateLive": "Live",
     "compare": "Vergleichen",
     "comparison": "Versionsvergleich",
     "restore": "Wiederherstellen",
@@ -4327,7 +4337,8 @@
     "liveOn": "Live auf {board}",
     "deletePage": "Seite löschen…",
     "deletePageDetail": "Entfernt sie aus allen Zeitplänen und Sammlungen",
-    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf"
+    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf",
+    "statePublished": "Veröffentlicht"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} auf {board}",

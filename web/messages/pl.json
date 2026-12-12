@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "Panel FiestaBoard",
-    "appDescription": "Centrum sterowania wyświetlaczem split-flap"
+    "appDescription": "Centrum sterowania wyświetlaczem split-flap",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Nowa strona"
   },
   "navigation": {
     "home": "Strona główna",
@@ -322,8 +324,8 @@
     "createFirstPage": "Utwórz pierwszą stronę",
     "importPage": "Importuj",
     "importDialogTitle": "Importuj stronę",
-    "importDialogDescription": "Wklej ciąg udostępniania, aby dodać stronę do swojej kolekcji.",
-    "importDialogPlaceholder": "Wklej tu ciąg udostępniania...",
+    "importDialogDescription": "Wklej kod strony, aby dodać ją do Stron.",
+    "importDialogPlaceholder": "Wklej tu kod strony…",
     "importDialogCancel": "Anuluj",
     "importDialogImport": "Importuj",
     "importDialogImporting": "Importowanie...",
@@ -351,10 +353,19 @@
     "duplicate": "Duplikuj",
     "cardEdited": "Edytowano {when}",
     "cardScheduled": "Harmonogram {time}",
-    "exportShareString": "Eksportuj ciąg udostępniania",
-    "deletePage": "Usuń stronę…",
+    "deletePage": "Usuń…",
     "toastDuplicated": "Utworzono „{name}”",
-    "actionFailed": "Nie udało się. Spróbuj ponownie."
+    "actionFailed": "Nie udało się. Spróbuj ponownie.",
+    "openPage": "Otwórz",
+    "showNowMenu": "Wyświetl teraz…",
+    "renameMenu": "Zmień nazwę…",
+    "renameDialogTitle": "Zmień nazwę strony",
+    "renameLabel": "Nazwa strony",
+    "renameAction": "Zmień nazwę",
+    "toastRenamed": "Zmieniono nazwę na „{name}”",
+    "exportMenu": "Eksportuj…",
+    "renameConflict": "Ta strona została zmieniona gdzie indziej. Spróbuj ponownie.",
+    "renameNameTaken": "Inna strona ma już nazwę „{name}”."
   },
   "collections": {
     "title": "Karuzele",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "Eksportuj stronę",
     "exportPageTooltip": "Eksportuj stronę",
     "exportDisabledTooltip": "Zapisz zmiany przed eksportem",
-    "exportFailed": "Nie udało się pobrać ciągu udostępniania",
+    "exportFailed": "Nie udało się pobrać kodu strony",
     "exportDialogTitle": "Eksportuj stronę",
-    "exportDialogDescription": "Skopiuj ten ciąg udostępniania, aby udostępnić stronę innym.",
-    "exportStringAriaLabel": "Ciąg udostępniania",
-    "exportCopyAriaLabel": "Skopiuj ciąg udostępniania",
+    "exportDialogDescription": "Skopiuj kod strony, aby udostępnić ją innym.",
+    "exportStringAriaLabel": "Kod strony",
+    "exportCopyAriaLabel": "Skopiuj kod strony",
     "notesWideOption": "{count} wszerz",
     "notesTallOption": "{count} wzwyż",
     "transitionMenuTitle": "Przejście",
@@ -4275,7 +4286,6 @@
     "noLogic": "Ta strona nie ma formuł.",
     "overview": "OVERVIEW",
     "stateDraft": "Szkic",
-    "stateLive": "Na żywo",
     "compare": "Porównaj",
     "comparison": "Porównanie wersji",
     "restore": "Przywróć",
@@ -4327,7 +4337,8 @@
     "liveOn": "Na żywo na {board}",
     "deletePage": "Usuń stronę…",
     "deletePageDetail": "Usuwa ją ze wszystkich harmonogramów i kolekcji",
-    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii"
+    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii",
+    "statePublished": "Opublikowana"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} na {board}",

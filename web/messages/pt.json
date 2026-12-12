@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "Painel FiestaBoard",
-    "appDescription": "Centro de controlo do seu ecrã split-flap"
+    "appDescription": "Centro de controlo do seu ecrã split-flap",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Nova página"
   },
   "navigation": {
     "home": "Início",
@@ -322,8 +324,8 @@
     "createFirstPage": "Crie sua primeira página",
     "importPage": "Importar",
     "importDialogTitle": "Importar página",
-    "importDialogDescription": "Cole uma string de partilha para adicionar uma página à sua coleção.",
-    "importDialogPlaceholder": "Cole aqui a string de partilha...",
+    "importDialogDescription": "Cole um código de página para a adicionar a Páginas.",
+    "importDialogPlaceholder": "Cole aqui um código de página…",
     "importDialogCancel": "Cancelar",
     "importDialogImport": "Importar",
     "importDialogImporting": "A importar...",
@@ -351,10 +353,19 @@
     "duplicate": "Duplicar",
     "cardEdited": "Editada {when}",
     "cardScheduled": "Agenda {time}",
-    "exportShareString": "Exportar string de partilha",
-    "deletePage": "Excluir página…",
+    "deletePage": "Excluir…",
     "toastDuplicated": "“{name}” criada",
-    "actionFailed": "Não foi possível. Tente novamente."
+    "actionFailed": "Não foi possível. Tente novamente.",
+    "openPage": "Abrir",
+    "showNowMenu": "Mostrar agora…",
+    "renameMenu": "Mudar o nome…",
+    "renameDialogTitle": "Mudar o nome da página",
+    "renameLabel": "Nome da página",
+    "renameAction": "Mudar o nome",
+    "toastRenamed": "O nome passou a ser «{name}»",
+    "exportMenu": "Exportar…",
+    "renameConflict": "Esta página foi alterada noutro lugar. Tente novamente.",
+    "renameNameTaken": "Já existe outra página chamada «{name}»."
   },
   "collections": {
     "title": "Carrosséis",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "Exportar página",
     "exportPageTooltip": "Exportar página",
     "exportDisabledTooltip": "Guarde as suas alterações antes de exportar",
-    "exportFailed": "Falha ao obter string de partilha",
+    "exportFailed": "Não foi possível obter o código da página",
     "exportDialogTitle": "Exportar página",
-    "exportDialogDescription": "Copie esta string de partilha para partilhar a sua página com outros.",
-    "exportStringAriaLabel": "String de partilha",
-    "exportCopyAriaLabel": "Copiar string de partilha",
+    "exportDialogDescription": "Copie o código da página para a partilhar com outras pessoas.",
+    "exportStringAriaLabel": "Código da página",
+    "exportCopyAriaLabel": "Copiar código da página",
     "notesWideOption": "{count} de largura",
     "notesTallOption": "{count} de altura",
     "transitionMenuTitle": "Transição",
@@ -4275,7 +4286,6 @@
     "noLogic": "Esta página não tem fórmulas.",
     "overview": "OVERVIEW",
     "stateDraft": "Rascunho",
-    "stateLive": "Ao vivo",
     "compare": "Comparar",
     "comparison": "Comparação de versões",
     "restore": "Restaurar",
@@ -4327,7 +4337,8 @@
     "liveOn": "Ao vivo em {board}",
     "deletePage": "Excluir página…",
     "deletePageDetail": "Remove-a de todas as programações e coleções",
-    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico"
+    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico",
+    "statePublished": "Publicada"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} em {board}",

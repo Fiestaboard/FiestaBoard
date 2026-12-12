@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard 控制台",
-    "appDescription": "您的翻牌显示屏控制中心"
+    "appDescription": "您的翻牌显示屏控制中心",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "新页面"
   },
   "navigation": {
     "home": "首页",
@@ -322,8 +324,8 @@
     "createFirstPage": "创建您的第一个页面",
     "importPage": "导入",
     "importDialogTitle": "导入页面",
-    "importDialogDescription": "粘贴分享字符串以将页面添加到您的集合。",
-    "importDialogPlaceholder": "在此粘贴分享字符串...",
+    "importDialogDescription": "粘贴页面代码，将其添加到“页面”。",
+    "importDialogPlaceholder": "在此粘贴页面代码…",
     "importDialogCancel": "取消",
     "importDialogImport": "导入",
     "importDialogImporting": "导入中...",
@@ -351,10 +353,19 @@
     "duplicate": "复制",
     "cardEdited": "{when}编辑",
     "cardScheduled": "日程 {time}",
-    "exportShareString": "导出分享字符串",
-    "deletePage": "删除页面…",
+    "deletePage": "删除…",
     "toastDuplicated": "已创建“{name}”",
-    "actionFailed": "操作失败，请重试。"
+    "actionFailed": "操作失败，请重试。",
+    "openPage": "打开",
+    "showNowMenu": "立即显示…",
+    "renameMenu": "重命名…",
+    "renameDialogTitle": "重命名页面",
+    "renameLabel": "页面名称",
+    "renameAction": "重命名",
+    "toastRenamed": "已重命名为“{name}”",
+    "exportMenu": "导出…",
+    "renameConflict": "此页面已在其他地方更改。请重试。",
+    "renameNameTaken": "已有另一个页面名为“{name}”。"
   },
   "collections": {
     "title": "轮播",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "导出页面",
     "exportPageTooltip": "导出页面",
     "exportDisabledTooltip": "导出前请保存您的更改",
-    "exportFailed": "获取分享字符串失败",
+    "exportFailed": "无法获取页面代码",
     "exportDialogTitle": "导出页面",
-    "exportDialogDescription": "复制此分享字符串以与他人分享您的页面。",
-    "exportStringAriaLabel": "分享字符串",
-    "exportCopyAriaLabel": "复制分享字符串",
+    "exportDialogDescription": "复制页面代码，与他人分享此页面。",
+    "exportStringAriaLabel": "页面代码",
+    "exportCopyAriaLabel": "复制页面代码",
     "notesWideOption": "横向 {count} 块",
     "notesTallOption": "纵向 {count} 块",
     "transitionMenuTitle": "过渡效果",
@@ -4275,7 +4286,6 @@
     "noLogic": "此页面没有公式。",
     "overview": "OVERVIEW",
     "stateDraft": "草稿",
-    "stateLive": "直播中",
     "compare": "比较",
     "comparison": "版本比较",
     "restore": "恢复",
@@ -4327,7 +4337,8 @@
     "liveOn": "正在 {board} 上显示",
     "deletePage": "删除页面…",
     "deletePageDetail": "将其从所有日程和合集中移除",
-    "autosavePaused": "未保存 · 来自别处的草稿在历史记录中等待"
+    "autosavePaused": "未保存 · 来自别处的草稿在历史记录中等待",
+    "statePublished": "已发布"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",
