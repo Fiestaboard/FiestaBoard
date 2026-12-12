@@ -4349,7 +4349,13 @@
     "showingNowGroup": "Em exibição agora",
     "overrideUntil": "Em {board} até {time}",
     "overrideUntilCancel": "Em {board} até você parar",
-    "stopShowing": "Parar"
+    "stopShowing": "Parar",
+    "showingPinned": "Em exibição em {board} agora · até você mudar",
+    "pinnedOn": "Fixada em {board} · até você mudar",
+    "changePinned": "Mudar página…",
+    "stopFailed": "Não foi possível parar em {board}. Ainda está em exibição lá.",
+    "substitutionSpace": "espaço",
+    "substitutionDropped": "{from} omitido"
   },
   "formulaIde": {
     "atomValue": "= {value}",

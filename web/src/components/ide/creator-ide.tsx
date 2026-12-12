@@ -82,6 +82,8 @@ function useStatusMessage(ide: CreatorIdeState) {
   const locale = useLocale();
   const showing = ide.showsOn.showingNow[0];
   if (showing) {
+    // A Manual Mode pin has no end: it stays until another page is chosen.
+    if (showing.pinned) return tq("showingPinned", { board: showing.boardName });
     const until = formatWallTime(showing.until, locale);
     return until
       ? t("showingUntil", { board: showing.boardName, time: until })
