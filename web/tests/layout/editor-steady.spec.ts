@@ -223,6 +223,55 @@ for (const width of [1440, 1024]) {
   });
 }
 
+// FABLE-2681 R1: `{{`, Esc, delete the braces, move, `{{` again opened the
+// list unplaced below the viewport (bottom 1159 of 900) on the old head.
+test("1440px: the {{ list opens inside the viewport on every reopen (FABLE-2681 R1)", async ({ page }) => {
+  await mockHub(page);
+  await open(page, 1440);
+  const editor = page.getByRole("textbox", { name: "Template editor" });
+  await editor.click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.type("{{");
+    const list = page.getByTestId("inline-variable-suggestion");
+    await expect(list).toBeVisible();
+    const rect = (await list.boundingBox())!;
+    expect(rect.y).toBeGreaterThan(0);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(900);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press(i % 2 ? "ArrowLeft" : "ArrowRight");
+  }
+});
+
+// FABLE-2681 R2: 5 1 8 gave one tile and then "18" as text on the old head.
+test("1440px: a run of digits in Colors picks a tile each and keeps focus on Color (FABLE-2681 R2)", async ({
+  page,
+}) => {
+  await mockHub(page);
+  await open(page, 1440);
+  const editor = page.getByRole("textbox", { name: "Template editor" });
+  await editor.click();
+  await page.keyboard.press("End");
+  const color = page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Color" });
+  await color.focus();
+  await page.keyboard.press("Enter");
+  const before = await editor.innerText();
+  for (const digit of ["5", "1", "8"]) {
+    await page.keyboard.press(digit);
+    await page.waitForTimeout(40);
+  }
+  await expect(color).toBeFocused();
+  const after = await editor.innerText();
+  expect(after).not.toContain("18");
+  expect(after).not.toBe(before);
+  // Tab from the template, out of toolbar and template, closes the strip.
+  await editor.click();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("listbox", { name: "Color picker" })).toHaveCount(0);
+});
+
 test("1440px: Export ▾ holds Export page… and Import from board…, which names the board (X-7)", async ({ page }) => {
   await mockHub(page);
   await open(page, 1440);

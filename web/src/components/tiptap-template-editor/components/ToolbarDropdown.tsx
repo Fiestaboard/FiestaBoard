@@ -30,6 +30,11 @@ interface ToolbarDropdownProps {
   onOpenChange?: (open: boolean) => void;
   /** Close when Tab moves focus out of the trigger and panel (a panel that stays open after a pick). */
   closeOnTabOut?: boolean;
+  /**
+   * With `closeOnTabOut`: focus may also rest in this element (the template a
+   * pick hands focus to) without closing; focus anywhere else closes the panel.
+   */
+  keepOpenWithin?: () => Element | null;
   "data-testid"?: string;
 }
 
@@ -45,6 +50,7 @@ export function ToolbarDropdown({
   returnFocus,
   onOpenChange,
   closeOnTabOut = false,
+  keepOpenWithin,
   "data-testid": dataTestId,
 }: ToolbarDropdownProps) {
   const [isOpen, setIsOpenState] = useState(false);
@@ -120,6 +126,21 @@ export function ToolbarDropdown({
     return () => document.removeEventListener("mousedown", handleClickOutside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, closeOnOutsideClick, onClose]);
+
+  // A panel that stays open after a pick closes once focus is somewhere that
+  // is neither it nor the element it hands focus to.
+  useEffect(() => {
+    if (!isOpen || !closeOnTabOut) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node;
+      if (dropdownRef.current?.contains(target) || keepOpenWithin?.()?.contains(target)) return;
+      setIsOpen(false);
+      onClose?.();
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, closeOnTabOut, keepOpenWithin, onClose]);
 
   // Always close on Escape
   useEffect(() => {

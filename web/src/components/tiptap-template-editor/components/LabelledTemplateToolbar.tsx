@@ -289,6 +289,7 @@ export function LabelledTemplateToolbar({
   const [pendingEntity, setPendingEntity] = useState<string | null>(null);
   const [entityOpen, setEntityOpen] = useState(false);
   const [colorsOpen, setColorsOpen] = useState(false);
+  const editorDom = useCallback(() => (editor && !editor.isDestroyed ? editor.view?.dom : null) ?? null, [editor]);
   const colorsRef = useRef<HTMLDivElement>(null);
   const brush = drawBrush ?? { kind: "color", color: "red" };
 
@@ -338,7 +339,12 @@ export function LabelledTemplateToolbar({
       event.preventDefault();
       event.stopPropagation();
       insert(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
-      colors.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
+      // The editor's own focus lands a frame after the insert (TipTap focuses
+      // in a rAF), so Color takes focus back after that, or the next digit
+      // would be typed into the template (FABLE-2681 R2).
+      const color = colors.querySelector<HTMLElement>("[aria-haspopup]");
+      color?.focus();
+      requestAnimationFrame(() => requestAnimationFrame(() => color?.focus()));
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
@@ -581,6 +587,9 @@ export function LabelledTemplateToolbar({
                   returnFocus={focusEditor}
                   onOpenChange={setColorsOpen}
                   closeOnTabOut
+                  // Focus in the template keeps it open (a pick hands focus there);
+                  // focus anywhere else closes it (R2).
+                  keepOpenWithin={editorDom}
                   icon={<Palette className="size-4" />}
                 >
                   {/* X-9: picking keeps it open, as the phone sheet does. S3: one
