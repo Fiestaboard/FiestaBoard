@@ -161,7 +161,7 @@ export default function CreatorIde({
   const scheduledBoard = liveBoard
     ? null
     : (ide.showsOn.entries.find((entry) => entry.schedule.enabled)?.boardName ?? null);
-  const { discardRestored, discardOwnedDraft } = ide;
+  const { discardRestored, discardOwnedDraft, draftHoldsEdits } = ide;
   useEffect(() => {
     if (!onDraftStateChange) return;
     const live = liveBoard
@@ -184,8 +184,10 @@ export default function CreatorIde({
       draftSavedAt: draftSavedAt ?? undefined,
       savingDraft,
       saveDraft: draftOffered ? () => saveDraftMutate({}) : undefined,
-      onDiscard: restoredDraft ? () => discardRestored() : undefined,
+      // X-3: "Draft saved 8:41 AM · Discard" as well as "Draft restored · Discard".
+      onDiscard: restoredDraft || draftSavedAt ? () => discardRestored() : undefined,
       discardDraft: discardOwnedDraft,
+      draftHoldsEdits,
     });
   }, [
     onDraftStateChange,
@@ -196,6 +198,7 @@ export default function CreatorIde({
     scheduledBoard,
     discardRestored,
     discardOwnedDraft,
+    draftHoldsEdits,
     draftOffered,
     savingDraft,
     saveDraftMutate,

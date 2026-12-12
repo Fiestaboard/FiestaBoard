@@ -135,7 +135,10 @@ describe("editor header meta line (D6, UX-1-3)", () => {
     expect(saveState()).toHaveTextContent(/^Saved Jan 1, 2024/);
   });
 
-  it("offers Undo after Discard drops a restored draft, and Undo brings the whole draft back (UX-1-7)", async () => {
+  // The toast and its Undo are the IDE's now (one discard for the header and
+  // History, X-3; creator-ide.test.tsx). Its Undo re-applies the snapshot it
+  // took through this handle, so the handle must round-trip the whole content.
+  it("hands the IDE a snapshot that brings the whole draft back after Discard (UX-1-7)", async () => {
     const ref = createRef<PageBuilderHandle>();
     const onDiscard = vi.fn(async () => ref.current!.discardContent());
     render(
@@ -151,18 +154,36 @@ describe("editor header meta line (D6, UX-1-3)", () => {
         duration_seconds: 60,
       } as never),
     );
-    expect(nameField()).toHaveValue("From the draft");
+    const kept = ref.current!.getCurrentPage()!;
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    await waitFor(() => expect(toastMock).toHaveBeenCalled());
+    await waitFor(() => expect(nameField()).toHaveValue("Weather Page"));
     expect(onDiscard).toHaveBeenCalledOnce();
-    expect(nameField()).toHaveValue("Weather Page");
     expect(ref.current!.getCurrentPage()?.duration_seconds).toBe(300);
-    const [message, options] = toastMock.mock.lastCall as [string, { action: { label: string; onClick: () => void } }];
-    expect(message).toBe("Draft discarded");
-    expect(options.action.label).toBe("Undo");
-    act(() => options.action.onClick());
+    act(() => ref.current!.applyContent(kept as never));
     expect(nameField()).toHaveValue("From the draft");
     expect(ref.current!.getCurrentPage()?.duration_seconds).toBe(60);
+  });
+});
+
+// For #2678's tab title ("• " while unsaved, X-15): the builder reports its unsaved state.
+describe("onDirtyChange", () => {
+  it("reports dirty on the first edit", async () => {
+    const onDirtyChange = vi.fn();
+    render(<PageBuilder pageId="page-1" onClose={vi.fn()} onDirtyChange={onDirtyChange} />, { wrapper: TestWrapper });
+    await waitFor(() => expect(nameField()).toHaveValue("Weather Page"));
+    expect(onDirtyChange).not.toHaveBeenLastCalledWith(true);
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+  });
+
+  it("reports clean again once the edit is saved", async () => {
+    const onDirtyChange = vi.fn();
+    render(<PageBuilder pageId="page-1" onClose={vi.fn()} onDirtyChange={onDirtyChange} />, { wrapper: TestWrapper });
+    await waitFor(() => expect(nameField()).toHaveValue("Weather Page"));
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
   });
 });
 

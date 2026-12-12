@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Sayfa Adı",
     "templateLabel": "Şablon",
     "pageNamePlaceholder": "Özel Sayfam",
-    "richEditorPlaceholder": "'{{weather.temp}}' gibi şablon sözdizimi veya renk kareleri için '{{red}}' yazın",
     "plainEditorPlaceholder": "Dinamik veri için '{{değişken}}' sözdizimini kullanarak şablon metninizi yazın",
     "lineCountWarning": "Şablon {lineCount} satır içeriyor ancak pano yalnızca {maxLines} satır görüntüler. {maxLines} satırın ötesindeki satırlar göz ardı edilecektir.",
     "wrapBudgetWarning": "{lineNumber}. satırda kaydırma etkin ancak yalnızca tek satıra sığıyor. Aşağıdaki satırda kaydırmayı etkinleştirin veya metnin akabilmesi için boş bırakın.",

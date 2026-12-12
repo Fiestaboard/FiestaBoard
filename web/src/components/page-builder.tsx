@@ -314,6 +314,14 @@ interface PageBuilderProps {
    * it, so the first save never changes it.
    */
   onDeviceTypeChange?: (deviceType: DeviceType) => void;
+  /**
+   * The editor holds edits the published page doesn't (the header's "Unsaved
+   * changes" / "Draft saved"): fired on every change of that state, false once
+   * saved or discarded. An autosaved draft still counts as dirty here — it is
+   * not published; only the leave guards treat it as safe (X-2). For the tab
+   * title's "• " (X-15).
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export interface PageBuilderWorkspaceSlots {
@@ -335,8 +343,16 @@ export interface PageBuilderDraftState {
   liveBoard?: string;
   /** The board `live` names ("Live on Kitchen", "Scheduled on Kitchen"): the meta then doesn't name it twice. */
   liveBoardMeta?: string;
-  /** Drop the restored draft and its edits. */
+  /**
+   * Drop the hub draft and its edits: the published page back in the editor,
+   * with an Undo (X-3). Offered beside "Draft restored" and "Draft saved".
+   */
   onDiscard?: () => void | Promise<void>;
+  /**
+   * The hub draft holds exactly what the editor holds now (X-2): nothing would
+   * be lost by leaving, so neither the browser nor the editor asks.
+   */
+  draftHoldsEdits?: () => boolean;
   /** Drop the hub draft this session owns (the leave guard's Discard changes). */
   discardDraft?: () => Promise<void>;
   /** When the hub draft that holds exactly these edits was written ("Draft saved 6:15 AM"). */
@@ -516,6 +532,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     workspaceSlots,
     explorerOpen = false,
     onDeviceTypeChange,
+    onDirtyChange,
   },
   ref,
 ) {
@@ -1670,6 +1687,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
   }, [hasUnsavedChanges]);
+  // Reported once per change of the state, not per render (a new callback identity is no change).
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  }, [onDirtyChange]);
+  useEffect(() => {
+    onDirtyChangeRef.current?.(hasUnsavedChanges);
+  }, [hasUnsavedChanges]);
   const seededPageIdRef = useRef<string | null>(null);
   const [seededPageId, setSeededPageId] = useState<string | null>(null);
   // A reload the walkthrough asked for re-seeds even though staging left
@@ -2156,7 +2181,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (hasUnsavedChangesRef.current) {
+      // X-2: edits the hub draft already holds come back as "Draft restored".
+      if (hasUnsavedChangesRef.current && !draftState?.draftHoldsEdits?.()) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -2976,8 +3002,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The header's mono meta line (BB-E-13, Figma 53:137378): "Flagship 22 × 6 ·
   // Kitchen · Live on Kitchen · Saved 2 min ago". D6 (DD-W158): it is the one
   // place for the save state — Unsaved changes → Saving draft… → Draft saved
-  // 6:15 AM while a display shows the page, Unsaved changes → Saved 2 min ago
-  // otherwise — with relative times (UX-1-3).
+  // 6:15 AM on every saved page, live or not, since autosave keeps every one's
+  // edits in the hub draft (X-2); Saved 2 min ago once saved — with relative
+  // times (UX-1-3).
   const now = useNow();
   const editTime = (at: Date | string) =>
     formatEditTime(at, {
@@ -2995,7 +3022,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     ? null
     : saveMutation.isPending || draftState?.savingDraft
       ? null
-      : draftState?.draftSavedAt && draftState.saveDraft
+      : draftState?.draftSavedAt
         ? draftState.draftSavedAt
         : hasUnsavedChanges
           ? null
@@ -3006,9 +3033,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       ? tHeader("saving")
       : !pageId
         ? tHeader("unsaved")
-        : draftState?.savingDraft && draftState.saveDraft
+        : draftState?.savingDraft
           ? tHeader("savingDraft")
-          : draftState?.draftSavedAt && draftState.saveDraft
+          : draftState?.draftSavedAt
             ? timed
               ? tHeader("draftSaved", { time: editTime(draftState.draftSavedAt) })
               : tPhone("draftSaved")
@@ -3045,21 +3072,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const phoneStateTitle = draftState?.label
     ? undefined
     : [saveStateLabel, headerStateTitle].filter(Boolean).join(" · ") || undefined;
-  // UX-1-7: discarding a restored draft can be undone for a few seconds (Gmail/Docs).
-  const discardRestoredDraft = draftState?.onDiscard
-    ? async () => {
-        // The whole content (text, geometry, transition, canvases, duration), not
-        // just the text; the toast comes once the discard has landed, so an Undo
-        // can't be overwritten by it.
-        const kept = getCurrentPageSnapshot();
-        await draftState.onDiscard?.();
-        if (!kept) return;
-        toast(tHeader("draftDiscarded"), {
-          duration: 8000,
-          action: { label: tHeader("undo"), onClick: () => applyContent(kept as unknown as PageContent) },
-        });
-      }
-    : undefined;
 
   // Web 2.10 (04c): formula values, Live/Sample/Missing, Inspect and the
   // docked formula workbench. Inert for canvases and plain-text-only boards.
@@ -3787,7 +3799,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           variant="link"
                           size="sm"
                           className="h-auto shrink-0 p-0 font-mono text-xs"
-                          onClick={discardRestoredDraft}
+                          // The IDE's one discard (History's too): it says "Draft discarded · Undo" (UX-1-7, X-3).
+                          onClick={() => void draftState.onDiscard?.()}
                         >
                           {tTouch("discardDraft")}
                         </Button>
@@ -4075,11 +4088,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return next;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 boardWidth={dims.cols}
                                 boardLines={numLines}
                                 deviceType={deviceType}
@@ -4112,11 +4124,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return newWrapStates;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 showAlignmentControls={true}
                                 showToolbar={true}
                                 boardWidth={dims.cols}

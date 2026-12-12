@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Seitenname",
     "templateLabel": "Vorlage",
     "pageNamePlaceholder": "Meine Seite",
-    "richEditorPlaceholder": "Vorlagensyntax eingeben, z. B. '{{weather.temp}}' oder '{{red}}' für Farbkacheln",
     "plainEditorPlaceholder": "Vorlagentext mit '{{variable}}'-Syntax für dynamische Daten eingeben",
     "lineCountWarning": "Die Vorlage hat {lineCount} Zeilen, aber das Board zeigt nur {maxLines} an. Zeilen über {maxLines} hinaus werden ignoriert.",
     "wrapBudgetWarning": "Zeile {lineNumber} hat Umbruch aktiviert, passt aber nur in eine Zeile. Aktiviere Umbruch in der Zeile darunter oder lasse sie leer, damit der Text fließen kann.",

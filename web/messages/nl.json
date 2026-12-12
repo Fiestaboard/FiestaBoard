@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Paginanaam",
     "templateLabel": "Sjabloon",
     "pageNamePlaceholder": "Mijn aangepaste pagina",
-    "richEditorPlaceholder": "Typ sjabloonsyntaxis zoals '{{weather.temp}}' of '{{red}}' voor kleurtegels",
     "plainEditorPlaceholder": "Typ je sjabloontekst met '{{variable}}'-syntaxis voor dynamische gegevens",
     "lineCountWarning": "Sjabloon heeft {lineCount} regels maar het bord toont slechts {maxLines}. Regels na {maxLines} worden genegeerd.",
     "wrapBudgetWarning": "Regel {lineNumber} heeft tekstomloop ingeschakeld maar past op slechts één rij. Schakel tekstomloop in op de regel hieronder of laat deze leeg zodat tekst kan stromen.",

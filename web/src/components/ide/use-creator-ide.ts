@@ -2,6 +2,7 @@
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import type { PageBuilderHandle } from "@/components/page-builder";
@@ -323,10 +324,6 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
       }
     },
   });
-  const discardDraft = useMutation({
-    mutationFn: () => pageHistoryApi.discardDraft(pageId, hubDraft?.revision),
-    onSuccess: () => queryClient.setQueryData(ideKeys.draft(pageId), null),
-  });
 
   // D4 (BB-E-17): a draft the hub holds when the page opens is restored into
   // the editor ("Draft restored · Discard"); from then on this session owns it.
@@ -355,14 +352,50 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     builderRef.current?.applyContent(pending.content);
   }, [restored, queryClient, pageId, builderRef]);
 
+  // X-3: the one Discard draft (History, and the header beside "Draft restored"
+  // or "Draft saved"). It discards what is on screen too: the published page
+  // goes back in the editor (one undo step there), the hub draft goes, and with
+  // the editor clean again autosave has nothing to write back. UX-1-7: it can
+  // be undone for a few seconds (Gmail/Docs); the toast comes once the discard
+  // has landed, so an Undo can't be overwritten by it.
+  const tHeader = useTranslations("editorHeader");
+  const discardDraft = useMutation({
+    mutationFn: async () => {
+      // The whole content (text, geometry, transition, canvases, duration).
+      const kept = builderRef.current?.getCurrentPage() ?? null;
+      const pending = queryClient.getQueryData<PageDraft | null>(ideKeys.draft(pageId));
+      if (pending) await pageHistoryApi.discardDraft(pageId, pending.revision).catch(() => undefined);
+      queryClient.setQueryData(ideKeys.draft(pageId), null);
+      setRestored(null);
+      invalidateHistory();
+      await builderRef.current?.discardContent();
+      return kept;
+    },
+    onSuccess: (kept) => {
+      if (!kept) return;
+      toast(tHeader("draftDiscarded"), {
+        duration: 8000,
+        action: {
+          label: tHeader("undo"),
+          onClick: () => builderRef.current?.applyContent(kept as unknown as PageContent),
+        },
+      });
+    },
+  });
+  const { mutateAsync: discardDraftAsync } = discardDraft;
   const discardRestored = useCallback(async () => {
+    await discardDraftAsync();
+  }, [discardDraftAsync]);
+
+  /**
+   * X-2: the hub draft holds exactly the editor's content right now (read at
+   * call time, not from the last poll), so leaving loses nothing.
+   */
+  const draftHoldsEdits = useCallback(() => {
     const pending = queryClient.getQueryData<PageDraft | null>(ideKeys.draft(pageId));
-    if (pending) await pageHistoryApi.discardDraft(pageId, pending.revision).catch(() => undefined);
-    queryClient.setQueryData(ideKeys.draft(pageId), null);
-    setRestored(null);
-    invalidateHistory();
-    await builderRef.current?.discardContent();
-  }, [queryClient, pageId, builderRef, invalidateHistory]);
+    const current = builderRef.current?.getCurrentPage();
+    return !!pending && !!current && draftContentKey(pending.content) === draftContentKey(current);
+  }, [queryClient, pageId, builderRef]);
 
   /** The leave guard's "Discard changes": drop the draft this session owns, if any. */
   const discardOwnedDraft = useCallback(async () => {
@@ -457,6 +490,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     autosavePaused: builder.unsaved && !!hubDraft && !draftInStep && !ownsDraft,
     discardRestored,
     discardOwnedDraft,
+    draftHoldsEdits,
   };
 }
 

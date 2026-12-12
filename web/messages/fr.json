@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nom de la page",
     "templateLabel": "Modèle",
     "pageNamePlaceholder": "Ma page personnalisée",
-    "richEditorPlaceholder": "Tapez une syntaxe de modèle comme '{{weather.temp}}' ou '{{red}}' pour des tuiles de couleur",
     "plainEditorPlaceholder": "Tapez votre texte de modèle en utilisant la syntaxe '{{variable}}' pour les données dynamiques",
     "lineCountWarning": "Le modèle contient {lineCount} lignes mais le tableau n'en affiche que {maxLines}. Les lignes au-delà de {maxLines} seront ignorées.",
     "wrapBudgetWarning": "La ligne {lineNumber} a le retour à la ligne activé mais ne tient que sur une rangée. Activez le retour à la ligne suivante ou laissez-la vide pour que le texte puisse s'écouler.",

@@ -1736,7 +1736,6 @@
     "pageNameLabel": "ページ名",
     "templateLabel": "テンプレート",
     "pageNamePlaceholder": "マイカスタムページ",
-    "richEditorPlaceholder": "'{{weather.temp}}' のようなテンプレート構文や '{{red}}' のようなカラータイルを入力してください",
     "plainEditorPlaceholder": "動的データには '{{variable}}' 構文を使用してテンプレートテキストを入力してください",
     "lineCountWarning": "テンプレートは {lineCount} 行ありますが、ボードの表示は {maxLines} 行までです。{maxLines} 行を超える部分は無視されます。",
     "wrapBudgetWarning": "行 {lineNumber} は折り返しが有効ですが 1 行しか収まりません。次の行で折り返しを有効にするか、空のままにしてテキストを流せるようにしてください。",

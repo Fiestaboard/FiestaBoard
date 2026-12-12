@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Sidnamn",
     "templateLabel": "Mall",
     "pageNamePlaceholder": "Min anpassade sida",
-    "richEditorPlaceholder": "Skriv mallsyntax som '{{weather.temp}}' eller '{{red}}' för färgrutor",
     "plainEditorPlaceholder": "Skriv din malltext med '{{variable}}'-syntax för dynamisk data",
     "lineCountWarning": "Mallen har {lineCount} rader men tavlan visar bara {maxLines}. Rader efter {maxLines} kommer att ignoreras.",
     "wrapBudgetWarning": "Rad {lineNumber} har radbrytning aktiverad men ryms bara på en rad. Aktivera radbrytning på raden nedan eller lämna den tom så att text kan flöda.",

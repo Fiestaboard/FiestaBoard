@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nome pagina",
     "templateLabel": "Modello",
     "pageNamePlaceholder": "La mia pagina personalizzata",
-    "richEditorPlaceholder": "Scrivi la sintassi del template come '{{weather.temp}}' o '{{red}}' per i riquadri colore",
     "plainEditorPlaceholder": "Scrivi il testo del template usando la sintassi '{{variable}}' per i dati dinamici",
     "lineCountWarning": "Il template ha {lineCount} righe ma la bacheca ne mostra solo {maxLines}. Le righe oltre {maxLines} verranno ignorate.",
     "wrapBudgetWarning": "La riga {lineNumber} ha l'a capo attivo ma sta solo su una riga. Attiva l'a capo nella riga sotto o lasciala vuota per far scorrere il testo.",

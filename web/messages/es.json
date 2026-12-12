@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nombre de la página",
     "templateLabel": "Plantilla",
     "pageNamePlaceholder": "Mi página personalizada",
-    "richEditorPlaceholder": "Escribe sintaxis de plantilla como '{{weather.temp}}' o '{{red}}' para mosaicos de color",
     "plainEditorPlaceholder": "Escribe el texto de tu plantilla usando la sintaxis '{{variable}}' para datos dinámicos",
     "lineCountWarning": "La plantilla tiene {lineCount} líneas pero el tablero solo muestra {maxLines}. Las líneas después de {maxLines} serán ignoradas.",
     "wrapBudgetWarning": "La línea {lineNumber} tiene ajuste activado pero solo cabe una fila. Activa el ajuste en la línea siguiente o déjala vacía para que el texto pueda fluir.",

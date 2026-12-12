@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nazwa strony",
     "templateLabel": "Szablon",
     "pageNamePlaceholder": "Moja strona",
-    "richEditorPlaceholder": "Wpisz składnię szablonu, np. '{{weather.temp}}' lub '{{red}}' dla kafelków kolorów",
     "plainEditorPlaceholder": "Wpisz tekst szablonu, używając składni '{{variable}}' dla danych dynamicznych",
     "lineCountWarning": "Szablon ma {lineCount} linii, ale tablica wyświetla tylko {maxLines}. Linie powyżej {maxLines} zostaną zignorowane.",
     "wrapBudgetWarning": "Wiersz {lineNumber} ma włączone zawijanie, ale mieści tylko jeden rząd. Włącz zawijanie w wierszu poniżej lub pozostaw go pustym, aby tekst mógł płynąć.",

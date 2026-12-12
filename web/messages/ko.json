@@ -1736,7 +1736,6 @@
     "pageNameLabel": "페이지 이름",
     "templateLabel": "템플릿",
     "pageNamePlaceholder": "나의 커스텀 페이지",
-    "richEditorPlaceholder": "'{{weather.temp}}' 같은 템플릿 구문이나 '{{red}}' 같은 색상 타일을 입력하세요",
     "plainEditorPlaceholder": "동적 데이터를 위해 '{{variable}}' 구문을 사용하여 템플릿 텍스트를 입력하세요",
     "lineCountWarning": "템플릿에 {lineCount}개의 줄이 있지만 보드는 {maxLines}줄만 표시합니다. {maxLines}줄 이후의 줄은 무시됩니다.",
     "wrapBudgetWarning": "{lineNumber}행은 줄바꿈이 활성화되어 있지만 한 행에만 맞습니다. 아래 행에서 줄바꿈을 활성화하거나 비워두어 텍스트가 흐르게 하세요.",
