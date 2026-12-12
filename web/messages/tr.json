@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Satır {line} ({text})",
     "discardChangedLineEmpty": "Satır {line} (boş)",
     "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
-    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin"
+    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
+    "finishDrawingToReplay": "Yeniden oynatmak için çizimi bitirin"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",

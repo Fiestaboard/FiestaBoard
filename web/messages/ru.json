@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Строка {line} ({text})",
     "discardChangedLineEmpty": "Строка {line} (пустая)",
     "drawingCaption": "Рисование на табло · Esc — завершить",
-    "drawPaintHint": "Нажмите или проведите, чтобы закрасить"
+    "drawPaintHint": "Нажмите или проведите, чтобы закрасить",
+    "finishDrawingToReplay": "Завершите рисование, чтобы воспроизвести"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",

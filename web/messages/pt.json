@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Linha {line} ({text})",
     "discardChangedLineEmpty": "Linha {line} (vazia)",
     "drawingCaption": "Desenhando no quadro · Esc para terminar",
-    "drawPaintHint": "Clique ou arraste para pintar"
+    "drawPaintHint": "Clique ou arraste para pintar",
+    "finishDrawingToReplay": "Termine o desenho para reproduzir"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",

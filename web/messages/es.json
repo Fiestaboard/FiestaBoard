@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Línea {line} ({text})",
     "discardChangedLineEmpty": "Línea {line} (vacía)",
     "drawingCaption": "Dibujando en el tablero · Esc para terminar",
-    "drawPaintHint": "Haz clic o arrastra para pintar"
+    "drawPaintHint": "Haz clic o arrastra para pintar",
+    "finishDrawingToReplay": "Termina de dibujar para reproducir"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",

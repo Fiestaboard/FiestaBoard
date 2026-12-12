@@ -1708,7 +1708,8 @@
     "discardChangedLine": "Line {line} ({text})",
     "discardChangedLineEmpty": "Line {line} (blank)",
     "drawingCaption": "Drawing on the board · Esc to finish",
-    "drawPaintHint": "Click or drag to paint"
+    "drawPaintHint": "Click or drag to paint",
+    "finishDrawingToReplay": "Finish drawing to replay"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",

@@ -1796,7 +1796,8 @@
     "discardChangedLine": "第 {line} 行（{text}）",
     "discardChangedLineEmpty": "第 {line} 行（空白）",
     "drawingCaption": "正在面板上绘制 · 按 Esc 完成",
-    "drawPaintHint": "点击或拖动以涂色"
+    "drawPaintHint": "点击或拖动以涂色",
+    "finishDrawingToReplay": "完成绘制后才能重播"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",

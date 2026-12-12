@@ -1796,7 +1796,8 @@
     "discardChangedLine": "{line} 行目（{text}）",
     "discardChangedLineEmpty": "{line} 行目（空白）",
     "drawingCaption": "ボードに描画中 · Esc で終了",
-    "drawPaintHint": "クリックまたはドラッグで塗る"
+    "drawPaintHint": "クリックまたはドラッグで塗る",
+    "finishDrawingToReplay": "再生するには描画を終了してください"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",

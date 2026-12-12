@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Rad {line} ({text})",
     "discardChangedLineEmpty": "Rad {line} (tom)",
     "drawingCaption": "Ritar på tavlan · Esc för att avsluta",
-    "drawPaintHint": "Klicka eller dra för att måla"
+    "drawPaintHint": "Klicka eller dra för att måla",
+    "finishDrawingToReplay": "Sluta rita för att spela upp"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",

@@ -1796,7 +1796,8 @@
     "discardChangedLine": "{line}번째 줄 ({text})",
     "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
     "drawingCaption": "보드에 그리는 중 · Esc로 마치기",
-    "drawPaintHint": "클릭하거나 드래그해서 칠하기"
+    "drawPaintHint": "클릭하거나 드래그해서 칠하기",
+    "finishDrawingToReplay": "다시 재생하려면 그리기를 마치세요"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",

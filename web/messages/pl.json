@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Wiersz {line} ({text})",
     "discardChangedLineEmpty": "Wiersz {line} (pusty)",
     "drawingCaption": "Rysowanie na tablicy · Esc, aby zakończyć",
-    "drawPaintHint": "Kliknij lub przeciągnij, aby malować"
+    "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
+    "finishDrawingToReplay": "Zakończ rysowanie, aby odtworzyć"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",

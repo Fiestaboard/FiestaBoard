@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Regel {line} ({text})",
     "discardChangedLineEmpty": "Regel {line} (leeg)",
     "drawingCaption": "Tekenen op het bord · Esc om te stoppen",
-    "drawPaintHint": "Klik of sleep om te schilderen"
+    "drawPaintHint": "Klik of sleep om te schilderen",
+    "finishDrawingToReplay": "Stop met tekenen om opnieuw af te spelen"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",

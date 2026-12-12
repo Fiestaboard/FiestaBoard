@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Riga {line} ({text})",
     "discardChangedLineEmpty": "Riga {line} (vuota)",
     "drawingCaption": "Disegno sulla bacheca · Esc per finire",
-    "drawPaintHint": "Fai clic o trascina per dipingere"
+    "drawPaintHint": "Fai clic o trascina per dipingere",
+    "finishDrawingToReplay": "Termina il disegno per riprodurre"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",

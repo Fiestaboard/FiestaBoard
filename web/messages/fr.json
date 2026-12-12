@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Ligne {line} ({text})",
     "discardChangedLineEmpty": "Ligne {line} (vide)",
     "drawingCaption": "Dessin sur le tableau · Échap pour terminer",
-    "drawPaintHint": "Cliquez ou faites glisser pour peindre"
+    "drawPaintHint": "Cliquez ou faites glisser pour peindre",
+    "finishDrawingToReplay": "Terminez le dessin pour rejouer"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",

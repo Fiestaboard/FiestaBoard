@@ -1796,7 +1796,8 @@
     "discardChangedLine": "Zeile {line} ({text})",
     "discardChangedLineEmpty": "Zeile {line} (leer)",
     "drawingCaption": "Auf der Tafel zeichnen · Esc zum Beenden",
-    "drawPaintHint": "Klicken oder ziehen zum Malen"
+    "drawPaintHint": "Klicken oder ziehen zum Malen",
+    "finishDrawingToReplay": "Zeichnen beenden, um erneut abzuspielen"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
