@@ -1741,9 +1741,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const totalRows = Math.max(editorLineCount, boardLines);
     const rowsPastBoard = totalRows - boardLines;
     // A soft-wrapped row (a second visual line) and what its glyph says (W4-A).
-    const wrappedRows = lineHeights.flatMap((height, i) =>
-      i < totalRows && height >= 40 && !effectiveWrapEnabled[i] ? [i] : [],
-    );
+    // A line the board wraps is drawn as its board rows; it soft-wraps only
+    // when it is taller than those (chips wider than the card), and then it
+    // keeps the glyph (FABLE-2685 M2).
+    const boardRowsOf = (i: number) => (collapsedRows.has(i + 1) ? (wrapLayout.rows[i] ?? 1) : 1);
+    const softWraps = (i: number) => (lineHeights[i] ?? 24) >= boardRowsOf(i) * 24 + 16;
+    const wrappedRows = lineHeights.flatMap((_, i) => (i < totalRows && softWraps(i) ? [i] : []));
     const wrapNote = (i: number) =>
       tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth, line: i + 1 });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
@@ -1984,6 +1987,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                         key={i}
                         data-past-board={i >= boardLines || undefined}
                         style={{
+                          position: "relative",
                           height: `${lineHeights[i] ?? 24}px`,
                           overflow: "hidden",
                           lineHeight: "1.5rem",
@@ -2012,16 +2016,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                         )}
                         {/* A plain line broken into its board rows ties them under its number. */}
                         {wrapLayout.rows[i] !== undefined && collapsedRows.has(i + 1) && (
+                          // Out of flow, so a soft-wrap glyph under the number still shows.
                           <Box
                             data-slot="template-row-tie"
-                            className="ml-auto mr-1 w-0.5 rounded-b-sm bg-muted-foreground/50"
-                            style={{ height: Math.max(0, (lineHeights[i] ?? 24) - 28) }}
+                            className="absolute bottom-1 right-1 top-6 w-0.5 rounded-b-sm bg-muted-foreground/50"
                           />
                         )}
                         {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6);
                             never a line that wraps on the board (Y-7). */}
                         {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
-                        {(lineHeights[i] ?? 24) >= 40 && !effectiveWrapEnabled[i] && (
+                        {softWraps(i) && (
                           // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
                           <Box
                             data-testid="template-row-wraps"

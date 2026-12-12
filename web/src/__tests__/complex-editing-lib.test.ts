@@ -471,6 +471,7 @@ describe("boardWrapRows (Y-7)", () => {
       continuation: [1, 2],
       collapsed: [1, 2],
       values: {},
+      breaks: {},
     });
   });
 
@@ -487,6 +488,21 @@ describe("boardWrapRows (Y-7)", () => {
       continuation: [3],
       collapsed: [],
       values: { 3: "AND 21 MIN" },
+      breaks: {},
+    });
+  });
+
+  // FABLE-2685 M2: when the board breaks in the line's own text after its
+  // variable, the source is broken there once; nothing is printed twice.
+  it("breaks a variable line in its own text where the board does, not as a second copy", () => {
+    const lines = ["GOOD", "", "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN", "", "BACK"];
+    const preview = ["GOOD", "", "TODAY IS SATURDAY AND", "THE KITCHEN IS OPEN", "BACK"];
+    expect(boardWrapRows(lines, [false, false, true, false, false], 22, preview)).toEqual({
+      rows: { 2: 2 },
+      continuation: [3],
+      collapsed: [3],
+      values: {},
+      breaks: { 2: ["THE KITCHEN IS OPEN".length] },
     });
   });
 

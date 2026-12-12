@@ -24,7 +24,10 @@ export interface BoardWrapSettings {
 const boardWrapKey = new PluginKey<BoardWrapSettings>("boardWrap");
 
 const CURSOR_ANCHOR = "​";
-const EMPTY: BoardWrapSettings = { cols: 0, layout: { rows: {}, continuation: [], collapsed: [], values: {} } };
+const EMPTY: BoardWrapSettings = {
+  cols: 0,
+  layout: { rows: {}, continuation: [], collapsed: [], values: {}, breaks: {} },
+};
 
 interface Line {
   /** Each board tile on the line and the document position that draws it. */
@@ -84,11 +87,15 @@ function wrapDecorations(doc: PMNode, { cols, layout }: BoardWrapSettings): Deco
     const index = Number(key);
     const line = lines[index];
     if (!line || !collapsed.has(index + 1)) continue;
-    // Plain text: break where the board does, for the rows it has.
-    const breaks = boardBreaks(
-      line.cells.map((cell) => cell.char),
-      cols,
-    ).slice(0, rows - 1);
+    // Plain text: break where the board does, for the rows it has. A
+    // variable line: where the board broke its own text (FABLE-2685 M2).
+    const fromEnd = layout.breaks?.[index];
+    const breaks = fromEnd
+      ? fromEnd.map((n) => line.cells.length - n)
+      : boardBreaks(
+          line.cells.map((cell) => cell.char),
+          cols,
+        ).slice(0, rows - 1);
     for (const at of breaks) {
       const cell = line.cells[at];
       if (cell) decorations.push(Decoration.widget(cell.pos, breakWidget, { side: -1, key: `break-${cell.pos}` }));

@@ -389,3 +389,63 @@ for (const via of ["card", "toggle"] as const) {
     ]);
   });
 }
+
+// FABLE-2685 must-fix 2: a wrapped variable line is drawn as the board's
+// rows, its own text broken where the board breaks it, once. The board's
+// render is a word wrap at 22 into the blank rows under a wrapping line.
+function boardRender(template: string[], wraps: boolean[]): string[] {
+  const rows = template.map((line) => line.replace("{{weather.temperature}}", "72"));
+  rows.forEach((line, i) => {
+    if (!wraps[i] || line.length <= 22) return;
+    const out: string[] = [];
+    for (const word of line.split(/\s+/)) {
+      const last = out.length - 1;
+      if (last >= 0 && out[last].length + 1 + word.length <= 22) out[last] += ` ${word}`;
+      else out.push(word);
+    }
+    out.forEach((part, k) => {
+      if (k === 0 || (i + k < rows.length && rows[i + k].trim() === "")) rows[i + k] = part;
+    });
+  });
+  return rows;
+}
+
+for (const width of [1440, 1024, 390]) {
+  test(`${width}px: a wrapped variable line draws its board rows once (FABLE-2685 M2)`, async ({ page }) => {
+    const LINE = "TODAY IS {{weather.temperature}} AND THE KITCHEN IS OPEN";
+    await openPage(page, ["GOOD MORNING", "", LINE, "BACK BY 2", "", ""]);
+    await page.route(
+      (url) => url.pathname === "/api/templates/render" || url.pathname === "/api/templates/render/live",
+      async (route) => {
+        const body = route.request().postDataJSON() as {
+          template: string[] | string;
+          line_metadata?: { wrap?: boolean }[];
+        };
+        const template = Array.isArray(body.template) ? body.template : body.template.split("\n");
+        const lines = boardRender(
+          template,
+          (body.line_metadata ?? []).map((meta) => !!meta?.wrap),
+        );
+        await route.fulfill({ json: { rendered: lines.join("\n"), lines, line_count: lines.length } });
+      },
+    );
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.locator(".ProseMirror").first().click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.getByRole("button", { name: /wrap/i }).first().click();
+    } else {
+      await card(page).getByRole("button", { name: "Wrap line 3" }).click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(1);
+    const text = page.locator('[data-slot="template-card"] .ProseMirror').first();
+    await expect(text).toContainText("KITCHEN IS OPEN");
+    expect(((await text.innerText()).match(/KITCHEN IS OPEN/g) ?? []).length).toBe(1);
+    await expect(page.locator('[data-slot="board-continuation"]')).toHaveCount(0);
+    // Six board rows; a row the chips still soft-wrap on screen is marked ↪, never silent.
+    const rows = Math.round((await text.locator("p").first().boundingBox())!.height / 24);
+    expect(rows - 6).toBe(await page.getByTestId("template-row-wraps").count());
+  });
+}

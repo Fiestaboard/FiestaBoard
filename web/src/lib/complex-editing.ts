@@ -352,6 +352,35 @@ export interface WrapRows {
   collapsed: number[];
   /** A variable line's rest, read-only, by the 0-based blank line it shows on (from the preview). */
   values: Record<number, string>;
+  /**
+   * Where the board breaks a variable line inside its own text (FABLE-2685
+   * M2): for each continuation row, the number of the line's characters from
+   * its end where that row starts. Its blank lines are collapsed like plain text's.
+   */
+  breaks: Record<number, number[]>;
+}
+
+/**
+ * Where each continuation row starts in a variable line's own text after its
+ * last data part, matched from the end: characters from the line's end, or
+ * null when a row does not start in that text (the break falls inside a value).
+ */
+function sourceBreaks(text: string, rows: readonly string[]): number[] | null {
+  const close = text.lastIndexOf("}}");
+  const tailStart = close < 0 ? 0 : close + 2;
+  if (text.slice(tailStart).includes("{")) return null;
+  let end = text.trimEnd().length;
+  const starts: number[] = [];
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const row = rows[k];
+    const at = end - row.length;
+    if (at < tailStart || text.slice(at, end) !== row) return null;
+    // A row starts at a word: after a space, or right after the data part.
+    if (at > tailStart && text[at - 1] !== " ") return null;
+    starts.unshift(text.length - at);
+    end = text.slice(0, at).trimEnd().length;
+  }
+  return starts;
 }
 
 /**
@@ -367,7 +396,7 @@ export function boardWrapRows(
   cols: number,
   preview?: readonly string[] | null,
 ): WrapRows {
-  const result: WrapRows = { rows: {}, continuation: [], collapsed: [], values: {} };
+  const result: WrapRows = { rows: {}, continuation: [], collapsed: [], values: {}, breaks: {} };
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i] ?? "";
     if (!wraps[i] || isBlank(text)) continue;
@@ -377,9 +406,19 @@ export function boardWrapRows(
       while (count < want && isBlank(lines[i + 1 + count]) && i + 1 + count < lines.length) count++;
       for (let k = 1; k <= count; k++) result.collapsed.push(i + k);
     } else if (preview) {
+      const rest: string[] = [];
       while (i + 1 + count < lines.length && isBlank(lines[i + 1 + count]) && !isBlank(preview[i + 1 + count])) {
-        result.values[i + 1 + count] = (preview[i + 1 + count] ?? "").trim();
+        rest.push((preview[i + 1 + count] ?? "").trim());
         count++;
+      }
+      // The board broke in the line's own text: break the source there, once.
+      const breaks = count > 0 ? sourceBreaks(text, rest) : null;
+      if (breaks) {
+        result.breaks[i] = breaks;
+        for (let k = 1; k <= count; k++) result.collapsed.push(i + k);
+      } else {
+        // The break falls inside a value: draw only that value's rest, read-only.
+        rest.forEach((row, k) => (result.values[i + 1 + k] = row));
       }
     }
     if (count === 0) continue;
