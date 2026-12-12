@@ -4255,9 +4255,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 </Flex>
               )}
               {/* X-6: Plain keeps a toolbar, in the rich tools' box (desktop) or the touch dock. */}
-              {(baselineDisplay || (editorMode === "plain" && !useTouchToolbar)) && (
+              {/* FABLE-2684 S4: on touch, Plain keeps the dock, so More and the switch stay put. */}
+              {(baselineDisplay || editorMode === "plain") && (
                 <PlainTemplateToolbar
-                  variant={baselineDisplay ? "baseline" : "plain"}
+                  variant={baselineDisplay ? "baseline" : useTouchToolbar ? "plainTouch" : "plain"}
                   container={baselineDisplay ? undefined : toolbarContainer}
                   onCut={() => plainTextRef.current?.cut()}
                   onCopy={() => plainTextRef.current?.copy()}
@@ -4828,7 +4829,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           )}
                           {dockedPreview &&
                             !baselineDisplay &&
-                            (editorMode === "plain" || !useTouchToolbar) &&
+                            // Plain keeps the dock (and its More) on touch too (FABLE-2684 S4).
+                            !useTouchToolbar &&
                             (sheetPickers ? (
                               <ToolbarDropdown
                                 label={tToolbar("more")}

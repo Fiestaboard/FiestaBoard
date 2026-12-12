@@ -155,7 +155,7 @@ export function PlainTemplateToolbar({
    * rich toolbar's box keeps its tools, the ones that insert syntax live and
    * the rest disabled with "<Tool> works in Rich".
    */
-  variant?: "baseline" | "plain";
+  variant?: "baseline" | "plain" | "plainTouch";
   /** Where the `plain` toolbar goes: the rich toolbar's box in the toolbar row. */
   container?: Element | null;
   onCut?: () => void;
@@ -334,7 +334,9 @@ export function PlainTemplateToolbar({
         </EditorAnchoredTool>
       )}
       <Text id={reasonId} size="xs" tone="muted" className={touch ? "sr-only" : undefined}>
-        {tTouch("displayToolsUnavailable")}
+        {variant === "plainTouch"
+          ? [t("toolColor"), tCard("spacing")].map((tool) => t("worksInRich", { tool })).join(" · ")
+          : tTouch("displayToolsUnavailable")}
       </Text>
     </Flex>
   );

@@ -130,3 +130,21 @@ test("1440px: {{ with no match in the Plain field says so and points to Integrat
   await expect(list).toHaveCount(0);
   await expect(field).toHaveValue(/ \{\{zzzq$/);
 });
+
+// FABLE-2684 should-fix 4: on a phone Plain keeps the dock, so More stays put and
+// Rich | Plain keeps its place.
+test("390px: Plain keeps the dock and Rich | Plain keeps its place", async ({ page }) => {
+  await mockHub(page, {});
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: "Template editor" })).toBeVisible();
+  const plainButton = mode(page).getByRole("button", { name: "Plain", exact: true });
+  const before = await rect(plainButton);
+  await plainButton.click();
+  await expect(page.locator("#page-template-plain")).toBeVisible();
+  const dock = page.locator('[data-slot="editor-toolbar"]');
+  await expect(dock).toBeVisible();
+  await expect(dock.getByRole("button", { name: "More" })).toBeVisible();
+  near("Plain", await rect(plainButton), before);
+});
