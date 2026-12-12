@@ -1,6 +1,6 @@
 import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -508,4 +508,22 @@ it("gives a formula the board to render against on an empty page, with the board
     </QueryClientProvider>,
   );
   expect(screen.getByTestId("formula-preview")).toHaveTextContent("kitchen · 6 rows");
+});
+
+// FABLE-2685 should-fix 1: the footer says "Esc closes · the Inspector comes
+// back"; while the docked workbench is open, Esc does Cancel wherever focus is.
+it("cancels the docked workbench on an Esc pressed outside it", async () => {
+  chipCancel.mockClear();
+  renderHarness(true);
+  await userEvent.click(screen.getByRole("button", { name: "open" }));
+  await screen.findByTestId("formula-code-card");
+  const elsewhere = document.body.appendChild(document.createElement("button"));
+  try {
+    elsewhere.focus();
+    fireEvent.keyDown(elsewhere, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("formula-code-card")).toBeNull());
+    expect(chipCancel).toHaveBeenCalledTimes(1);
+  } finally {
+    elsewhere.remove();
+  }
 });

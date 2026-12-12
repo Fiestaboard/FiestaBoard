@@ -353,6 +353,22 @@ export function useFormulaIde({
     return () => document.removeEventListener("keydown", onKey);
   }, [desktop, target]);
 
+  // FABLE-2685 should-fix 1: while the docked workbench is open (it stands in
+  // for the Inspector), Esc does Cancel wherever focus is, after anything
+  // open (a menu, a list, a dialog) or the workbench itself has had the key.
+  const docked = desktop && open !== null;
+  useEffect(() => {
+    if (!docked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || hasOpenOverlay()) return;
+      event.preventDefault();
+      openRef.current?.cancel();
+      setOpen(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [docked]);
+
   // The template line the docked editor or Inspect is about (BB-FP-15/16): a
   // primitive, so a keystroke in the editor (a new `open` draft) doesn't give
   // the bridge, and every chip, a new identity. A plain-text cell falls back
