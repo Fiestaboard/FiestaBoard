@@ -2274,6 +2274,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Z-8: Save with nothing to save writes nothing (no PUT, no new updated_at, the
   // header keeps its time) and says so. Assigned after the header's time below.
   const alreadySavedRef = useRef<() => boolean>(() => false);
+  // Review of #2688 M1: Save draft asks the same question (an unchanged page wrote a draft of nothing).
+  const requestSaveDraft = draftState?.saveDraft
+    ? () => {
+        if (!alreadySavedRef.current()) draftState.saveDraft?.();
+      }
+    : undefined;
 
   requestShowNowRef.current = (savedId) => {
     if (saveMutation.isPending || stagingActive) return;
@@ -2306,8 +2312,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Show now needs a display, as its button does.
       if (primary && !saveDraft) {
         if (selectedBoardId) requestShowNowRef.current();
-      } else if (!primary && saveDraft) saveDraft();
-      else if (!alreadySavedRef.current()) saveMutation.mutate();
+      } else if (!primary && saveDraft) {
+        if (!alreadySavedRef.current()) saveDraft();
+      } else if (!alreadySavedRef.current()) saveMutation.mutate();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("keydown", onKey);
@@ -3266,7 +3273,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   useEffect(() => {
     alreadySavedRef.current = () => {
       if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
-      toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"));
+      // One toast however often it is pressed (review of #2688).
+      toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"), {
+        id: "already-saved",
+      });
       return true;
     };
   });
@@ -3486,7 +3496,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Text>
                 ) : undefined
               }
-              onClick={draftState?.saveDraft}
+              onClick={requestSaveDraft}
             />
           )}
           {/* Per-page transition override; the meta says what applies now. */}
@@ -4204,7 +4214,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           // DD-W166: a phone's live page has it in More ("Save draft now").
                           hidden={phoneDraftInMore || undefined}
                           {...(!draftState?.saveDraft && anchorProps("page-editor.save"))}
-                          onClick={draftState?.saveDraft ?? requestSave}
+                          onClick={requestSaveDraft ?? requestSave}
                           // Review of #2679 should-fix 4: nothing to save while the draft holds the edits.
                           disabled={
                             saveMutation.isPending ||

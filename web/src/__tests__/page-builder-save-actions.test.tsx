@@ -83,6 +83,8 @@ describe("editor header actions (D6, D8)", () => {
     const { ref } = await renderSaved({ saveDraft, live: "Live on Kitchen" });
     expect(screen.queryByRole("button", { name: "Show now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Update/ })).not.toBeInTheDocument();
+    // An edit to save: an unchanged page writes nothing, not even a draft (Z-8).
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(saveDraft).toHaveBeenCalledOnce();
     expect(puts).toHaveLength(0);
@@ -104,11 +106,11 @@ describe("editor header actions (D6, D8)", () => {
   it("⌘S saves the draft while live and ⌘⇧S saves and updates the board", async () => {
     const saveDraft = vi.fn();
     const { ref } = await renderSaved({ saveDraft });
+    // An edit to save: an unchanged page writes nothing, not even a draft (Z-8).
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     key({ key: "s", metaKey: true });
     expect(saveDraft).toHaveBeenCalledOnce();
     expect(puts).toHaveLength(0);
-    // An edit to save: an unchanged page writes nothing (Z-8).
-    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     key({ key: "S", metaKey: true, shiftKey: true });
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(saveDraft).toHaveBeenCalledOnce();
@@ -150,7 +152,10 @@ describe("save with nothing to save (Z-8)", () => {
     await renderSaved();
     fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
     await waitFor(() =>
-      expect(toastMock.info).toHaveBeenCalledWith(expect.stringMatching(/^Already saved · Jan 1, 2024/)),
+      expect(toastMock.info).toHaveBeenCalledWith(
+        expect.stringMatching(/^Already saved · Jan 1, 2024/),
+        expect.anything(),
+      ),
     );
   });
 
@@ -166,6 +171,33 @@ describe("save with nothing to save (Z-8)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save & update board" }));
     await settle();
     expect(puts).toHaveLength(0);
+  });
+
+  // Review of #2688 M1: the draft paths asked nothing and wrote a draft of nothing.
+  it("saves no draft for ⌘S on an unchanged live page, and says it is already saved", async () => {
+    const saveDraft = vi.fn();
+    await renderSaved({ saveDraft });
+    key({ key: "s", metaKey: true });
+    await settle();
+    expect(saveDraft).not.toHaveBeenCalled();
+    expect(toastMock.info).toHaveBeenCalledWith(expect.stringMatching(/^Already saved · /), expect.anything());
+  });
+
+  it("saves no draft from the Save draft button on an unchanged live page", async () => {
+    const saveDraft = vi.fn();
+    await renderSaved({ saveDraft, live: "Live on Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await settle();
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("says Already saved once however often it is pressed", async () => {
+    await renderSaved();
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await settle();
+    const ids = toastMock.info.mock.calls.map(([, options]) => (options as { id?: string } | undefined)?.id);
+    expect(ids).toEqual(["already-saved", "already-saved"]);
   });
 
   it("sends no PUT for ⌘⇧S on an unchanged live page", async () => {
