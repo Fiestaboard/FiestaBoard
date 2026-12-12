@@ -194,7 +194,13 @@ function ColorStrip({
   const heart = resolveCode62Glyph(deviceType ?? "flagship", code62Glyph) === "heart";
   const name = (color: (typeof AVAILABLE_COLORS)[number]) => labels?.colorNames?.[color] ?? color;
   return (
-    <Box className="p-1.5">
+    // A press on the strip's padding keeps focus where it is, so 1–8 still pick (FABLE-2685).
+    <Box
+      className="p-1.5"
+      onMouseDown={(event: React.MouseEvent) => {
+        if (!(event.target as Element).closest("button")) event.preventDefault();
+      }}
+    >
       <Flex role="listbox" aria-label={labels?.colorPickerAriaLabel} gap="1.5" align="center">
         {AVAILABLE_COLORS.map((color, index) => (
           <Tooltip key={color}>
@@ -355,15 +361,27 @@ export function LabelledTemplateToolbar({
   useEffect(() => {
     if (!colorsOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || !/^[1-8]$/.test(event.key)) return;
-      if (!colorsRef.current?.contains(event.target as Node)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
+      const target = event.target as HTMLElement;
+      if (!colorsRef.current?.contains(target)) return;
+      if (!/^[1-8]$/.test(event.key)) {
+        // FABLE-2685 should-fix 2: on the Color button (where a pick leaves
+        // focus) any other key ends the run: Colors closes as focus goes back
+        // to the template, and the key is typed there.
+        if (!target.hasAttribute("aria-haspopup") || !editor || editor.isDestroyed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        editor.view.focus();
+        editor.commands.insertContent(event.key);
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       pickColor(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [colorsOpen, pickColor]);
+  }, [colorsOpen, pickColor, editor]);
 
   const cut = async () => {
     if (!editor || !hasSelection) return;

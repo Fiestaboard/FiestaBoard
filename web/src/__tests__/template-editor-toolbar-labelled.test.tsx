@@ -242,6 +242,31 @@ describe("Colors popover (X-9)", () => {
     }
   });
 
+  // FABLE-2685 should-fix 2: after a pick focus is on Color, so " PM" went
+  // nowhere. A key that is not 1–8 closes Colors and is typed in the template.
+  it("types a letter pressed on Color into the template and closes Colors", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    const typed: string[] = [];
+    const editor = {
+      ...fakeEditor(template),
+      view: { focus: () => template.focus(), dom: template },
+      commands: { focus: vi.fn(), insertContent: (text: string) => typed.push(text) },
+    };
+    try {
+      const user = userEvent.setup();
+      renderToolbar({ editor });
+      const color = await screen.findByRole("button", { name: "Color" });
+      await user.click(color);
+      color.focus();
+      await user.keyboard("P");
+      expect(typed).toEqual(["P"]);
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+      expect(template).toHaveFocus();
+    } finally {
+      template.remove();
+    }
+  });
+
   it("closes on a click into the template, and a digit then types", async () => {
     const template = document.body.appendChild(document.createElement("textarea"));
     try {
