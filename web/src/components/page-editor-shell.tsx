@@ -287,7 +287,10 @@ export function PageEditorShell({
               <SheetTitle>
                 {blockedName ? t("discardChangesTitleNamed", { name: blockedName }) : t("discardChangesTitle")}
               </SheetTitle>
-              <SheetDescription>{t("discardChangesSavedVersion")}</SheetDescription>
+              {/* F7-4b: a page never saved has no saved version on a display; it is the page that goes. */}
+              <SheetDescription>
+                {loadedPage ? t("discardChangesSavedVersion") : t("discardNewPageGone")}
+              </SheetDescription>
             </SheetHeader>
             <SheetFooter className="flex-col gap-2">
               <Button
