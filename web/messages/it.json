@@ -3924,7 +3924,9 @@
     "previewTarget": "Destinazione dell’anteprima",
     "previewTargetTrigger": "Anteprima su {target}",
     "discardDraft": "Scarta",
-    "lastSaved": "ultimo salvataggio {time}"
+    "lastSaved": "ultimo salvataggio {time}",
+    "moreGroupPreview": "Anteprima",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "proprio ora",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Non ci sta",
     "fitReport": "La riga {line} è {widest} di {cols} colonne",
     "nothingCut": "nulla tagliato",
-    "missingOff": "{plugin} è disattivato in Integrazioni"
+    "missingOff": "{plugin} è disattivato in Integrazioni",
+    "renderAtRowTitle": "Anteprima alle"
   },
   "templateCard": {
     "lines": "{used} / {max} righe",

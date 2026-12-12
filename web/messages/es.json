@@ -3924,7 +3924,9 @@
     "previewTarget": "Destino de la vista previa",
     "previewTargetTrigger": "Vista previa en {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "guardado por última vez {time}"
+    "lastSaved": "guardado por última vez {time}",
+    "moreGroupPreview": "Vista previa",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "justo ahora",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "No cabe",
     "fitReport": "La línea {line} ocupa {widest} de {cols} columnas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desactivado en Integraciones"
+    "missingOff": "{plugin} está desactivado en Integraciones",
+    "renderAtRowTitle": "Vista previa a las"
   },
   "templateCard": {
     "lines": "{used} / {max} líneas",

@@ -36,6 +36,8 @@ import {
   EditorPreview,
   EmptyState,
   Flex,
+  ListRow,
+  ListRowChevron,
   readStoredBoardPreviewMode,
   Select,
   SelectContent,
@@ -101,6 +103,7 @@ import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import type { StrokeCell } from "@/components/drawable-board-preview";
 import { DrawableBoardPreview } from "@/components/drawable-board-preview";
+import { MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
 import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
@@ -546,6 +549,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     update();
     const observer = new ResizeObserver(update);
     observer.observe(column);
+    return () => observer.disconnect();
+  }, [workspaceElement]);
+  // W-9 (UX-3-1): side by side, the template card is at least as tall as the
+  // preview card, so the two columns read as one workspace and the card's quiet
+  // area takes the clicks under the rows. A CSS variable: no render.
+  useLayoutEffect(() => {
+    const preview = workspaceElement?.querySelector<HTMLElement>("#page-editor-preview");
+    if (!workspaceElement || !preview || typeof ResizeObserver === "undefined") return;
+    const update = () =>
+      workspaceElement.style.setProperty("--preview-card-h", `${Math.round(preview.getBoundingClientRect().height)}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(preview);
     return () => observer.disconnect();
   }, [workspaceElement]);
   const tTouch = useTranslations("editorTouch");
@@ -1383,10 +1399,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     if (enabled) setChosenLiveBoardId(selectedBoardId);
     setLiveOutputEnabled(enabled);
   };
+  // Mirror as a More row (W-12): the title labels the switch, the why under it.
   const mirrorControl = (
-    <Stack gap="2">
-      <Flex align="center" justify="between" gap="3">
-        <label htmlFor="editor-more-mirror">{tTouch("mirror") || DEFAULT_EDITOR_PREVIEW_LABELS.liveLabel}</label>
+    <ListRow
+      title={<label htmlFor="editor-more-mirror">{tTouch("mirror") || DEFAULT_EDITOR_PREVIEW_LABELS.liveLabel}</label>}
+      description={
+        <Text as="span" id="editor-more-mirror-hint" size="xs" tone="muted">
+          {mirrorUnavailable ? tTouch("targetUnavailable") : tTouch("mirrorHint")}
+        </Text>
+      }
+      trailing={
         <Switch
           id="editor-more-mirror"
           checked={liveOutputEnabled}
@@ -1394,11 +1416,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           onCheckedChange={changeMirroring}
           aria-describedby="editor-more-mirror-hint"
         />
-      </Flex>
-      <Text id="editor-more-mirror-hint" size="xs" tone="muted">
-        {mirrorUnavailable ? tTouch("targetUnavailable") : tTouch("mirrorHint")}
-      </Text>
-    </Stack>
+      }
+    />
   );
   const [liveOverrideSilence, setLiveOverrideSilence] = useState(false);
   // The last live render came back `silenced: true` (the board was left alone).
@@ -2858,139 +2877,66 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   // Compact editors keep Save and Show now in the bar. Secondary actions
   // share their original handlers/dialogs between desktop chrome and More.
+  // The page transition choices: a radio list in the dock's More (the desktop
+  // Inspector's Page tab has its own, D6).
+  const transitionRadioGroup = (
+    <DropdownMenuRadioGroup
+      value={transitionStrategy ?? TRANSITION_INHERIT}
+      onValueChange={(value) => setTransitionStrategy(value === TRANSITION_INHERIT ? null : String(value))}
+    >
+      {/* Base UI's MenuRadioItem defaults closeOnClick to
+       *  false; without this the menu stays open after a
+       *  pick and its inert backdrop swallows clicks on
+       *  Save. Picking a transition is a one-shot choice,
+       *  so every item closes the menu. */}
+      <DropdownMenuRadioItem value={TRANSITION_INHERIT} className="text-xs" closeOnClick>
+        {t("transitionUseDisplayTransition")}
+      </DropdownMenuRadioItem>
+      <DropdownMenuLabel className="text-[11px] text-muted-foreground">{t("transitionBuiltInGroup")}</DropdownMenuLabel>
+      {BUILT_IN_TRANSITIONS.map((strategy) => (
+        <DropdownMenuRadioItem key={strategy.value} value={strategy.value} className="text-xs" closeOnClick>
+          {tTransitions(`strategies.${strategy.labelKey}.label`)}
+        </DropdownMenuRadioItem>
+      ))}
+      {transitionPlugins.length > 0 && (
+        <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+          {t("transitionPluginsGroup")}
+        </DropdownMenuLabel>
+      )}
+      {transitionPlugins.map((plugin) => (
+        <DropdownMenuRadioItem
+          key={plugin.id}
+          value={`${PLUGIN_STRATEGY_PREFIX}${plugin.id}`}
+          className="text-xs"
+          closeOnClick
+        >
+          {plugin.name}
+        </DropdownMenuRadioItem>
+      ))}
+      {unknownPluginStrategy && (
+        <DropdownMenuRadioItem value={transitionStrategy!} className="text-xs" closeOnClick>
+          {unknownPluginStrategy}
+        </DropdownMenuRadioItem>
+      )}
+    </DropdownMenuRadioGroup>
+  );
+  const openExport = () => {
+    setExportShareString(encodePageShareString(currentShareContent()));
+    setExportOpen(true);
+  };
+  // ≥ 1024 the header's one secondary action; below, Export is a More row (W-12).
   const secondaryActions = (
     <TooltipProvider skipDelayDuration={0}>
       <Flex align="center" gap="1.5" className="flex-wrap">
-        {/* Transition: a labelled row in the phone's More sheet; on desktop the
-            Inspector's Page tab has it (D6, Figma 53:137378 draws no header icon). */}
-        {/* Per-page transition override. Null (the default) inherits
-         *  the global setting; the trigger carries a dot when this
-         *  page overrides it. */}
-        {dockedPreview && (
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size={dockedPreview ? "touch" : "icon"}
-                    // In the phone More sheet a labelled row, not a bare icon (BB-B-24).
-                    className={cn("relative", dockedPreview ? "gap-2" : "h-9 w-9")}
-                    aria-label={t("transitionPickerAriaLabel")}
-                  >
-                    <Sparkles className={`h-4 w-4 ${transitionStrategy ? "text-brand" : ""}`} />
-                    {dockedPreview && t("transitionPickerAriaLabel")}
-                    {transitionStrategy && (
-                      <Text
-                        as="span"
-                        aria-hidden="true"
-                        className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-brand"
-                      />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>
-                <Text>{t("transitionPickerTooltip", { strategy: transitionLabel })}</Text>
-              </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-xs font-medium">{t("transitionMenuTitle")}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={transitionStrategy ?? TRANSITION_INHERIT}
-                onValueChange={(value) => setTransitionStrategy(value === TRANSITION_INHERIT ? null : String(value))}
-              >
-                {/* Base UI's MenuRadioItem defaults closeOnClick to
-                 *  false; without this the menu stays open after a
-                 *  pick and its inert backdrop swallows clicks on
-                 *  Save. Picking a transition is a one-shot choice,
-                 *  so every item closes the menu. */}
-                <DropdownMenuRadioItem value={TRANSITION_INHERIT} className="text-xs" closeOnClick>
-                  {t("transitionUseDisplayTransition")}
-                </DropdownMenuRadioItem>
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                  {t("transitionBuiltInGroup")}
-                </DropdownMenuLabel>
-                {BUILT_IN_TRANSITIONS.map((strategy) => (
-                  <DropdownMenuRadioItem key={strategy.value} value={strategy.value} className="text-xs" closeOnClick>
-                    {tTransitions(`strategies.${strategy.labelKey}.label`)}
-                  </DropdownMenuRadioItem>
-                ))}
-                {transitionPlugins.length > 0 && (
-                  <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                    {t("transitionPluginsGroup")}
-                  </DropdownMenuLabel>
-                )}
-                {transitionPlugins.map((plugin) => (
-                  <DropdownMenuRadioItem
-                    key={plugin.id}
-                    value={`${PLUGIN_STRATEGY_PREFIX}${plugin.id}`}
-                    className="text-xs"
-                    closeOnClick
-                  >
-                    {plugin.name}
-                  </DropdownMenuRadioItem>
-                ))}
-                {unknownPluginStrategy && (
-                  <DropdownMenuRadioItem value={transitionStrategy!} className="text-xs" closeOnClick>
-                    {unknownPluginStrategy}
-                  </DropdownMenuRadioItem>
-                )}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {/* Delete: a labelled row in the phone's More sheet; on desktop it is
-            the Inspector's Page tab (D6), never beside the title. */}
-        {pageId && dockedPreview && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size={dockedPreview ? "touch" : "icon"}
-                className={cn(
-                  "text-destructive hover:text-destructive hover:bg-destructive/10",
-                  dockedPreview ? "gap-2" : "h-9 w-9",
-                )}
-                aria-label={t("deletePageTooltip")}
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-                {dockedPreview && t("deletePageTooltip")}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <Text>{t("deletePageTooltip")}</Text>
-            </TooltipContent>
-          </Tooltip>
-        )}
-        {/* Only where the toolbar row (and its "? All shortcuts") is not shown:
-            the list keeps one entry (D5 as Fable ruled it). */}
-        {dockedPreview && !toolbarRowShown && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="h-8 gap-1.5 px-3 text-xs"
-            aria-keyshortcuts="?"
-            onClick={() => shortcutList.setOpenFrom("header")}
-          >
-            <Zap className="h-3.5 w-3.5" aria-hidden />
-            {tShortcuts("button")}
-          </Button>
-        )}
         {/* Export: on every page, saved or not, and it exports the editor's
             current content, as Docs does (UX-1-4). 1024–1279: icon + tooltip (D8). */}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="secondary"
-              size={dockedPreview ? "sm" : "lg"}
-              className={cn("gap-1.5", dockedPreview ? "h-8 px-3 text-xs" : compactHeader ? "px-3" : "px-4 text-sm")}
-              onClick={() => {
-                setExportShareString(encodePageShareString(currentShareContent()));
-                setExportOpen(true);
-              }}
+              size="lg"
+              className={cn("gap-1.5", compactHeader ? "px-3" : "px-4 text-sm")}
+              onClick={openExport}
               aria-label={t("exportPageAriaLabel")}
             >
               <Upload className="h-3.5 w-3.5" />
@@ -3166,16 +3112,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   });
   // The preview's board colour: in the new page's target popover and the phone
   // dock's More (a saved page's pane has it in View, D3).
-  const boardColorControl = (
-    <Flex align="center" gap="1.5" className="shrink-0">
-      <Text as="span" size="xs" tone="muted" className="mr-0.5">
-        {t("boardColorLabel")}
-      </Text>
+  const boardColorSwatches = (
+    <Flex align="center" gap="1.5" className="shrink-0 pointer-coarse:gap-3">
       <button
         onClick={() => setPreviewBoardColor("black")}
         aria-label={t("previewAsBlack")}
         aria-pressed={effectiveBoardColor === "black"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`h-5 w-5 pointer-coarse:size-8 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "black"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3185,7 +3128,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("white")}
         aria-label={t("previewAsWhite")}
         aria-pressed={effectiveBoardColor === "white"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`h-5 w-5 pointer-coarse:size-8 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "white"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3193,34 +3136,130 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       />
     </Flex>
   );
+  const boardColorControl = (
+    <Flex align="center" gap="1.5" className="shrink-0">
+      <Text as="span" size="xs" tone="muted" className="mr-0.5">
+        {t("boardColorLabel")}
+      </Text>
+      {boardColorSwatches}
+    </Flex>
+  );
+  // The dock's More (W-12, Figma 07c "More · phone (W4-C)"): kit ListRows in
+  // labelled groups. Preview: data, time, board colour, Mirror. Page: the
+  // page's actions. Delete page… last, alone, in the Inspector's words.
   const mirrorMoreContent = (
-    <Stack gap="3">
+    <Stack gap="2" data-testid="editor-more">
       {/* DD-W166: a phone says the full save state here, and offers the early draft flush. */}
       {sheetPickers && pageId && (draftState?.label ?? saveStateLabel) && (
         <Text size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
           {draftState?.label ?? saveStateLabel}
         </Text>
       )}
-      {phoneDraftInMore && (
-        <Button
-          variant="ghost"
-          size="touch"
-          className="justify-start gap-2"
-          disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
-          onClick={draftState?.saveDraft}
-        >
-          <Save className="h-4 w-4" aria-hidden="true" />
-          {tPhone("saveDraftNow")}
-        </Button>
+      <MoreSection label={tTouch("moreGroupPreview")}>
+        {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
+        {formulaIde.moreControls}
+        {/* A saved page's board colour (D3: no target icon in the dock). */}
+        {dockedPreview && !!pageId && <ListRow title={t("boardColorLabel")} trailing={boardColorSwatches} />}
+        {mirrorControl}
+      </MoreSection>
+      {dockedPreview && (
+        <MoreSection label={tTouch("moreGroupPage")}>
+          {phoneDraftInMore && (
+            <ListRow
+              render={
+                <button type="button" disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft} />
+              }
+              leading={<Save aria-hidden className="size-4" />}
+              title={tPhone("saveDraftNow")}
+              onClick={draftState?.saveDraft}
+            />
+          )}
+          {/* Per-page transition override; the meta says what applies now. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ListRow
+                // Its name stays "Page transition"; the open menu marks the current one.
+                render={<button type="button" aria-label={t("transitionPickerAriaLabel")} />}
+                leading={<Sparkles aria-hidden className={cn("size-4", transitionStrategy && "text-brand")} />}
+                title={t("transitionPickerAriaLabel")}
+                meta={transitionLabel}
+                trailing={<ListRowChevron />}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="text-xs font-medium">{t("transitionMenuTitle")}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {transitionRadioGroup}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* Only where the toolbar row (and its "? All shortcuts") is not shown:
+              the list keeps one entry (D5 as Fable ruled it). */}
+          {!toolbarRowShown && (
+            <ListRow
+              render={<button type="button" aria-keyshortcuts="?" />}
+              leading={<Zap aria-hidden className="size-4" />}
+              title={tShortcuts("button")}
+              onClick={() => shortcutList.setOpenFrom("header")}
+            />
+          )}
+          {/* Export: on every page, saved or not (UX-1-4). */}
+          <ListRow
+            render={<button type="button" />}
+            leading={<Upload aria-hidden className="size-4" />}
+            title={t("exportPageTooltip")}
+            onClick={openExport}
+          />
+        </MoreSection>
       )}
-      {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
-      {formulaIde.moreControls}
-      {/* A saved page's board colour, under the data modes (D3: no target icon in the dock). */}
-      {dockedPreview && !!pageId && boardColorControl}
-      {mirrorControl}
-      {dockedPreview && secondaryActions}
+      {dockedPreview && pageId && (
+        <MoreSection data-testid="editor-more-delete">
+          <ListRow
+            render={<button type="button" />}
+            className="text-destructive [&_[data-slot=list-row-title]]:text-destructive"
+            leading={<Trash2 aria-hidden className="size-4" />}
+            title={tIde("deletePage")}
+            onClick={() => setDeleteOpen(true)}
+          />
+        </MoreSection>
+      )}
     </Stack>
   );
+  // A new, empty page's ways to start (306:28127).
+  const starterRow = newPageEmpty ? (
+    <Stack gap="2">
+      {!dockedPreview && (
+        <Text size="sm" tone="muted">
+          {tTouch("startFrom")}
+        </Text>
+      )}
+      <Flex gap="2" className="flex-col lg:flex-row lg:flex-wrap">
+        <PlainTemplateVariablePicker
+          trigger={
+            <Button variant="outline" size={dockedPreview ? "touch" : "sm"}>
+              <Variable />
+              {tTouch("insertVariable")}
+            </Button>
+          }
+          onInsert={(text) => {
+            if (baselineDisplay || editorMode === "plain") plainTextRef.current?.insert(text);
+            else {
+              setTemplateInputStarted(true);
+              setTemplateLines([text]);
+              requestAnimationFrame(() => {
+                richTemplateContainerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+              });
+            }
+          }}
+        />
+        <Button asChild variant="outline" size={dockedPreview ? "touch" : "sm"}>
+          <TextLink href={appUrl("/picks")} className="text-foreground no-underline">
+            <Sparkles />
+            {tTouch("browseStaffPicks")}
+          </TextLink>
+        </Button>
+      </Flex>
+    </Stack>
+  ) : null;
   // What the live preview shows. Keeps the previous message visible during
   // loading/transition, so tiles cycle through characters (like a real board)
   // instead of flashing empty.
@@ -3970,7 +4009,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           ref={richTemplateContainerRef}
                           data-slot="page-editor-template-card"
                           {...anchorProps("page-editor.template")}
-                          className={cn("relative", rowBandsEnabled && "pl-38")}
+                          className={cn(
+                            "relative",
+                            rowBandsEnabled && "pl-38",
+                            // W-9: as tall as the preview card when side by side.
+                            splitWorkspace && !drawMode && "flex min-h-(--preview-card-h) flex-col",
+                          )}
                         >
                           {/* The card's header row, right of the band gutter: the shortcut list's anchor. */}
                           <Box
@@ -4045,7 +4089,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               />
                             ) : (
                               <TipTapTemplateEditor
+                                className="flex-1"
                                 cardTitle={drawMode ? undefined : templateTitle}
+                                cardFooter={newPageEmpty && !drawMode ? starterRow : undefined}
                                 ref={tipTapRef}
                                 scrollMargin={caretScrollMargin}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
@@ -4123,43 +4169,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           />
                         </Box>
                       )}
-                      {newPageEmpty && (
-                        <Stack gap="2">
-                          {!dockedPreview && (
-                            <Text size="sm" tone="muted">
-                              {tTouch("startFrom")}
-                            </Text>
-                          )}
-                          <Flex gap="2" className="flex-col lg:flex-row lg:flex-wrap">
-                            <PlainTemplateVariablePicker
-                              trigger={
-                                <Button variant="outline" size={dockedPreview ? "touch" : "sm"}>
-                                  <Variable />
-                                  {tTouch("insertVariable")}
-                                </Button>
-                              }
-                              onInsert={(text) => {
-                                if (baselineDisplay || editorMode === "plain") plainTextRef.current?.insert(text);
-                                else {
-                                  setTemplateInputStarted(true);
-                                  setTemplateLines([text]);
-                                  requestAnimationFrame(() => {
-                                    richTemplateContainerRef.current
-                                      ?.querySelector<HTMLElement>('[contenteditable="true"]')
-                                      ?.focus();
-                                  });
-                                }
-                              }}
-                            />
-                            <Button asChild variant="outline" size={dockedPreview ? "touch" : "sm"}>
-                              <TextLink href={appUrl("/picks")} className="text-foreground no-underline">
-                                <Sparkles />
-                                {tTouch("browseStaffPicks")}
-                              </TextLink>
-                            </Button>
-                          </Flex>
-                        </Stack>
-                      )}
+                      {/* The starter row; the rich card has it in its quiet area (W-9). */}
+                      {newPageEmpty && !(editorMode === "rich" && !baselineDisplay && !editorCharset) && starterRow}
 
                       {/* Line count warning, only where the editor's own caption is
                       replaced; elsewhere the caption already says it (BB-E-10). */}

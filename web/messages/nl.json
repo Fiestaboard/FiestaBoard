@@ -3924,7 +3924,9 @@
     "previewTarget": "Voorbeelddoel",
     "previewTargetTrigger": "Voorbeeld op {target}",
     "discardDraft": "Verwerpen",
-    "lastSaved": "laatst opgeslagen {time}"
+    "lastSaved": "laatst opgeslagen {time}",
+    "moreGroupPreview": "Voorbeeld",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "zojuist",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Past niet",
     "fitReport": "Regel {line} is {widest} van {cols} kolommen",
     "nothingCut": "niets afgekapt",
-    "missingOff": "{plugin} staat uit bij Integraties"
+    "missingOff": "{plugin} staat uit bij Integraties",
+    "renderAtRowTitle": "Voorbeeld om"
   },
   "templateCard": {
     "lines": "{used} / {max} regels",

@@ -3924,7 +3924,9 @@
     "previewTarget": "Цель предпросмотра",
     "previewTargetTrigger": "Предпросмотр на {target}",
     "discardDraft": "Отменить",
-    "lastSaved": "последнее сохранение {time}"
+    "lastSaved": "последнее сохранение {time}",
+    "moreGroupPreview": "Предпросмотр",
+    "moreGroupPage": "Страница"
   },
   "editorHeader": {
     "justNow": "только что",
@@ -4492,7 +4494,8 @@
     "doesNotFit": "Не помещается",
     "fitReport": "Строка {line}: {widest} из {cols} столбцов",
     "nothingCut": "ничего не обрезано",
-    "missingOff": "{plugin} отключено в разделе «Интеграции»"
+    "missingOff": "{plugin} отключено в разделе «Интеграции»",
+    "renderAtRowTitle": "Предпросмотр на время"
   },
   "templateCard": {
     "lines": "{used} / {max} строк",
