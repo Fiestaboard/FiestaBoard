@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Şablonu panonun şu anda gösterdiğiyle değiştir",
     "syncFromBoard": "Panodan içe aktar…",
     "alignment": "Hizalama:",
+    "nothingToUndo": "Geri alınacak bir şey yok",
+    "nothingToRedo": "Yinelenecek bir şey yok",
     "undoAriaLabel": "Geri al",
     "redoAriaLabel": "Yinele",
     "cutAriaLabel": "Kes",
@@ -4495,6 +4497,9 @@
     "missingOff": "{plugin}, Entegrasyonlar’da kapalı"
   },
   "templateCard": {
+    "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
+    "wrapsLonger": "Ekranda kaydırılır. Panonun {cols} sütunundan uzun.",
+    "wrapsRow": "Satır {row}: {note}",
     "lines": "{used} / {max} satır",
     "rowsPastBoard": "{rows} > {max} satır",
     "caret": "Sat {line}, Süt {column}",

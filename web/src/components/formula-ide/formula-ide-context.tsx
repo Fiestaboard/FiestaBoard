@@ -26,6 +26,11 @@ export interface OpenFormulaRequest {
   apply: (expression: string) => void;
   /** Called when the editor closes without applying. */
   cancel: () => void;
+  /**
+   * The 1-based template line a new formula goes on. A new formula cancelled
+   * with something typed comes back when New formula reopens on that line.
+   */
+  line?: number;
 }
 
 export interface FormulaIdeBridge {

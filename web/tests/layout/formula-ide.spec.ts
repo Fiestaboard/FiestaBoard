@@ -544,3 +544,48 @@ for (const width of [900, 1440]) {
     await expect(template).toBeFocused();
   });
 }
+
+// Editor UX W4-A (FABLE-2661): an Esc pressed while the completion list is
+// still drawn but re-querying (just after typing "(") closes the list and keeps
+// the formula; a cancelled new formula comes back when New formula reopens on
+// the same line; the 640–1023 sheet has one cancel.
+for (const width of [900, 1440]) {
+  test(`formula Esc keeps the draft at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockEditorApi(page);
+    await page.goto(`/tests/layout/formula-ide.html?theme=light`);
+    const template = page.locator('[contenteditable="true"]');
+    await expect(template).toBeVisible();
+    await template.click();
+    await page.keyboard.press("Control+e");
+    const card = page.getByTestId("formula-code-card");
+    await expect(card.locator(".cm-content")).toBeFocused();
+
+    if (width < 1024) {
+      const sheet = page.getByTestId("formula-sheet");
+      await expect(sheet.getByRole("button", { name: "Close" })).toHaveCount(0);
+      await expect(sheet.getByRole("button", { name: "Cancel" })).toBeVisible();
+    }
+
+    await page.keyboard.type("FORMAT");
+    const completions = page.locator(".cm-tooltip-autocomplete");
+    await expect(completions).toBeVisible();
+    // "(" ends the word: the list stays drawn while completion asks again.
+    await page.keyboard.type("(");
+    await page.keyboard.press("Escape");
+    await expect(completions).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+
+    // A second Esc cancels; New formula on the same line brings the draft back.
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(template).toBeFocused();
+    await page.keyboard.press("Control+e");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+    // Typing carries on after the draft (FABLE-2676).
+    await page.keyboard.type("1");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(1");
+  });
+}

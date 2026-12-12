@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Заменить шаблон тем, что табло показывает сейчас",
     "syncFromBoard": "Импорт с табло…",
     "alignment": "Выравнивание:",
+    "nothingToUndo": "Нечего отменять",
+    "nothingToRedo": "Нечего повторять",
     "undoAriaLabel": "Отменить",
     "redoAriaLabel": "Повторить",
     "cutAriaLabel": "Вырезать",
@@ -4495,6 +4497,9 @@
     "missingOff": "{plugin} отключено в разделе «Интеграции»"
   },
   "templateCard": {
+    "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
+    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
+    "wrapsRow": "Строка {row}: {note}",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",

@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "テンプレートをボードの現在の表示で置き換えます",
     "syncFromBoard": "ボードから取り込む…",
     "alignment": "配置:",
+    "nothingToUndo": "元に戻す操作はありません",
+    "nothingToRedo": "やり直す操作はありません",
     "undoAriaLabel": "元に戻す",
     "redoAriaLabel": "やり直し",
     "cutAriaLabel": "切り取り",
@@ -4495,6 +4497,9 @@
     "missingOff": "{plugin} は連携でオフになっています"
   },
   "templateCard": {
+    "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
+    "wrapsLonger": "画面上で折り返しています。ボードの {cols} 列より長いです。",
+    "wrapsRow": "{row} 行目: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "{line} 行、{column} 列",

@@ -45,6 +45,8 @@ export function FormulaWorkbenchRight(props: WorkbenchProps) {
  * board above stays in view, holding Code or Builder exactly as docked. It
  * closes on Cancel, Insert/Update, Esc or its own ×, not on a press outside:
  * the docked editor doesn't either, and the opening tap ends outside it.
+ * Cancel is its one close: the kit's × would be a second control for the same
+ * thing (W4-A, FABLE-2661), so it is not drawn.
  */
 export function FormulaWorkbenchSheet(props: WorkbenchProps) {
   const t = useTranslations("formulaIde");
@@ -79,7 +81,9 @@ export function FormulaWorkbenchSheet(props: WorkbenchProps) {
           if (event.defaultPrevented) (event as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
         }}
         data-testid="formula-sheet"
+        className="[&>[data-slot=sheet-close]]:hidden"
       >
+        {/* The sheet's name; the workbench header shows the same words and is hidden from screen readers. */}
         <SheetHeader className="sr-only">
           <SheetTitle>{props.formula ? t("formulaLine", { line: props.formula.line }) : t("formulaNew")}</SheetTitle>
         </SheetHeader>

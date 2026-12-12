@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Die Vorlage durch das ersetzen, was das Board gerade zeigt",
     "syncFromBoard": "Vom Board importieren…",
     "alignment": "Ausrichtung:",
+    "nothingToUndo": "Nichts rückgängig zu machen",
+    "nothingToRedo": "Nichts wiederherzustellen",
     "undoAriaLabel": "Rückgängig",
     "redoAriaLabel": "Wiederholen",
     "cutAriaLabel": "Ausschneiden",
@@ -4495,6 +4497,9 @@
     "missingOff": "{plugin} ist unter Integrationen ausgeschaltet"
   },
   "templateCard": {
+    "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
+    "wrapsLonger": "Auf dem Bildschirm umbrochen. Länger als die {cols} Spalten der Tafel.",
+    "wrapsRow": "Zeile {row}: {note}",
     "lines": "{used} / {max} Zeilen",
     "rowsPastBoard": "{rows} > {max} Zeilen",
     "caret": "Z {line}, Sp {column}",

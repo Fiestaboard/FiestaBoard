@@ -181,6 +181,21 @@ function completionSource(
   };
 }
 
+/**
+ * Esc in the code editor. A list that is drawn, even while completion
+ * re-queries for about 100 ms after a keystroke (status "pending"), takes the
+ * Esc: it closes and the formula stays (W4-A, FABLE-2661). A query pending with
+ * no list drawn would otherwise swallow the key, so it is dropped and the Esc
+ * goes on to the editor's Cancel.
+ */
+export function escapeCompletion(view: EditorView): boolean {
+  const status = completionStatus(view.state);
+  const drawn = view.dom.querySelector(".cm-tooltip-autocomplete") !== null;
+  if (status === null && !drawn) return false;
+  closeCompletion(view);
+  return drawn || status === "active";
+}
+
 export function FormulaCodeCard(props: WorkbenchProps) {
   const { open, setOpen, formula, iteration: baseIteration } = props;
   const trace =
@@ -263,6 +278,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
       parent: host.current,
       state: EditorState.create({
         doc: text,
+        // A new formula reopened with its cancelled draft resumes at the end, so
+        // typing carries on (FABLE-2676); an existing chip opens at the start.
+        ...(!open?.expression && open?.draft ? { selection: { anchor: text.length } } : {}),
         extensions: [
           lineNumbers(),
           formulaLanguage,
@@ -271,21 +289,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
           hintField,
           history(),
           EditorView.contentAttributes.of({ "aria-labelledby": labelId, "aria-describedby": noteId }),
-          // Esc closes a completion list that shows. A query still pending
-          // just after a keystroke shows nothing, so Esc there is the editor's
-          // Cancel, not a swallowed key (completion's own Esc would eat it). Before
-          // autocompletion(), so this runs first at the same precedence.
-          Prec.highest(
-            keymap.of([
-              {
-                key: "Escape",
-                run: (target) => {
-                  if (completionStatus(target.state) === "pending") closeCompletion(target);
-                  return false;
-                },
-              },
-            ]),
-          ),
+          // Esc closes a completion list that shows, and only that. Ahead of
+          // autocompletion() at the same precedence, so this runs first.
+          Prec.highest(keymap.of([{ key: "Escape", run: escapeCompletion }])),
           autocompletion({
             override: [
               completionSource(

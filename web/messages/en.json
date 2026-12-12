@@ -2778,6 +2778,8 @@
     "syncFromBoardTooltip": "Replace the template with what the board shows now",
     "syncFromBoard": "Import from board…",
     "alignment": "Alignment:",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
     "undoAriaLabel": "Undo",
     "redoAriaLabel": "Redo",
     "cutAriaLabel": "Cut",
@@ -4495,6 +4497,9 @@
     "missingOff": "{plugin} is off in Integrations"
   },
   "templateCard": {
+    "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
+    "wrapsLonger": "Wraps on screen. Longer than the board's {cols} columns.",
+    "wrapsRow": "Row {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",
