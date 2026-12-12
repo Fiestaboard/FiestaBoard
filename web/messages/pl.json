@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Zastąp szablon tym, co tablica pokazuje teraz",
     "syncFromBoard": "Importuj z tablicy…",
     "alignment": "Wyrównanie:",
+    "nothingToUndo": "Nic do cofnięcia",
+    "nothingToRedo": "Nic do ponowienia",
     "undoAriaLabel": "Cofnij",
     "redoAriaLabel": "Ponów",
     "cutAriaLabel": "Wytnij",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} jest wyłączone w Integracjach"
   },
   "templateCard": {
+    "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
+    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",

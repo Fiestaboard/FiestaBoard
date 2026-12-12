@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Ersätt mallen med det tavlan visar nu",
     "syncFromBoard": "Importera från tavlan…",
     "alignment": "Justering:",
+    "nothingToUndo": "Inget att ångra",
+    "nothingToRedo": "Inget att göra om",
     "undoAriaLabel": "Ångra",
     "redoAriaLabel": "Gör om",
     "cutAriaLabel": "Klipp ut",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} är avstängt under Integrationer"
   },
   "templateCard": {
+    "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
+    "wrapsLonger": "Radbryts på skärmen. Längre än tavlans {cols} kolumner.",
+    "wrapsRow": "Rad {row}: {note}",
     "lines": "{used} / {max} rader",
     "rowsPastBoard": "{rows} > {max} rader",
     "caret": "Rad {line}, Kol {column}",

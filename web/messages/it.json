@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Sostituisci il modello con ciò che la bacheca mostra ora",
     "syncFromBoard": "Importa dalla bacheca…",
     "alignment": "Allineamento:",
+    "nothingToUndo": "Niente da annullare",
+    "nothingToRedo": "Niente da ripetere",
     "undoAriaLabel": "Annulla",
     "redoAriaLabel": "Ripristina",
     "cutAriaLabel": "Taglia",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} è disattivato in Integrazioni"
   },
   "templateCard": {
+    "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
+    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",

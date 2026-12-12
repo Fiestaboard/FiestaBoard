@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Substituir o modelo pelo que o quadro mostra agora",
     "syncFromBoard": "Importar do quadro…",
     "alignment": "Alinhamento:",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
     "undoAriaLabel": "Anular",
     "redoAriaLabel": "Refazer",
     "cutAriaLabel": "Cortar",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} está desativado em Integrações"
   },
   "templateCard": {
+    "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

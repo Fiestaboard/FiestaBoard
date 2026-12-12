@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Reemplazar la plantilla por lo que muestra ahora el tablero",
     "syncFromBoard": "Importar del tablero…",
     "alignment": "Alineación:",
+    "nothingToUndo": "Nada que deshacer",
+    "nothingToRedo": "Nada que rehacer",
     "undoAriaLabel": "Deshacer",
     "redoAriaLabel": "Rehacer",
     "cutAriaLabel": "Cortar",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} está desactivado en Integraciones"
   },
   "templateCard": {
+    "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
+    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
+    "wrapsRow": "Fila {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",

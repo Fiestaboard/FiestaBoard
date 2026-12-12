@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "템플릿을 보드가 지금 표시하는 내용으로 바꿉니다",
     "syncFromBoard": "보드에서 가져오기…",
     "alignment": "정렬:",
+    "nothingToUndo": "실행 취소할 항목 없음",
+    "nothingToRedo": "다시 실행할 항목 없음",
     "undoAriaLabel": "실행 취소",
     "redoAriaLabel": "다시 실행",
     "cutAriaLabel": "잘라내기",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다"
   },
   "templateCard": {
+    "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",
+    "wrapsLonger": "화면에서 줄바꿈됩니다. 보드의 {cols}열보다 깁니다.",
+    "wrapsRow": "{row}행: {note}",
     "lines": "{used} / {max}줄",
     "rowsPastBoard": "{rows} > {max}행",
     "caret": "{line}줄, {column}열",

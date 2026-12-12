@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "用展板当前显示的内容替换模板",
     "syncFromBoard": "从展板导入…",
     "alignment": "对齐:",
+    "nothingToUndo": "没有可撤销的操作",
+    "nothingToRedo": "没有可重做的操作",
     "undoAriaLabel": "撤销",
     "redoAriaLabel": "重做",
     "cutAriaLabel": "剪切",
@@ -4501,6 +4503,9 @@
     "missingOff": "{plugin} 已在集成中关闭"
   },
   "templateCard": {
+    "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
+    "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
+    "wrapsRow": "第 {row} 行：{note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",
