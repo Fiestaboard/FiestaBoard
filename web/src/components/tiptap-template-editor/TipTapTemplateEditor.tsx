@@ -268,6 +268,12 @@ interface TipTapTemplateEditorProps {
   previewRows?: readonly string[] | null;
 }
 
+/** A 16 px fade on each side the text column clips (FABLE-2685 M3). */
+function clipMask({ left, right }: { left: boolean; right: boolean }): string | undefined {
+  if (!left && !right) return undefined;
+  return `linear-gradient(to right, ${left ? "transparent, black 16px" : "black"}, ${right ? "black calc(100% - 16px), transparent" : "black"})`;
+}
+
 /** Columns the card's ruler names: 1, every tenth, and the board's last (07c 445:69216). */
 export function rulerColumns(cols: number): number[] {
   const ticks = [1];
@@ -355,8 +361,20 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const rowsAreaRef = useRef<HTMLDivElement | null>(null);
     const advanceProbeRef = useRef<HTMLSpanElement | null>(null);
     const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0 });
-    // The text column's sideways scroll, which the ruler follows.
+    // The text column's sideways scroll, which the ruler follows, and which
+    // sides it clips (FABLE-2685 M3: the clipped side fades, the ruler pins
+    // the board's last column).
     const [rowsScrollLeft, setRowsScrollLeft] = useState(0);
+    const [rowsClip, setRowsClip] = useState({ left: false, right: false });
+    const rowsRef = useRef<HTMLDivElement | null>(null);
+    const updateRowsClip = useCallback(() => {
+      const el = rowsRef.current;
+      if (!el) return;
+      const left = el.scrollLeft > 1;
+      const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+      setRowsScrollLeft(el.scrollLeft);
+      setRowsClip((current) => (current.left === left && current.right === right ? current : { left, right }));
+    }, []);
     // The caret readout in the card header (UX-3-2): it follows the selection.
     const [caret, setCaretState] = useState<CaretPosition>({ line: 1, column: 1 });
     // Every selection change reports; only a moved caret re-renders the editor.
@@ -1633,11 +1651,17 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         );
       };
       measure();
+      updateRowsClip();
       if (typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(measure);
+      const observer = new ResizeObserver(() => {
+        measure();
+        updateRowsClip();
+      });
       observer.observe(area);
+      const text = area.querySelector(".ProseMirror");
+      if (text) observer.observe(text);
       return () => observer.disconnect();
-    }, [editor]);
+    }, [editor, updateRowsClip]);
 
     const templateLines = useMemo(() => (value || "").split("\n"), [value]);
     const showBands = !!rowBands;
@@ -1907,8 +1931,22 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 <Box
                   aria-hidden="true"
                   className="relative h-4 select-none overflow-hidden"
-                  style={{ marginLeft: grid.gutter + GUTTER_GAP }}
+                  style={{
+                    marginLeft: grid.gutter + GUTTER_GAP,
+                    maskImage: clipMask({ ...rowsClip, right: false }),
+                    WebkitMaskImage: clipMask({ ...rowsClip, right: false }),
+                  }}
                 >
+                  {/* While the board's right edge is out of view, its last column is pinned. */}
+                  {rowsClip.right && (
+                    <Text
+                      as="span"
+                      data-testid="template-ruler-end"
+                      className="absolute right-0 z-10 bg-background pl-1 font-mono text-[10px] leading-4 text-muted-foreground"
+                    >
+                      {`${boardWidth} ›`}
+                    </Text>
+                  )}
                   <Box
                     data-testid="template-ruler"
                     className="absolute inset-y-0 left-0 font-mono text-[10px] leading-4 tabular-nums text-muted-foreground"
@@ -2014,13 +2052,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     rows never scroll out of view; the scroller only guards a chip wider
                     than the card. Nothing runs under the preview (BB-E-8). */}
                 <Box
+                  ref={rowsRef}
                   data-slot="template-rows"
-                  onScroll={(event) => setRowsScrollLeft(event.currentTarget.scrollLeft)}
+                  data-clipped={
+                    [rowsClip.left && "left", rowsClip.right && "right"].filter(Boolean).join(" ") || undefined
+                  }
+                  onScroll={updateRowsClip}
                   data-cell-grid={pitch !== null || undefined}
                   className="relative -m-[3px] min-w-0 flex-1 overflow-x-auto overflow-y-hidden p-[3px]"
                   style={
                     pitch !== null
                       ? ({
+                          maskImage: clipMask(rowsClip),
+                          WebkitMaskImage: clipMask(rowsClip),
                           "--template-pitch": `${pitch}px`,
                           "--template-tile": `${pitch - 2}px`,
                           "--template-tile-h": `${Math.min(pitch - 2, 16)}px`,

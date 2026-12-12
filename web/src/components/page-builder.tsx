@@ -4141,7 +4141,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       // Below 1280 an open Explorer overlays the template instead (D8).
                       explorerColumn
                       ? "lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
-                      : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+                      : // A board wider than 22 columns keeps 26rem for the template, which
+                        // holds its numbers, a band rail and the columns at the 10 px floor
+                        // (FABLE-2685 M3, 445:72720 draws 34 × 10 px fitting at 1024).
+                        dims.cols > 22
+                        ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
+                        : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                     : "lg:grid-cols-2",
                 )}
               >

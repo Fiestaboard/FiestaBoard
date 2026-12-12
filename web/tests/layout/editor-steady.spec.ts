@@ -545,3 +545,28 @@ for (const width of [1440, 1024]) {
     expect(gutter.x).toBeGreaterThan((await box(card)).x);
   });
 }
+
+// FABLE-2685 must-fix 3 (445:72720): from 1024 the panel template is wide
+// enough for 34 columns at the 10 px floor, so nothing is hidden; where it
+// still scrolls (the phone), the clipped side fades and the ruler pins `34 ›`.
+test("1024px: Frame Art fits its card, nothing scrolls (FABLE-2685 M3)", async ({ page }) => {
+  await mockHub(page, { deviceType: "panel", template: FRAME_ART });
+  await open(page, 1024);
+  const rows = page.locator('[data-slot="template-card"] [data-slot="template-rows"]');
+  await expect(rows.locator('[aria-label$="color tile"]').first()).toBeVisible();
+  const [scroll, client] = await rows.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(scroll).toBeLessThanOrEqual(client);
+  await expect(page.getByTestId("template-ruler-end")).toHaveCount(0);
+});
+
+test("390px: a clipped panel template fades its edge and pins the last column (FABLE-2685 M3)", async ({ page }) => {
+  await mockHub(page, { deviceType: "panel", template: FRAME_ART });
+  await open(page, 390);
+  const rows = page.locator('[data-slot="template-card"] [data-slot="template-rows"]');
+  await expect(rows.locator('[aria-label$="color tile"]').first()).toBeVisible();
+  await expect(rows).toHaveAttribute("data-clipped", "right");
+  await expect(page.getByTestId("template-ruler-end")).toHaveText("34 ›");
+  await rows.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(rows).not.toHaveAttribute("data-clipped", /right/);
+  await expect(page.getByTestId("template-ruler-end")).toHaveCount(0);
+});
