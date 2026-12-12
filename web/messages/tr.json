@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Sayfa Adı",
     "templateLabel": "Şablon",
     "pageNamePlaceholder": "Özel Sayfam",
-    "richEditorPlaceholder": "'{{weather.temp}}' gibi şablon sözdizimi veya renk kareleri için '{{red}}' yazın",
     "plainEditorPlaceholder": "Dinamik veri için '{{değişken}}' sözdizimini kullanarak şablon metninizi yazın",
     "lineCountWarning": "Şablon {lineCount} satır içeriyor ancak pano yalnızca {maxLines} satır görüntüler. {maxLines} satırın ötesindeki satırlar göz ardı edilecektir.",
     "wrapBudgetWarning": "{lineNumber}. satırda kaydırma etkin ancak yalnızca tek satıra sığıyor. Aşağıdaki satırda kaydırmayı etkinleştirin veya metnin akabilmesi için boş bırakın.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Kapat",
     "discardChangesSince": "{time} saatinden beri {count} satırı değiştirdin. Şimdi çıkarsan kaybolur.",
     "discardChangesLost": "Şimdi çıkarsan değişikliklerin kaybolur.",
+    "draftKeptOpen": "Aç",
+    "draftKeptUnchanged": "Kayıtlı sayfa değişmedi.",
+    "draftKeptBoard": "{board} kayıtlı sürümü korur.",
+    "draftKeptTitle": "{name} düzenlemeleri taslak olarak tutuldu",
     "discardChangesBoardKeeps": "{board} kayıtlı sürümü göstermeye devam eder.",
     "discardChangesDisplaysKeep": "Ekranlar kayıtlı sürümü göstermeye devam eder.",
     "discardChangedLabel": "Değişti",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Şablonu panonun şu anda gösterdiğiyle değiştir",
     "syncFromBoard": "Panodan içe aktar…",
     "alignment": "Hizalama:",
+    "nothingToUndo": "Geri alınacak bir şey yok",
+    "nothingToRedo": "Yinelenecek bir şey yok",
     "undoAriaLabel": "Geri al",
     "redoAriaLabel": "Yinele",
     "cutAriaLabel": "Kes",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Önizleme hedefi",
     "previewTargetTrigger": "{target} üzerinde önizle",
     "discardDraft": "At",
-    "lastSaved": "son kayıt {time}"
+    "lastSaved": "son kayıt {time}",
+    "moreGroupPreview": "Önizleme",
+    "moreGroupPage": "Sayfa"
   },
   "editorHeader": {
     "justNow": "az önce",
@@ -3940,6 +3947,8 @@
     "boardLabel": "{board} panosu",
     "untitledPage": "Adsız sayfa",
     "draftDiscarded": "Taslak atıldı",
+    "renameFailed": "Sayfa yeniden adlandırılamadı",
+    "discardFailed": "Taslak atılamadı",
     "undo": "Geri al",
     "deleteTitle": "“{name}” silinsin mi?",
     "deleteDescription": "Onu gösteren tüm programlardan ve koleksiyonlardan çıkarılır. Bu işlem geri alınamaz.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Henüz kayıtlı sürüm yok. Her kayıt bir sürüm ekler.",
     "historyUnavailable": "Geçmiş bu hub’da kullanılamıyor.",
     "draftSaved": "Taslak kaydedildi {time} · {board} canlı sürümü korur",
+    "draftSavedUnchanged": "Taslak kaydedildi {time} · kayıtlı sayfa değişmedi",
     "draftStale": "{time} tarihli taslak · canlı sayfa o zamandan beri değişti",
     "discardDraft": "Taslağı at",
     "replaceDraftTitle": "Taslak değiştirilsin mi?",
@@ -4323,7 +4333,8 @@
     "liveOn": "{board} üzerinde yayında",
     "deletePage": "Sayfayı sil…",
     "deletePageDetail": "Tüm programlardan ve koleksiyonlardan kaldırır",
-    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor"
+    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor",
+    "autosaveFailed": "Taslak kaydedilemedi · yeniden deneniyor"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Şu an gösteriliyor",
     "overrideUntil": "{board} üzerinde {time} saatine kadar",
     "overrideUntilCancel": "{board} üzerinde sen durdurana kadar",
-    "stopShowing": "Durdur"
+    "stopShowing": "Durdur",
+    "showingPinned": "Şu an {board} üzerinde · siz değiştirene kadar",
+    "pinnedOn": "{board} üzerinde sabit · siz değiştirene kadar",
+    "changePinned": "Sayfayı değiştir…",
+    "stopFailed": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor.",
+    "substitutionSpace": "boşluk",
+    "substitutionDropped": "{from} atlandı"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Sığmıyor",
     "fitReport": "{line}. satır {cols} sütunun {widest} tanesi",
     "nothingCut": "hiçbir şey kesilmedi",
-    "missingOff": "{plugin}, Entegrasyonlar’da kapalı"
+    "missingOff": "{plugin}, Entegrasyonlar’da kapalı",
+    "renderAtRowTitle": "Önizleme saati"
   },
   "templateCard": {
+    "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
+    "wrapsLonger": "Ekranda kaydırılır. Panonun {cols} sütunundan uzun.",
+    "wrapsRow": "Satır {row}: {note}",
     "lines": "{used} / {max} satır",
     "rowsPastBoard": "{rows} > {max} satır",
     "caret": "Sat {line}, Süt {column}",

@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nombre de la página",
     "templateLabel": "Plantilla",
     "pageNamePlaceholder": "Mi página personalizada",
-    "richEditorPlaceholder": "Escribe sintaxis de plantilla como '{{weather.temp}}' o '{{red}}' para mosaicos de color",
     "plainEditorPlaceholder": "Escribe el texto de tu plantilla usando la sintaxis '{{variable}}' para datos dinámicos",
     "lineCountWarning": "La plantilla tiene {lineCount} líneas pero el tablero solo muestra {maxLines}. Las líneas después de {maxLines} serán ignoradas.",
     "wrapBudgetWarning": "La línea {lineNumber} tiene ajuste activado pero solo cabe una fila. Activa el ajuste en la línea siguiente o déjala vacía para que el texto pueda fluir.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Cerrar",
     "discardChangesSince": "Cambiaste {count, plural, one {1 línea} other {# líneas}} desde las {time}. Si sales ahora, se perderán.",
     "discardChangesLost": "Si sales ahora, perderás los cambios.",
+    "draftKeptOpen": "Abrir",
+    "draftKeptUnchanged": "La página guardada no cambia.",
+    "draftKeptBoard": "{board} mantiene la versión guardada.",
+    "draftKeptTitle": "Cambios en {name} guardados como borrador",
     "discardChangesBoardKeeps": "{board} sigue mostrando la versión guardada.",
     "discardChangesDisplaysKeep": "Las pantallas siguen mostrando la versión guardada.",
     "discardChangedLabel": "Cambiado",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Reemplazar la plantilla por lo que muestra ahora el tablero",
     "syncFromBoard": "Importar del tablero…",
     "alignment": "Alineación:",
+    "nothingToUndo": "Nada que deshacer",
+    "nothingToRedo": "Nada que rehacer",
     "undoAriaLabel": "Deshacer",
     "redoAriaLabel": "Rehacer",
     "cutAriaLabel": "Cortar",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Destino de la vista previa",
     "previewTargetTrigger": "Vista previa en {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "guardado por última vez {time}"
+    "lastSaved": "guardado por última vez {time}",
+    "moreGroupPreview": "Vista previa",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "justo ahora",
@@ -3940,6 +3947,8 @@
     "boardLabel": "Tablero {board}",
     "untitledPage": "Página sin título",
     "draftDiscarded": "Borrador descartado",
+    "renameFailed": "No se pudo cambiar el nombre de la página",
+    "discardFailed": "No se pudo descartar el borrador",
     "undo": "Deshacer",
     "deleteTitle": "¿Eliminar «{name}»?",
     "deleteDescription": "Se quitará de todas las programaciones y colecciones que la muestran. No se puede deshacer.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Aún no hay versiones guardadas. Cada guardado añade una.",
     "historyUnavailable": "El historial no está disponible en este hub.",
     "draftSaved": "Borrador guardado {time} · {board} conserva la versión en vivo",
+    "draftSavedUnchanged": "Borrador guardado {time} · la página guardada no cambia",
     "draftStale": "Borrador de {time} · la página en vivo ha cambiado desde entonces",
     "discardDraft": "Descartar borrador",
     "replaceDraftTitle": "¿Reemplazar el borrador?",
@@ -4323,7 +4333,8 @@
     "liveOn": "En vivo en {board}",
     "deletePage": "Eliminar página…",
     "deletePageDetail": "La quita de todas las programaciones y colecciones",
-    "autosavePaused": "Sin guardar · un borrador de otro lugar espera en Historial"
+    "autosavePaused": "Sin guardar · un borrador de otro lugar espera en Historial",
+    "autosaveFailed": "No se pudo guardar el borrador · reintentando"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} en {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Se muestra ahora",
     "overrideUntil": "En {board} hasta {time}",
     "overrideUntilCancel": "En {board} hasta que lo detengas",
-    "stopShowing": "Detener"
+    "stopShowing": "Detener",
+    "showingPinned": "Mostrándose en {board} ahora · hasta que la cambies",
+    "pinnedOn": "Fijada en {board} · hasta que la cambies",
+    "changePinned": "Cambiar página…",
+    "stopFailed": "No se pudo detener en {board}. Se sigue mostrando allí.",
+    "substitutionSpace": "espacio",
+    "substitutionDropped": "{from} se omite"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "No cabe",
     "fitReport": "La línea {line} ocupa {widest} de {cols} columnas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desactivado en Integraciones"
+    "missingOff": "{plugin} está desactivado en Integraciones",
+    "renderAtRowTitle": "Vista previa a las"
   },
   "templateCard": {
+    "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
+    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
+    "wrapsRow": "Fila {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",

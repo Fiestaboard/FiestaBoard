@@ -23,7 +23,9 @@ import { server } from "./mocks/server";
 
 vi.unmock("react-router");
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
+}));
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
   return {

@@ -1647,7 +1647,6 @@
     "pageNameLabel": "Page Name",
     "templateLabel": "Template",
     "pageNamePlaceholder": "My Custom Page",
-    "richEditorPlaceholder": "Type template syntax like '{{weather.temp}}' or '{{red}}' for color tiles",
     "plainEditorPlaceholder": "Type your template text using '{{variable}}' syntax for dynamic data",
     "lineCountWarning": "Template has {lineCount} lines but the board only displays {maxLines}. Lines beyond {maxLines} will be ignored.",
     "wrapBudgetWarning": "Line {lineNumber} has wrap enabled but only fits one row. Enable wrap on the line below or leave it empty so text can flow.",
@@ -1704,6 +1703,10 @@
     "discardDialogClose": "Close",
     "discardChangesSince": "You changed {count, plural, one {1 line} other {# lines}} since {time}. If you leave now, they’re lost.",
     "discardChangesLost": "If you leave now, your changes are lost.",
+    "draftKeptOpen": "Open",
+    "draftKeptUnchanged": "The saved page is unchanged.",
+    "draftKeptBoard": "{board} keeps the saved version.",
+    "draftKeptTitle": "Edits to {name} kept as a draft",
     "discardChangesBoardKeeps": "{board} keeps showing the saved version.",
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
@@ -2778,6 +2781,8 @@
     "syncFromBoardTooltip": "Replace the template with what the board shows now",
     "syncFromBoard": "Import from board…",
     "alignment": "Alignment:",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
     "undoAriaLabel": "Undo",
     "redoAriaLabel": "Redo",
     "cutAriaLabel": "Cut",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Preview target",
     "previewTargetTrigger": "Preview on {target}",
     "discardDraft": "Discard",
-    "lastSaved": "last saved {time}"
+    "lastSaved": "last saved {time}",
+    "moreGroupPreview": "Preview",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "just now",
@@ -3940,6 +3947,8 @@
     "boardLabel": "{board} board",
     "untitledPage": "Untitled page",
     "draftDiscarded": "Draft discarded",
+    "renameFailed": "Couldn't rename the page",
+    "discardFailed": "Couldn't discard the draft",
     "undo": "Undo",
     "deleteTitle": "Delete “{name}”?",
     "deleteDescription": "It comes off every schedule and collection that shows it. You can't undo this.",
@@ -4308,6 +4317,7 @@
     "noVersions": "No saved versions yet. Each save adds one.",
     "historyUnavailable": "History isn’t available on this hub.",
     "draftSaved": "Draft saved {time} · {board} keeps the live version",
+    "draftSavedUnchanged": "Draft saved {time} · the saved page is unchanged",
     "draftStale": "Draft from {time} · the live page changed since",
     "discardDraft": "Discard draft",
     "replaceDraftTitle": "Replace the draft?",
@@ -4323,7 +4333,8 @@
     "liveOn": "Live on {board}",
     "deletePage": "Delete page…",
     "deletePageDetail": "Removes it from every schedule and collection",
-    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History"
+    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History",
+    "autosaveFailed": "Couldn't save draft · retrying"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} on {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Showing now",
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
-    "stopShowing": "Stop"
+    "stopShowing": "Stop",
+    "showingPinned": "Showing on {board} now · until you change it",
+    "pinnedOn": "Pinned on {board} · until you change it",
+    "changePinned": "Change page…",
+    "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",
+    "substitutionSpace": "space",
+    "substitutionDropped": "{from} dropped"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Doesn't fit",
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
-    "missingOff": "{plugin} is off in Integrations"
+    "missingOff": "{plugin} is off in Integrations",
+    "renderAtRowTitle": "Preview at"
   },
   "templateCard": {
+    "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
+    "wrapsLonger": "Wraps on screen. Longer than the board's {cols} columns.",
+    "wrapsRow": "Row {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",

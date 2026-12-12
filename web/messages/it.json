@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nome pagina",
     "templateLabel": "Modello",
     "pageNamePlaceholder": "La mia pagina personalizzata",
-    "richEditorPlaceholder": "Scrivi la sintassi del template come '{{weather.temp}}' o '{{red}}' per i riquadri colore",
     "plainEditorPlaceholder": "Scrivi il testo del template usando la sintassi '{{variable}}' per i dati dinamici",
     "lineCountWarning": "Il template ha {lineCount} righe ma la bacheca ne mostra solo {maxLines}. Le righe oltre {maxLines} verranno ignorate.",
     "wrapBudgetWarning": "La riga {lineNumber} ha l'a capo attivo ma sta solo su una riga. Attiva l'a capo nella riga sotto o lasciala vuota per far scorrere il testo.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Chiudi",
     "discardChangesSince": "Hai modificato {count, plural, one {1 riga} other {# righe}} dalle {time}. Se esci ora, andranno perse.",
     "discardChangesLost": "Se esci ora, le modifiche andranno perse.",
+    "draftKeptOpen": "Apri",
+    "draftKeptUnchanged": "La pagina salvata non cambia.",
+    "draftKeptBoard": "{board} mantiene la versione salvata.",
+    "draftKeptTitle": "Modifiche a {name} tenute come bozza",
     "discardChangesBoardKeeps": "{board} continua a mostrare la versione salvata.",
     "discardChangesDisplaysKeep": "I display continuano a mostrare la versione salvata.",
     "discardChangedLabel": "Modificato",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Sostituisci il modello con ciò che la bacheca mostra ora",
     "syncFromBoard": "Importa dalla bacheca…",
     "alignment": "Allineamento:",
+    "nothingToUndo": "Niente da annullare",
+    "nothingToRedo": "Niente da ripetere",
     "undoAriaLabel": "Annulla",
     "redoAriaLabel": "Ripristina",
     "cutAriaLabel": "Taglia",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Destinazione dell’anteprima",
     "previewTargetTrigger": "Anteprima su {target}",
     "discardDraft": "Scarta",
-    "lastSaved": "ultimo salvataggio {time}"
+    "lastSaved": "ultimo salvataggio {time}",
+    "moreGroupPreview": "Anteprima",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "proprio ora",
@@ -3940,6 +3947,8 @@
     "boardLabel": "Bacheca {board}",
     "untitledPage": "Pagina senza titolo",
     "draftDiscarded": "Bozza eliminata",
+    "renameFailed": "Impossibile rinominare la pagina",
+    "discardFailed": "Impossibile eliminare la bozza",
     "undo": "Annulla",
     "deleteTitle": "Eliminare «{name}»?",
     "deleteDescription": "Verrà rimossa da tutte le programmazioni e raccolte che la mostrano. Non è possibile annullare.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Ancora nessuna versione salvata. Ogni salvataggio ne aggiunge una.",
     "historyUnavailable": "La cronologia non è disponibile su questo hub.",
     "draftSaved": "Bozza salvata {time} · {board} mantiene la versione live",
+    "draftSavedUnchanged": "Bozza salvata {time} · la pagina salvata non cambia",
     "draftStale": "Bozza del {time} · la pagina live è cambiata da allora",
     "discardDraft": "Scarta bozza",
     "replaceDraftTitle": "Sostituire la bozza?",
@@ -4323,7 +4333,8 @@
     "liveOn": "In onda su {board}",
     "deletePage": "Elimina pagina…",
     "deletePageDetail": "La rimuove da tutte le programmazioni e raccolte",
-    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia"
+    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia",
+    "autosaveFailed": "Impossibile salvare la bozza · nuovo tentativo"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} su {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "In mostra ora",
     "overrideUntil": "Su {board} fino alle {time}",
     "overrideUntilCancel": "Su {board} finché non la interrompi",
-    "stopShowing": "Interrompi"
+    "stopShowing": "Interrompi",
+    "showingPinned": "In mostra su {board} ora · finché non la cambi",
+    "pinnedOn": "Fissata su {board} · finché non la cambi",
+    "changePinned": "Cambia pagina…",
+    "stopFailed": "Impossibile fermarla su {board}. È ancora in mostra lì.",
+    "substitutionSpace": "spazio",
+    "substitutionDropped": "{from} omesso"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Non ci sta",
     "fitReport": "La riga {line} è {widest} di {cols} colonne",
     "nothingCut": "nulla tagliato",
-    "missingOff": "{plugin} è disattivato in Integrazioni"
+    "missingOff": "{plugin} è disattivato in Integrazioni",
+    "renderAtRowTitle": "Anteprima alle"
   },
   "templateCard": {
+    "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
+    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",

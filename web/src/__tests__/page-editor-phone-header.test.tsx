@@ -133,14 +133,32 @@ describe("Phone live-page header (DD-W166)", () => {
     expect(state.getAttribute("title")).toMatch(/^Draft saved just now/);
   });
 
-  it("offers Save draft now and the full state in the dock's More", async () => {
-    const saveDraft = vi.fn();
+  it("says the full state in the dock's More", async () => {
     const user = userEvent.setup();
-    renderBuilder({ draftState: live(saveDraft) });
+    renderBuilder({ draftState: live() });
     await waitFor(header);
     const more = await screen.findAllByRole("button", { name: "More" });
     await user.click(more[more.length - 1]);
     expect(await screen.findByTestId("more-save-state")).toHaveTextContent("Draft saved just now");
+  });
+
+  // Review of #2679 should-fix 4: the early flush offers nothing the line says is done.
+  it("disables Save draft now while the draft holds the edits", async () => {
+    const user = userEvent.setup();
+    renderBuilder({ draftState: live() });
+    await waitFor(header);
+    const more = await screen.findAllByRole("button", { name: "More" });
+    await user.click(more[more.length - 1]);
+    expect(await screen.findByRole("button", { name: "Save draft now" })).toBeDisabled();
+  });
+
+  it("flushes the draft early from More while edits are not in it yet", async () => {
+    const saveDraft = vi.fn();
+    const user = userEvent.setup();
+    renderBuilder({ draftState: { ...live(saveDraft), draftSavedAt: undefined } });
+    await waitFor(header);
+    const more = await screen.findAllByRole("button", { name: "More" });
+    await user.click(more[more.length - 1]);
     await user.click(await screen.findByRole("button", { name: "Save draft now" }));
     expect(saveDraft).toHaveBeenCalledOnce();
   });

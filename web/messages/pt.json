@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nome da Página",
     "templateLabel": "Modelo",
     "pageNamePlaceholder": "Minha Página Personalizada",
-    "richEditorPlaceholder": "Digite sintaxe de template como '{{weather.temp}}' ou '{{red}}' para blocos de cor",
     "plainEditorPlaceholder": "Digite o texto do template usando a sintaxe '{{variable}}' para dados dinâmicos",
     "lineCountWarning": "O template tem {lineCount} linhas, mas o painel exibe apenas {maxLines}. As linhas além de {maxLines} serão ignoradas.",
     "wrapBudgetWarning": "A linha {lineNumber} tem quebra ativada mas só cabe numa linha. Ative a quebra na linha abaixo ou deixe-a vazia para o texto poder fluir.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Fechar",
     "discardChangesSince": "Você alterou {count, plural, one {1 linha} other {# linhas}} desde {time}. Se sair agora, elas serão perdidas.",
     "discardChangesLost": "Se sair agora, suas alterações serão perdidas.",
+    "draftKeptOpen": "Abrir",
+    "draftKeptUnchanged": "A página salva não mudou.",
+    "draftKeptBoard": "{board} mantém a versão salva.",
+    "draftKeptTitle": "Edições em {name} mantidas como rascunho",
     "discardChangesBoardKeeps": "{board} continua mostrando a versão salva.",
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Substituir o modelo pelo que o quadro mostra agora",
     "syncFromBoard": "Importar do quadro…",
     "alignment": "Alinhamento:",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
     "undoAriaLabel": "Anular",
     "redoAriaLabel": "Refazer",
     "cutAriaLabel": "Cortar",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Destino da pré-visualização",
     "previewTargetTrigger": "Pré-visualizar em {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "salvo pela última vez {time}"
+    "lastSaved": "salvo pela última vez {time}",
+    "moreGroupPreview": "Pré-visualização",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "agora mesmo",
@@ -3940,6 +3947,8 @@
     "boardLabel": "Quadro {board}",
     "untitledPage": "Página sem título",
     "draftDiscarded": "Rascunho descartado",
+    "renameFailed": "Não foi possível renomear a página",
+    "discardFailed": "Não foi possível descartar o rascunho",
     "undo": "Desfazer",
     "deleteTitle": "Excluir “{name}”?",
     "deleteDescription": "Ela sai de todas as programações e coleções que a exibem. Não é possível desfazer.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Ainda não há versões salvas. Cada salvamento adiciona uma.",
     "historyUnavailable": "O histórico não está disponível neste hub.",
     "draftSaved": "Rascunho salvo {time} · {board} mantém a versão ao vivo",
+    "draftSavedUnchanged": "Rascunho salvo {time} · a página salva não mudou",
     "draftStale": "Rascunho de {time} · a página ao vivo mudou desde então",
     "discardDraft": "Descartar rascunho",
     "replaceDraftTitle": "Substituir o rascunho?",
@@ -4323,7 +4333,8 @@
     "liveOn": "Ao vivo em {board}",
     "deletePage": "Excluir página…",
     "deletePageDetail": "Remove-a de todas as programações e coleções",
-    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico"
+    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico",
+    "autosaveFailed": "Não foi possível salvar o rascunho · tentando de novo"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} em {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Em exibição agora",
     "overrideUntil": "Em {board} até {time}",
     "overrideUntilCancel": "Em {board} até você parar",
-    "stopShowing": "Parar"
+    "stopShowing": "Parar",
+    "showingPinned": "Em exibição em {board} agora · até você mudar",
+    "pinnedOn": "Fixada em {board} · até você mudar",
+    "changePinned": "Mudar página…",
+    "stopFailed": "Não foi possível parar em {board}. Ainda está em exibição lá.",
+    "substitutionSpace": "espaço",
+    "substitutionDropped": "{from} omitido"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Não cabe",
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desativado em Integrações"
+    "missingOff": "{plugin} está desativado em Integrações",
+    "renderAtRowTitle": "Pré-visualizar às"
   },
   "templateCard": {
+    "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

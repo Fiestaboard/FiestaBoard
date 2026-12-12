@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Seitenname",
     "templateLabel": "Vorlage",
     "pageNamePlaceholder": "Meine Seite",
-    "richEditorPlaceholder": "Vorlagensyntax eingeben, z. B. '{{weather.temp}}' oder '{{red}}' für Farbkacheln",
     "plainEditorPlaceholder": "Vorlagentext mit '{{variable}}'-Syntax für dynamische Daten eingeben",
     "lineCountWarning": "Die Vorlage hat {lineCount} Zeilen, aber das Board zeigt nur {maxLines} an. Zeilen über {maxLines} hinaus werden ignoriert.",
     "wrapBudgetWarning": "Zeile {lineNumber} hat Umbruch aktiviert, passt aber nur in eine Zeile. Aktiviere Umbruch in der Zeile darunter oder lasse sie leer, damit der Text fließen kann.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Schließen",
     "discardChangesSince": "Du hast seit {time} {count, plural, one {1 Zeile} other {# Zeilen}} geändert. Wenn du jetzt gehst, gehen sie verloren.",
     "discardChangesLost": "Wenn du jetzt gehst, gehen deine Änderungen verloren.",
+    "draftKeptOpen": "Öffnen",
+    "draftKeptUnchanged": "Die gespeicherte Seite ist unverändert.",
+    "draftKeptBoard": "{board} behält die gespeicherte Version.",
+    "draftKeptTitle": "Änderungen an {name} als Entwurf behalten",
     "discardChangesBoardKeeps": "{board} zeigt weiter die gespeicherte Version.",
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Die Vorlage durch das ersetzen, was das Board gerade zeigt",
     "syncFromBoard": "Vom Board importieren…",
     "alignment": "Ausrichtung:",
+    "nothingToUndo": "Nichts rückgängig zu machen",
+    "nothingToRedo": "Nichts wiederherzustellen",
     "undoAriaLabel": "Rückgängig",
     "redoAriaLabel": "Wiederholen",
     "cutAriaLabel": "Ausschneiden",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Vorschauziel",
     "previewTargetTrigger": "Vorschau auf {target}",
     "discardDraft": "Verwerfen",
-    "lastSaved": "zuletzt gespeichert {time}"
+    "lastSaved": "zuletzt gespeichert {time}",
+    "moreGroupPreview": "Vorschau",
+    "moreGroupPage": "Seite"
   },
   "editorHeader": {
     "justNow": "gerade eben",
@@ -3940,6 +3947,8 @@
     "boardLabel": "Board {board}",
     "untitledPage": "Unbenannte Seite",
     "draftDiscarded": "Entwurf verworfen",
+    "renameFailed": "Seite konnte nicht umbenannt werden",
+    "discardFailed": "Entwurf konnte nicht verworfen werden",
     "undo": "Rückgängig",
     "deleteTitle": "„{name}“ löschen?",
     "deleteDescription": "Sie wird aus allen Zeitplänen und Sammlungen entfernt, die sie zeigen. Das lässt sich nicht rückgängig machen.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Noch keine gespeicherten Versionen. Jedes Speichern fügt eine hinzu.",
     "historyUnavailable": "Der Verlauf ist auf diesem Hub nicht verfügbar.",
     "draftSaved": "Entwurf gespeichert {time} · {board} behält die Live-Version",
+    "draftSavedUnchanged": "Entwurf gespeichert {time} · die gespeicherte Seite ist unverändert",
     "draftStale": "Entwurf von {time} · die Live-Seite hat sich seitdem geändert",
     "discardDraft": "Entwurf verwerfen",
     "replaceDraftTitle": "Entwurf ersetzen?",
@@ -4323,7 +4333,8 @@
     "liveOn": "Live auf {board}",
     "deletePage": "Seite löschen…",
     "deletePageDetail": "Entfernt sie aus allen Zeitplänen und Sammlungen",
-    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf"
+    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf",
+    "autosaveFailed": "Entwurf nicht gespeichert · neuer Versuch"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} auf {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Wird jetzt gezeigt",
     "overrideUntil": "Auf {board} bis {time}",
     "overrideUntilCancel": "Auf {board}, bis du es beendest",
-    "stopShowing": "Beenden"
+    "stopShowing": "Beenden",
+    "showingPinned": "Jetzt auf {board} · bis du sie änderst",
+    "pinnedOn": "Fest auf {board} · bis du sie änderst",
+    "changePinned": "Seite wechseln…",
+    "stopFailed": "Konnte auf {board} nicht gestoppt werden. Die Seite wird dort weiter angezeigt.",
+    "substitutionSpace": "Leerzeichen",
+    "substitutionDropped": "{from} entfällt"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Passt nicht",
     "fitReport": "Zeile {line} ist {widest} von {cols} Spalten",
     "nothingCut": "nichts abgeschnitten",
-    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet"
+    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet",
+    "renderAtRowTitle": "Vorschau um"
   },
   "templateCard": {
+    "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
+    "wrapsLonger": "Auf dem Bildschirm umbrochen. Länger als die {cols} Spalten der Tafel.",
+    "wrapsRow": "Zeile {row}: {note}",
     "lines": "{used} / {max} Zeilen",
     "rowsPastBoard": "{rows} > {max} Zeilen",
     "caret": "Z {line}, Sp {column}",

@@ -1736,7 +1736,6 @@
     "pageNameLabel": "Nazwa strony",
     "templateLabel": "Szablon",
     "pageNamePlaceholder": "Moja strona",
-    "richEditorPlaceholder": "Wpisz składnię szablonu, np. '{{weather.temp}}' lub '{{red}}' dla kafelków kolorów",
     "plainEditorPlaceholder": "Wpisz tekst szablonu, używając składni '{{variable}}' dla danych dynamicznych",
     "lineCountWarning": "Szablon ma {lineCount} linii, ale tablica wyświetla tylko {maxLines}. Linie powyżej {maxLines} zostaną zignorowane.",
     "wrapBudgetWarning": "Wiersz {lineNumber} ma włączone zawijanie, ale mieści tylko jeden rząd. Włącz zawijanie w wierszu poniżej lub pozostaw go pustym, aby tekst mógł płynąć.",
@@ -1793,6 +1792,10 @@
     "discardDialogClose": "Zamknij",
     "discardChangesSince": "Od {time} zmieniono {count, plural, one {1 wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}. Jeśli wyjdziesz teraz, zmiany przepadną.",
     "discardChangesLost": "Jeśli wyjdziesz teraz, zmiany przepadną.",
+    "draftKeptOpen": "Otwórz",
+    "draftKeptUnchanged": "Zapisana strona jest bez zmian.",
+    "draftKeptBoard": "{board} zachowuje zapisaną wersję.",
+    "draftKeptTitle": "Zmiany w {name} zachowane jako wersja robocza",
     "discardChangesBoardKeeps": "{board} nadal pokazuje zapisaną wersję.",
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
@@ -2867,6 +2870,8 @@
     "syncFromBoardTooltip": "Zastąp szablon tym, co tablica pokazuje teraz",
     "syncFromBoard": "Importuj z tablicy…",
     "alignment": "Wyrównanie:",
+    "nothingToUndo": "Nic do cofnięcia",
+    "nothingToRedo": "Nic do ponowienia",
     "undoAriaLabel": "Cofnij",
     "redoAriaLabel": "Ponów",
     "cutAriaLabel": "Wytnij",
@@ -3924,7 +3929,9 @@
     "previewTarget": "Cel podglądu",
     "previewTargetTrigger": "Podgląd na {target}",
     "discardDraft": "Odrzuć",
-    "lastSaved": "ostatni zapis {time}"
+    "lastSaved": "ostatni zapis {time}",
+    "moreGroupPreview": "Podgląd",
+    "moreGroupPage": "Strona"
   },
   "editorHeader": {
     "justNow": "przed chwilą",
@@ -3940,6 +3947,8 @@
     "boardLabel": "Tablica {board}",
     "untitledPage": "Strona bez tytułu",
     "draftDiscarded": "Odrzucono wersję roboczą",
+    "renameFailed": "Nie udało się zmienić nazwy strony",
+    "discardFailed": "Nie udało się odrzucić wersji roboczej",
     "undo": "Cofnij",
     "deleteTitle": "Usunąć „{name}”?",
     "deleteDescription": "Zniknie ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
@@ -4308,6 +4317,7 @@
     "noVersions": "Brak zapisanych wersji. Każde zapisanie dodaje jedną.",
     "historyUnavailable": "Historia nie jest dostępna na tym hubie.",
     "draftSaved": "Szkic zapisany {time} · {board} zachowuje wersję na żywo",
+    "draftSavedUnchanged": "Wersja robocza zapisana {time} · zapisana strona bez zmian",
     "draftStale": "Szkic z {time} · strona na żywo zmieniła się od tego czasu",
     "discardDraft": "Odrzuć szkic",
     "replaceDraftTitle": "Zastąpić szkic?",
@@ -4323,7 +4333,8 @@
     "liveOn": "Na żywo na {board}",
     "deletePage": "Usuń stronę…",
     "deletePageDetail": "Usuwa ją ze wszystkich harmonogramów i kolekcji",
-    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii"
+    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii",
+    "autosaveFailed": "Nie zapisano wersji roboczej · ponawianie"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} na {board}",
@@ -4349,7 +4360,13 @@
     "showingNowGroup": "Wyświetlane teraz",
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
-    "stopShowing": "Zatrzymaj"
+    "stopShowing": "Zatrzymaj",
+    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
+    "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
+    "changePinned": "Zmień stronę…",
+    "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",
+    "substitutionSpace": "spacja",
+    "substitutionDropped": "{from} pominięte"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4509,13 @@
     "doesNotFit": "Nie mieści się",
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
-    "missingOff": "{plugin} jest wyłączone w Integracjach"
+    "missingOff": "{plugin} jest wyłączone w Integracjach",
+    "renderAtRowTitle": "Podgląd o godzinie"
   },
   "templateCard": {
+    "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
+    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",
