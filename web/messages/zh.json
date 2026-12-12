@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "第 {lineNumber} 行启用了换行但只能容纳一行。在下方行启用换行或保持其为空,以便文本可以流入。",
     "charsetIssue": "第 {line} 行第 {column} 列：此看板无法显示“{written}”，会改为显示“{shown}”。",
     "charsetIssuesMore": "……另有 {count} 个格子在此看板上显示不同。",
-    "drawModeHint": "绘制模式已开启 — 在预览上点击或拖动即可为色块上色。按 Esc 退出。",
     "warningLabel": "警告：",
     "previewLabel": "预览",
     "boardColorLabel": "看板颜色",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "显示屏会继续显示已保存的版本。",
     "discardChangedLabel": "已更改",
     "discardChangedLine": "第 {line} 行（{text}）",
-    "discardChangedLineEmpty": "第 {line} 行（空白）"
+    "discardChangedLineEmpty": "第 {line} 行（空白）",
+    "drawingCaption": "正在面板上绘制 · 按 Esc 完成",
+    "drawPaintHint": "点击或拖动以涂色"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "换行前缀：{wrap}",
     "templateSyntaxIntro": "使用模板语法:",
     "alignmentPrefixesIntro": "对齐前缀:",
-    "wrapPrefixIntro": "换行前缀:"
+    "wrapPrefixIntro": "换行前缀:",
+    "syntaxTitle": "Plain 语法"
   },
   "outputTarget": {
     "title": "输出目标",
@@ -2913,7 +2915,11 @@
     "wrapLine": "此行自动换行",
     "clipboard": "剪贴板",
     "colorsHint": "点击颜色即可在光标处插入色块。面板保持打开，方便连续添加；向下滑动、点击 ✕ 或按 Esc 关闭。",
-    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。"
+    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。",
+    "worksInRich": "{tool} 仅在 Rich 中可用",
+    "finishDrawingToUse": "完成绘制后才能使用{tool}",
+    "draw": "绘制",
+    "wrap": "换行"
   },
   "variablePicker": {
     "noVariablesAvailable": "没有可用的变量",

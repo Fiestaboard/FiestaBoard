@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "A linha {lineNumber} tem quebra ativada mas só cabe numa linha. Ative a quebra na linha abaixo ou deixe-a vazia para o texto poder fluir.",
     "charsetIssue": "Linha {line}, coluna {column}: este painel não consegue mostrar “{written}” e mostra “{shown}” no lugar.",
     "charsetIssuesMore": "…e mais {count} células que este painel mostra de outro jeito.",
-    "drawModeHint": "O modo de desenho está ativo — clique ou arraste na pré-visualização para pintar os blocos. Esc para sair.",
     "warningLabel": "Aviso:",
     "previewLabel": "Pré-visualização",
     "boardColorLabel": "Cor do painel",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
     "discardChangedLine": "Linha {line} ({text})",
-    "discardChangedLineEmpty": "Linha {line} (vazia)"
+    "discardChangedLineEmpty": "Linha {line} (vazia)",
+    "drawingCaption": "Desenhando no quadro · Esc para terminar",
+    "drawPaintHint": "Clique ou arraste para pintar"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "Prefixo de quebra de linha: {wrap}",
     "templateSyntaxIntro": "Use a sintaxe de modelo:",
     "alignmentPrefixesIntro": "Prefixos de alinhamento:",
-    "wrapPrefixIntro": "Prefixo de quebra:"
+    "wrapPrefixIntro": "Prefixo de quebra:",
+    "syntaxTitle": "Sintaxe do Plain"
   },
   "outputTarget": {
     "title": "Destino da Saída",
@@ -2913,7 +2915,11 @@
     "wrapLine": "Quebrar esta linha",
     "clipboard": "Área de transferência",
     "colorsHint": "Toque em uma cor para inserir um bloco no cursor. O painel permanece aberto para adicionar vários; deslize para baixo, toque em ✕ ou pressione Esc para fechar.",
-    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor."
+    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor.",
+    "worksInRich": "{tool} funciona no Rich",
+    "finishDrawingToUse": "Termine o desenho para usar {tool}",
+    "draw": "Desenhar",
+    "wrap": "Quebra"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",

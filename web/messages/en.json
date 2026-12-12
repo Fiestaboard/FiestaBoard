@@ -1652,7 +1652,6 @@
     "wrapBudgetWarning": "Line {lineNumber} has wrap enabled but only fits one row. Enable wrap on the line below or leave it empty so text can flow.",
     "charsetIssue": "Line {line}, column {column}: this board can't show “{written}” and draws “{shown}” instead.",
     "charsetIssuesMore": "…and {count} more cells this board draws differently.",
-    "drawModeHint": "Drawing mode is on — click or drag on the preview to paint tiles. Esc to exit.",
     "warningLabel": "Warning:",
     "previewLabel": "Preview",
     "boardColorLabel": "Board color",
@@ -1707,7 +1706,9 @@
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
     "discardChangedLine": "Line {line} ({text})",
-    "discardChangedLineEmpty": "Line {line} (blank)"
+    "discardChangedLineEmpty": "Line {line} (blank)",
+    "drawingCaption": "Drawing on the board · Esc to finish",
+    "drawPaintHint": "Click or drag to paint"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2297,7 +2298,8 @@
     "wrapPrefix": "Wrap prefix: {wrap}",
     "templateSyntaxIntro": "Use template syntax:",
     "alignmentPrefixesIntro": "Alignment prefixes:",
-    "wrapPrefixIntro": "Wrap prefix:"
+    "wrapPrefixIntro": "Wrap prefix:",
+    "syntaxTitle": "Plain syntax"
   },
   "outputTarget": {
     "title": "Output Target",
@@ -2825,7 +2827,11 @@
     "wrapLine": "Wrap this line",
     "clipboard": "Clipboard",
     "colorsHint": "Tap a color to insert a tile at the cursor. The sheet stays open so you can add several; swipe down, tap ✕ or press Esc to close.",
-    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor."
+    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor.",
+    "worksInRich": "{tool} works in Rich",
+    "finishDrawingToUse": "Finish drawing to use {tool}",
+    "draw": "Draw",
+    "wrap": "Wrap"
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",

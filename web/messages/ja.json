@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "行 {lineNumber} は折り返しが有効ですが 1 行しか収まりません。次の行で折り返しを有効にするか、空のままにしてテキストを流せるようにしてください。",
     "charsetIssue": "{line} 行目 {column} 列：このボードは「{written}」を表示できず、代わりに「{shown}」を表示します。",
     "charsetIssuesMore": "…ほか {count} 個のセルがこのボードでは異なって表示されます。",
-    "drawModeHint": "描画モードがオンです — プレビューをクリックまたはドラッグしてタイルを塗ります。Esc で終了します。",
     "warningLabel": "警告:",
     "previewLabel": "プレビュー",
     "boardColorLabel": "ボードカラー",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "ディスプレイには保存済みのバージョンが表示され続けます。",
     "discardChangedLabel": "変更",
     "discardChangedLine": "{line} 行目（{text}）",
-    "discardChangedLineEmpty": "{line} 行目（空白）"
+    "discardChangedLineEmpty": "{line} 行目（空白）",
+    "drawingCaption": "ボードに描画中 · Esc で終了",
+    "drawPaintHint": "クリックまたはドラッグで塗る"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "折り返しプレフィックス: {wrap}",
     "templateSyntaxIntro": "テンプレート構文を使用:",
     "alignmentPrefixesIntro": "配置プレフィックス:",
-    "wrapPrefixIntro": "折り返しプレフィックス:"
+    "wrapPrefixIntro": "折り返しプレフィックス:",
+    "syntaxTitle": "Plain の構文"
   },
   "outputTarget": {
     "title": "出力先",
@@ -2913,7 +2915,11 @@
     "wrapLine": "この行を折り返す",
     "clipboard": "クリップボード",
     "colorsHint": "色をタップするとカーソル位置にタイルが挿入されます。複数追加できるようパネルは開いたままになります。下にスワイプ、✕ をタップ、または Esc キーで閉じます。",
-    "formattingHint": "空白を埋めると、行の残りが右端に移動します。折り返しを使うと、長い値が次の行に続きます。カーソル位置に適用されます。"
+    "formattingHint": "空白を埋めると、行の残りが右端に移動します。折り返しを使うと、長い値が次の行に続きます。カーソル位置に適用されます。",
+    "worksInRich": "{tool} は Rich で使えます",
+    "finishDrawingToUse": "{tool} を使うには描画を終了してください",
+    "draw": "描画",
+    "wrap": "折り返し"
   },
   "variablePicker": {
     "noVariablesAvailable": "利用可能な変数がありません",

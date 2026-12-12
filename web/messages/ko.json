@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "{lineNumber}행은 줄바꿈이 활성화되어 있지만 한 행에만 맞습니다. 아래 행에서 줄바꿈을 활성화하거나 비워두어 텍스트가 흐르게 하세요.",
     "charsetIssue": "{line}행 {column}열: 이 보드는 “{written}”을(를) 표시할 수 없어 대신 “{shown}”을(를) 표시합니다.",
     "charsetIssuesMore": "…외 {count}개의 칸이 이 보드에서 다르게 표시됩니다.",
-    "drawModeHint": "그리기 모드가 켜져 있습니다 — 미리보기를 클릭하거나 드래그하여 타일을 칠하세요. Esc로 종료합니다.",
     "warningLabel": "경고:",
     "previewLabel": "미리보기",
     "boardColorLabel": "보드 색상",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "디스플레이에는 저장된 버전이 계속 표시됩니다.",
     "discardChangedLabel": "변경됨",
     "discardChangedLine": "{line}번째 줄 ({text})",
-    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)"
+    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
+    "drawingCaption": "보드에 그리는 중 · Esc로 마치기",
+    "drawPaintHint": "클릭하거나 드래그해서 칠하기"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "줄바꿈 접두사: {wrap}",
     "templateSyntaxIntro": "템플릿 구문 사용:",
     "alignmentPrefixesIntro": "정렬 접두사:",
-    "wrapPrefixIntro": "줄바꿈 접두사:"
+    "wrapPrefixIntro": "줄바꿈 접두사:",
+    "syntaxTitle": "Plain 구문"
   },
   "outputTarget": {
     "title": "출력 대상",
@@ -2913,7 +2915,11 @@
     "wrapLine": "이 줄 줄바꿈",
     "clipboard": "클립보드",
     "colorsHint": "색상을 탭하면 커서 위치에 타일이 삽입됩니다. 여러 개를 추가할 수 있도록 패널이 열린 상태로 유지됩니다. 아래로 스와이프하거나 ✕를 탭하거나 Esc를 눌러 닫으세요.",
-    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다."
+    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다.",
+    "worksInRich": "{tool}은(는) Rich에서 사용할 수 있습니다",
+    "finishDrawingToUse": "{tool}을(를) 사용하려면 그리기를 마치세요",
+    "draw": "그리기",
+    "wrap": "줄 바꿈"
   },
   "variablePicker": {
     "noVariablesAvailable": "사용 가능한 변수가 없습니다",

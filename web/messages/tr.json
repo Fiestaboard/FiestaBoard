@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "{lineNumber}. satırda kaydırma etkin ancak yalnızca tek satıra sığıyor. Aşağıdaki satırda kaydırmayı etkinleştirin veya metnin akabilmesi için boş bırakın.",
     "charsetIssue": "Satır {line}, sütun {column}: bu pano “{written}” karakterini gösteremez, yerine “{shown}” gösterir.",
     "charsetIssuesMore": "…ve bu panonun farklı gösterdiği {count} hücre daha.",
-    "drawModeHint": "Çizim modu açık — kareleri boyamak için önizlemeye tıklayın veya sürükleyin. Çıkmak için Esc.",
     "warningLabel": "Uyarı:",
     "previewLabel": "Önizleme",
     "boardColorLabel": "Pano rengi",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "Ekranlar kayıtlı sürümü göstermeye devam eder.",
     "discardChangedLabel": "Değişti",
     "discardChangedLine": "Satır {line} ({text})",
-    "discardChangedLineEmpty": "Satır {line} (boş)"
+    "discardChangedLineEmpty": "Satır {line} (boş)",
+    "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
+    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "Kaydırma öneki: {wrap}",
     "templateSyntaxIntro": "Şablon sözdizimini kullanın:",
     "alignmentPrefixesIntro": "Hizalama önekleri:",
-    "wrapPrefixIntro": "Kaydırma öneki:"
+    "wrapPrefixIntro": "Kaydırma öneki:",
+    "syntaxTitle": "Plain söz dizimi"
   },
   "outputTarget": {
     "title": "Çıktı Hedefi",
@@ -2913,7 +2915,11 @@
     "wrapLine": "Bu satırı kaydır",
     "clipboard": "Pano",
     "colorsHint": "İmlece bir karo eklemek için bir renge dokunun. Birden fazla ekleyebilmeniz için panel açık kalır; kapatmak için aşağı kaydırın, ✕ simgesine dokunun veya Esc tuşuna basın.",
-    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır."
+    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır.",
+    "worksInRich": "{tool} Rich modunda çalışır",
+    "finishDrawingToUse": "{tool} kullanmak için çizimi bitirin",
+    "draw": "Çiz",
+    "wrap": "Kaydırma"
   },
   "variablePicker": {
     "noVariablesAvailable": "Kullanılabilir değişken yok",

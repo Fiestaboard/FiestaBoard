@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "Wiersz {lineNumber} ma włączone zawijanie, ale mieści tylko jeden rząd. Włącz zawijanie w wierszu poniżej lub pozostaw go pustym, aby tekst mógł płynąć.",
     "charsetIssue": "Wiersz {line}, kolumna {column}: ta tablica nie może pokazać „{written}” i pokazuje zamiast tego „{shown}”.",
     "charsetIssuesMore": "…i jeszcze {count} pól, które ta tablica pokazuje inaczej.",
-    "drawModeHint": "Tryb rysowania jest włączony — kliknij lub przeciągnij na podglądzie, aby pomalować kafelki. Esc, aby wyjść.",
     "warningLabel": "Uwaga:",
     "previewLabel": "Podgląd",
     "boardColorLabel": "Kolor tablicy",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
     "discardChangedLine": "Wiersz {line} ({text})",
-    "discardChangedLineEmpty": "Wiersz {line} (pusty)"
+    "discardChangedLineEmpty": "Wiersz {line} (pusty)",
+    "drawingCaption": "Rysowanie na tablicy · Esc, aby zakończyć",
+    "drawPaintHint": "Kliknij lub przeciągnij, aby malować"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "Prefiks zawijania: {wrap}",
     "templateSyntaxIntro": "Użyj składni szablonu:",
     "alignmentPrefixesIntro": "Prefiksy wyrównania:",
-    "wrapPrefixIntro": "Prefiks zawijania:"
+    "wrapPrefixIntro": "Prefiks zawijania:",
+    "syntaxTitle": "Składnia Plain"
   },
   "outputTarget": {
     "title": "Cel wyjściowy",
@@ -2913,7 +2915,11 @@
     "wrapLine": "Zawijaj ten wiersz",
     "clipboard": "Schowek",
     "colorsHint": "Dotknij koloru, aby wstawić kafelek przy kursorze. Panel pozostaje otwarty, aby można było dodać kolejne; przesuń w dół, dotknij ✕ lub naciśnij Esc, aby zamknąć.",
-    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora."
+    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora.",
+    "worksInRich": "{tool} działa w trybie Rich",
+    "finishDrawingToUse": "Zakończ rysowanie, aby użyć: {tool}",
+    "draw": "Rysuj",
+    "wrap": "Zawijanie"
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",

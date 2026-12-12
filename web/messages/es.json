@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "La línea {lineNumber} tiene ajuste activado pero solo cabe una fila. Activa el ajuste en la línea siguiente o déjala vacía para que el texto pueda fluir.",
     "charsetIssue": "Línea {line}, columna {column}: este tablero no puede mostrar «{written}» y muestra «{shown}» en su lugar.",
     "charsetIssuesMore": "…y {count} celdas más que este tablero muestra de otra forma.",
-    "drawModeHint": "El modo de dibujo está activo — haz clic o arrastra en la vista previa para pintar mosaicos. Esc para salir.",
     "warningLabel": "Advertencia:",
     "previewLabel": "Vista previa",
     "boardColorLabel": "Color del tablero",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "Las pantallas siguen mostrando la versión guardada.",
     "discardChangedLabel": "Cambiado",
     "discardChangedLine": "Línea {line} ({text})",
-    "discardChangedLineEmpty": "Línea {line} (vacía)"
+    "discardChangedLineEmpty": "Línea {line} (vacía)",
+    "drawingCaption": "Dibujando en el tablero · Esc para terminar",
+    "drawPaintHint": "Haz clic o arrastra para pintar"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "Prefijo de ajuste de línea: {wrap}",
     "templateSyntaxIntro": "Sintaxis de plantilla:",
     "alignmentPrefixesIntro": "Prefijos de alineación:",
-    "wrapPrefixIntro": "Prefijo de ajuste:"
+    "wrapPrefixIntro": "Prefijo de ajuste:",
+    "syntaxTitle": "Sintaxis de Plain"
   },
   "outputTarget": {
     "title": "Destino de salida",
@@ -2913,7 +2915,11 @@
     "wrapLine": "Ajustar esta línea",
     "clipboard": "Portapapeles",
     "colorsHint": "Toca un color para insertar una ficha en el cursor. El panel permanece abierto para añadir varias; desliza hacia abajo, toca ✕ o pulsa Esc para cerrarlo.",
-    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor."
+    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor.",
+    "worksInRich": "{tool} funciona en Rich",
+    "finishDrawingToUse": "Termina de dibujar para usar {tool}",
+    "draw": "Dibujar",
+    "wrap": "Ajuste"
   },
   "variablePicker": {
     "noVariablesAvailable": "No hay variables disponibles",

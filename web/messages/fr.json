@@ -1740,7 +1740,6 @@
     "wrapBudgetWarning": "La ligne {lineNumber} a le retour à la ligne activé mais ne tient que sur une rangée. Activez le retour à la ligne suivante ou laissez-la vide pour que le texte puisse s'écouler.",
     "charsetIssue": "Ligne {line}, colonne {column} : ce tableau ne peut pas afficher « {written} » et affiche « {shown} » à la place.",
     "charsetIssuesMore": "…et {count} autres cases que ce tableau affiche autrement.",
-    "drawModeHint": "Le mode dessin est activé — cliquez ou faites glisser sur l'aperçu pour peindre les tuiles. Échap pour quitter.",
     "warningLabel": "Attention :",
     "previewLabel": "Aperçu",
     "boardColorLabel": "Couleur du tableau",
@@ -1795,7 +1794,9 @@
     "discardChangesDisplaysKeep": "Les écrans continuent d’afficher la version enregistrée.",
     "discardChangedLabel": "Modifié",
     "discardChangedLine": "Ligne {line} ({text})",
-    "discardChangedLineEmpty": "Ligne {line} (vide)"
+    "discardChangedLineEmpty": "Ligne {line} (vide)",
+    "drawingCaption": "Dessin sur le tableau · Échap pour terminer",
+    "drawPaintHint": "Cliquez ou faites glisser pour peindre"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",
@@ -2385,7 +2386,8 @@
     "wrapPrefix": "Préfixe de retour à la ligne : {wrap}",
     "templateSyntaxIntro": "Syntaxe du modèle :",
     "alignmentPrefixesIntro": "Préfixes d'alignement :",
-    "wrapPrefixIntro": "Préfixe de retour à la ligne :"
+    "wrapPrefixIntro": "Préfixe de retour à la ligne :",
+    "syntaxTitle": "Syntaxe Plain"
   },
   "outputTarget": {
     "title": "Cible de sortie",
@@ -2913,7 +2915,11 @@
     "wrapLine": "Renvoyer cette ligne à la ligne",
     "clipboard": "Presse-papiers",
     "colorsHint": "Touchez une couleur pour insérer une tuile au curseur. Le panneau reste ouvert pour en ajouter plusieurs ; balayez vers le bas, touchez ✕ ou appuyez sur Échap pour le fermer.",
-    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur."
+    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur.",
+    "worksInRich": "{tool} fonctionne en Rich",
+    "finishDrawingToUse": "Terminez le dessin pour utiliser {tool}",
+    "draw": "Dessiner",
+    "wrap": "Retour à la ligne"
   },
   "variablePicker": {
     "noVariablesAvailable": "Aucune variable disponible",

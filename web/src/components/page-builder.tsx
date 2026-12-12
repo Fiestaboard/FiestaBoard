@@ -38,6 +38,9 @@ import {
   Flex,
   ListRow,
   ListRowChevron,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   readStoredBoardPreviewMode,
   Select,
   SelectContent,
@@ -64,6 +67,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ChevronLeft,
+  CircleHelp,
   Ellipsis,
   FileQuestion,
   Play,
@@ -115,7 +119,7 @@ import { ImportFromBoardDialog } from "@/components/import-from-board-dialog";
 import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/plain-template-toolbar";
-import { PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
+import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
@@ -624,6 +628,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const requestShowNowRef = useRef<(savedId?: string) => void>(() => {});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const t = useTranslations("pageBuilder");
+  const tPlain = useTranslations("plainTextEditor");
   const tHeader = useTranslations("editorHeader");
   const tPhone = useTranslations("editorHeaderPhone");
   const tIde = useTranslations("creatorIde");
@@ -2786,11 +2791,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // from the trigger that opened it (or its gutter on touch).
     // In the rich editor the title sits inside the card's padding, so the list
     // hangs from the card's header row at its left edge, right of any band
-    // gutter (templateCardAnchorRef); drawing hides the card, then the title row.
+    // gutter (templateCardAnchorRef); the card stays while drawing (X-6).
     anchorRef:
       pixelBoard && editingSurface !== "text"
         ? undefined
-        : editorMode === "rich" && !baselineDisplay && !editorCharset && !drawMode
+        : editorMode === "rich" && !baselineDisplay && !editorCharset
           ? templateCardAnchorRef
           : templateHeadingRef,
     // Only a split-flap preview can bind BoardViewport's keys; an LED board
@@ -2814,8 +2819,26 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The rich editor (lazy) portals its toolbar into the chrome's toolbar row:
   // the row keeps that height from the first paint (BB-E-32).
   const richToolbarExpected = !useTouchToolbar && editorMode === "rich" && !baselineDisplay && !editorCharset;
+  // X-6: Draw and Plain hold the toolbar box where the rich tools drew it, so
+  // entering either moves nothing: the box keeps the rich toolbar's last width
+  // and height, and the draw palette or the plain tools sit inside it.
+  const [heldToolbar, setHeldToolbar] = useState<{ width: number; height: number } | null>(null);
+  const holdToolbar = drawMode || editorMode === "plain";
+  useEffect(() => {
+    if (!toolbarContainer || holdToolbar || !richToolbarExpected) return;
+    const measure = () => {
+      const { width, height } = toolbarContainer.getBoundingClientRect();
+      if (width > 0) setHeldToolbar({ width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(toolbarContainer);
+    return () => observer.disconnect();
+  }, [toolbarContainer, holdToolbar, richToolbarExpected]);
   // The rich editor's card has a square top for a header to sit on (UX-3-3).
   const templateCardHeader = editorMode === "rich" && !baselineDisplay && !editorCharset;
+  // The Plain editor (not an unknown display's plain field) holds the rich card's place (X-6).
+  const plainCard = editorMode === "plain" && !baselineDisplay;
   // "Template" and Rich | Plain: the rich editor's card title, or the row above
   // the plain and LED editors. Also the shortcut list's anchor.
   const templateTitle = (
@@ -2825,11 +2848,29 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       align="center"
       gap="2"
       // In the card the title keeps its width and the count truncates first (Den TV, 1440).
-      className={cn(templateCardHeader && !drawMode ? "shrink-0" : "w-full min-w-0 justify-between")}
+      className={cn(templateCardHeader ? "shrink-0" : "w-full min-w-0 justify-between")}
     >
       <label htmlFor="page-template-plain" className="text-sm font-semibold">
         {baselineDisplay ? tTouch("plainTemplate") : t("templateLabel")}
       </label>
+      {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field. */}
+      {plainCard && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="icon-sm" variant="ghost" className="ms-auto rounded-full" aria-label={tPlain("syntaxTitle")}>
+              <CircleHelp aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent label={tPlain("syntaxTitle")} className="w-80 p-3">
+            <Stack gap="2">
+              <Text as="p" size="sm" weight="semibold">
+                {tPlain("syntaxTitle")}
+              </Text>
+              <PlainSyntaxHelp boardWidth={dims.cols} />
+            </Stack>
+          </PopoverContent>
+        </Popover>
+      )}
       <Flex
         align="center"
         role="group"
@@ -3905,7 +3946,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     <Box
                       ref={setToolbarContainer}
                       data-slot="page-editor-toolbar"
-                      className={cn("min-w-0 *:rounded-md", richToolbarExpected && "min-h-12.5")}
+                      className={cn(
+                        "min-w-0 *:rounded-md",
+                        richToolbarExpected && "min-h-12.5",
+                        holdToolbar && heldToolbar && "flex flex-col *:flex-1",
+                      )}
+                      style={
+                        holdToolbar && heldToolbar
+                          ? { width: heldToolbar.width, minHeight: heldToolbar.height }
+                          : undefined
+                      }
                     />
                   )}
                   <Box className="ml-auto shrink-0">
@@ -3913,8 +3963,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Box>
                 </Flex>
               )}
-              {baselineDisplay && (
+              {/* X-6: Plain keeps a toolbar, in the rich tools' box (desktop) or the touch dock. */}
+              {(baselineDisplay || (editorMode === "plain" && !useTouchToolbar)) && (
                 <PlainTemplateToolbar
+                  variant={baselineDisplay ? "baseline" : "plain"}
+                  container={baselineDisplay ? undefined : toolbarContainer}
+                  onCut={() => plainTextRef.current?.cut()}
+                  onCopy={() => plainTextRef.current?.copy()}
+                  onPaste={() => plainTextRef.current?.paste()}
                   canUndo={plainHistory.canUndo}
                   canRedo={plainHistory.canRedo}
                   onUndo={() => plainTextRef.current?.undo()}
@@ -4011,8 +4067,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         and Rich | Plain go in as its title, the count and caret are its own,
                         all in one card row (184:159319, UX-3-3). The other editors keep the
                         title row above the field, before it at every width (UX-10-1). */}
-                      {/* Draw mode hides the card, so its title (the shortcut list's anchor) comes out above. */}
-                      {(!templateCardHeader || drawMode) && templateTitle}
+                      {/* Plain's title is in its card (X-6), so the card starts where the rich one does. */}
+                      {!templateCardHeader && !plainCard && templateTitle}
                       {editorMode === "rich" && !baselineDisplay ? (
                         <Box
                           ref={richTemplateContainerRef}
@@ -4021,8 +4077,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           className={cn(
                             "relative",
                             rowBandsEnabled && "pl-38",
-                            // W-9: as tall as the preview card when side by side.
-                            splitWorkspace && !drawMode && "flex min-h-(--preview-card-h) flex-col",
+                            // W-9: as tall as the preview card when side by side, drawing or not (X-6).
+                            splitWorkspace && "flex min-h-(--preview-card-h) flex-col",
                           )}
                         >
                           {/* The card's header row, right of the band gutter: the shortcut list's anchor. */}
@@ -4050,7 +4106,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             fallback={
                               <TemplateCardPlaceholder
                                 boardLines={numLines}
-                                cardTitle={templateCardHeader && !drawMode ? templateTitle : undefined}
+                                cardTitle={templateCardHeader ? templateTitle : undefined}
                               />
                             }
                           >
@@ -4098,8 +4154,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             ) : (
                               <TipTapTemplateEditor
                                 className="flex-1"
-                                cardTitle={drawMode ? undefined : templateTitle}
-                                cardFooter={newPageEmpty && !drawMode ? starterRow : undefined}
+                                cardTitle={templateTitle}
+                                cardFooter={newPageEmpty ? starterRow : undefined}
                                 ref={tipTapRef}
                                 scrollMargin={caretScrollMargin}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
@@ -4141,14 +4197,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               />
                             )}
                           </Suspense>
+                          {/* X-6: said in the card's own foot, so the caption moves nothing. */}
+                          {drawMode && (
+                            <Text
+                              as="p"
+                              size="xs"
+                              tone="muted"
+                              data-slot="page-editor-drawing-caption"
+                              className={cn(
+                                "pointer-events-none absolute bottom-2 right-3 truncate",
+                                rowBandsEnabled ? "left-41" : "left-3",
+                              )}
+                            >
+                              {t("drawingCaption")}
+                            </Text>
+                          )}
                         </Box>
                       ) : (
                         <Box
                           ref={plainTemplateContainerRef}
                           data-slot="page-editor-template-card"
                           {...anchorProps("page-editor.template")}
+                          className={cn(
+                            plainCard && "flex flex-col gap-2",
+                            // FABLE-2677: as tall as the preview card when side by side, as Rich is.
+                            plainCard && splitWorkspace && "min-h-(--preview-card-h)",
+                          )}
                         >
+                          {plainCard && templateTitle}
                           <PlainTextEditor
+                            fill={plainCard && splitWorkspace}
                             ref={plainTextRef}
                             onHistoryChange={setPlainHistory}
                             id="page-template-plain"
@@ -4328,7 +4406,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       // Inspector › Shows on's); a new page's is the target popover. The dock keeps the name.
                       boardName={dockedPreview ? previewBoard?.name : undefined}
                       details={
-                        dockedPreview ? undefined : pageId ? (
+                        dockedPreview ? undefined : drawMode ? (
+                          // X-6: while drawing, the meta says what the board is for now.
+                          <Text as="span" size="xs" tone="muted" className="block min-w-0 truncate font-mono">
+                            {t("drawPaintHint")}
+                          </Text>
+                        ) : pageId ? (
                           <Text
                             as="span"
                             size="xs"
@@ -4524,6 +4607,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onModeChange={complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode}
                                 // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
                                 showModeToggle={false}
+                                // X-16: one caption line at Actual size; the keys are in the shortcut list.
+                                showHint={false}
                                 boardType={effectiveBoardColor}
                                 deviceType={deviceType}
                                 code62Glyph={effectiveCode62Glyph}
@@ -4563,11 +4648,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             minimapId={complexMinimapId}
                           />
                         </Suspense>
-                      )}
-                      {drawMode && (
-                        <Text tone="muted" size="xs" className="mt-1 text-center">
-                          {t("drawModeHint")}
-                        </Text>
                       )}
 
                       {liveTargetPaused && (
