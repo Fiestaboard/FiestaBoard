@@ -261,6 +261,24 @@ describe("PreviewCaption (UX-4-4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(await screen.findByText("Add a fallback on line 10")).toBeVisible();
   });
+  // Re-review of #2688: an action that takes the reader elsewhere closes the popover.
+  it("closes the Details popover as See Problems navigates", async () => {
+    wrap(
+      <PreviewCaption
+        {...caption}
+        mode="missing"
+        missingCount={1}
+        missingDetails={
+          <button type="button" data-navigates>
+            See Problems
+          </button>
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await userEvent.click(await screen.findByRole("button", { name: "See Problems" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "See Problems" })).toBeNull());
+  });
   it("says how many values Missing blanks", () => {
     wrap(<PreviewCaption {...caption} mode="missing" missingCount={2} />);
     expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(

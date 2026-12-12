@@ -210,4 +210,22 @@ for (const width of [1440, 1024, 900]) {
     // Drawn words only: the caption says the title, the range and the hint.
     expect(await map.evaluate((el) => (el as HTMLElement).innerText)).not.toMatch(/Drag|Overview|Cols/i);
   });
+
+  // Re-review of #2688: the caption's Details is a 39 × 16 word; its hit area is
+  // at least 24 px tall (44 on a coarse pointer) without growing the caption.
+  test(`${width}px: Details takes a press 10 px above and below its word`, async ({ page }) => {
+    await open(page, width);
+    await pickSource(page, width, "Missing");
+    const details = caption(page).getByRole("button", { name: "Details" });
+    await expect(details).toBeVisible();
+    const box = (await details.boundingBox())!;
+    const hits = await page.evaluate(
+      ({ x, y }) =>
+        [y - 10, y + 10].map(
+          (at) => !!document.elementFromPoint(x, at)?.closest('[data-slot="preview-caption"] button'),
+        ),
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(hits).toEqual([true, true]);
+  });
 }

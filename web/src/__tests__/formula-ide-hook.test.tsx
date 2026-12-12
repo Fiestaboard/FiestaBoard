@@ -279,7 +279,8 @@ describe("useFormulaIde", () => {
     expect(screen.queryByTestId("missing-values")).toBeNull();
     // The card's fixes open from the caption (review of #2688 M2).
     await userEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(await screen.findByTestId("missing-values")).toHaveTextContent("1 missing");
+    // One count (re-review of #2688): the card's badge says what the caption says.
+    expect(await screen.findByTestId("missing-values")).toHaveTextContent("2 missing");
   });
 
   // Review of #2688 M2: the count is the board's blanks, not the integrations behind them.

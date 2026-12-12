@@ -22,7 +22,7 @@ import {
   TextLink,
 } from "@fiestaboard/ui";
 import { Sigma } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useTranslations } from "@/i18n/translations";
 import type { FormulaDiagnostic, PreviewSource } from "@/lib/api/formula-debug";
@@ -94,6 +94,7 @@ export function PreviewCaption({
 }: PreviewCaptionProps) {
   const t = useTranslations("formulaIde");
   const tv = useTranslations("previewView");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const text = inspecting
     ? tv("inspectCaption")
     : mode === "sample"
@@ -138,37 +139,49 @@ export function PreviewCaption({
         title={[dataLine, zoom?.text, text].filter(Boolean).join(" · ")}
         data-slot="preview-caption"
         data-testid={testId}
-        className="flex h-[18px] min-w-0 flex-nowrap overflow-hidden text-xs leading-[18px] text-muted-foreground @max-[480px]/preview:h-[34px] @max-[480px]/preview:flex-wrap @max-[480px]/preview:leading-[17px]"
+        className="flex h-[18px] min-w-0 flex-nowrap text-xs leading-[18px] text-muted-foreground @max-[480px]/preview:h-[34px] @max-[480px]/preview:flex-wrap @max-[480px]/preview:leading-[17px]"
       >
+        {/* Line 1: the data. Details sits outside the truncated words, so its hit
+            area (24 px, 44 on a coarse pointer) is not clipped (re-review of #2688). */}
         <Text
           as="span"
           size="xs"
           tone="muted"
-          data-caption-line
-          className="max-w-full shrink-0 truncate @max-[480px]/preview:basis-full"
+          className="flex max-w-full shrink-0 items-center @max-[480px]/preview:basis-full"
         >
-          <Text as="span" size="xs" weight="medium" className="text-foreground">
-            {lead}
+          <Text as="span" size="xs" tone="muted" data-caption-line className="min-w-0 truncate">
+            <Text as="span" size="xs" weight="medium" className="text-foreground">
+              {lead}
+            </Text>
+            {detail && ` · ${detail}`}
+            {/* The whole Sample note stays readable to a screen reader, not only in the tooltip. */}
+            {text && (
+              <Text as="span" className="sr-only">
+                {` ${text}`}
+              </Text>
+            )}
           </Text>
-          {detail && ` · ${detail}`}
           {missingDetails && (
             <>
-              {" · "}
-              <Popover>
-                <PopoverTrigger className="rounded-sm text-xs text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Text as="span" size="xs" tone="muted" className="shrink-0 whitespace-pre">
+                {" · "}
+              </Text>
+              <Popover open={detailsOpen} onOpenChange={setDetailsOpen}>
+                <PopoverTrigger className="relative shrink-0 rounded-sm text-xs text-foreground underline underline-offset-2 before:absolute before:top-1/2 before:-right-1 before:-left-1 before:h-6 before:-translate-y-1/2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:h-11">
                   {t("captionDetails")}
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-96 max-w-[calc(100vw-24px)]" label={t("captionMissing")}>
-                  {missingDetails}
+                  {/* An action that takes the reader elsewhere (See Problems, Open Integrations) closes it. */}
+                  <Box
+                    onClickCapture={(event) => {
+                      if ((event.target as Element).closest("[data-navigates]")) setDetailsOpen(false);
+                    }}
+                  >
+                    {missingDetails}
+                  </Box>
                 </PopoverContent>
               </Popover>
             </>
-          )}
-          {/* The whole Sample note stays readable to a screen reader, not only in the tooltip. */}
-          {text && (
-            <Text as="span" className="sr-only">
-              {` ${text}`}
-            </Text>
           )}
         </Text>
         {zoom && (
@@ -210,6 +223,8 @@ export function PreviewCaption({
 
 export interface MissingValuesCardProps {
   mode: DataSource;
+  /** The caption's count of the board's blanks: the badge says the same number (re-review of #2688). */
+  count?: number | null;
   template: readonly string[];
   roots: readonly string[];
   /** Referenced integrations that are switched off (BB-E-12): named in Live, and as the reason in Missing. */
@@ -253,6 +268,7 @@ export function MissingValuesCard({
   loading,
   failed,
   onAddFallback,
+  count = null,
 }: MissingValuesCardProps) {
   const t = useTranslations("formulaIde");
   const tv = useTranslations("previewView");
@@ -292,7 +308,7 @@ export function MissingValuesCard({
             <AlertDescription>
               <Flex align="center" gap="2" wrap>
                 <Text size="sm">{tv("missingFormulaError", { error: broken.error!, line: broken.line })}</Text>
-                <Button variant="link" size="sm" className="h-auto px-0" onClick={openIdeProblems}>
+                <Button variant="link" size="sm" className="h-auto px-0" data-navigates onClick={openIdeProblems}>
                   {tv("seeProblems")}
                 </Button>
               </Flex>
@@ -317,7 +333,7 @@ export function MissingValuesCard({
       <Alert variant="warning">
         <AlertTitle aria-level={MISSING_TITLE_LEVEL}>
           <Flex align="center" gap="2" wrap>
-            <Badge variant="outline">{t("missingCount", { count: entries.length })}</Badge>
+            <Badge variant="outline">{t("missingCount", { count: count ?? entries.length })}</Badge>
             {t("missingTitle")}
           </Flex>
         </AlertTitle>
@@ -339,7 +355,7 @@ export function MissingValuesCard({
             )}
             <Flex gap="2" wrap className="pt-1">
               <Button asChild variant="outline" size="sm">
-                <TextLink href={appUrl("/integrations")} className="text-foreground no-underline">
+                <TextLink href={appUrl("/integrations")} data-navigates className="text-foreground no-underline">
                   {t("openIntegrations")}
                 </TextLink>
               </Button>

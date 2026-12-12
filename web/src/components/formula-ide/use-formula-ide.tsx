@@ -473,6 +473,7 @@ export function useFormulaIde({
   const missingCard = inert ? null : (
     <MissingValuesCard
       mode={mode}
+      count={missingCount}
       template={template}
       roots={roots}
       offRoots={offRoots}
