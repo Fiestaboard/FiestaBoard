@@ -215,6 +215,8 @@ interface TipTapTemplateEditorProps {
    * line count and the caret, is the editor's own.
    */
   cardTitle?: ReactNode;
+  /** Content for the card's quiet area under the rows (a new page's starter row, W-9). */
+  cardFooter?: ReactNode;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -279,6 +281,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       toolbarContainer,
       scrollMargin,
       cardTitle,
+      cardFooter,
     },
     ref,
   ) {
@@ -1561,7 +1564,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             </Flex>
             <Box
               data-slot="template-rows-area"
-              className="relative flex-1 cursor-text"
+              // With a footer the quiet area is the footer's, right under the rows (W-9).
+              className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
               style={{
                 padding: "0.75rem",
                 paddingTop: "0.5rem",
@@ -1586,6 +1590,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
+                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                editor.view.focus();
                 editor.chain().focus("end").run();
               }}
             >
@@ -1688,6 +1694,25 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 </Box>
               </Flex>
             </Box>
+            {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
+                page's "Or start from" row (306:28127 draws it inside the card). */}
+            {cardFooter && (
+              <Box
+                data-slot="template-card-footer"
+                className="flex-1 cursor-text px-3 pb-3"
+                // Its empty stretch behaves as the rows area's: a click starts typing,
+                // on row 1 of an empty template, else at the end (Docs, VS Code).
+                onMouseDown={(event) => {
+                  if (event.button !== 0 || event.target !== event.currentTarget || !editor) return;
+                  event.preventDefault();
+                  editor.view.focus();
+                  if (empty) editor.commands.setTextSelection(1);
+                  else editor.chain().focus("end").run();
+                }}
+              >
+                {cardFooter}
+              </Box>
+            )}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

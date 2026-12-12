@@ -3926,7 +3926,9 @@
     "previewTarget": "Preview target",
     "previewTargetTrigger": "Preview on {target}",
     "discardDraft": "Discard",
-    "lastSaved": "last saved {time}"
+    "lastSaved": "last saved {time}",
+    "moreGroupPreview": "Preview",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "just now",
@@ -4500,7 +4502,8 @@
     "doesNotFit": "Doesn't fit",
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
-    "missingOff": "{plugin} is off in Integrations"
+    "missingOff": "{plugin} is off in Integrations",
+    "renderAtRowTitle": "Preview at"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",

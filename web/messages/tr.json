@@ -3926,7 +3926,9 @@
     "previewTarget": "Önizleme hedefi",
     "previewTargetTrigger": "{target} üzerinde önizle",
     "discardDraft": "At",
-    "lastSaved": "son kayıt {time}"
+    "lastSaved": "son kayıt {time}",
+    "moreGroupPreview": "Önizleme",
+    "moreGroupPage": "Sayfa"
   },
   "editorHeader": {
     "justNow": "az önce",
@@ -4500,7 +4502,8 @@
     "doesNotFit": "Sığmıyor",
     "fitReport": "{line}. satır {cols} sütunun {widest} tanesi",
     "nothingCut": "hiçbir şey kesilmedi",
-    "missingOff": "{plugin}, Entegrasyonlar’da kapalı"
+    "missingOff": "{plugin}, Entegrasyonlar’da kapalı",
+    "renderAtRowTitle": "Önizleme saati"
   },
   "templateCard": {
     "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
