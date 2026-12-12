@@ -4351,7 +4351,13 @@
     "showingNowGroup": "Visas nu",
     "overrideUntil": "På {board} till {time}",
     "overrideUntilCancel": "På {board} tills du stoppar den",
-    "stopShowing": "Stoppa"
+    "stopShowing": "Stoppa",
+    "showingPinned": "Visas på {board} nu · tills du byter",
+    "pinnedOn": "Fäst på {board} · tills du byter",
+    "changePinned": "Byt sida…",
+    "stopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där.",
+    "substitutionSpace": "mellanslag",
+    "substitutionDropped": "{from} utelämnas"
   },
   "formulaIde": {
     "atomValue": "= {value}",

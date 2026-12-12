@@ -4351,7 +4351,13 @@
     "showingNowGroup": "지금 표시 중",
     "overrideUntil": "{board}에 {time}까지",
     "overrideUntilCancel": "{board}에 중지할 때까지",
-    "stopShowing": "중지"
+    "stopShowing": "중지",
+    "showingPinned": "지금 {board}에 표시 중 · 변경할 때까지",
+    "pinnedOn": "{board}에 고정됨 · 변경할 때까지",
+    "changePinned": "페이지 변경…",
+    "stopFailed": "{board}에서 중지하지 못했습니다. 아직 표시되고 있습니다.",
+    "substitutionSpace": "공백",
+    "substitutionDropped": "{from} 생략"
   },
   "formulaIde": {
     "atomValue": "= {value}",

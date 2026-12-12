@@ -4351,7 +4351,13 @@
     "showingNowGroup": "Wyświetlane teraz",
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
-    "stopShowing": "Zatrzymaj"
+    "stopShowing": "Zatrzymaj",
+    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
+    "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
+    "changePinned": "Zmień stronę…",
+    "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",
+    "substitutionSpace": "spacja",
+    "substitutionDropped": "{from} pominięte"
   },
   "formulaIde": {
     "atomValue": "= {value}",

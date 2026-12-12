@@ -4351,7 +4351,13 @@
     "showingNowGroup": "Показывается сейчас",
     "overrideUntil": "На {board} до {time}",
     "overrideUntilCancel": "На {board}, пока вы не остановите",
-    "stopShowing": "Остановить"
+    "stopShowing": "Остановить",
+    "showingPinned": "Сейчас на {board} · пока вы её не смените",
+    "pinnedOn": "Закреплена на {board} · пока вы её не смените",
+    "changePinned": "Сменить страницу…",
+    "stopFailed": "Не удалось остановить на {board}. Страница всё ещё показывается.",
+    "substitutionSpace": "пробел",
+    "substitutionDropped": "{from} пропущен"
   },
   "formulaIde": {
     "atomValue": "= {value}",

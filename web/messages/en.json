@@ -4351,7 +4351,13 @@
     "showingNowGroup": "Showing now",
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
-    "stopShowing": "Stop"
+    "stopShowing": "Stop",
+    "showingPinned": "Showing on {board} now · until you change it",
+    "pinnedOn": "Pinned on {board} · until you change it",
+    "changePinned": "Change page…",
+    "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",
+    "substitutionSpace": "space",
+    "substitutionDropped": "{from} dropped"
   },
   "formulaIde": {
     "atomValue": "= {value}",

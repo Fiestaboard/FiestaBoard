@@ -4351,7 +4351,13 @@
     "showingNowGroup": "Nu getoond",
     "overrideUntil": "Op {board} tot {time}",
     "overrideUntilCancel": "Op {board} tot je het stopt",
-    "stopShowing": "Stoppen"
+    "stopShowing": "Stoppen",
+    "showingPinned": "Nu op {board} · tot je hem wijzigt",
+    "pinnedOn": "Vastgezet op {board} · tot je hem wijzigt",
+    "changePinned": "Pagina wijzigen…",
+    "stopFailed": "Kon niet stoppen op {board}. Hij wordt daar nog getoond.",
+    "substitutionSpace": "spatie",
+    "substitutionDropped": "{from} weggelaten"
   },
   "formulaIde": {
     "atomValue": "= {value}",
