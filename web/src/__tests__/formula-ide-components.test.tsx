@@ -328,12 +328,37 @@ describe("MissingValuesCard", () => {
   it("lists each missing value with where it shows ??? and #REF", () => {
     wrap(<MissingValuesCard {...base} mode="missing" onAddFallback={vi.fn()} />);
     const card = screen.getByTestId("missing-values");
-    expect(within(card).getByText("1 missing")).toBeInTheDocument();
-    expect(card).toHaveTextContent(
-      "weather.temp — has no data right now → line 2 shows ??? → line 3 can't decide → #REF",
-    );
+    // F6-8: one row per blank, by line (it was one row per integration), and the badge counts them.
+    expect(within(card).getByText("2 missing")).toBeInTheDocument();
+    expect(card).toHaveTextContent("weather.temp — has no data right now → line 2 shows ???");
+    expect(card).toHaveTextContent("weather.temp — has no data right now → line 3 can't decide → #REF");
     expect(card).toHaveTextContent('Tip: DEFAULT(weather.temp, "--") shows -- instead of ???');
   });
+  // F6-8 (FABLE-WALK-6): Den TV's caption said 4 blanks and Details listed 3, one
+  // per integration: date_time.date on line 8 was not in the list.
+  it("lists every blank value, one row each in line order, two on one line included", () => {
+    wrap(
+      <MissingValuesCard
+        {...base}
+        template={["DEN TV", "{{date_time.day_of_week}} {{date_time.date}}", "COUNTDOWN: {{countdown.days}} DAYS"]}
+        roots={["countdown", "date_time"]}
+        formulas={[]}
+        sources={{}}
+        count={3}
+        mode="missing"
+        onAddFallback={vi.fn()}
+      />,
+    );
+    const card = screen.getByTestId("missing-values");
+    expect(within(card).getByText("3 missing")).toBeInTheDocument();
+    const rows = [...card.querySelectorAll("[data-missing-blank]")].map((row) => row.textContent);
+    expect(rows).toEqual([
+      "date_time.day_of_week — has no data right now → line 2 shows ???",
+      "date_time.date — has no data right now → line 2 shows ???",
+      "countdown.days — has no data right now → line 3 shows ???",
+    ]);
+  });
+
   it("keeps the heading outline: its titles are level 2 under the editor's h1", () => {
     const { unmount } = wrap(<MissingValuesCard {...base} mode="missing" onAddFallback={vi.fn()} />);
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(0);
@@ -525,7 +550,10 @@ describe("PreviewHeaderControls in a narrow card", () => {
       );
       expect(screen.queryByRole("radiogroup", { name: "Preview data" })).toBeNull();
       const menu = await openView();
-      await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Sample" }));
+      // FABLE-2691 M2: the fallback is 473:78197's group, each mode with its why.
+      const sample = within(menu).getByRole("menuitemradio", { name: /^Sample/ });
+      expect(sample).toHaveTextContent("Example values");
+      await userEvent.click(sample);
       expect(data.onModeChange).toHaveBeenCalledWith("sample");
     } finally {
       width.mockRestore();

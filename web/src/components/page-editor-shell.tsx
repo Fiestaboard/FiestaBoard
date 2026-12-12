@@ -361,13 +361,15 @@ export function PageEditorShell({
       <Flex className="flex-1 min-h-0 w-full overflow-hidden">
         {/* No padding of its own: it sits in the Pages section's card, which
           already puts the editor on the content column. */}
-        {/* The end of the scroll area clears the fixed touch toolbar (BB-B-29).
-            With the IDE in the workspace, its own bottom padding already does. */}
+        {/* The end of the scroll area clears the fixed touch toolbar (BB-B-29)
+            and one toast over it (F6-7): 64 px dock + 16 px gap + 48 px toast, so
+            the last card can always be scrolled clear. With the IDE in the
+            workspace, its own bottom padding already does. */}
         <Stack
           data-slot="page-editor-scroll"
           className={cn(
             "h-full w-full min-w-0 flex-1 overflow-y-auto",
-            !editorPageId && "max-md:pb-20 pointer-coarse:pb-20",
+            !editorPageId && "max-md:pb-32 pointer-coarse:pb-32",
           )}
         >
           <PageBuilder

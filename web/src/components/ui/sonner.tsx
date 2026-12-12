@@ -45,7 +45,9 @@ const EDITOR_PHONE_OFFSET = { bottom: "calc(64px + env(safe-area-inset-bottom))"
 /**
  * Z-6 (FABLE-WALK-5, Figma 453:74799): in the editor a toast with one action is
  * one line, the action inline and the close button last in the row
- * (relative, never static: its 44 px target must anchor to it, not lie over the action), instead of
+ * (relative, never static: its 44 px target must anchor to it, not lie over the action;
+ * FABLE-2691: the row's 14 px gap meets that target's 14 px reach, so it stops
+ * at the action's edge instead of 2 px into it), instead of
  * the kit's block action under the words (a 374 × 106 card that covered the
  * overflow card's Wrap on a phone). Two actions ("Saved to Pages · Show now ·
  * Add to schedule") keep the kit's second row. The selector outweighs the kit's
@@ -55,7 +57,7 @@ const EDITOR_PHONE_OFFSET = { bottom: "calc(64px + env(safe-area-inset-bottom))"
 const EDITOR_ONE_LINE_TOAST = [
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!flex-nowrap",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!items-center",
-  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!gap-3",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!gap-3.5",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!py-0.5",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!basis-auto",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!flex-1",
@@ -68,6 +70,9 @@ const EDITOR_ONE_LINE_TOAST = [
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!relative",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!order-last",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!shrink-0",
+  // FABLE-2691: the kit's corner offsets (made for `absolute`) shifted the relative
+  // close button 12 px back toward the action; in the row it keeps the whole gap.
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!inset-auto",
 ];
 
 /** How long a toast stays in the Pages area unless it says otherwise (FABLE-2690). */

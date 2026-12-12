@@ -131,6 +131,8 @@ export interface FormulaIde {
   view: PreviewDataView | null;
   /** The dock's data controls, for its ⋯ More (UX-10-2); null on desktop. */
   moreControls: ReactNode;
+  /** The data controls at every width (F6-6: View's "Preview data" under 1024 too, and More's View group). */
+  dataView: PreviewDataView | null;
   /** The one-line caption slot under the board (UX-4-4): reserved on desktop, empty when unused. */
   caption: ReactNode;
   /** Z-4: the caption with a big board's zoom note, said once ("overview, 34 columns · …"). */
@@ -564,6 +566,7 @@ export function useFormulaIde({
     renderFailed,
     view: desktop ? dataView : null,
     moreControls: !desktop && dataView ? <PreviewDataControls data={dataView} /> : null,
+    dataView,
     caption: renderCaption(),
     renderCaption,
     previewFooter: footer,

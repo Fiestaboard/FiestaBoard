@@ -89,7 +89,7 @@ test.describe("at phone width (390)", () => {
     await page.keyboard.press("f");
     await expect(viewport(page, "note-array")).toHaveAttribute("data-mode", "fit");
     await expect(viewport(page, "note-array")).toHaveAttribute("data-overview", "true");
-    await expect(indicator(page, "note-array")).toHaveText("Overview · 3 notes · tap Actual to read");
+    await expect(indicator(page, "note-array")).toHaveText("Overview · 3 notes · tap Actual size to read");
     await page.keyboard.press("f");
     await expect(viewport(page, "note-array")).toHaveAttribute("data-mode", "actual");
     await expect(indicator(page, "note-array")).toHaveText("Note 1 of 3");

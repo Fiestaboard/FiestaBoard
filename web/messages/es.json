@@ -1833,7 +1833,8 @@
     "discardChangedLabel": "Cambiado",
     "discardChangedLine": "Línea {line} ({text})",
     "discardChangedLineEmpty": "Línea {line} (vacía)",
-    "drawingCaption": "Dibujando en el tablero · Esc para terminar",
+    "drawingCaption": "Dibujar · haz clic o arrastra en la vista previa para pintar fichas · Esc para salir",
+    "drawingCaptionTouch": "Dibujar · toca o arrastra en la vista previa para pintar fichas · Listo para salir",
     "drawPaintHint": "Haz clic o arrastra para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar del tablero…",
@@ -3967,7 +3968,6 @@
     "mirroring": "Reflejando",
     "mirrorHint": "Envía después de cada pausa al escribir. Se detiene al salir del editor.",
     "savedToPages": "Guardado en Páginas",
-    "savedToPagesDescription": "{name} está en tu biblioteca de páginas.",
     "addToSchedule": "Añadir al horario",
     "showNow": "Mostrar ahora",
     "saved": "Guardado",
@@ -4643,6 +4643,11 @@
   },
   "previewView": {
     "view": "Vista",
+    "liveHint": "Lo que tiene el tablero ahora",
+    "sampleHint": "Valores de ejemplo",
+    "missingHint": "Como cuando falla una fuente",
+    "valuesHint": "Al ancho de las fichas",
+    "viewDiffers": "Vista · {what}",
     "previewAt": "Vista previa a una hora…",
     "zoom": "Zoom",
     "ruler": "Regla",
@@ -4653,7 +4658,7 @@
     "seeProblems": "Ver problemas",
     "zoomOverview": "vista general, {columns} columnas",
     "zoomReadMouse": "Ver › Tamaño real para leer",
-    "zoomReadTouch": "toca Tamaño real para leer",
+    "zoomReadPill": "Tamaño real para leer",
     "zoomActual": "tamaño real · columnas {first}–{last} de {total}",
     "zoomDragMap": "arrastra el mapa para moverte"
   }

@@ -1833,7 +1833,8 @@
     "discardChangedLabel": "Zmieniono",
     "discardChangedLine": "Wiersz {line} ({text})",
     "discardChangedLineEmpty": "Wiersz {line} (pusty)",
-    "drawingCaption": "Rysowanie na tablicy · Esc, aby zakończyć",
+    "drawingCaption": "Rysowanie · kliknij lub przeciągnij po podglądzie, aby malować kafelki · Esc, aby wyjść",
+    "drawingCaptionTouch": "Rysowanie · dotknij lub przeciągnij po podglądzie, aby malować kafelki · Gotowe, aby wyjść",
     "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
     "exportPageItem": "Eksportuj stronę…",
     "importFromBoard": "Importuj z tablicy…",
@@ -3967,7 +3968,6 @@
     "mirroring": "Wyświetlanie na żywo",
     "mirrorHint": "Wysyła po każdej przerwie w pisaniu. Zatrzymuje się po opuszczeniu edytora.",
     "savedToPages": "Zapisano w Stronach",
-    "savedToPagesDescription": "{name} jest w Twojej bibliotece stron.",
     "addToSchedule": "Dodaj do harmonogramu",
     "showNow": "Wyświetl teraz",
     "saved": "Zapisano",
@@ -4643,6 +4643,11 @@
   },
   "previewView": {
     "view": "Widok",
+    "liveHint": "To, co tablica ma teraz",
+    "sampleHint": "Przykładowe wartości",
+    "missingHint": "Jak gdy źródło nie działa",
+    "valuesHint": "W szerokości kafelków",
+    "viewDiffers": "Widok · {what}",
     "previewAt": "Podgląd o wybranej godzinie…",
     "zoom": "Powiększenie",
     "ruler": "Linijka",
@@ -4653,7 +4658,7 @@
     "seeProblems": "Pokaż problemy",
     "zoomOverview": "podgląd całości, kolumny: {columns}",
     "zoomReadMouse": "Widok › Rzeczywisty rozmiar, by czytać",
-    "zoomReadTouch": "dotknij Rzeczywisty rozmiar, by czytać",
+    "zoomReadPill": "Rzeczywisty rozmiar, by czytać",
     "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
     "zoomDragMap": "przeciągnij mapę, by przesunąć"
   }

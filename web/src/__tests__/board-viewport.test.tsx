@@ -83,8 +83,8 @@ describe("useBoardViewportLabels", () => {
     expect(l.note(1, 3)).toBe("Note 1 of 3");
     expect(l.arrayColumn(1, 2, 4)).toBe("Column 1 of 2 · 4 notes");
     expect(l.columns(1, 16, 22)).toBe("Columns 1–16 of 22");
-    expect(l.overview(3, 45)).toBe("Overview · 3 notes · tap Actual to read");
-    expect(l.overview(null, 22)).toBe("Overview · 22 columns · tap Actual to read");
+    expect(l.overview(3, 45)).toBe("Overview · 3 notes · tap Actual size to read");
+    expect(l.overview(null, 22)).toBe("Overview · 22 columns · tap Actual size to read");
   });
 
   it("uses a caller's region name", () => {

@@ -139,7 +139,9 @@ for (const [width, explorerOpen] of [
     await expect(page.getByTestId("preview-target-meta")).toHaveText("Kitchen board · Flagship 22 × 6");
     const parts = await metaParts(page);
     expect(parts.board.shown).toBe(true);
-    expect(parts.model.shown).toBe(false);
+    // F6-6: under 1280 Live | Sample | Missing is in View, so at 1024 the header
+    // has room for the model too; with the Explorer open at 1440 it still gives way.
+    expect(parts.model.shown).toBe(width >= 1280 ? false : true);
   });
 }
 

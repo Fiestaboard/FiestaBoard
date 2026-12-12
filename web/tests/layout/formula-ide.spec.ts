@@ -261,40 +261,42 @@ for (const theme of ["light", "dark"] as const) {
         await expect(chip).toContainText("= NICE");
         expect(renders.some((body) => body.diagnostics === true)).toBe(true);
 
-        // H6: Live · Sample · Missing is one radio group (DataSourceSwitch): in the
-        // header on desktop, in the dock's ⋯ More below 1024 px (UX-10-2).
-        const docked = width < 1024;
-        const openMore = async () => {
-          if (docked) await page.getByRole("button", { name: "More", exact: true }).last().click();
+        // H6: Live · Sample · Missing. F6-6 (473:78197): one home per width, the
+        // header's radio group from 1280, View's "Preview data" from 480, and
+        // More's View group under 480.
+        const pick = async (mode: "Live" | "Missing") => {
+          if (width >= 1280) {
+            await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: mode }).click();
+          } else if (width >= 480) {
+            await page.getByTestId("preview-view-menu").click();
+            await page
+              .getByRole("menu")
+              .getByRole("menuitemradio", { name: new RegExp(`^${mode}`) })
+              .click();
+          } else {
+            await page.getByRole("button", { name: "More", exact: true }).last().click();
+            const sources = page.getByRole("radiogroup", { name: "Preview data" });
+            await expect(sources).toBeVisible();
+            expect(await sources.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+            await sources.getByRole("radio", { name: mode }).click();
+            await page.keyboard.press("Escape");
+          }
         };
-        const closeMore = async () => {
-          if (docked) await page.keyboard.press("Escape");
-        };
-        if (docked) {
+        if (width < 1280) {
           const preview = page.locator("#page-editor-preview");
           await expect(preview.getByRole("radiogroup", { name: "Preview data" })).toHaveCount(0);
         }
-        await openMore();
-        const sources = page.getByRole("radiogroup", { name: "Preview data" });
-        await expect(sources).toBeVisible();
-        expect(await sources.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        await sources.getByRole("radio", { name: "Missing" }).click();
-        await closeMore();
+        await pick("Missing");
         const missing = page.getByTestId("missing-values");
-        if (width < 768) {
-          await expect(missing).toContainText("3 missing");
-          await expect(missing).toContainText("weather.temperature");
-        } else {
-          // Z-4: two columns keep the caption line, which counts the board's blanks
-          // and opens the card from Details; no card pushes the Inspector.
-          const captionLine = page.locator('#page-editor-preview [data-slot="preview-caption"]');
-          await expect(captionLine).toContainText("Missing data · 3 values are blank");
-          await expect(missing).toHaveCount(0);
-          await captionLine.getByRole("button", { name: "Details" }).click();
-          await expect(missing).toContainText("3 missing");
-          await expect(missing).toContainText("weather.temperature");
-          await page.keyboard.press("Escape");
-        }
+        // Z-4, F6-5: every width keeps the caption line, which counts the board's
+        // blanks and opens the card from Details; no card pushes the column.
+        const captionLine = page.locator('#page-editor-preview [data-slot="preview-caption"]');
+        await expect(captionLine).toContainText("Missing data · 3 values are blank");
+        await expect(missing).toHaveCount(0);
+        await captionLine.getByRole("button", { name: "Details" }).click();
+        await expect(missing).toContainText("3 missing");
+        await expect(missing).toContainText("weather.temperature");
+        await page.keyboard.press("Escape");
         await expect(chip).toContainText("#REF");
         expect(renders.some((body) => (body.preview as { missing?: string[] })?.missing?.includes("weather"))).toBe(
           true,
@@ -303,9 +305,7 @@ for (const theme of ["light", "dark"] as const) {
         await injectAxe(page);
         await checkA11y(page, "main");
         await page.screenshot({ path: path.join(shots, `impl-${width}-${theme}-missing.png`), fullPage: true });
-        await openMore();
-        await sources.getByRole("radio", { name: "Live" }).click();
-        await closeMore();
+        await pick("Live");
         await expect(missing).toHaveCount(0);
 
         if (width >= 1024) {
@@ -407,7 +407,8 @@ for (const width of [1280, 1440]) {
 // Editor UX FP-3 (UX-4-1, UX-4-4, UX-9-3; DD-W156): the header is one 40 px row
 // of `Live | Sample | Missing` and ⋯ View; the caption slot under the board
 // keeps its height in every mode, so nothing moves; Esc leaves Inspect.
-for (const width of [1024, 1440]) {
+// F6-6: under 1280 the modes are in View (editor-view-switches.spec.ts).
+for (const width of [1280, 1440]) {
   test(`calm preview card at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mockEditorApi(page);

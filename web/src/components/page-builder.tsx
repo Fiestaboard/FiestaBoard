@@ -116,7 +116,11 @@ import { closeMoreThen, MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
 import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
-import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
+import {
+  PreviewDataControls,
+  PreviewHeaderControls,
+  type PreviewZoom,
+} from "@/components/formula-ide/preview-data-controls";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
 import { boardMeta } from "@/components/home/home-board";
 import { scheduleNextChange } from "@/components/home/home-status";
@@ -128,6 +132,7 @@ import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/
 import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { setChipsShow, useChipsShow } from "@/components/tiptap-template-editor/chips-show";
 import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
@@ -211,6 +216,7 @@ import {
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
 import type { CardedLines } from "@/lib/ide/problems";
+import { onRovingKeyDown, rovingTabIndex } from "@/lib/ide/roving-group";
 import { endEditToasts } from "@/lib/ide/state-toasts";
 import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
@@ -501,6 +507,9 @@ const NOTE_AXIS_OPTIONS = Array.from({ length: MAX_NOTES_PER_AXIS }, (_, i) => i
 
 const EDITOR_MODE_KEY = "fiestaboard_editor_mode";
 
+/** The Template card header width that holds Names | Values (ChipsShowSwitch's `@min-[420px]/card-header`). */
+const CHIPS_HEADER_MIN = 420;
+
 function getStoredEditorMode(): "rich" | "plain" {
   if (typeof window === "undefined") return "rich";
   try {
@@ -650,6 +659,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const narrowHeader = useMediaQuery("(max-width: 389px)");
   // Z-2: under 480 px Names | Values is a More row, not a header switch.
   const chipsInMore = useMediaQuery("(max-width: 479px)");
+  // F6-6 (Figma 473:78197): one home per width for Live | Sample | Missing and
+  // Names | Values. From 1280 each in its header; 480–1279 both in the preview's
+  // View menu; under 480 the View group at the top of More.
+  const switchesInHeader = useMediaQuery("(min-width: 1280px)");
+  const switchesInMenu = !switchesInHeader && !chipsInMore;
+  // Names | Values: its header from 1280 when that header holds it; else View (480 up) or More.
+  const chipsShow = useChipsShow();
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
   // at 1024–1279 Save / Save draft and Export are icon + tooltip, "‹ Pages" is
   // the chevron and an open Explorer overlays the template. The primary keeps
@@ -705,7 +721,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Fetch board settings for display type
   const { data: boardSettings } = useBoardSettings();
   const { data: status } = useStatus();
-  const { currentBoardId, currentBoard, setCurrentBoardId } = useCurrentBoard();
+  const { currentBoardId, currentBoard } = useCurrentBoard();
 
   // Device type: from prop (new pages), the requested or sidebar board (a new
   // page that asked for no device — see below), or the existing page (editing)
@@ -2241,21 +2257,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
 
       if (!pageId) {
+        // F6-7 (Figma 453:74799): one line, as every editor toast, `Saved to Pages ·
+        // Show now`. The 124 px card with a description and Add to Schedule covered
+        // the Inspector and, on a phone, the overflow card's Wrap; Add to schedule
+        // is on the state line, Show now in the header too.
         kitToast.success(tTouch("savedToPages"), {
-          description: tTouch("savedToPagesDescription", { name: data.page.name }),
           closeButton: true,
           duration: 6000,
           // No position of its own: the toast host puts editor toasts bottom-right (UX-8-2, W-3).
           action: { label: tTouch("showNow"), onClick: () => requestShowNowRef.current(data.page.id) },
-          cancel: {
-            label: tTouch("addToSchedule"),
-            onClick: () => {
-              // The Schedule owns the globally selected display. Carry the
-              // explicit editor target into that destination before loading it.
-              if (selectedBoardId) setCurrentBoardId(selectedBoardId);
-              window.location.assign(appUrl(`/schedule?prefill_page_id=${encodeURIComponent(data.page.id)}`));
-            },
-          },
         });
       }
       seededRevisionRef.current = data.page.revision;
@@ -2946,6 +2956,33 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // in the template column (07 `57:27771`; DD-W30).
   const shortcutList = useEditorShortcutList();
   const templateHeadingRef = useRef<HTMLDivElement>(null);
+  // FABLE-2691 M2: whether the rich card's header (the size container the switch
+  // queries) has its 420 px for Names | Values. Measured, not a breakpoint: from
+  // 1280 to 1339 the header was under it and the switch had no home at all.
+  const [templateTitleEl, setTemplateTitleEl] = useState<HTMLDivElement | null>(null);
+  const setTemplateTitleElement = useCallback((el: HTMLDivElement | null) => {
+    templateHeadingRef.current = el;
+    setTemplateTitleEl(el);
+  }, []);
+  const [chipsHeaderFits, setChipsHeaderFits] = useState(false);
+  useLayoutEffect(() => {
+    const header = templateTitleEl?.closest<HTMLElement>('[class~="@container/card-header"]');
+    if (!header) {
+      setChipsHeaderFits(false);
+      return;
+    }
+    // The container query's width is the content box, inside the header's padding.
+    const measure = () => {
+      const style = getComputedStyle(header);
+      const content = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      setChipsHeaderFits(content >= CHIPS_HEADER_MIN);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [templateTitleEl]);
   const templateCardAnchorRef = useRef<HTMLDivElement>(null);
   const shortcutListProps = {
     state: shortcutList,
@@ -3004,7 +3041,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // the plain and LED editors. Also the shortcut list's anchor.
   const templateTitle = (
     <Flex
-      ref={templateHeadingRef}
+      ref={setTemplateTitleElement}
       data-slot="page-editor-template-title"
       align="center"
       gap="2"
@@ -3019,6 +3056,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         role="group"
         aria-label={t("editorModeAriaLabel")}
         className="border rounded-md overflow-hidden"
+        // F6-8: one Tab stop, the arrows inside (as the toolbar).
+        onKeyDown={onRovingKeyDown}
       >
         <Button
           size="sm"
@@ -3027,6 +3066,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
           disabled={baselineDisplay}
           aria-pressed={!baselineDisplay && editorMode === "rich"}
+          tabIndex={rovingTabIndex(!baselineDisplay && editorMode === "rich")}
         >
           {t("richEditor")}
         </Button>
@@ -3036,11 +3076,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           onClick={() => handleEditorModeChange("plain")}
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
           aria-pressed={baselineDisplay || editorMode === "plain"}
+          tabIndex={rovingTabIndex(baselineDisplay || editorMode === "plain")}
         >
           {t("plainEditor")}
         </Button>
       </Flex>
-      {!baselineDisplay && !chipsInMore && <ChipsShowSwitch plain={editorMode === "plain"} />}
+      {/* F6-6: in the Template header from 1280 only, as the segments; the "{}"
+          toggle the switch draws in a narrow header is gone (its home is View). */}
+      {!baselineDisplay && switchesInHeader && chipsHeaderFits && (
+        <Flex className="contents [&_[data-slot=chips-show-compact]]:hidden">
+          <ChipsShowSwitch plain={editorMode === "plain"} />
+        </Flex>
+      )}
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
         after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
       {plainCard && (
@@ -3067,6 +3114,26 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       )}
     </Flex>
   );
+
+  // F6-5 (474:78212): while drawing, the caption takes the template ruler row's
+  // box (the column numbers give way), so nothing moves. Measured once on entry.
+  // FABLE-2691: a finger taps, and the way out of Draw there is Done, not Esc.
+  const coarseDrawing = useMediaQuery("(pointer: coarse)");
+  const [drawRulerBox, setDrawRulerBox] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const card = richTemplateContainerRef.current;
+    // The rich editor's column ruler (1 · 10 · 20 · 30 · 34): its numbers' box.
+    // Kit ask for W8-A: a data-slot on the ruler row itself.
+    const ruler = drawMode ? card?.querySelector<HTMLElement>('[data-testid="template-ruler"]')?.parentElement : null;
+    if (!card || !ruler) {
+      setDrawRulerBox(null);
+      return;
+    }
+    const outer = card.getBoundingClientRect();
+    const box = ruler.getBoundingClientRect();
+    if (box.height <= 0) return setDrawRulerBox(null);
+    setDrawRulerBox({ top: box.top - outer.top, height: box.height });
+  }, [drawMode]);
 
   // Keyboard shortcuts while drawing: Esc exits; undo/redo work even though
   // the editor itself is visually hidden (and thus not focused) in draw mode.
@@ -3401,7 +3468,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     boardName: previewBoard?.name ?? null,
     liveAt: previewMutation.submittedAt || null,
     // Review of #2688 M5: every two-column width keeps the caption line (768 px and up).
-    captionReserved: splitWorkspace,
+    // F6-5 (474:78212): one caption builder at every width, the phone too: the
+    // same lead ("Live data · as of …") and the same zoom words.
+    captionReserved: true,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -3453,6 +3522,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           {draftState?.label ?? saveStateLabel}
         </Text>
       )}
+      {/* F6-6: under 480 the two view switches are More's first group, "View". */}
+      {chipsInMore && !baselineDisplay && (
+        <MoreSection label={tView("view")} data-testid="editor-more-view">
+          {formulaIde.dataView && <PreviewDataControls data={formulaIde.dataView} rows="source" />}
+          <ChipsShowMoreRow plain={editorMode === "plain"} />
+        </MoreSection>
+      )}
       {/* Y-9 (453:74799): what ends the page's state, one tap away, as rows. */}
       {dockedPreview && (draftState?.stopShowing || draftState?.onDiscard) && (
         <MoreSection label={tPhone("moreGroupNow")} data-testid="editor-more-now">
@@ -3484,9 +3560,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         </MoreSection>
       )}
       <MoreSection label={tTouch("moreGroupPreview")}>
-        {!baselineDisplay && chipsInMore && <ChipsShowMoreRow plain={editorMode === "plain"} />}
-        {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
-        {formulaIde.moreControls}
+        {/* The dock's render-at time lives here (UX-10-2); its data modes are in
+            View, or More's View group under 480 (F6-6). */}
+        {formulaIde.moreControls && formulaIde.dataView && (
+          <PreviewDataControls data={formulaIde.dataView} rows="time" />
+        )}
         {/* A saved page's board colour (D3: no target icon in the dock). */}
         {dockedPreview && !!pageId && <ListRow title={t("boardColorLabel")} trailing={boardColorSwatches} />}
         {mirrorControl}
@@ -3847,9 +3925,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // two-column layout's (768 px and up), not only the desktop pane's (review of
   // #2688 M5: at 900 Actual size pushed the Inspector 98 px).
   const twoColumnBig = splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
-  const bigPreview = complexEditing.bigBoard || twoColumnBig;
-  const dockViewport = useBoardViewportScroll(previewStage, dims.cols, twoColumnBig);
-  const zoomedIn = complexEditing.bigBoard ? complexEditing.zoom !== "fit" : twoColumnBig && previewMode === "actual";
+  // F6-5: a phone says the same caption as 900 ("Live data · overview, 34 columns
+  // · Actual size to read") in place of the kit's "Overview · … · tap Actual" line.
+  const phoneBig = !splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
+  const dockBig = twoColumnBig || phoneBig;
+  const bigPreview = complexEditing.bigBoard || dockBig;
+  const dockViewport = useBoardViewportScroll(previewStage, dims.cols, dockBig);
+  const zoomedIn = complexEditing.bigBoard ? complexEditing.zoom !== "fit" : dockBig && previewMode === "actual";
+  // The Fit height is held only side by side; a phone's board grows at Actual size as before.
+  const holdBoxHeight = zoomedIn && !phoneBig;
   const [boardBox, setBoardBox] = useState<HTMLElement | null>(null);
   const [fitBoxHeight, setFitBoxHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -3858,13 +3942,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     observer.observe(boardBox);
     return () => observer.disconnect();
   }, [boardBox, zoomedIn]);
-  const coarsePointer = useMediaQuery("(pointer: coarse)");
   const { first: firstColumn, last: lastColumn } = complexEditing.bigBoard
     ? complexEditing.geometry
     : dockViewport.geometry;
   // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
   const zoomActualWords = tView("zoomActual", { first: firstColumn, last: lastColumn, total: dims.cols });
   const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
+  // F6-5 (474:78212): the words name the control on screen. From 1024 a big
+  // board's zoom is in the View menu; under it, the Fit | Actual size pills, with
+  // a mouse or a finger alike (no "tap").
+  const zoomReadKey = complexEditing.bigBoard ? "zoomReadMouse" : "zoomReadPill";
   const captionZoom: CaptionZoomNote | undefined = !bigPreview
     ? undefined
     : zoomedIn
@@ -3880,19 +3967,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             .join(" · "),
         }
       : {
-          node: (
-            <>
-              {tView("zoomOverview", { columns: dims.cols })}
-              {" · "}
-              <Text as="span" size="xs" tone="muted" className="pointer-coarse:hidden">
-                {tView("zoomReadMouse")}
-              </Text>
-              <Text as="span" size="xs" tone="muted" className="hidden pointer-coarse:inline">
-                {tView("zoomReadTouch")}
-              </Text>
-            </>
-          ),
-          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(coarsePointer ? "zoomReadTouch" : "zoomReadMouse")}`,
+          node: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
+          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
         };
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
@@ -4497,6 +4573,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {...anchorProps("page-editor.template")}
                           className={cn(
                             "relative",
+                            drawRulerBox &&
+                              "[&_[data-testid=template-ruler-end]]:invisible [&_[data-testid=template-ruler]]:invisible",
                             // W-9: as tall as the preview card when side by side, drawing or not (X-6).
                             splitWorkspace && "flex min-h-(--preview-card-h) flex-col",
                           )}
@@ -4613,16 +4691,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {drawMode && (
                             <DisabledToolReasons reasons={{ [tTouch("replay")]: t("finishDrawingToReplay") }} />
                           )}
-                          {/* X-6: said in the card's own foot, so the caption moves nothing. */}
+                          {/* X-6: said in the card's own foot, so the caption moves nothing.
+                              F6-5 (474:78212): on a page with a column ruler it takes the
+                              ruler row's box instead, the column numbers giving way. */}
                           {drawMode && (
                             <Text
                               as="p"
                               size="xs"
                               tone="muted"
                               data-slot="page-editor-drawing-caption"
-                              className="pointer-events-none absolute bottom-2 left-3 right-3 truncate"
+                              data-in-ruler={drawRulerBox ? "" : undefined}
+                              className={cn(
+                                "pointer-events-none absolute left-3 right-3 truncate",
+                                drawRulerBox ? "flex items-center bg-warning/15 px-2 text-foreground" : "bottom-2",
+                              )}
+                              style={drawRulerBox ? { top: drawRulerBox.top, height: drawRulerBox.height } : undefined}
                             >
-                              {t("drawingCaption")}
+                              {t(coarseDrawing ? "drawingCaptionTouch" : "drawingCaption")}
                             </Text>
                           )}
                         </Box>
@@ -4872,6 +4957,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         ) : (
                           <PreviewTargetPopover
                             target={previewTargetLabel}
+                            parts={{ name: previewBoard?.name, model: previewTargetModel }}
                             triggerProps={anchorProps("page-editor.device")}
                           >
                             {previewTargetControls}
@@ -4909,7 +4995,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       }
                       headerAction={
                         // One row (BB-E-5): the meta truncates, the controls never wrap.
-                        <Flex align="center" gap="1" className="shrink-0 flex-nowrap justify-end">
+                        // FABLE-2691 M3: the row is never wider than the card; the View
+                        // label gives way, the picker, pills and More keep their size.
+                        <Flex
+                          align="center"
+                          gap="1"
+                          className="min-w-0 shrink flex-nowrap justify-end [&>*:not([data-testid=preview-data-controls])]:shrink-0"
+                        >
                           {dockedPreview && !pageId && (
                             <PreviewTargetPopover
                               target={previewTargetLabel}
@@ -4922,7 +5014,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {/* UX-4-1: Live | Sample | Missing, the time chip and ⋯ View (DD-W156). */}
                           {!baselineDisplay && (
                             <PreviewHeaderControls
-                              data={formulaIde.view}
+                              data={switchesInMenu ? formulaIde.dataView : formulaIde.view}
                               zoom={previewZoom}
                               ruler={
                                 complexEditing.bigBoard
@@ -4935,6 +5027,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   : null
                               }
                               size={dockedPreview ? "touch" : "default"}
+                              switchesInMenu={switchesInMenu}
+                              chips={
+                                baselineDisplay || chipsInMore || (switchesInHeader && chipsHeaderFits)
+                                  ? null
+                                  : { value: chipsShow, onChange: setChipsShow, disabled: editorMode === "plain" }
+                              }
                             />
                           )}
                           {dockedPreview &&
@@ -4968,14 +5066,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         data-slot="preview-board-box"
                         className={cn(
                           "relative min-w-0",
-                          bigPreview && splitWorkspace && "[&_[data-slot=board-viewport-indicator]]:hidden",
+                          // F6-5: while drawing too, or the kit's "Overview · 34 columns" line
+                          // comes back under the board and pushes the card 26 px.
+                          (bigPreview || (drawMode && isBigBoard(dims) && !baselineDisplay)) &&
+                            "[&_[data-slot=board-viewport-indicator]]:hidden",
                         )}
                       >
                         {/* Review of #2688 M3: 10 px under the board, always, for the
                             "+51 cut off" badge, so it never lies on the caption. */}
                         <Box
-                          className={cn("min-w-0 pb-2.5", zoomedIn && fitBoxHeight && "overflow-auto")}
-                          style={zoomedIn && fitBoxHeight ? { height: fitBoxHeight } : undefined}
+                          className={cn("min-w-0 pb-2.5", holdBoxHeight && fitBoxHeight && "overflow-auto")}
+                          style={holdBoxHeight && fitBoxHeight ? { height: fitBoxHeight } : undefined}
                         >
                           {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
                           <Flex
@@ -5132,12 +5233,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       />
                       {formulaIde.previewFooter}
                       {/* The IDE's status line, in the card's foot (UX-6-2, 184:159319). Its
-                      height is kept before the IDE loads, so the card never grows. */}
+                      height is kept before the IDE loads, so the card never grows: the
+                      saved line's 32 px (its Add to schedule row), not 28 (F6-5). */}
                       {workspaceSlots && splitWorkspace && (
                         <Box
                           ref={workspaceSlots.status}
                           data-slot="page-editor-status-slot"
-                          className="min-h-7 min-w-0"
+                          className="min-h-8 min-w-0"
                         />
                       )}
                     </EditorPreview>

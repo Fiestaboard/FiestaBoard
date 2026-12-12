@@ -30,7 +30,15 @@ vi.mock("@/components/current-board-context", () => {
     useCurrentBoard: () => {
       if (sidebar.loading) return { boards: [], currentBoardId: null, currentBoard: undefined, isLoading: true };
       const currentBoard = boards.find((board) => board.id === sidebar.currentBoardId);
-      return { boards, currentBoardId: sidebar.currentBoardId, currentBoard, isLoading: false };
+      return {
+        boards,
+        currentBoardId: sidebar.currentBoardId,
+        currentBoard,
+        isLoading: false,
+        setCurrentBoardId: (id: string) => {
+          sidebar.currentBoardId = id;
+        },
+      };
     },
   };
 });
@@ -1884,6 +1892,18 @@ describe("truthful, quiet IDE (FP-2)", () => {
       "href",
       `/schedule?prefill_page_id=${PAGE}`,
     );
+  });
+
+  // F6-7: the first save's toast lost its Add to Schedule; the state line's
+  // carries the editor's display into the Schedule, as the toast's did.
+  it("carries the display the editor previews into the Schedule from the state line's Add to schedule", async () => {
+    mockHub({ live: false });
+    noSchedules();
+    sidebar.currentBoardId = "hall";
+    renderIde(fakeBuilder({ previewBoardId: "office" }));
+    const link = await screen.findByRole("link", { name: "Add to schedule" });
+    fireEvent.click(link);
+    expect(sidebar.currentBoardId).toBe("office");
   });
 
   it("shows a zero-problem console as one line that opens on click (M1)", async () => {

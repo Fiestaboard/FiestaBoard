@@ -73,7 +73,7 @@ test("1440px: Draw keeps the template card and the toolbar box where they were (
   const before = { card: await rect(card(page)), toolbar: await rect(toolbar(page)) };
 
   await page.getByRole("button", { name: "Draw on board", exact: true }).click();
-  await expect(page.getByText("Drawing on the board · Esc to finish")).toBeVisible();
+  await expect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit")).toBeVisible();
   near(await rect(card(page)), before.card);
   near(await rect(toolbar(page)), before.toolbar);
   // Dimmed and read-only: the text is still there to read, but not to edit.
@@ -92,7 +92,7 @@ test("1440px: Draw keeps the template card and the toolbar box where they were (
   expect(swatchBox.x + swatchBox.width).toBeLessThanOrEqual(tools.x + tools.width + 1);
 
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Drawing on the board · Esc to finish")).toHaveCount(0);
+  await expect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit")).toHaveCount(0);
   near(await rect(card(page)), before.card);
   expect(await editorCard.evaluate((el) => !!el.closest("[inert]"))).toBe(false);
 });
@@ -153,7 +153,7 @@ test("1440px: Draw on a 34 × 14 panel page moves nothing, band gutter included 
     await Promise.all(Object.entries(targets).map(async ([key, locator]) => [key, await rect(locator)] as const)),
   );
   await page.getByRole("button", { name: "Draw on board", exact: true }).click();
-  await expect(page.getByText("Drawing on the board · Esc to finish")).toBeVisible();
+  await expect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit")).toBeVisible();
   await expect(gutter).toBeVisible();
   expect(await gutter.evaluate((el) => !!el.closest("[inert]"))).toBe(true);
   for (const [key, locator] of Object.entries(targets)) {
@@ -181,7 +181,7 @@ test("1440px: Draw keeps Replay and the board name, and Esc returns focus to the
   await expect(meta.getByTestId("preview-target-board")).toHaveText("Kitchen board");
   await page.getByTestId("draw-color-red").click();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Drawing on the board · Esc to finish")).toHaveCount(0);
+  await expect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Draw on board", exact: true })).toBeFocused();
 });
 
@@ -243,11 +243,16 @@ test("1440px: the Draw caption never covers a template row, even on a full card 
     await page.keyboard.insertText("A LONG ROW THAT KEEPS GOING SO THE CARD FILLS ALL THE WAY DOWN");
   }
   await page.getByRole("button", { name: "Draw on board", exact: true }).click();
-  const caption = await rect(page.getByText("Drawing on the board · Esc to finish"));
-  // The row stack's bottom: every row, wrapped or not.
-  const rowsBottom = await page
-    .locator('[data-slot="template-rows-area"] > .relative')
-    .last()
-    .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-  expect(caption.y).toBeGreaterThanOrEqual(rowsBottom);
+  const caption = await rect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit"));
+  // F6-5 (Figma 474:78212): on a panel page it takes the ruler row's box, above
+  // the first row, so it covers none of them however full the card is.
+  const ruler = await rect(page.getByTestId("template-ruler").locator(".."));
+  expect(caption.y).toBe(ruler.y);
+  expect(caption.height).toBe(ruler.height);
+  // The rows start where the line numbers do.
+  const rowsTop = await page
+    .locator('[data-slot="template-gutter"]')
+    .first()
+    .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  expect(caption.y + caption.height).toBeLessThanOrEqual(rowsTop);
 });
