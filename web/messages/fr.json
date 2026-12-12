@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Modifié",
     "discardChangedLine": "Ligne {line} ({text})",
     "discardChangedLineEmpty": "Ligne {line} (vide)",
-    "drawingCaption": "Dessin sur le tableau · Échap pour terminer",
+    "drawingCaption": "Dessin · cliquez ou faites glisser sur l’aperçu pour peindre des tuiles · Échap pour quitter",
     "drawPaintHint": "Cliquez ou faites glisser pour peindre",
     "exportPageItem": "Exporter la page…",
     "importFromBoard": "Importer depuis le tableau…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Affichage",
+    "liveHint": "Ce que le tableau affiche maintenant",
+    "sampleHint": "Valeurs d’exemple",
+    "missingHint": "Comme quand une source est en panne",
+    "valuesHint": "À la largeur des tuiles",
+    "viewDiffers": "Affichage · {what}",
     "previewAt": "Aperçu à une heure…",
     "zoom": "Zoom",
     "ruler": "Règle",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Voir les problèmes",
     "zoomOverview": "aperçu, {columns} colonnes",
     "zoomReadMouse": "Affichage › Taille réelle pour lire",
-    "zoomReadTouch": "touchez Taille réelle pour lire",
     "zoomReadPill": "Taille réelle pour lire",
     "zoomActual": "taille réelle · colonnes {first}–{last} sur {total}",
     "zoomDragMap": "faites glisser la carte pour vous déplacer"

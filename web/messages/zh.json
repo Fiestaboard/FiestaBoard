@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "已更改",
     "discardChangedLine": "第 {line} 行（{text}）",
     "discardChangedLineEmpty": "第 {line} 行（空白）",
-    "drawingCaption": "正在面板上绘制 · 按 Esc 完成",
+    "drawingCaption": "绘制 · 在预览上点按或拖动以涂色格子 · 按 Esc 退出",
     "drawPaintHint": "点击或拖动以涂色",
     "exportPageItem": "导出页面…",
     "importFromBoard": "从展板导入…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "视图",
+    "liveHint": "看板当前的内容",
+    "sampleHint": "示例值",
+    "missingHint": "如同数据源中断时",
+    "valuesHint": "按格宽",
+    "viewDiffers": "视图 · {what}",
     "previewAt": "在指定时间预览…",
     "zoom": "缩放",
     "ruler": "标尺",
@@ -4632,7 +4637,6 @@
     "seeProblems": "查看问题",
     "zoomOverview": "总览，{columns} 列",
     "zoomReadMouse": "视图 › 实际大小以阅读",
-    "zoomReadTouch": "点按实际大小以阅读",
     "zoomReadPill": "实际大小以阅读",
     "zoomActual": "实际大小 · 第 {first}–{last} 列，共 {total} 列",
     "zoomDragMap": "拖动地图以移动"

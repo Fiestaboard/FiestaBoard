@@ -1720,7 +1720,7 @@
     "discardChangedLabel": "Changed",
     "discardChangedLine": "Line {line} ({text})",
     "discardChangedLineEmpty": "Line {line} (blank)",
-    "drawingCaption": "Drawing on the board · Esc to finish",
+    "drawingCaption": "Draw · click or drag on the preview to paint tiles · Esc to exit",
     "drawPaintHint": "Click or drag to paint",
     "exportPageItem": "Export page…",
     "importFromBoard": "Import from board…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "View",
+    "liveHint": "What the board has now",
+    "sampleHint": "Example values",
+    "missingHint": "As when a source is down",
+    "valuesHint": "At tile width",
+    "viewDiffers": "View · {what}",
     "previewAt": "Preview at a time…",
     "zoom": "Zoom",
     "ruler": "Ruler",
@@ -4632,7 +4637,6 @@
     "seeProblems": "See Problems",
     "zoomOverview": "overview, {columns} columns",
     "zoomReadMouse": "View › Actual size to read",
-    "zoomReadTouch": "tap Actual size to read",
     "zoomReadPill": "Actual size to read",
     "zoomActual": "actual size · columns {first}–{last} of {total}",
     "zoomDragMap": "drag the map to move"

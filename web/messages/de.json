@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Geändert",
     "discardChangedLine": "Zeile {line} ({text})",
     "discardChangedLineEmpty": "Zeile {line} (leer)",
-    "drawingCaption": "Auf der Tafel zeichnen · Esc zum Beenden",
+    "drawingCaption": "Zeichnen · auf die Vorschau klicken oder ziehen, um Kacheln zu malen · Esc zum Beenden",
     "drawPaintHint": "Klicken oder ziehen zum Malen",
     "exportPageItem": "Seite exportieren…",
     "importFromBoard": "Vom Board importieren…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Ansicht",
+    "liveHint": "Was die Tafel jetzt hat",
+    "sampleHint": "Beispielwerte",
+    "missingHint": "Wie wenn eine Quelle ausfällt",
+    "valuesHint": "In Kachelbreite",
+    "viewDiffers": "Ansicht · {what}",
     "previewAt": "Vorschau zu einer Uhrzeit…",
     "zoom": "Zoom",
     "ruler": "Lineal",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Probleme anzeigen",
     "zoomOverview": "Übersicht, {columns} Spalten",
     "zoomReadMouse": "Ansicht › Tatsächliche Größe zum Lesen",
-    "zoomReadTouch": "zum Lesen „Tatsächliche Größe“ tippen",
     "zoomReadPill": "Tatsächliche Größe zum Lesen",
     "zoomActual": "Originalgröße · Spalten {first}–{last} von {total}",
     "zoomDragMap": "Karte ziehen zum Verschieben"

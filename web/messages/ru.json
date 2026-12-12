@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Изменено",
     "discardChangedLine": "Строка {line} ({text})",
     "discardChangedLineEmpty": "Строка {line} (пустая)",
-    "drawingCaption": "Рисование на табло · Esc — завершить",
+    "drawingCaption": "Рисование · щёлкните или проведите по предпросмотру, чтобы закрасить плитки · Esc — выйти",
     "drawPaintHint": "Нажмите или проведите, чтобы закрасить",
     "exportPageItem": "Экспорт страницы…",
     "importFromBoard": "Импорт с табло…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Вид",
+    "liveHint": "Что на табло сейчас",
+    "sampleHint": "Примеры значений",
+    "missingHint": "Как при сбое источника",
+    "valuesHint": "Шириной в плитки",
+    "viewDiffers": "Вид · {what}",
     "previewAt": "Превью на заданное время…",
     "zoom": "Масштаб",
     "ruler": "Линейка",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Показать проблемы",
     "zoomOverview": "обзор, столбцов: {columns}",
     "zoomReadMouse": "Вид › Реальный размер, чтобы прочитать",
-    "zoomReadTouch": "нажмите «Реальный размер», чтобы прочитать",
     "zoomReadPill": "Реальный размер, чтобы прочитать",
     "zoomActual": "реальный размер · столбцы {first}–{last} из {total}",
     "zoomDragMap": "перетащите карту, чтобы сдвинуть"

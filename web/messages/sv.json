@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Ändrat",
     "discardChangedLine": "Rad {line} ({text})",
     "discardChangedLineEmpty": "Rad {line} (tom)",
-    "drawingCaption": "Ritar på tavlan · Esc för att avsluta",
+    "drawingCaption": "Rita · klicka eller dra på förhandsvisningen för att måla brickor · Esc för att avsluta",
     "drawPaintHint": "Klicka eller dra för att måla",
     "exportPageItem": "Exportera sida…",
     "importFromBoard": "Importera från tavlan…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Visa",
+    "liveHint": "Det tavlan har nu",
+    "sampleHint": "Exempelvärden",
+    "missingHint": "Som när en källa ligger nere",
+    "valuesHint": "I brickbredd",
+    "viewDiffers": "Visa · {what}",
     "previewAt": "Förhandsgranska vid en tid…",
     "zoom": "Zoom",
     "ruler": "Linjal",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Visa problem",
     "zoomOverview": "översikt, {columns} kolumner",
     "zoomReadMouse": "Visa › Verklig storlek för att läsa",
-    "zoomReadTouch": "tryck på Verklig storlek för att läsa",
     "zoomReadPill": "Verklig storlek för att läsa",
     "zoomActual": "verklig storlek · kolumn {first}–{last} av {total}",
     "zoomDragMap": "dra kartan för att flytta"

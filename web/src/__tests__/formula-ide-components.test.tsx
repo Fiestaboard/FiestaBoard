@@ -328,8 +328,8 @@ describe("MissingValuesCard", () => {
   it("lists each missing value with where it shows ??? and #REF", () => {
     wrap(<MissingValuesCard {...base} mode="missing" onAddFallback={vi.fn()} />);
     const card = screen.getByTestId("missing-values");
-    expect(within(card).getByText("1 missing")).toBeInTheDocument();
-    // F6-8: one row per blank, by line (it was one row per integration).
+    // F6-8: one row per blank, by line (it was one row per integration), and the badge counts them.
+    expect(within(card).getByText("2 missing")).toBeInTheDocument();
     expect(card).toHaveTextContent("weather.temp — has no data right now → line 2 shows ???");
     expect(card).toHaveTextContent("weather.temp — has no data right now → line 3 can't decide → #REF");
     expect(card).toHaveTextContent('Tip: DEFAULT(weather.temp, "--") shows -- instead of ???');

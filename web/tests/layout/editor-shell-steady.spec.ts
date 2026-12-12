@@ -102,9 +102,11 @@ test("1440px: Draw on a panel page with the Explorer open moves neither the card
   await settled(page);
   const before = await rects(page);
   await page.getByRole("button", { name: "Draw on board", exact: true }).click();
-  await expect(page.getByText("Drawing on the board · Esc to finish")).toBeVisible();
+  await expect(page.getByText("Draw · click or drag on the preview to paint tiles · Esc to exit")).toBeVisible();
   await page.waitForTimeout(300);
   expect(await rects(page), "while drawing").toEqual(before);
+  // Figma 474:78212: the Draw caption takes the ruler row's box.
+  await expect(page.locator('[data-slot="page-editor-drawing-caption"]')).toHaveAttribute("data-in-ruler", "");
   await page.keyboard.press("Escape");
   await settled(page);
   expect(await rects(page), "after Esc").toEqual(before);
@@ -118,7 +120,8 @@ test("900px, fine pointer: the overview caption names the Actual size pill, not 
   await expect(
     page.locator('[data-slot="board-preview-mode-toggle"]').getByRole("button", { name: "Actual size" }),
   ).toBeVisible();
-  await expect(page.getByTestId("preview-view-menu")).toHaveCount(0);
+  // F6-6: View is here too, but holds only the two view switches, not the zoom.
+  await expect(caption(page)).toContainText("Live data · as of");
   await expect(caption(page)).toContainText("overview, 34 columns · Actual size to read");
   await expect(caption(page)).not.toContainText("View ›");
   await expect(caption(page)).not.toContainText("tap ");
@@ -193,4 +196,13 @@ test("1024px, new page: the preview's board picker keeps the board's name and dr
   expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width > 0)).toBe(
     true,
   );
+});
+
+test("390px: a panel page's caption has the same lead and words as 900, no tap (F6-5)", async ({ page }) => {
+  await openSaved(page, 390, "panel");
+  await expect(caption(page)).toContainText("Live data");
+  await expect(caption(page)).toContainText("overview, 34 columns · Actual size to read");
+  await expect(caption(page)).not.toContainText("tap ");
+  // Said once: the kit's own "Overview · 34 columns" line is not drawn too.
+  await expect(page.locator('#page-editor-preview [data-slot="board-viewport-indicator"]')).toBeHidden();
 });

@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "변경됨",
     "discardChangedLine": "{line}번째 줄 ({text})",
     "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
-    "drawingCaption": "보드에 그리는 중 · Esc로 마치기",
+    "drawingCaption": "그리기 · 미리보기를 클릭하거나 드래그해 타일 칠하기 · Esc로 나가기",
     "drawPaintHint": "클릭하거나 드래그해서 칠하기",
     "exportPageItem": "페이지 내보내기…",
     "importFromBoard": "보드에서 가져오기…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "보기",
+    "liveHint": "보드에 지금 있는 것",
+    "sampleHint": "예시 값",
+    "missingHint": "소스가 중단되었을 때처럼",
+    "valuesHint": "타일 너비로",
+    "viewDiffers": "보기 · {what}",
     "previewAt": "특정 시각으로 미리보기…",
     "zoom": "확대/축소",
     "ruler": "눈금자",
@@ -4632,7 +4637,6 @@
     "seeProblems": "문제 보기",
     "zoomOverview": "전체 보기, {columns}열",
     "zoomReadMouse": "보기 › 실제 크기로 읽기",
-    "zoomReadTouch": "실제 크기를 탭해 읽기",
     "zoomReadPill": "실제 크기로 읽기",
     "zoomActual": "실제 크기 · {total}열 중 {first}–{last}열",
     "zoomDragMap": "지도를 끌어 이동"

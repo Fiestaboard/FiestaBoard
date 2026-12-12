@@ -68,10 +68,17 @@ async function settled(page: Page) {
 const caption = (page: Page) => page.locator('#page-editor-preview [data-slot="preview-caption"]');
 
 /** Below 1024 the data sources are in the dock's ⋯ More (UX-10-2). */
+/** F6-6 (473:78197): in the header from 1280, in View's "Preview data" under it. */
 async function pickSource(page: Page, width: number, mode: "Live" | "Sample" | "Missing") {
-  if (width < 1024) await page.getByRole("button", { name: "More", exact: true }).last().click();
-  await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: mode }).click();
-  if (width < 1024) await page.keyboard.press("Escape");
+  if (width >= 1280) {
+    await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: mode }).click();
+    return;
+  }
+  await page.getByTestId("preview-view-menu").click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitemradio", { name: new RegExp(`^${mode}`) })
+    .click();
 }
 
 /** The View menu from 1024, the Fit | Actual size pills under it. */

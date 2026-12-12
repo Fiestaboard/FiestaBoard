@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Değişti",
     "discardChangedLine": "Satır {line} ({text})",
     "discardChangedLineEmpty": "Satır {line} (boş)",
-    "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
+    "drawingCaption": "Çizim · karoları boyamak için önizlemeye tıklayın veya sürükleyin · Çıkmak için Esc",
     "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
     "exportPageItem": "Sayfayı dışa aktar…",
     "importFromBoard": "Panodan içe aktar…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Görünüm",
+    "liveHint": "Panoda şu an olan",
+    "sampleHint": "Örnek değerler",
+    "missingHint": "Bir kaynak çöktüğündeki gibi",
+    "valuesHint": "Karo genişliğinde",
+    "viewDiffers": "Görünüm · {what}",
     "previewAt": "Belirli bir saatte önizle…",
     "zoom": "Yakınlaştırma",
     "ruler": "Cetvel",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Sorunları göster",
     "zoomOverview": "genel görünüm, {columns} sütun",
     "zoomReadMouse": "Görünüm › Okumak için gerçek boyut",
-    "zoomReadTouch": "okumak için Gerçek boyuta dokunun",
     "zoomReadPill": "Okumak için Gerçek boyut",
     "zoomActual": "gerçek boyut · {total} sütundan {first}–{last}",
     "zoomDragMap": "taşımak için haritayı sürükleyin"

@@ -388,7 +388,7 @@ export function MissingValuesCard({
       <Alert variant="warning">
         <AlertTitle aria-level={MISSING_TITLE_LEVEL}>
           <Flex align="center" gap="2" wrap>
-            <Badge variant="outline">{t("missingCount", { count: count ?? entries.length })}</Badge>
+            <Badge variant="outline">{t("missingCount", { count: count ?? blanks.length })}</Badge>
             {t("missingTitle")}
           </Flex>
         </AlertTitle>

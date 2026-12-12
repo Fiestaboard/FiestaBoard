@@ -126,12 +126,15 @@ test("a line whose last value is cut today gets the red card with today's number
   expect(asked.every(Boolean)).toBe(true);
 });
 
-// FABLE-2687 M6: at 1024 the squeezed header still has the switch (one toggle).
-test("Names | Values is in the header at 1024", async ({ page }) => {
+// FABLE-2687 M6 put a "{}" toggle in the squeezed 1024 header. F6-6 (Figma
+// 473:78197) moves Names | Values into View under 1280 and removes the toggle.
+test("Names | Values is in View at 1024, not in the header", async ({ page }) => {
   await openKitchen(page, 1024);
   await expect(
     page.locator("[data-slot=chips-show-switch]:visible, [data-slot=chips-show-compact]:visible"),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
+  await page.getByTestId("preview-view-menu").click();
+  await expect(page.getByRole("menu").getByRole("menuitemradio", { name: /^Names/ })).toBeVisible();
 });
 
 // FABLE-2687 M4: a grown value the board moves to row 2 at its chip's edge is

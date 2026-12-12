@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Gewijzigd",
     "discardChangedLine": "Regel {line} ({text})",
     "discardChangedLineEmpty": "Regel {line} (leeg)",
-    "drawingCaption": "Tekenen op het bord · Esc om te stoppen",
+    "drawingCaption": "Tekenen · klik of sleep op het voorbeeld om tegels te kleuren · Esc om te stoppen",
     "drawPaintHint": "Klik of sleep om te schilderen",
     "exportPageItem": "Pagina exporteren…",
     "importFromBoard": "Importeren van bord…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Weergave",
+    "liveHint": "Wat het bord nu heeft",
+    "sampleHint": "Voorbeeldwaarden",
+    "missingHint": "Alsof een bron uitvalt",
+    "valuesHint": "Op tegelbreedte",
+    "viewDiffers": "Weergave · {what}",
     "previewAt": "Voorbeeld op een tijdstip…",
     "zoom": "Zoom",
     "ruler": "Liniaal",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Problemen bekijken",
     "zoomOverview": "overzicht, {columns} kolommen",
     "zoomReadMouse": "Weergave › Werkelijke grootte om te lezen",
-    "zoomReadTouch": "tik op Werkelijke grootte om te lezen",
     "zoomReadPill": "Werkelijke grootte om te lezen",
     "zoomActual": "ware grootte · kolommen {first}–{last} van {total}",
     "zoomDragMap": "sleep de kaart om te verschuiven"

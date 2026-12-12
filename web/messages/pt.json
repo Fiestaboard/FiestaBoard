@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "Alterado",
     "discardChangedLine": "Linha {line} ({text})",
     "discardChangedLineEmpty": "Linha {line} (vazia)",
-    "drawingCaption": "Desenhando no quadro · Esc para terminar",
+    "drawingCaption": "Desenhar · clique ou arraste na pré-visualização para pintar peças · Esc para sair",
     "drawPaintHint": "Clique ou arraste para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar do quadro…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "Visualização",
+    "liveHint": "O que o quadro tem agora",
+    "sampleHint": "Valores de exemplo",
+    "missingHint": "Como quando uma fonte cai",
+    "valuesHint": "Na largura das peças",
+    "viewDiffers": "Visualização · {what}",
     "previewAt": "Pré-visualizar num horário…",
     "zoom": "Zoom",
     "ruler": "Régua",
@@ -4632,7 +4637,6 @@
     "seeProblems": "Ver problemas",
     "zoomOverview": "vista geral, {columns} colunas",
     "zoomReadMouse": "Ver › Tamanho real para ler",
-    "zoomReadTouch": "toque em Tamanho real para ler",
     "zoomReadPill": "Tamanho real para ler",
     "zoomActual": "tamanho real · colunas {first}–{last} de {total}",
     "zoomDragMap": "arraste o mapa para mover"

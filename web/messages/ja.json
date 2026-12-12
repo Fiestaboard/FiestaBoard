@@ -1813,7 +1813,7 @@
     "discardChangedLabel": "変更",
     "discardChangedLine": "{line} 行目（{text}）",
     "discardChangedLineEmpty": "{line} 行目（空白）",
-    "drawingCaption": "ボードに描画中 · Esc で終了",
+    "drawingCaption": "描画 · プレビューをクリックまたはドラッグしてタイルを塗る · Esc で終了",
     "drawPaintHint": "クリックまたはドラッグで塗る",
     "exportPageItem": "ページをエクスポート…",
     "importFromBoard": "ボードから取り込む…",
@@ -4622,6 +4622,11 @@
   },
   "previewView": {
     "view": "表示",
+    "liveHint": "ボードの現在の表示",
+    "sampleHint": "サンプル値",
+    "missingHint": "ソースが停止したとき",
+    "valuesHint": "タイル幅",
+    "viewDiffers": "表示 · {what}",
     "previewAt": "時刻を指定してプレビュー…",
     "zoom": "ズーム",
     "ruler": "ルーラー",
@@ -4632,7 +4637,6 @@
     "seeProblems": "問題を表示",
     "zoomOverview": "全体表示、{columns} 列",
     "zoomReadMouse": "表示 › 実寸表示で読む",
-    "zoomReadTouch": "読むには実寸表示をタップ",
     "zoomReadPill": "読むには実寸表示",
     "zoomActual": "実寸 · {total} 列中 {first}–{last} 列",
     "zoomDragMap": "マップをドラッグして移動"

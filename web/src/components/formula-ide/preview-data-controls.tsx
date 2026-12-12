@@ -25,9 +25,10 @@ import {
   ListRow,
   Text,
 } from "@fiestaboard/ui";
-import { Clock, Ellipsis, X } from "lucide-react";
+import { ChevronDown, Clock, Ellipsis, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import type { ChipsShow } from "@/components/tiptap-template-editor/chips-show";
 import { TimePicker } from "@/components/ui/time-picker";
 import { useTranslations } from "@/i18n/translations";
 import {
@@ -37,6 +38,7 @@ import {
   matchesShortcut,
   primaryChord,
 } from "@/lib/editor-shortcuts";
+import { cn } from "@/lib/utils";
 
 /** The formula IDE's preview state, as the header shows and changes it. */
 export interface PreviewDataView {
@@ -82,6 +84,23 @@ export interface PreviewHeaderControlsProps {
   /** A saved page's preview board colour (D3, DD-W159: from the retired target popover). */
   boardColor?: PreviewBoardColor | null;
   size: "default" | "touch";
+  /**
+   * F6-6 (Figma 473:78197): from 480 to 1279 px the two view switches leave the
+   * preview and Template headers and live here, in View, as "Preview data" and
+   * "Chips show" (in that order); the button then says what differs from the
+   * defaults ("View · Missing, Names").
+   */
+  switchesInMenu?: boolean;
+  /** Names | Values, for the View menu's "Chips show" group (with `switchesInMenu`). */
+  chips?: PreviewChipsShow | null;
+}
+
+/** The template chips' Names | Values, as View's "Chips show" group offers it. */
+export interface PreviewChipsShow {
+  value: ChipsShow;
+  onChange: (value: ChipsShow) => void;
+  /** Plain has no chips: the group is off and says "Chips show in Rich". */
+  disabled: boolean;
 }
 
 function shortcutHint(keys: (typeof EDITOR_SHORTCUTS)[keyof typeof EDITOR_SHORTCUTS]) {
@@ -204,16 +223,37 @@ function PreviewTimeChip({
   );
 }
 
-export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: PreviewHeaderControlsProps) {
+export function PreviewHeaderControls({
+  data,
+  zoom,
+  ruler,
+  boardColor,
+  size,
+  switchesInMenu = false,
+  chips = null,
+}: PreviewHeaderControlsProps) {
   const t = useTranslations("formulaIde");
   const tc = useTranslations("common");
   const tp = useTranslations("pageBuilder");
   const tv = useTranslations("previewView");
   const tz = useTranslations("complexEditing");
   const tb = useTranslations("boardDisplay");
+  const tc2 = useTranslations("templateCard");
   const [picking, setPicking] = useState(false);
+  // F6-6: the two view switches are View's first groups from 480 to 1279 px.
+  const menuSwitches = switchesInMenu && (data !== null || chips !== null);
   // The desktop pane's header carries the View menu when it has more than Fit / Actual to offer.
-  const view = size === "default" && (data !== null || zoom?.tile !== undefined || !!ruler || !!boardColor);
+  const view =
+    menuSwitches || (size === "default" && (data !== null || zoom?.tile !== undefined || !!ruler || !!boardColor));
+  // Under 1024 the pills keep the zoom and the time is in More: View holds only the switches.
+  const menuOnlySwitches = size === "touch";
+  // The button names what differs from the defaults (Live, Values), in menu order.
+  const differs = menuSwitches
+    ? [
+        data && data.mode !== "live" && t(data.mode),
+        chips && !chips.disabled && chips.value === "names" && tc2("chipsNames"),
+      ].filter((part): part is string => !!part)
+    : [];
   // Bound wherever the header zooms, so the list's F and 1 are true on the dock too.
   useZoomKeys(zoom, zoom !== null);
   const viewTrigger = useRef<HTMLButtonElement>(null);
@@ -223,7 +263,15 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
     setPicking(open);
     if (!open && (cleared || !data?.atTime)) requestAnimationFrame(() => viewTrigger.current?.focus());
   };
-  const { ref, narrow } = useNarrowHeader(view && data !== null, !!data?.atTime || picking);
+  const { ref, narrow } = useNarrowHeader(view && data !== null && !menuSwitches, !!data?.atTime || picking);
+  const zoomPills = zoom ? (
+    <BoardPreviewModeToggle
+      mode={zoom.mode}
+      onModeChange={zoom.onModeChange}
+      size={size}
+      labels={{ previewSize: tb("previewSizeLabel"), fit: tb("fitMode"), actual: tb("actualMode") }}
+    />
+  ) : null;
 
   if (!view) {
     return zoom ? (
@@ -238,9 +286,10 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
 
   return (
     <Flex ref={ref} align="center" gap="2" className="shrink-0 flex-nowrap" data-testid="preview-data-controls">
-      {data && (
+      {menuOnlySwitches && zoomPills}
+      {data && !menuOnlySwitches && (
         <>
-          {!narrow && (
+          {!narrow && !menuSwitches && (
             <DataSourceSwitch
               aria-label={t("dataSourceLabel")}
               value={data.mode}
@@ -263,13 +312,69 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button ref={viewTrigger} variant="ghost" size="sm" data-testid="preview-view-menu" className="shrink-0">
-            <Ellipsis aria-hidden />
-            {tv("view")}
-          </Button>
+          {menuSwitches ? (
+            <Button
+              ref={viewTrigger}
+              variant="outline"
+              size={size === "touch" ? "touch" : "sm"}
+              data-testid="preview-view-menu"
+              data-differs={differs.length > 0 || undefined}
+              // An amber tint while the preview is not at its defaults (473:78197).
+              className={cn("shrink-0", differs.length > 0 && "border-warning/50 bg-warning/10")}
+            >
+              {differs.length > 0 ? tv("viewDiffers", { what: differs.join(", ") }) : tv("view")}
+              <ChevronDown aria-hidden />
+            </Button>
+          ) : (
+            <Button ref={viewTrigger} variant="ghost" size="sm" data-testid="preview-view-menu" className="shrink-0">
+              <Ellipsis aria-hidden />
+              {tv("view")}
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
-          {data && narrow && (
+          {menuSwitches && data && (
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t("dataSourceLabel")}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={data.mode}
+                onValueChange={(value) => data.onModeChange(value as DataSource)}
+              >
+                {(["live", "sample", "missing"] as const).map((mode) => (
+                  <DropdownMenuRadioItem closeOnClick key={mode} value={mode}>
+                    {t(mode)}{" "}
+                    <Text as="span" size="xs" tone="muted">
+                      {tv(mode === "live" ? "liveHint" : mode === "sample" ? "sampleHint" : "missingHint")}
+                    </Text>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          )}
+          {menuSwitches && chips && (
+            <>
+              {data && <DropdownMenuSeparator />}
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>{tc2("chipsShow")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={chips.disabled ? "" : chips.value}
+                  onValueChange={(value) => chips.onChange(value as ChipsShow)}
+                >
+                  <DropdownMenuRadioItem closeOnClick value="values" disabled={chips.disabled}>
+                    {tc2("chipsValues")}{" "}
+                    <Text as="span" size="xs" tone="muted">
+                      {chips.disabled ? tc2("chipsShowInRich") : tv("valuesHint")}
+                    </Text>
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem closeOnClick value="names" disabled={chips.disabled}>
+                    {tc2("chipsNames")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+            </>
+          )}
+          {menuSwitches && !menuOnlySwitches && <DropdownMenuSeparator />}
+          {data && narrow && !menuSwitches && (
             <>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{t("dataSourceLabel")}</DropdownMenuLabel>
@@ -287,7 +392,7 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
               <DropdownMenuSeparator />
             </>
           )}
-          {data && (
+          {data && !menuOnlySwitches && (
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => setPicking(true)}>
                 <Clock aria-hidden />
@@ -305,7 +410,7 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
               </DropdownMenuCheckboxItem>
             </DropdownMenuGroup>
           )}
-          {zoom && (
+          {zoom && !menuOnlySwitches && (
             <>
               {data && <DropdownMenuSeparator />}
               <DropdownMenuGroup>
@@ -341,7 +446,7 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
               )}
             </>
           )}
-          {ruler && (
+          {ruler && !menuOnlySwitches && (
             <DropdownMenuCheckboxItem
               closeOnClick
               checked={ruler.on}
@@ -350,7 +455,7 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
               {tv("ruler")}
             </DropdownMenuCheckboxItem>
           )}
-          {boardColor && (
+          {boardColor && !menuOnlySwitches && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
@@ -376,51 +481,62 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
 }
 
 /** The dock's data controls (< 1024 px), in its ⋯ More instead of a row over the board (UX-10-2). */
-export function PreviewDataControls({ data }: { data: PreviewDataView }) {
+export function PreviewDataControls({
+  data,
+  rows = "both",
+}: {
+  data: PreviewDataView;
+  /** F6-6: under 480 px the source row is More's View group; from 480 it is in View, and only the time stays here. */
+  rows?: "both" | "source" | "time";
+}) {
   const t = useTranslations("formulaIde");
   // Two More rows (W-12): each control under a visible title, never a bare `🕓 Now`.
   return (
     <>
-      <ListRow
-        data-testid="preview-data-controls"
-        title={t("dataSourceLabel")}
-        trailing={
-          <DataSourceSwitch
-            aria-label={t("dataSourceLabel")}
-            value={data.mode}
-            onValueChange={data.onModeChange}
-            size="touch"
-            options={[
-              { value: "live", label: t("live") },
-              { value: "sample", label: t("sample") },
-              { value: "missing", label: t("missing") },
-            ]}
-          />
-        }
-      />
-      <ListRow
-        title={t("renderAtRowTitle")}
-        trailing={
-          <Flex align="center" gap="1">
-            <TimePicker
-              value={data.atTime}
-              onChange={data.onAtTimeChange}
-              placeholder={t("atNow")}
-              aria-label={t("renderAtLabel")}
+      {rows !== "time" && (
+        <ListRow
+          data-testid="preview-data-controls"
+          title={t("dataSourceLabel")}
+          trailing={
+            <DataSourceSwitch
+              aria-label={t("dataSourceLabel")}
+              value={data.mode}
+              onValueChange={data.onModeChange}
+              size="touch"
+              options={[
+                { value: "live", label: t("live") },
+                { value: "sample", label: t("sample") },
+                { value: "missing", label: t("missing") },
+              ]}
             />
-            {data.atTime && (
-              <Button
-                variant="ghost"
-                size="icon-touch"
-                aria-label={t("renderAtReset")}
-                onClick={() => data.onAtTimeChange("")}
-              >
-                <X aria-hidden />
-              </Button>
-            )}
-          </Flex>
-        }
-      />
+          }
+        />
+      )}
+      {rows !== "source" && (
+        <ListRow
+          title={t("renderAtRowTitle")}
+          trailing={
+            <Flex align="center" gap="1">
+              <TimePicker
+                value={data.atTime}
+                onChange={data.onAtTimeChange}
+                placeholder={t("atNow")}
+                aria-label={t("renderAtLabel")}
+              />
+              {data.atTime && (
+                <Button
+                  variant="ghost"
+                  size="icon-touch"
+                  aria-label={t("renderAtReset")}
+                  onClick={() => data.onAtTimeChange("")}
+                >
+                  <X aria-hidden />
+                </Button>
+              )}
+            </Flex>
+          }
+        />
+      )}
     </>
   );
 }
