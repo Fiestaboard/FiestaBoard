@@ -656,3 +656,11 @@ describe("wrapAgain (Z-5)", () => {
     expect(result?.pastBoard).toEqual([]);
   });
 });
+
+describe("wrapCutShort's quote (Z-5)", () => {
+  it("quotes whole words when the hidden text is longer than the quote", () => {
+    const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", "FOOTER"];
+    const short = wrapCutShort(lines, [false, false, false, false, true, false], 5, 6, 22);
+    expect(short).toMatchObject({ needs: 3, has: 1, hidden: "EVERYONE IN THE OFFICE", pageNeeds: 8 });
+  });
+});

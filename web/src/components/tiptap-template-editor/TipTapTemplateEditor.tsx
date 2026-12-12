@@ -1932,7 +1932,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               align="center"
               justify={cardTitle ? "between" : "end"}
               gap="3"
-              className="min-h-8 px-3 pt-2"
+              // A size container: the card's Names | Values steps aside on a squeezed card (Z-2).
+              className="@container/card-header min-h-8 px-3 pt-2"
             >
               {cardTitle}
               {/* A drop order, not an ellipsis (W-7): squeezed, the line count goes

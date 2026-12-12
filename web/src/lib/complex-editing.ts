@@ -796,7 +796,8 @@ export function wrapCutShort(
     line,
     needs,
     has,
-    hidden: hidden.length > CUT_QUOTE_MAX ? hidden.slice(-CUT_QUOTE_MAX).trim() : hidden,
+    // The last words that fit the quote, never a word cut in half.
+    hidden: hidden.length > CUT_QUOTE_MAX ? hidden.slice(-CUT_QUOTE_MAX).replace(/^\S*\s+/, "") : hidden,
     pageNeeds: usedLineCount(lines) + needs - has,
   };
 }
