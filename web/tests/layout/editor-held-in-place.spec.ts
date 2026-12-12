@@ -190,6 +190,7 @@ test("1440px: Plain tools have tooltips; a disabled tool's reason shows on focus
   await page.keyboard.press("ArrowRight");
   await expect(colors).toBeFocused();
   await expect(tooltip).toHaveText("Color works in Rich");
+  await page.locator("#page-template-plain").focus();
   await page.getByRole("button", { name: "Plain syntax" }).hover();
   await expect(tooltip).toHaveText("Plain syntax");
 });

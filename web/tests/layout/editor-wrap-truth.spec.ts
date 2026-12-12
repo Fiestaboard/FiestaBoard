@@ -230,8 +230,10 @@ test("a wrap past the last row is one problem, in the same words everywhere (W-1
   await expect(consoleRegion).not.toContainText("No problems");
   await status.getByRole("button", { name: "1 problem" }).click();
   await expect(consoleRegion.getByRole("tab", { name: "Problems 1" })).toBeVisible();
-  await expect(consoleRegion.getByRole("listitem")).toContainText(["Past the last row · Row 5"]);
-  await expect(consoleRegion.getByRole("listitem")).toContainText([PAST]);
+  // Y-8 (FABLE-WALK-4, Figma 452:73710): the card owns it; the Console points up
+  // to it instead of listing it again in its own words.
+  await expect(consoleRegion.getByRole("button", { name: "1 problem above" })).toBeVisible();
+  await expect(consoleRegion.getByRole("listitem")).toHaveCount(0);
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "wrap-past-board-1440.png") });
@@ -278,8 +280,10 @@ test("a wrap cut short by the line below is one problem, in the same words every
   await status.getByRole("button", { name: "1 problem" }).click();
   const consoleRegion = page.getByRole("region", { name: "Console" });
   await expect(consoleRegion.getByRole("tab", { name: "Problems 1" })).toBeVisible();
-  await expect(consoleRegion.getByRole("listitem")).toContainText(["Wrap cut short · Row 5"]);
-  await expect(consoleRegion.getByRole("listitem")).toContainText([STOPPED]);
+  // Y-8 (FABLE-WALK-4, Figma 452:73710): the card owns it; the Console points up
+  // to it instead of listing it again in its own words.
+  await expect(consoleRegion.getByRole("button", { name: "1 problem above" })).toBeVisible();
+  await expect(consoleRegion.getByRole("listitem")).toHaveCount(0);
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "wrap-stopped-1440.png") });
