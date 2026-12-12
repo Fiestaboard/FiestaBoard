@@ -49,9 +49,12 @@ for (const theme of ["light", "dark"] as const) {
           await page.getByRole("button", { name: "Explorer", exact: true, pressed: false }).click();
           await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
           const console = page.getByRole("region", { name: "Console" });
-          await expect(console.getByRole("tab", { name: "Problems 1" })).toBeVisible();
-          // Y-8: the overflow card above owns the too-long line; the Console points to it.
-          await expect(console.getByRole("button", { name: "1 problem above" })).toBeVisible();
+          // Z-1: line 3 fits today (8 of 22) and can only grow, so it is a warning, not a
+          // problem: the Console opens collapsed on its summary and lists it under Warnings.
+          await console.getByRole("button", { name: /^No problems · 1 warning/ }).click();
+          await expect(console.getByRole("tab", { name: "Problems 0" })).toBeVisible();
+          await console.getByRole("tab", { name: "Warnings 1" }).click();
+          await expect(console.getByText("Fits now · can grow · Line 3")).toBeVisible();
           // X-13: no Timeline card until the kit's WeekStrip; the status line carries the week.
           await expect(page.locator('[data-slot="ide-timeline"]')).toHaveCount(0);
         } else {
@@ -87,7 +90,7 @@ for (const theme of ["light", "dark"] as const) {
 
         if (!desktop) {
           await inspector.getByRole("tab", { name: /Problems/ }).click();
-          await expect(page.getByText("Too long · Line 3")).toBeVisible();
+          await expect(page.getByText("Fits now · can grow · Line 3")).toBeVisible();
           await checkA11y(page, '[data-slot="creator-ide"]');
         }
       });
