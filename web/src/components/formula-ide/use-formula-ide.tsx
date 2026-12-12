@@ -154,6 +154,15 @@ export function useFormulaIde({
   const [open, setOpen] = useState<OpenFormulaState | null>(null);
   const [sheetExpression, setSheetExpression] = useState<string | null>(null);
   const openCounter = useRef(0);
+  // The open editor as last rendered, for its draft at cancel time.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  // A new formula cancelled with something typed (W4-A): reopening New formula
+  // on the same line brings it back, so a stray Esc costs one keystroke. Kept
+  // until a formula is applied or the editor goes (page leave).
+  const cancelledDraft = useRef<{ line: number; draft: string } | null>(null);
   const phone = useMediaQuery("(max-width: 639px)");
   const boardRef = useRef<HTMLDivElement | null>(null);
 
@@ -358,6 +367,9 @@ export function useFormulaIde({
         // and its first formula opens the same editor (W-5).
         if (!available || (!desktop && phone)) return false;
         openCounter.current += 1;
+        const key = openCounter.current;
+        const isNew = request.expression === "" && request.line !== undefined;
+        const kept = isNew && cancelledDraft.current?.line === request.line ? cancelledDraft.current.draft : null;
         // Apply or cancel once: the sheet's own close and the editor's Esc can both report one close.
         let settled = false;
         const once =
@@ -369,11 +381,21 @@ export function useFormulaIde({
           };
         setOpen({
           ...request,
-          apply: once(request.apply),
-          cancel: once(request.cancel),
-          key: openCounter.current,
+          apply: once((expression: string) => {
+            cancelledDraft.current = null;
+            request.apply(expression);
+          }),
+          cancel: once(() => {
+            if (isNew) {
+              const current = openRef.current?.key === key ? openRef.current : null;
+              const draft = (current ? current.draft : kept)?.trim() ?? "";
+              cancelledDraft.current = draft ? { line: request.line!, draft } : null;
+            }
+            request.cancel();
+          }),
+          key,
           tab: "code",
-          draft: null,
+          draft: kept,
         });
         setFocus(null);
         return true;
