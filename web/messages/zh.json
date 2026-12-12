@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} 个点",
     "layerMetaText": "字体 {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} 被截断"
+    "cutMarker": "+{count} 被截断",
+    "bandLine": "第 {line} 行",
+    "bandLines": "第 {start}–{end} 行",
+    "pastBoardTitle": "超出最后一排 · 不会显示",
+    "pastBoardDetail": "{board} 有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}",
+    "pastBoardDetailNoBoard": "面板有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}"
   },
   "creatorIde": {
     "regionLabel": "创作者 IDE",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "实时 = 看板此刻会显示的内容。示例 = 每个集成的示例值。缺失 = 所有集成为空：变量输出 ???，依赖它们的公式输出 #REF，除非包在 DEFAULT() 中。",
     "openIntegrations": "打开集成",
     "addFallback": "在第 {line} 行添加备用值",
-    "lineProduces": "第 {line} 行的输出",
-    "rowLabel": "第 {row} 排",
-    "rowsLabel": "第 {from}–{to} 排",
-    "lineShowsNowhere": "此行不会显示在看板的任何位置。",
     "rowsShownSummary": "已显示 {wanted} 排中的 {shown} 排",
     "clipStoppedByLine": "第 {line} 行终止了列表",
     "clipBoardEnd": "看板的排数用完了",
@@ -4568,17 +4569,24 @@
     "fitReport": "第 {line} 行占 {cols} 列中的 {widest} 列",
     "nothingCut": "无截断",
     "missingOff": "{plugin} 已在集成中关闭",
-    "renderAtRowTitle": "预览时间"
+    "renderAtRowTitle": "预览时间",
+    "resultColumns": "{cols} 列中的 {used} 列",
+    "resultCutOff": "{cols} 列中的 {used} 列 · 截掉 {cut} 列",
+    "resultPastBoard": "第 {line} 行超出了面板的 {rows} 行 · 不会显示",
+    "resultCantRead": "暂时无法读取 · {message}",
+    "resultNoValue": "{name} 没有值",
+    "workbenchFooter": "Esc 关闭 · 检查器会回来"
   },
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
-    "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
-    "wrapsRow": "第 {row} 行：{note}",
+    "wrapsLonger": "仅在屏幕上换行 · 面板在第 {cols} 列截断第 {line} 行",
+    "wrapsRow": "第 {row} 行: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",
     "withShortcut": "{label}（{keys}）",
-    "spacing": "间距"
+    "spacing": "间距",
+    "linesRows": "{lines} 行 · {max} 排中的 {rows} 排"
   },
   "previewView": {
     "view": "视图",

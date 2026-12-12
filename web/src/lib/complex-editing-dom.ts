@@ -7,11 +7,6 @@
 
 const ZWS = "​";
 
-export interface LineBox {
-  top: number;
-  height: number;
-}
-
 function richParagraph(root: Element): HTMLElement | null {
   return (
     root.querySelector<HTMLElement>('[contenteditable="true"] p') ?? root.querySelector<HTMLElement>(".ProseMirror p")
@@ -20,37 +15,6 @@ function richParagraph(root: Element): HTMLElement | null {
 
 function lineBreaks(paragraph: Element): HTMLBRElement[] {
   return Array.from(paragraph.children).filter((child): child is HTMLBRElement => child.tagName === "BR");
-}
-
-/**
- * The vertical box of each template line in the rich editor, relative to
- * `container`. A line's box is its content's range; an empty line falls back
- * to its `<br>`, and an unmeasurable layout (no layout engine) to an even
- * split of the paragraph or a fixed 24 px row.
- */
-export function measureLineBoxes(root: Element, container: Element, count: number): LineBox[] {
-  const paragraph = richParagraph(root);
-  const origin = container.getBoundingClientRect().top;
-  if (!paragraph) return Array.from({ length: count }, (_, i) => ({ top: i * 24, height: 24 }));
-  const breaks = lineBreaks(paragraph);
-  const whole = paragraph.getBoundingClientRect();
-  const even = whole.height > 0 ? whole.height / Math.max(1, Math.max(count, breaks.length)) : 24;
-  return Array.from({ length: count }, (_, i) => {
-    const range = document.createRange();
-    if (i === 0) range.setStart(paragraph, 0);
-    else if (breaks[i - 1]) range.setStartAfter(breaks[i - 1]);
-    else return { top: whole.top - origin + i * even, height: even };
-    if (breaks[i]) range.setEndBefore(breaks[i]);
-    else range.setEnd(paragraph, paragraph.childNodes.length);
-    let rect = typeof range.getBoundingClientRect === "function" ? range.getBoundingClientRect() : null;
-    if (!(rect && rect.height > 0) && breaks[i]) {
-      const brRange = document.createRange();
-      brRange.selectNode(breaks[i]);
-      rect = typeof brRange.getBoundingClientRect === "function" ? brRange.getBoundingClientRect() : null;
-    }
-    if (!(rect && rect.height > 0)) return { top: whole.top - origin + i * even, height: even };
-    return { top: rect.top - origin, height: rect.height };
-  });
 }
 
 /**

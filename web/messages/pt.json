@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} pontos",
     "layerMetaText": "Fonte {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} cortados"
+    "cutMarker": "+{count} cortados",
+    "bandLine": "linha {line}",
+    "bandLines": "linhas {start}–{end}",
+    "pastBoardTitle": "Depois da última fileira · não vai aparecer",
+    "pastBoardDetail": "{board} tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}",
+    "pastBoardDetailNoBoard": "O quadro tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}"
   },
   "creatorIde": {
     "regionLabel": "IDE do criador",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Ao vivo = o que o painel mostraria agora. Exemplo = os valores de exemplo de cada integração. Ausente = todas as integrações em branco: variáveis exibem ???, e fórmulas que dependem delas exibem #REF, a menos que estejam dentro de DEFAULT().",
     "openIntegrations": "Abrir Integrações",
     "addFallback": "Adicionar um valor alternativo na linha {line}",
-    "lineProduces": "A linha {line} produz",
-    "rowLabel": "fileira {row}",
-    "rowsLabel": "fileiras {from}–{to}",
-    "lineShowsNowhere": "Esta linha não aparece em lugar nenhum do painel.",
     "rowsShownSummary": "{shown} de {wanted} fileiras mostradas",
     "clipStoppedByLine": "a linha {line} interrompe a lista",
     "clipBoardEnd": "o painel ficou sem fileiras",
@@ -4568,17 +4569,24 @@
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
     "missingOff": "{plugin} está desativado em Integrações",
-    "renderAtRowTitle": "Pré-visualizar às"
+    "renderAtRowTitle": "Pré-visualizar às",
+    "resultColumns": "{used} de {cols} colunas",
+    "resultCutOff": "{used} de {cols} colunas · {cut} cortadas",
+    "resultPastBoard": "A linha {line} passa das {rows} linhas do quadro · não vai aparecer",
+    "resultCantRead": "Ainda não dá para ler · {message}",
+    "resultNoValue": "sem valor para {name}",
+    "workbenchFooter": "Esc fecha · o Inspetor volta"
   },
   "templateCard": {
     "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
-    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra só na tela · o quadro corta a linha {line} na coluna {cols}",
     "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Espaçamento"
+    "spacing": "Espaçamento",
+    "linesRows": "{lines, plural, one {# linha} other {# linhas}} · {rows} de {max} fileiras"
   },
   "previewView": {
     "view": "Visualização",

@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} 点",
     "layerMetaText": "フォント {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} 切り捨て"
+    "cutMarker": "+{count} 切り捨て",
+    "bandLine": "{line} 行目",
+    "bandLines": "{start}–{end} 行目",
+    "pastBoardTitle": "最後の段より後 · 表示されません",
+    "pastBoardDetail": "{board} は {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}",
+    "pastBoardDetailNoBoard": "ボードは {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "ライブ = ボードが今表示する内容。サンプル = 各連携の例の値。欠落 = すべての連携が空の状態。変数は ??? を表示し、それを使う数式は DEFAULT() で囲まない限り #REF を表示します。",
     "openIntegrations": "連携を開く",
     "addFallback": "{line} 行目に代替値を追加",
-    "lineProduces": "{line} 行目の出力",
-    "rowLabel": "{row} 段目",
-    "rowsLabel": "{from}〜{to} 段目",
-    "lineShowsNowhere": "この行はボードのどこにも表示されません。",
     "rowsShownSummary": "{wanted} 段中 {shown} 段を表示",
     "clipStoppedByLine": "{line} 行目がリストを止めています",
     "clipBoardEnd": "ボードの段が足りません",
@@ -4568,17 +4569,24 @@
     "fitReport": "{line} 行目は {cols} 列中 {widest} 列",
     "nothingCut": "切り詰めなし",
     "missingOff": "{plugin} は連携でオフになっています",
-    "renderAtRowTitle": "プレビュー時刻"
+    "renderAtRowTitle": "プレビュー時刻",
+    "resultColumns": "{cols} 列中 {used} 列",
+    "resultCutOff": "{cols} 列中 {used} 列 · {cut} 列が切れます",
+    "resultPastBoard": "{line} 行目はボードの {rows} 行を超えています · 表示されません",
+    "resultCantRead": "まだ読み取れません · {message}",
+    "resultNoValue": "{name} の値がありません",
+    "workbenchFooter": "Esc で閉じる · インスペクターに戻ります"
   },
   "templateCard": {
     "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
-    "wrapsLonger": "画面上で折り返しています。ボードの {cols} 列より長いです。",
-    "wrapsRow": "{row} 行目: {note}",
+    "wrapsLonger": "画面上だけの折り返し · ボードは {line} 行目を {cols} 列目で切ります",
+    "wrapsRow": "行 {row}: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "{line} 行、{column} 列",
     "withShortcut": "{label}（{keys}）",
-    "spacing": "スペース"
+    "spacing": "スペース",
+    "linesRows": "{lines} 行 · {max} 段中 {rows} 段"
   },
   "previewView": {
     "view": "表示",

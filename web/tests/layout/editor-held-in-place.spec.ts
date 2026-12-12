@@ -23,6 +23,38 @@ async function open(page: Page, options: { deviceType?: "panel"; width?: number;
   await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
   await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Template editor" })).toBeVisible();
+  await settled(page);
+}
+
+/**
+ * The workspace has its final layout: the Console's problem list and the
+ * Inspector arrive a few hundred ms after the textbox, moving the Console by
+ * 14 px on Den TV (FABLE-2685 re-review: a load settling, not a Draw jump).
+ * The baseline is taken once the editor's rects hold still for 400 ms.
+ */
+async function settled(page: Page) {
+  const key = () =>
+    page.evaluate(() =>
+      ["#ide-console", "#ide-inspector", '[data-slot="page-editor-template-card"]', '[data-slot="page-editor-toolbar"]']
+        .map((selector) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return r ? [r.x, r.y, r.width, r.height].map(Math.round).join(",") : "-";
+        })
+        .join("|"),
+    );
+  let previous = await key();
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(400);
+        const now = await key();
+        const still = now === previous;
+        previous = now;
+        return still;
+      },
+      { timeout: 10_000, intervals: [0] },
+    )
+    .toBe(true);
 }
 
 const rect = async (locator: Locator) => {
@@ -100,12 +132,13 @@ test("1440px: Plain keeps the toolbar and the card, says why rich tools are off,
 
 // FABLE-2682 must-fix 2: on a 34 × 14 panel page the band gutter stays while
 // drawing (inert and dimmed like the card), so the text card neither moves nor
-// re-wraps, and the Console and Inspector stay put.
+// re-wraps, and the Console and Inspector stay put. FABLE-WALK-4 Y-4: the
+// gutter is now inside the card (template-band-lane).
 test("1440px: Draw on a 34 × 14 panel page moves nothing, band gutter included (X-6)", async ({ page }) => {
   await open(page, { deviceType: "panel" });
   // The IDE has settled: the Console holds its one problem.
   await expect(page.getByRole("region", { name: "Console" }).getByRole("tab", { name: "Problems 1" })).toBeVisible();
-  const gutter = page.locator('[data-slot="row-band-gutter"]');
+  const gutter = page.locator('[data-slot="template-card"] [data-slot="template-band-lane"]');
   await expect(gutter).toBeVisible();
   const targets = {
     text: page.locator('[data-slot="template-card"]'),

@@ -33,9 +33,9 @@ test("the wrap glyph says whether the row fits the board", async ({ page }) => {
   const glyphs = page.getByTestId("template-row-wraps");
   await expect(glyphs).toHaveCount(2);
   const fits = "Wraps on screen only. Fits the board's 22 columns.";
-  const long = "Wraps on screen. Longer than the board's 22 columns.";
+  const long = "On-screen wrap only · the board cuts line 2 at column 22";
   await expect(glyphs.nth(0)).toHaveAttribute("title", fits);
   await expect(glyphs.nth(1)).toHaveAttribute("title", long);
   // The same words for a screen reader (the gutter itself is hidden from it).
-  await expect(page.getByTestId("template-row-wrap-notes")).toHaveText(`Row 1: ${fits} Row 2: ${long}`);
+  await expect(page.getByTestId("template-row-wrap-notes")).toHaveText(`Line 1: ${fits} Line 2: ${long}`);
 });

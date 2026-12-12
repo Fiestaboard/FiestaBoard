@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "Punkty: {count}",
     "layerMetaText": "Czcionka {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} uciętych"
+    "cutMarker": "+{count} uciętych",
+    "bandLine": "wiersz {line}",
+    "bandLines": "wiersze {start}–{end}",
+    "pastBoardTitle": "Za ostatnim rzędem · nie zostanie pokazany",
+    "pastBoardDetail": "{board} ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "pastBoardDetailNoBoard": "Tablica ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}"
   },
   "creatorIde": {
     "regionLabel": "IDE twórcy",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Na żywo = to, co tablica pokazałaby teraz. Przykład = przykładowe wartości każdej integracji. Brak danych = każda integracja pusta: zmienne wypisują ???, a formuły, które ich potrzebują, wypisują #REF, chyba że są objęte DEFAULT().",
     "openIntegrations": "Otwórz Integracje",
     "addFallback": "Dodaj wartość zastępczą w linii {line}",
-    "lineProduces": "Linia {line} daje",
-    "rowLabel": "wiersz {row}",
-    "rowsLabel": "wiersze {from}–{to}",
-    "lineShowsNowhere": "Ta linia nie pojawia się nigdzie na tablicy.",
     "rowsShownSummary": "Pokazano {shown} z {wanted} wierszy",
     "clipStoppedByLine": "linia {line} kończy listę",
     "clipBoardEnd": "tablicy zabrakło wierszy",
@@ -4568,17 +4569,24 @@
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
     "missingOff": "{plugin} jest wyłączone w Integracjach",
-    "renderAtRowTitle": "Podgląd o godzinie"
+    "renderAtRowTitle": "Podgląd o godzinie",
+    "resultColumns": "{used} z {cols} kolumn",
+    "resultCutOff": "{used} z {cols} kolumn · {cut} obcięte",
+    "resultPastBoard": "Wiersz {line} jest poza {rows} rzędami tablicy · nie zostanie pokazany",
+    "resultCantRead": "Jeszcze nie da się tego odczytać · {message}",
+    "resultNoValue": "brak wartości dla {name}",
+    "workbenchFooter": "Esc zamyka · wraca Inspektor"
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
-    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsLonger": "Zawijanie tylko na ekranie · tablica ucina wiersz {line} w kolumnie {cols}",
     "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Odstępy"
+    "spacing": "Odstępy",
+    "linesRows": "{lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}} · {rows} z {max} rzędów"
   },
   "previewView": {
     "view": "Widok",

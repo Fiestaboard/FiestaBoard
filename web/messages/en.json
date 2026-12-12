@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} points",
     "layerMetaText": "Font {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} cut off"
+    "cutMarker": "+{count} cut off",
+    "bandLine": "line {line}",
+    "bandLines": "lines {start}–{end}",
+    "pastBoardTitle": "Past the last row · it won’t show",
+    "pastBoardDetail": "{board} has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}",
+    "pastBoardDetailNoBoard": "The board has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}"
   },
   "creatorIde": {
     "regionLabel": "Creator IDE",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Live = what the board would show now. Sample = each integration's example values. Missing = every integration blank: variables print ???, formulas that need them print #REF unless wrapped in DEFAULT().",
     "openIntegrations": "Open Integrations",
     "addFallback": "Add a fallback on line {line}",
-    "lineProduces": "Line {line} produces",
-    "rowLabel": "row {row}",
-    "rowsLabel": "rows {from}–{to}",
-    "lineShowsNowhere": "This line shows nowhere on the board.",
     "rowsShownSummary": "{shown} of {wanted} rows shown",
     "clipStoppedByLine": "line {line} stops the list",
     "clipBoardEnd": "the board ran out of rows",
@@ -4568,17 +4569,24 @@
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
     "missingOff": "{plugin} is off in Integrations",
-    "renderAtRowTitle": "Preview at"
+    "renderAtRowTitle": "Preview at",
+    "resultColumns": "{used} of {cols} columns",
+    "resultCutOff": "{used} of {cols} columns · {cut} cut off",
+    "resultPastBoard": "Line {line} is past the board’s {rows} rows · it won’t show",
+    "resultCantRead": "Can’t read this yet · {message}",
+    "resultNoValue": "no value for {name}",
+    "workbenchFooter": "Esc closes · the Inspector comes back"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
-    "wrapsLonger": "Wraps on screen. Longer than the board's {cols} columns.",
-    "wrapsRow": "Row {row}: {note}",
+    "wrapsLonger": "On-screen wrap only · the board cuts line {line} at column {cols}",
+    "wrapsRow": "Line {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Spacing"
+    "spacing": "Spacing",
+    "linesRows": "{lines, plural, one {# line} other {# lines}} · {rows} of {max} rows"
   },
   "previewView": {
     "view": "View",

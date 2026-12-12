@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} punti",
     "layerMetaText": "Carattere {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} tagliati"
+    "cutMarker": "+{count} tagliati",
+    "bandLine": "riga {line}",
+    "bandLines": "righe {start}–{end}",
+    "pastBoardTitle": "Oltre l’ultima fila · non verrà mostrata",
+    "pastBoardDetail": "{board} ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}",
+    "pastBoardDetailNoBoard": "La bacheca ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creatore",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Dal vivo = ciò che la bacheca mostrerebbe ora. Esempio = i valori di esempio di ogni integrazione. Mancante = ogni integrazione vuota: le variabili mostrano ???, le formule che ne hanno bisogno mostrano #REF a meno che non siano racchiuse in DEFAULT().",
     "openIntegrations": "Apri Integrazioni",
     "addFallback": "Aggiungi un valore di riserva alla riga {line}",
-    "lineProduces": "La riga {line} produce",
-    "rowLabel": "fila {row}",
-    "rowsLabel": "file {from}–{to}",
-    "lineShowsNowhere": "Questa riga non compare da nessuna parte sulla bacheca.",
     "rowsShownSummary": "{shown} di {wanted} file mostrate",
     "clipStoppedByLine": "la riga {line} interrompe l’elenco",
     "clipBoardEnd": "la bacheca ha finito le file",
@@ -4568,17 +4569,24 @@
     "fitReport": "La riga {line} è {widest} di {cols} colonne",
     "nothingCut": "nulla tagliato",
     "missingOff": "{plugin} è disattivato in Integrazioni",
-    "renderAtRowTitle": "Anteprima alle"
+    "renderAtRowTitle": "Anteprima alle",
+    "resultColumns": "{used} di {cols} colonne",
+    "resultCutOff": "{used} di {cols} colonne · {cut} tagliate",
+    "resultPastBoard": "La riga {line} è oltre le {rows} righe della bacheca · non verrà mostrata",
+    "resultCantRead": "Non ancora leggibile · {message}",
+    "resultNoValue": "nessun valore per {name}",
+    "workbenchFooter": "Esc chiude · torna l’Ispettore"
   },
   "templateCard": {
     "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
-    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsLonger": "A capo solo sullo schermo · la bacheca taglia la riga {line} alla colonna {cols}",
     "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Spaziatura"
+    "spacing": "Spaziatura",
+    "linesRows": "{lines, plural, one {# riga} other {# righe}} · {rows} di {max} file"
   },
   "previewView": {
     "view": "Vista",

@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "점 {count}개",
     "layerMetaText": "글꼴 {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} 잘림"
+    "cutMarker": "+{count} 잘림",
+    "bandLine": "{line}번째 줄",
+    "bandLines": "{start}–{end}번째 줄",
+    "pastBoardTitle": "마지막 행 다음 · 표시되지 않습니다",
+    "pastBoardDetail": "{board}에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다",
+    "pastBoardDetailNoBoard": "보드에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다"
   },
   "creatorIde": {
     "regionLabel": "크리에이터 IDE",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "실시간 = 보드가 지금 보여 줄 내용. 샘플 = 각 연동의 예시 값. 누락 = 모든 연동이 비어 있음: 변수는 ???를 출력하고, 이를 쓰는 수식은 DEFAULT()로 감싸지 않으면 #REF를 출력합니다.",
     "openIntegrations": "연동 열기",
     "addFallback": "{line}번째 줄에 대체값 추가",
-    "lineProduces": "{line}번째 줄 결과",
-    "rowLabel": "{row}행",
-    "rowsLabel": "{from}–{to}행",
-    "lineShowsNowhere": "이 줄은 보드 어디에도 표시되지 않습니다.",
     "rowsShownSummary": "{wanted}행 중 {shown}행 표시",
     "clipStoppedByLine": "{line}번째 줄에서 목록이 멈춥니다",
     "clipBoardEnd": "보드의 행이 부족합니다",
@@ -4568,17 +4569,24 @@
     "fitReport": "{line}번째 줄은 {cols}열 중 {widest}열",
     "nothingCut": "잘린 부분 없음",
     "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다",
-    "renderAtRowTitle": "미리보기 시간"
+    "renderAtRowTitle": "미리보기 시간",
+    "resultColumns": "{cols}열 중 {used}열",
+    "resultCutOff": "{cols}열 중 {used}열 · {cut}열 잘림",
+    "resultPastBoard": "{line}번째 줄은 보드의 {rows}행을 넘습니다 · 표시되지 않습니다",
+    "resultCantRead": "아직 읽을 수 없습니다 · {message}",
+    "resultNoValue": "{name} 값 없음",
+    "workbenchFooter": "Esc로 닫기 · 인스펙터가 돌아옵니다"
   },
   "templateCard": {
     "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",
-    "wrapsLonger": "화면에서 줄바꿈됩니다. 보드의 {cols}열보다 깁니다.",
-    "wrapsRow": "{row}행: {note}",
+    "wrapsLonger": "화면에서만 줄바꿈 · 보드는 {line}번째 줄을 {cols}열에서 자릅니다",
+    "wrapsRow": "줄 {row}: {note}",
     "lines": "{used} / {max}줄",
     "rowsPastBoard": "{rows} > {max}행",
     "caret": "{line}줄, {column}열",
     "withShortcut": "{label} ({keys})",
-    "spacing": "간격"
+    "spacing": "간격",
+    "linesRows": "{lines}줄 · {max}행 중 {rows}행"
   },
   "previewView": {
     "view": "보기",

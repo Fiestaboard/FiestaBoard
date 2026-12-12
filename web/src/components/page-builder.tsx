@@ -277,7 +277,6 @@ const ComplexPreviewSeams = chunkComponent(previewTools, () => loadedTools.previ
 const ComplexPreviewOverview = chunkComponent(previewTools, () => loadedTools.preview?.ComplexPreviewOverview);
 const ComplexTemplateHeader = chunkComponent(templateTools, () => loadedTools.template?.ComplexTemplateHeader);
 const NoteSeamSummary = chunkComponent(templateTools, () => loadedTools.template?.NoteSeamSummary);
-const RowBandGutter = chunkComponent(templateTools, () => loadedTools.template?.RowBandGutter);
 const complexTools = () => Promise.all([previewTools(), templateTools()]);
 
 interface PageBuilderProps {
@@ -2936,7 +2935,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // previews through DevicePreview (draw mode always paints flaps).
     boardViewport: previewBindsBoardViewportKeys({ ledPreview: !drawMode && isLedModel(previewModel) }),
   };
-  const isXlUp = useMediaQuery("(min-width: 1280px)");
   // The toolbar row: the rich tools (fine pointer), the Explorer toggle's place
   // and "? All shortcuts" (≥ 1024 px, any pointer). Where it shows, its hint is
   // the list's one entry, so `?` opens the list from there (D5, UX-1-6).
@@ -3338,8 +3336,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
     previewBoardId,
   ]);
+  // The board a formula renders against even while the template is empty (FABLE-2685 M4).
+  const formulaIdeBoard = useMemo(
+    () => ({ deviceType, notesWide, notesTall, grid: panelGrid, boardId: previewBoardId, rows: dims.rows }),
+    [deviceType, notesWide, notesTall, panelGrid, previewBoardId, dims.rows],
+  );
   const formulaIde = useFormulaIde({
     target: formulaIdeTarget,
+    board: formulaIdeBoard,
     live: {
       diagnostics: previewDiagnostics,
       lines: (preview ?? "").split("\n"),
@@ -3844,9 +3848,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     () => (complexEditing.noteArray ? seamStraddles(renderedRows, notesWide) : []),
     [complexEditing.noteArray, renderedRows, notesWide],
   );
-  // Not `bigBoard`, which drawing pauses: the gutter stays while drawing, inert
-  // and dimmed like the card, so the text neither moves nor re-wraps (FABLE-2682).
-  const rowBandsEnabled = complexEditing.ownsZoom && isXlUp;
+  // Not `bigBoard`, which drawing pauses: the bands stay while drawing, inert
+  // and dimmed with the card, so the text neither moves nor re-wraps (FABLE-2682).
+  // They live in the card's gutter, which decides labels or a rail (FABLE-WALK-4 Y-4).
+  const rowBandsEnabled = complexEditing.ownsZoom;
   const applyTemplateRows = (next: { lines: string[]; alignments: LineAlignment[]; wraps: boolean[] }) => {
     setTemplateInputStarted(true);
     setTemplateLines(next.lines);
@@ -4309,7 +4314,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       // Below 1280 an open Explorer overlays the template instead (D8).
                       explorerColumn
                       ? "lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
-                      : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+                      : // A board wider than 22 columns keeps 26rem for the template, which
+                        // holds its numbers, a band rail and the columns at the 10 px floor
+                        // (FABLE-2685 M3, 445:72720 draws 34 × 10 px fitting at 1024).
+                        dims.cols > 22
+                        ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
+                        : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                     : "lg:grid-cols-2",
                 )}
               >
@@ -4370,36 +4380,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {...anchorProps("page-editor.template")}
                           className={cn(
                             "relative",
-                            rowBandsEnabled && "pl-38",
                             // W-9: as tall as the preview card when side by side, drawing or not (X-6).
                             splitWorkspace && "flex min-h-(--preview-card-h) flex-col",
                           )}
                         >
-                          {/* The card's header row, right of the band gutter: the shortcut list's anchor. */}
+                          {/* The card's header row: the shortcut list's anchor. */}
                           <Box
                             ref={templateCardAnchorRef}
                             aria-hidden
-                            className={cn(
-                              "pointer-events-none absolute right-0 top-0 h-10",
-                              rowBandsEnabled ? "left-38" : "left-0",
-                            )}
+                            className="pointer-events-none absolute left-0 right-0 top-0 h-10"
                           />
-                          {rowBandsEnabled && (
-                            // Not positioned: the gutter still places itself against the card.
-                            <Box inert={drawMode} className={cn(drawMode && "opacity-50")}>
-                              <Suspense fallback={null}>
-                                <RowBandGutter
-                                  enabled
-                                  state={{ lines: templateLines, alignments: lineAlignments, wraps: lineWrapEnabled }}
-                                  rows={numLines}
-                                  editorRootRef={richTemplateContainerRef}
-                                  onChange={(next) =>
-                                    applyTemplateRows(next as Parameters<typeof applyTemplateRows>[0])
-                                  }
-                                />
-                              </Suspense>
-                            </Box>
-                          )}
                           {/* Template editor with device-specific dimensions */}
                           <Suspense
                             fallback={
@@ -4494,6 +4484,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
                                 boardName={previewBoard?.name}
                                 cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
+                                rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
+                                previewRows={renderedRows}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
@@ -4510,10 +4502,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               size="xs"
                               tone="muted"
                               data-slot="page-editor-drawing-caption"
-                              className={cn(
-                                "pointer-events-none absolute bottom-2 right-3 truncate",
-                                rowBandsEnabled ? "left-41" : "left-3",
-                              )}
+                              className="pointer-events-none absolute bottom-2 left-3 right-3 truncate"
                             >
                               {t("drawingCaption")}
                             </Text>
@@ -4644,7 +4633,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         touch={useTouchToolbar}
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
-                        onWrapLines={(lines) => tipTapRef.current?.wrapLines(lines) ?? false}
+                        onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
                         hostRows={{
                           lines: templateLines,
                           alignments: lineAlignments,
@@ -5000,14 +4989,31 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       )}
                     </EditorPreview>
                   </Box>
-                  {/* After the stack, so the sticky preview never travels over it (FABLE-2649). */}
-                  {formulaIde.rightSlot && (
-                    <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
-                      {formulaIde.rightSlot}
+                  {/* The foot of the preview column: the Inspector (desktop). The formula
+                      workbench takes its rect while open (FABLE-WALK-4 Y-6, 448:72407): one
+                      grid cell holds both, the Inspector kept mounted (its tab comes back)
+                      but hidden, so neither column moves. After the stack, so the sticky
+                      preview never travels over it (FABLE-2649). */}
+                  {workspaceSlots && !dockedPreview ? (
+                    <Box data-slot="page-editor-preview-foot" className="grid min-w-0 *:[grid-area:1/1]">
+                      <Box
+                        ref={workspaceSlots.preview}
+                        inert={!!formulaIde.rightSlot}
+                        className={cn("min-w-0", formulaIde.rightSlot && "invisible")}
+                      />
+                      {formulaIde.rightSlot && (
+                        <Box data-slot="page-editor-workbench" className="min-w-0">
+                          {formulaIde.rightSlot}
+                        </Box>
+                      )}
                     </Box>
+                  ) : (
+                    formulaIde.rightSlot && (
+                      <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
+                        {formulaIde.rightSlot}
+                      </Box>
+                    )
                   )}
-                  {/* The foot of the preview column: the Inspector (desktop). */}
-                  {workspaceSlots && !dockedPreview && <Box ref={workspaceSlots.preview} className="min-w-0" />}
                 </Box>
                 {/* Below 1024 px the IDE stacks under the pair, across both columns (M5). */}
                 {workspaceSlots && dockedPreview && (

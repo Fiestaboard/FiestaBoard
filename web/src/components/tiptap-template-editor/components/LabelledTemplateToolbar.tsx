@@ -218,7 +218,13 @@ function ColorStrip({
   const heart = resolveCode62Glyph(deviceType ?? "flagship", code62Glyph) === "heart";
   const name = (color: (typeof AVAILABLE_COLORS)[number]) => labels?.colorNames?.[color] ?? color;
   return (
-    <Box className="p-1.5">
+    // A press on the strip's padding keeps focus where it is, so 1–8 still pick (FABLE-2685).
+    <Box
+      className="p-1.5"
+      onMouseDown={(event: React.MouseEvent) => {
+        if (!(event.target as Element).closest("button")) event.preventDefault();
+      }}
+    >
       <Flex role="listbox" aria-label={labels?.colorPickerAriaLabel} gap="1.5" align="center">
         {AVAILABLE_COLORS.map((color, index) => (
           <Tooltip key={color}>
@@ -354,29 +360,56 @@ export function LabelledTemplateToolbar({
     return () => cancelAnimationFrame(frame);
   }, [pendingEntity, insert]);
 
-  // X-9: while Colors is open, 1–8 pick a colour (the order of the swatches) —
-  // only while focus is in Colors itself. A digit typed in the template is
-  // text (FABLE-2681 M1). After a digit pick focus goes back to the Color
-  // button, so a run of digits keeps picking.
+  // X-9 / FABLE-WALK-4 Y-10 (option C): while Colors is open, 1–8 pick a
+  // colour (the order of the swatches) with focus in Colors. After any pick,
+  // a swatch click or a digit, focus goes back to the Color button, so the
+  // hint's "1–8 pick" stays true and a run keeps painting. A digit typed in
+  // the template is text (FABLE-2681 M1): a click or focus in the template
+  // closes Colors.
+  const pickingRef = useRef(false);
+  const pickColor = useCallback(
+    (value: string) => {
+      pickingRef.current = true;
+      insert(value);
+      // The editor's own focus lands a frame after the insert (TipTap focuses
+      // in a rAF), so Color takes focus back after that (FABLE-2681 R2).
+      const color = colorsRef.current?.querySelector<HTMLElement>("[aria-haspopup]");
+      color?.focus();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          color?.focus();
+          pickingRef.current = false;
+        }),
+      );
+    },
+    [insert],
+  );
+  // Only the focus a pick hands the template keeps Colors open.
+  const keepOpenForPick = useCallback(() => (pickingRef.current ? editorDom() : null), [editorDom]);
   useEffect(() => {
     if (!colorsOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || !/^[1-8]$/.test(event.key)) return;
-      const colors = colorsRef.current;
-      if (!colors || !colors.contains(event.target as Node)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
+      const target = event.target as HTMLElement;
+      if (!colorsRef.current?.contains(target)) return;
+      if (!/^[1-8]$/.test(event.key)) {
+        // FABLE-2685 should-fix 2: on the Color button (where a pick leaves
+        // focus) any other key ends the run: Colors closes as focus goes back
+        // to the template, and the key is typed there.
+        if (!target.hasAttribute("aria-haspopup") || !editor || editor.isDestroyed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        editor.view.focus();
+        editor.commands.insertContent(event.key);
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
-      insert(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
-      // The editor's own focus lands a frame after the insert (TipTap focuses
-      // in a rAF), so Color takes focus back after that, or the next digit
-      // would be typed into the template (FABLE-2681 R2).
-      const color = colors.querySelector<HTMLElement>("[aria-haspopup]");
-      color?.focus();
-      requestAnimationFrame(() => requestAnimationFrame(() => color?.focus()));
+      pickColor(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [colorsOpen, insert]);
+  }, [colorsOpen, pickColor, editor]);
 
   const cut = async () => {
     if (plain) return hasSelection && plain.cut();
@@ -638,15 +671,15 @@ export function LabelledTemplateToolbar({
                   returnFocus={focusEditor}
                   onOpenChange={setColorsOpen}
                   closeOnTabOut
-                  // Focus in the template keeps it open (a pick hands focus there);
-                  // focus anywhere else closes it (R2).
-                  keepOpenWithin={editorDom}
+                  // Only the focus a pick hands the template keeps it open; any
+                  // other focus there, or anywhere else, closes it (Y-10 C, R2).
+                  keepOpenWithin={keepOpenForPick}
                   icon={<Palette className="size-4" />}
                 >
                   {/* X-9: picking keeps it open, as the phone sheet does. S3: one
                       numbered row, so it covers only the card's header line. */}
                   <ColorStrip
-                    onInsert={insert}
+                    onInsert={pickColor}
                     deviceType={deviceType}
                     code62Glyph={code62Glyph}
                     labels={colorPickerLabels}

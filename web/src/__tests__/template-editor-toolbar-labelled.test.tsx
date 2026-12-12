@@ -205,18 +205,80 @@ describe("Colors popover (X-9)", () => {
     expect(inserted).toEqual([]);
   });
 
-  // FABLE-2681 M1: after a swatch click the caret is back in the template;
-  // "3 PM" typed there is text, not a yellow tile.
-  it("leaves digits typed in the template to the template while it is open", async () => {
+  // FABLE-2681 M1: a digit typed in the template is text, never a tile. Y-10
+  // option C: focus moving into the template also closes Colors.
+  it("leaves digits typed in the template to the template, and closes", async () => {
     const template = document.body.appendChild(document.createElement("textarea"));
-    const user = await openColors(template);
-    await user.click(screen.getByRole("option", { name: /Blue/ }));
-    template.focus();
-    await user.keyboard("3 PM");
-    expect(inserted).toEqual(["{{blue}}"]);
-    expect(template.value).toBe("3 PM");
-    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
-    template.remove();
+    try {
+      const user = await openColors(template);
+      await user.click(screen.getByRole("option", { name: /Blue/ }));
+      // Once the pick has handed focus back to Color, the user goes to the template.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      act(() => template.focus());
+      await user.keyboard("3 PM");
+      expect(inserted).toEqual(["{{blue}}"]);
+      expect(template.value).toBe("3 PM");
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+    } finally {
+      template.remove();
+    }
+  });
+
+  // FABLE-WALK-4 Y-10 (option C): after a swatch click focus is back on Color,
+  // so "1–8 pick" stays true for the next key.
+  it("puts focus back on Color after a swatch click, so a digit then picks", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    template.setAttribute("data-fake-template", "");
+    try {
+      const user = await openColors(template);
+      await user.click(screen.getByRole("option", { name: /Blue/ }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      expect(screen.getByRole("button", { name: "Color" })).toHaveFocus();
+      await user.keyboard("3");
+      expect(inserted).toEqual(["{{blue}}", "{{yellow}}"]);
+      expect(template.value).toBe("");
+    } finally {
+      template.remove();
+    }
+  });
+
+  // FABLE-2685 should-fix 2: after a pick focus is on Color, so " PM" went
+  // nowhere. A key that is not 1–8 closes Colors and is typed in the template.
+  it("types a letter pressed on Color into the template and closes Colors", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    const typed: string[] = [];
+    const editor = {
+      ...fakeEditor(template),
+      view: { focus: () => template.focus(), dom: template },
+      commands: { focus: vi.fn(), insertContent: (text: string) => typed.push(text) },
+    };
+    try {
+      const user = userEvent.setup();
+      renderToolbar({ editor });
+      const color = await screen.findByRole("button", { name: "Color" });
+      await user.click(color);
+      color.focus();
+      await user.keyboard("P");
+      expect(typed).toEqual(["P"]);
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+      expect(template).toHaveFocus();
+    } finally {
+      template.remove();
+    }
+  });
+
+  it("closes on a click into the template, and a digit then types", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    try {
+      const user = await openColors(template);
+      await user.click(template);
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+      await user.keyboard("3");
+      expect(template.value).toBe("3");
+      expect(inserted).toEqual([]);
+    } finally {
+      template.remove();
+    }
   });
 
   it("puts focus back on Color after a digit pick, so a run of digits keeps picking", async () => {
@@ -262,13 +324,13 @@ describe("Colors popover (X-9)", () => {
     }
   });
 
-  it("closes when focus leaves both the toolbar and the template", async () => {
+  // Y-10 option C: focus in the template closes it too (see the M1 test), so
+  // only "elsewhere" is left to check here.
+  it("closes when focus leaves the toolbar", async () => {
     const template = document.body.appendChild(document.createElement("textarea"));
     const elsewhere = document.body.appendChild(document.createElement("button"));
     try {
       await openColors(template);
-      act(() => template.focus());
-      expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
       act(() => elsewhere.focus());
       await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
     } finally {

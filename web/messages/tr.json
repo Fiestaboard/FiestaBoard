@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} nokta",
     "layerMetaText": "Yazı tipi {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} kesildi"
+    "cutMarker": "+{count} kesildi",
+    "bandLine": "{line}. satır",
+    "bandLines": "{start}–{end}. satırlar",
+    "pastBoardTitle": "Son sıranın ötesinde · gösterilmeyecek",
+    "pastBoardDetail": "{board} {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}",
+    "pastBoardDetailNoBoard": "Pano {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Canlı = panonun şu an göstereceği. Örnek = her entegrasyonun örnek değerleri. Eksik = tüm entegrasyonlar boş: değişkenler ??? yazar, bunlara ihtiyaç duyan formüller DEFAULT() içine alınmadıkça #REF yazar.",
     "openIntegrations": "Entegrasyonları Aç",
     "addFallback": "{line}. satıra yedek değer ekle",
-    "lineProduces": "{line}. satırın çıktısı",
-    "rowLabel": "sıra {row}",
-    "rowsLabel": "sıra {from}–{to}",
-    "lineShowsNowhere": "Bu satır panoda hiçbir yerde görünmez.",
     "rowsShownSummary": "{wanted} sıradan {shown} gösteriliyor",
     "clipStoppedByLine": "{line}. satır listeyi durdurur",
     "clipBoardEnd": "panonun sırası bitti",
@@ -4568,17 +4569,24 @@
     "fitReport": "{line}. satır {cols} sütunun {widest} tanesi",
     "nothingCut": "hiçbir şey kesilmedi",
     "missingOff": "{plugin}, Entegrasyonlar’da kapalı",
-    "renderAtRowTitle": "Önizleme saati"
+    "renderAtRowTitle": "Önizleme saati",
+    "resultColumns": "{cols} sütunun {used} sütunu",
+    "resultCutOff": "{cols} sütunun {used} sütunu · {cut} kesiliyor",
+    "resultPastBoard": "{line}. satır panonun {rows} satırının ötesinde · gösterilmeyecek",
+    "resultCantRead": "Henüz okunamıyor · {message}",
+    "resultNoValue": "{name} için değer yok",
+    "workbenchFooter": "Esc kapatır · Denetçi geri gelir"
   },
   "templateCard": {
     "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
-    "wrapsLonger": "Ekranda kaydırılır. Panonun {cols} sütunundan uzun.",
+    "wrapsLonger": "Yalnızca ekranda kaydırma · pano {line}. satırı {cols}. sütunda keser",
     "wrapsRow": "Satır {row}: {note}",
     "lines": "{used} / {max} satır",
     "rowsPastBoard": "{rows} > {max} satır",
     "caret": "Sat {line}, Süt {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Boşluk"
+    "spacing": "Boşluk",
+    "linesRows": "{lines} satır · {max} sıranın {rows} sırası"
   },
   "previewView": {
     "view": "Görünüm",

@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "{count} points",
     "layerMetaText": "Police {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} coupés"
+    "cutMarker": "+{count} coupés",
+    "bandLine": "ligne {line}",
+    "bandLines": "lignes {start}–{end}",
+    "pastBoardTitle": "Après la dernière rangée · ne s’affichera pas",
+    "pastBoardDetail": "{board} a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}",
+    "pastBoardDetailNoBoard": "Le tableau a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}"
   },
   "creatorIde": {
     "regionLabel": "IDE du créateur",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "En direct = ce que le tableau afficherait maintenant. Exemple = les valeurs d’exemple de chaque intégration. Manquant = toutes les intégrations vides : les variables affichent ???, les formules qui en dépendent affichent #REF sauf si elles sont dans DEFAULT().",
     "openIntegrations": "Ouvrir Intégrations",
     "addFallback": "Ajouter une valeur de repli à la ligne {line}",
-    "lineProduces": "La ligne {line} produit",
-    "rowLabel": "rangée {row}",
-    "rowsLabel": "rangées {from}–{to}",
-    "lineShowsNowhere": "Cette ligne n’apparaît nulle part sur le tableau.",
     "rowsShownSummary": "{shown} sur {wanted} rangées affichées",
     "clipStoppedByLine": "la ligne {line} arrête la liste",
     "clipBoardEnd": "le tableau n’a plus de rangées",
@@ -4568,17 +4569,24 @@
     "fitReport": "La ligne {line} fait {widest} sur {cols} colonnes",
     "nothingCut": "rien de coupé",
     "missingOff": "{plugin} est désactivé dans Intégrations",
-    "renderAtRowTitle": "Aperçu à"
+    "renderAtRowTitle": "Aperçu à",
+    "resultColumns": "{used} sur {cols} colonnes",
+    "resultCutOff": "{used} sur {cols} colonnes · {cut} coupées",
+    "resultPastBoard": "La ligne {line} dépasse les {rows} rangées du tableau · elle ne s’affichera pas",
+    "resultCantRead": "Illisible pour l’instant · {message}",
+    "resultNoValue": "aucune valeur pour {name}",
+    "workbenchFooter": "Échap ferme · l’Inspecteur revient"
   },
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
-    "wrapsLonger": "Retour à la ligne à l'écran. Plus longue que les {cols} colonnes du tableau.",
-    "wrapsRow": "Ligne {row} : {note}",
+    "wrapsLonger": "Retour à la ligne à l’écran seulement · le tableau coupe la ligne {line} à la colonne {cols}",
+    "wrapsRow": "Ligne {row}: {note}",
     "lines": "{used} / {max} lignes",
     "rowsPastBoard": "{rows} > {max} rangées",
     "caret": "Lig {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Espacement"
+    "spacing": "Espacement",
+    "linesRows": "{lines, plural, one {# ligne} other {# lignes}} · {rows} rangées sur {max}"
   },
   "previewView": {
     "view": "Affichage",

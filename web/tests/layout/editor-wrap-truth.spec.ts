@@ -137,6 +137,25 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   await expect.poll(() => bodies.at(-1)?.template).toEqual(wrapped);
   expect(bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
   await expect(page.locator('[data-slot="overflow-cut"]')).toHaveCount(0);
+  // Y-7 (451:73581): the line draws its two board rows; the row it flows into
+  // is not numbered; LUNCH sits on the board's row 3; the count says so.
+  await expect(page.locator('[data-slot="board-break"]')).toHaveCount(1);
+  const numbers = await page
+    .locator('[data-slot="template-line-numbers"] > *')
+    .evaluateAll((rows) => rows.map((row) => (row.firstChild?.textContent ?? "").trim()));
+  expect(numbers).toEqual(["1", "", "3", "4", "5", "6"]);
+  await expect(page.getByTestId("template-line-count")).toContainText("4 lines · 5 of 6 rows");
+  const tops = await page
+    .locator(".ProseMirror p")
+    .first()
+    .evaluate((p) => {
+      const lunch = [...p.childNodes].find((node) => node.textContent?.includes("LUNCH"))!;
+      const range = document.createRange();
+      range.selectNodeContents(lunch);
+      return [p.getBoundingClientRect().top, range.getBoundingClientRect().top];
+    });
+  expect(Math.round((tops[1] - tops[0]) / 24)).toBe(2);
+  await expect(page.getByTestId("template-row-wraps")).toHaveCount(0);
   await page.screenshot({ path: path.join(shots, "x1-wrap-after-1440.png") });
 
   // One undo step: the rows and the wrap come back together.
@@ -187,21 +206,22 @@ test("in Plain, Wrap line 1 pushes the lines below down as the card says (FABLE-
   await expect(card(page)).toHaveCount(0);
 });
 
-// FABLE-2680 M3: a line with variables cannot push the text under it.
-test("Wrap on a line with variables over text is disabled with the line in the way (FABLE-2680 M3)", async ({
-  page,
-}) => {
-  await openPage(page, [
-    "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE",
-    "LUNCH AT NOON",
-    "",
-    "",
-    "",
-    "",
-  ]);
+// FABLE-WALK-4 Y-7 overrules FABLE-2680 M3 (a line with variables could not
+// push the text under it): it plans from the width the card prints, so Wrap
+// pushes the line under it down, loses nothing, and one undo restores.
+test("Wrap on a line with variables pushes the line under it, as one undo step (Y-7)", async ({ page }) => {
+  const VARIABLE = "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE";
+  const template = [VARIABLE, "LUNCH AT NOON", "", "", "", ""];
+  const bodies = await openPage(page, template);
   const wrap = card(page).getByRole("button", { name: "Wrap line 1" });
-  await expect(wrap).toBeDisabled();
-  await expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+  await expect(wrap).toBeEnabled();
+  await expect(card(page).getByText("Moves line 2 down 2 rows")).toBeVisible();
+  await wrap.click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([VARIABLE, "", "", "LUNCH AT NOON", "", ""]);
+  await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
+  await page.locator(".ProseMirror").first().focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
 });
 
 // FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.
@@ -340,5 +360,151 @@ for (const width of [1440, 1024, 390]) {
     const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
     await mkdir(shots, { recursive: true });
     await page.screenshot({ path: path.join(shots, `saved-toast-${width}.png`) });
+  });
+}
+
+// FABLE-2685 must-fix 1: a wrap that fills blank rows already there moves no
+// text, so nothing re-measured the rows and the gutter read 1, 4, 5, 6 on
+// rows 1–4. Each number sits on its own line's row, with one tie.
+for (const via of ["card", "toggle"] as const) {
+  test(`a wrap that moves nothing keeps each number on its row (FABLE-2685 M1, ${via})`, async ({ page }) => {
+    const HELLO = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE";
+    await openPage(page, [HELLO, "", "", "NEXT", "", ""]);
+    if (via === "card") {
+      await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+    } else {
+      await page.locator(".ProseMirror").first().click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: /wrap/i }).first().click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(2);
+    await expect(page.locator('[data-slot="template-row-tie"]')).toHaveCount(1);
+    const rows = await page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
+      const top = gutter.getBoundingClientRect().top;
+      return [...gutter.children]
+        .map((row) => ({ n: (row.firstChild?.textContent ?? "").trim(), y: row.getBoundingClientRect().top - top }))
+        .filter((row) => row.n);
+    });
+    expect(rows.map((row) => [row.n, Math.round(row.y / 24)])).toEqual([
+      ["1", 0],
+      ["4", 3],
+      ["5", 4],
+      ["6", 5],
+    ]);
+  });
+}
+
+// FABLE-2685 must-fix 2: a wrapped variable line is drawn as the board's
+// rows, its own text broken where the board breaks it, once. The board's
+// render is a word wrap at 22 into the blank rows under a wrapping line.
+function boardRender(template: string[], wraps: boolean[]): string[] {
+  const rows = template.map((line) => line.replace("{{weather.temperature}}", "72"));
+  rows.forEach((line, i) => {
+    if (!wraps[i] || line.length <= 22) return;
+    const out: string[] = [];
+    for (const word of line.split(/\s+/)) {
+      const last = out.length - 1;
+      if (last >= 0 && out[last].length + 1 + word.length <= 22) out[last] += ` ${word}`;
+      else out.push(word);
+    }
+    out.forEach((part, k) => {
+      if (k === 0 || (i + k < rows.length && rows[i + k].trim() === "")) rows[i + k] = part;
+    });
+  });
+  return rows;
+}
+
+for (const width of [1440, 1024, 390]) {
+  test(`${width}px: a wrapped variable line draws its board rows once (FABLE-2685 M2)`, async ({ page }) => {
+    const LINE = "TODAY IS {{weather.temperature}} AND THE KITCHEN IS OPEN";
+    await openPage(page, ["GOOD MORNING", "", LINE, "BACK BY 2", "", ""]);
+    await page.route(
+      (url) => url.pathname === "/api/templates/render" || url.pathname === "/api/templates/render/live",
+      async (route) => {
+        const body = route.request().postDataJSON() as {
+          template: string[] | string;
+          line_metadata?: { wrap?: boolean }[];
+        };
+        const template = Array.isArray(body.template) ? body.template : body.template.split("\n");
+        const lines = boardRender(
+          template,
+          (body.line_metadata ?? []).map((meta) => !!meta?.wrap),
+        );
+        await route.fulfill({ json: { rendered: lines.join("\n"), lines, line_count: lines.length } });
+      },
+    );
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.locator(".ProseMirror").first().click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.getByRole("button", { name: /wrap/i }).first().click();
+    } else {
+      await card(page).getByRole("button", { name: "Wrap line 3" }).click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(1);
+    const text = page.locator('[data-slot="template-card"] .ProseMirror').first();
+    await expect(text).toContainText("KITCHEN IS OPEN");
+    expect(((await text.innerText()).match(/KITCHEN IS OPEN/g) ?? []).length).toBe(1);
+    await expect(page.locator('[data-slot="board-continuation"]')).toHaveCount(0);
+    // Six board rows; a row the chips still soft-wrap on screen is marked ↪, never silent.
+    const rows = Math.round((await text.locator("p").first().boundingBox())!.height / 24);
+    expect(rows - 6).toBe(await page.getByTestId("template-row-wraps").count());
+  });
+}
+
+// FABLE-2685 re-review M1: the review's repro is typed on a new page (the
+// saved-page route above passed while this one read 1, 4, 5, 6 on rows 1–4).
+for (const width of [1440, 1024, 390]) {
+  test(`${width}px: a typed page wrapped into its blank rows keeps each number on its row (FABLE-2685 M1)`, async ({
+    page,
+  }) => {
+    await mockHub(page, { notScheduled: true });
+    await page.route(
+      (url) => url.pathname === "/api/templates/validate",
+      (route) => {
+        const body = route.request().postDataJSON() as ValidateBody;
+        const errors = body.template.flatMap((line, i) =>
+          line.length > 22 && !body.line_metadata?.[i]?.wrap
+            ? [{ line: i + 1, column: 22, code: "line_too_long", message: "Line too long", max_length: line.length }]
+            : [],
+        );
+        route.fulfill({ json: { valid: errors.length === 0, rows: 6, cols: 22, errors } });
+      },
+    );
+    await page.setViewportSize({ width, height: width >= 1440 ? 900 : width >= 1024 ? 768 : 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+    const editor = page.locator(".ProseMirror").first();
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.type("HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Enter");
+    await page.keyboard.type("NEXT");
+    if (width >= 1024) {
+      await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+    } else {
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.getByRole("button", { name: /wrap/i }).first().click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(2);
+    await expect
+      .poll(async () =>
+        page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
+          const top = gutter.getBoundingClientRect().top;
+          return [...gutter.children]
+            .map((row) => [
+              (row.firstChild?.textContent ?? "").trim(),
+              Math.round((row.getBoundingClientRect().top - top) / 24),
+            ])
+            .filter(([n]) => n)
+            .slice(0, 2);
+        }),
+      )
+      .toEqual([
+        ["1", 0],
+        ["4", 3],
+      ]);
   });
 }

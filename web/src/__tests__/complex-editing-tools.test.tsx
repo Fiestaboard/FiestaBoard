@@ -3,23 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { measureLineBoxes } from "@/lib/complex-editing-dom";
-
-vi.mock("@/lib/complex-editing-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/complex-editing-dom")>();
-  return { ...actual, measureLineBoxes: vi.fn(actual.measureLineBoxes) };
-});
-
 import {
   ComplexPreviewOverview,
   ComplexPreviewRuler,
   ComplexPreviewSeams,
 } from "@/components/complex-editing/complex-preview-tools";
-import {
-  ComplexTemplateHeader,
-  NoteSeamSummary,
-  RowBandGutter,
-} from "@/components/complex-editing/complex-template-tools";
+import { ComplexTemplateHeader, NoteSeamSummary } from "@/components/complex-editing/complex-template-tools";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { type ComplexEditing, useComplexEditing } from "@/components/complex-editing/use-complex-editing";
 
@@ -306,8 +295,26 @@ describe("LineOverflowWarnings", () => {
     expect(wrap).toBeEnabled();
     expect(screen.getByText("Moves lines 2–4 down one row")).toBeVisible();
     await userEvent.click(wrap);
-    expect(onWrapLines).toHaveBeenCalledWith([1]);
+    expect(onWrapLines).toHaveBeenCalledWith([1], expect.any(Function));
     expect(onWrap).not.toHaveBeenCalled();
+  });
+
+  // FABLE-WALK-4 Y-7 (451:73581): a line with a variable plans from the width
+  // the card prints, so it pushes the line under it instead of stopping.
+  it("offers Wrap line N above a line with a variable, planned from the measured width", async () => {
+    const onWrapLines = vi.fn(() => true);
+    renderCard({
+      lines: ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "BACK BY 2", "", ""],
+      overflows: [{ line: 3, columns: 32, maxColumns: 22, cut: 10 }],
+      onWrapLines,
+    });
+    const wrap = screen.getByRole("button", { name: "Wrap line 3" });
+    expect(wrap).toBeEnabled();
+    expect(screen.getByText("Moves line 4 down one row")).toBeVisible();
+    await userEvent.click(wrap);
+    expect(onWrapLines).toHaveBeenCalledWith([3], expect.any(Function));
+    const [, measure] = onWrapLines.mock.calls[0] as unknown as [number[], (text: string) => number | undefined];
+    expect(measure("N JUDAH {{muni.next}}")).toBe(32);
   });
 
   it("falls back to setting wrap when no template editor takes the plan", async () => {
@@ -333,14 +340,16 @@ describe("LineOverflowWarnings", () => {
   });
 
   // FABLE-2680 M3: a line with variables cannot push past text under it.
-  it("disables Wrap on a line with variables when text is under it, naming that line", () => {
+  // FABLE-WALK-4 Y-7 overrules the old contract (a line with variables could
+  // only wrap into blank rows): it plans from the card's measured width.
+  it("lets a line with variables push the line under it, from the measured width", () => {
     renderCard({
       lines: ["TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE", "LUNCH AT NOON", "", "", "", ""],
       overflows: [{ line: 1, columns: 47, maxColumns: 22, cut: 25 }],
     });
     const wrap = screen.getByRole("button", { name: "Wrap line 1" });
-    expect(wrap).toBeDisabled();
-    expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+    expect(wrap).toBeEnabled();
+    expect(screen.getByText("Moves line 2 down 2 rows")).toBeVisible();
   });
 
   // FABLE-2680 M1: a second wrap never takes the row the first wrap flows into.
@@ -382,6 +391,46 @@ describe("LineOverflowWarnings", () => {
       wraps: [true, false, false, false, false, false],
     });
     expect(onWrap).not.toHaveBeenCalled();
+  });
+
+  // FABLE-WALK-4 Y-8 (452:73710): lines past the last row are one card, one row
+  // per line in the template's words, with the board's rows against the page's lines.
+  const EIGHT = ["WEEKEND PLANS", "SAT", "SUN", "", "", "LUNCH AT NOON", "CALL GRANDMA", "TAKE OUT THE BINS"];
+  const pastLines = [
+    { line: 7, message: "Line 7 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
+    { line: 8, message: "Line 8 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
+  ];
+  function renderPast(boardName?: string) {
+    return render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={pastLines}
+        lines={EIGHT}
+        rows={6}
+        boardName={boardName}
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+      />,
+    );
+  }
+
+  it("lists each line past the last row as Line N · Past the last row · it won’t show (Y-8)", () => {
+    const { container } = renderPast("Kitchen");
+    const card = container.querySelector('[data-slot="editor-warning"]') as HTMLElement;
+    expect(within(card).getByText("Line 7")).toBeInTheDocument();
+    expect(within(card).getByText("Line 8")).toBeInTheDocument();
+    expect(within(card).getAllByText("Past the last row · it won’t show")).toHaveLength(2);
+    expect(card).toHaveTextContent("Kitchen has 6 rows · this page has 8 lines");
+    expect(card).not.toHaveTextContent("Line 7 is past");
+  });
+
+  it("says “The board” when it has no name (Y-8)", () => {
+    const { container } = renderPast();
+    expect(container.querySelector('[data-slot="editor-warning"]')).toHaveTextContent(
+      "The board has 6 rows · this page has 8 lines",
+    );
   });
 
   it("names a row past the board as the Problems console does (W-1)", () => {
@@ -467,147 +516,5 @@ describe("LineOverflowWarnings", () => {
       <LineOverflowWarnings overflows={[]} lines={[]} rows={6} checkedAt={null} touch wrapped={[]} onWrap={vi.fn()} />,
     );
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe("RowBandGutter", () => {
-  function setup(lines: string[], enabled = true) {
-    const editorRootRef = createRef<HTMLDivElement>();
-    const onChange = vi.fn();
-    const state = { lines, alignments: lines.map(() => "left"), wraps: lines.map(() => false) };
-    const view = render(
-      <div ref={editorRootRef}>
-        <RowBandGutter
-          enabled={enabled}
-          state={state}
-          rows={lines.length}
-          editorRootRef={editorRootRef}
-          onChange={onChange}
-        />
-        <div contentEditable="true" suppressContentEditableWarning>
-          <p>{lines.join("")}</p>
-        </div>
-      </div>,
-    );
-    return { onChange, ...view };
-  }
-
-  it("names each data band for its part and moves it down from its menu (W-10)", async () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    const header = "HI {{weather.temp}}";
-    const { onChange } = setup([header, "", "TONIGHT", "{{red}} OPEN MIC", "", "PLAIN TEXT", "", ""]);
-    const list = await screen.findByRole("list", { name: "Row bands" });
-    expect(within(list).getByText("weather")).toBeInTheDocument();
-    expect(within(list).getByText("red")).toBeInTheDocument();
-    // X-5: the red band is the row its part is on, not the run with TONIGHT.
-    expect(within(list).getByText("Row 4")).toBeInTheDocument();
-    expect(within(list).queryByText("Rows 3–4")).toBeNull();
-    // A plain-text row gets no band: it would only repeat the row beside it.
-    expect(within(list).getAllByTestId("row-band")).toHaveLength(2);
-    expect(within(list).queryByText(/PLAIN|TONIGHT|HI/)).toBeNull();
-    fireEvent.contextMenu(within(list).getByText("weather"));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ lines: ["{{red}} OPEN MIC", "", "TONIGHT", header, "", "PLAIN TEXT", "", ""] }),
-    );
-    vi.restoreAllMocks();
-  });
-
-  it("names an unnamed band by its rows once, and keeps every label to one clamped line (UX-3-1)", () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    setup(["A REALLY LONG ROW {{a_really_long_integration.field}}", "", "", "", "", "{63}", "", "x"]);
-    const list = screen.getByRole("list", { name: "Row bands" });
-    const bands = within(list).getAllByTestId("row-band");
-    // Row 6 holds only a character code, so it has no name: "Row 6", never "Rows 6–6" over "Row 6".
-    expect(within(list).queryByText("Rows 6–6")).toBeNull();
-    expect(within(list).getAllByText("Row 6")).toHaveLength(1);
-    for (const band of bands) {
-      expect(band).toHaveClass("min-h-0", "overflow-hidden", "[&_[data-slot=row-band-label]]:truncate");
-      expect(band.getAttribute("title")).toBeTruthy();
-    }
-    expect(bands[0].getAttribute("title")).toBe("a_really_long_integration · Row 1");
-    vi.restoreAllMocks();
-  });
-
-  it("ends a band's bracket at its part's last row (X-5)", () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    const actual = vi.mocked(measureLineBoxes).getMockImplementation()!;
-    vi.mocked(measureLineBoxes).mockImplementation((_root, _gutter, count) =>
-      Array.from({ length: count }, (_, i) => ({ top: i * 24, height: 24 })),
-    );
-    setup(["{{a.b}}", "", "PLAIN HEADLINE", "", "", "{{c.d}}"]);
-    const [first] = within(screen.getByRole("list", { name: "Row bands" })).getAllByTestId("row-band");
-    // Row 1 only: the blank row under it is not the band's.
-    expect(first.style.height).toBe("24px");
-    vi.mocked(measureLineBoxes).mockImplementation(actual);
-    vi.restoreAllMocks();
-  });
-
-  it("re-measures for template edits only, and not while the editor is hidden (BB-E-31)", async () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      frames.push(cb);
-      return frames.length;
-    });
-    const flush = () => frames.splice(0).forEach((cb) => cb(0));
-    const measure = vi.mocked(measureLineBoxes);
-    measure.mockClear();
-    setup(["HEADER", "", "TONIGHT", ""]);
-    flush();
-    expect(measure).toHaveBeenCalledTimes(1);
-    const root = document.querySelector('[contenteditable="true"]')!.parentElement!;
-
-    // A sibling of the template (a placeholder, the host's own chrome) changing.
-    const sibling = document.createElement("span");
-    root.appendChild(sibling);
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(1);
-
-    // The template text changing.
-    document.querySelector('[contenteditable="true"] p')!.appendChild(document.createTextNode("!"));
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(2);
-
-    // Hidden under draw mode: no measurement at all.
-    const editable = document.querySelector('[contenteditable="true"]') as HTMLElement & {
-      checkVisibility?: () => boolean;
-    };
-    editable.checkVisibility = () => false;
-    editable.querySelector("p")!.appendChild(document.createTextNode("?"));
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(2);
-    vi.restoreAllMocks();
-  });
-
-  it("watches the editable's own size, so it re-measures when draw mode shows it again (BB-E-31)", () => {
-    const observed: Element[] = [];
-    const Original = window.ResizeObserver;
-    window.ResizeObserver = class {
-      observe(el: Element) {
-        observed.push(el);
-      }
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof ResizeObserver;
-    setup(["HEADER", ""]);
-    expect(observed).toContain(document.querySelector('[contenteditable="true"]'));
-    window.ResizeObserver = Original;
-  });
-
-  it("renders no gutter when off", () => {
-    setup(["HEADER"], false);
-    expect(screen.queryByRole("list", { name: "Row bands" })).toBeNull();
   });
 });

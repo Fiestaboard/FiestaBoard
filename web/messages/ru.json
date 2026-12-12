@@ -4190,7 +4190,12 @@
     "layerMetaPolygon": "Точек: {count}",
     "layerMetaText": "Шрифт {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} обрезано"
+    "cutMarker": "+{count} обрезано",
+    "bandLine": "строка {line}",
+    "bandLines": "строки {start}–{end}",
+    "pastBoardTitle": "За последним рядом · не появится",
+    "pastBoardDetail": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
+    "pastBoardDetailNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",
@@ -4455,10 +4460,6 @@
     "missingExplainer": "Живые = то, что табло показало бы сейчас. Пример = образцы значений каждой интеграции. Нет данных = все интеграции пусты: переменные выводят ???, а формулы, которым они нужны, выводят #REF, если не обёрнуты в DEFAULT().",
     "openIntegrations": "Открыть Интеграции",
     "addFallback": "Добавить запасное значение в строке {line}",
-    "lineProduces": "Строка {line} выдаёт",
-    "rowLabel": "ряд {row}",
-    "rowsLabel": "ряды {from}–{to}",
-    "lineShowsNowhere": "Эта строка нигде не отображается на табло.",
     "rowsShownSummary": "Показано рядов: {shown} из {wanted}",
     "clipStoppedByLine": "строка {line} обрывает список",
     "clipBoardEnd": "на табло закончились ряды",
@@ -4568,17 +4569,24 @@
     "fitReport": "Строка {line}: {widest} из {cols} столбцов",
     "nothingCut": "ничего не обрезано",
     "missingOff": "{plugin} отключено в разделе «Интеграции»",
-    "renderAtRowTitle": "Предпросмотр на время"
+    "renderAtRowTitle": "Предпросмотр на время",
+    "resultColumns": "{used} из {cols} столбцов",
+    "resultCutOff": "{used} из {cols} столбцов · {cut} обрезано",
+    "resultPastBoard": "Строка {line} за пределами {rows} рядов табло · она не появится",
+    "resultCantRead": "Пока не читается · {message}",
+    "resultNoValue": "нет значения для {name}",
+    "workbenchFooter": "Esc закрывает · возвращается инспектор"
   },
   "templateCard": {
     "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
-    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
+    "wrapsLonger": "Перенос только на экране · табло обрезает строку {line} на столбце {cols}",
     "wrapsRow": "Строка {row}: {note}",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Интервалы"
+    "spacing": "Интервалы",
+    "linesRows": "{lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}} · {rows} из {max} рядов"
   },
   "previewView": {
     "view": "Вид",

@@ -19,7 +19,7 @@ export interface CreatorIdeHubOptions {
    * returned store says what the hub holds and every draft write it took.
    */
   drafts?: boolean;
-  /** The page's stored template, as the hub returns it (Y-2: `{red}`, not `{{red}}`). */
+  /** The page's stored template, as the hub returns it, in place of Kitchen morning's (Y-2: `{red}`, not `{{red}}`; Y-4: Frame Art). */
   template?: string[];
 }
 
@@ -78,6 +78,10 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): P
     ...kitchenMorning,
     device_type: deviceType,
     ...(deviceType === "panel" && { grid_rows: 14, grid_cols: 34 }),
+    ...(options.template && {
+      template: options.template,
+      line_metadata: options.template.map(() => ({ alignment: "left", wrap: false })),
+    }),
     // A page with drafts has a published version, saved at a known time ("Saved …").
     ...(options.drafts && { updated_at: revisions[0].saved_at }),
     ...(options.template && { template: options.template }),

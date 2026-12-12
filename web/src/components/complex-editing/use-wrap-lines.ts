@@ -4,7 +4,13 @@ import { useRef } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "@/i18n/translations";
-import { applyWrapPlans, type TemplateRowsState, wrapPlan, wrapRowCount } from "@/lib/complex-editing";
+import {
+  applyWrapPlans,
+  type MeasuredWidth,
+  type TemplateRowsState,
+  wrapPlan,
+  wrapRowCount,
+} from "@/lib/complex-editing";
 
 export interface WrapLinesOptions<A> {
   /** The board's rows and columns. */
@@ -34,7 +40,7 @@ export interface WrapLinesOptions<A> {
  * board nothing changes and a toast says why. The change is one undo step,
  * and the toast says what wrapped, with Undo.
  */
-export type WrapLines = ((lines: number[]) => void) & {
+export type WrapLines = ((lines: number[], measure?: MeasuredWidth) => void) & {
   /** Take back the last "Line N wrapped" toast (wrap turned off again). */
   dismiss: () => void;
 };
@@ -51,12 +57,12 @@ export function useWrapLines<A>({
 }: WrapLinesOptions<A>): WrapLines {
   const t = useTranslations("complexEditing");
   const toastRef = useRef<string | number | null>(null);
-  const wrap = (lineNumbers: number[]) => {
+  const wrap = (lineNumbers: number[], measure?: MeasuredWidth) => {
     if (lineNumbers.length === 0) return;
     const before = read();
-    const { state: after, wrapped, at } = applyWrapPlans(before, lineNumbers, rows, cols, blankAlignment);
+    const { state: after, wrapped, at } = applyWrapPlans(before, lineNumbers, rows, cols, blankAlignment, measure);
     if (wrapped.length === 0) {
-      const plan = wrapPlan(before.lines, before.wraps, lineNumbers[0], rows, cols);
+      const plan = wrapPlan(before.lines, before.wraps, lineNumbers[0], rows, cols, measure);
       toast.error(
         plan.blockedBy !== null
           ? t("overflowWrapBlocked", { line: plan.blockedBy })
