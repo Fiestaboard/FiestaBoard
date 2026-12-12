@@ -191,6 +191,8 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
         // A timed hold ends back on the pin: name it, as Home does (FABLE-2675).
         manualPageName={ide.builder.snapshot?.name ?? ide.pages.find((page) => page.id === pageId)?.name}
         nextChange={null}
+        // F7-1: the hold's end on the hub's clock, as the rows above say it.
+        hubClock
         onShown={reread}
       />
     </>

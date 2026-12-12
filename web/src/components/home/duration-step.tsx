@@ -4,8 +4,9 @@ import { buildDurationOptions, DurationChipGroup, Stack, Text } from "@fiestaboa
 import { useId, useMemo } from "react";
 
 import { useLocale, useTranslations } from "@/i18n/translations";
+import { formatHubClock, hubClockDiffers } from "@/lib/edit-time";
 
-import { type DurationChoice, formatClock, formatSpan, holdEndsAt, type ScheduleNextChange } from "./home-status";
+import { type DurationChoice, formatSpan, holdEndsAt, type ScheduleNextChange } from "./home-status";
 
 export interface DurationStepProps {
   /** The page being held ("Taco Tuesday"); the question falls back to "it". */
@@ -31,6 +32,13 @@ export interface DurationStepProps {
   layout?: "auto" | "grid" | "row";
   /** The clock the outcome is computed against. */
   now: Date;
+  /**
+   * F7-1: say the times on this zone's clock (the hub's), as the library card
+   * does; unset says them on this device's.
+   */
+  timezone?: string;
+  /** The display, named once in the outcome when this device's clock reads the hour differently. */
+  boardName?: string;
 }
 
 /**
@@ -50,6 +58,8 @@ export function DurationStep({
   replacesName = null,
   layout = "auto",
   now,
+  timezone,
+  boardName,
 }: DurationStepProps) {
   const t = useTranslations("home.duration");
   const locale = useLocale();
@@ -58,10 +68,10 @@ export function DurationStep({
   const options = useMemo(
     () =>
       buildDurationOptions({
-        nextChange: nextChange ? t("untilTime", { time: formatClock(nextChange.at, locale) }) : undefined,
+        nextChange: nextChange ? t("untilTime", { time: formatHubClock(nextChange.at, locale, timezone) }) : undefined,
         labels: { fifteenMinutes: t("fifteenMinutes"), oneHour: t("oneHour"), untilCancel: t("untilCancel") },
       }),
-    [nextChange, t, locale],
+    [nextChange, t, locale, timezone],
   );
 
   const outcome = useMemo(() => {
@@ -70,7 +80,10 @@ export function DurationStep({
     if (!ends) {
       sentence = untilCancelPins && !scheduleEnabled ? t("outcomePin") : t("outcomeUntilCancel");
     } else {
-      const time = formatClock(ends, locale);
+      const clock = formatHubClock(ends, locale, timezone);
+      // Once, where the hold's end is said: whose hour it is, when this device reads another.
+      const time =
+        boardName && hubClockDiffers(ends, timezone) ? t("boardTime", { time: clock, board: boardName }) : clock;
       const span = formatSpan(ends.getTime() - now.getTime());
       if (scheduleEnabled) {
         sentence =
@@ -85,7 +98,20 @@ export function DurationStep({
     }
     // A pin replaces a running Override too: Change Page clears it first.
     return replacesName ? `${sentence} ${t("replaces", { name: replacesName })}` : sentence;
-  }, [value, nextChange, now, untilCancelPins, scheduleEnabled, nextPageName, manualPageName, replacesName, t, locale]);
+  }, [
+    value,
+    nextChange,
+    now,
+    untilCancelPins,
+    scheduleEnabled,
+    nextPageName,
+    manualPageName,
+    replacesName,
+    t,
+    locale,
+    timezone,
+    boardName,
+  ]);
 
   return (
     <Stack gap="3">

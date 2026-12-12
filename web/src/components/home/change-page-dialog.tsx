@@ -41,6 +41,7 @@ import { useLocale, useTranslations } from "@/i18n/translations";
 import type { BoardInstance, Collection, Page, SetTemporaryOverrideRequest } from "@/lib/api";
 import { api, isCollectionId } from "@/lib/api";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { formatHubClock, useHubTimezone } from "@/lib/edit-time";
 import { showNowToastId } from "@/lib/ide/state-toasts";
 
 import { defaultDurationChoice, DurationStep } from "./duration-step";
@@ -82,6 +83,11 @@ export interface ChangePageDialogProps {
   onShown?: () => void;
   /** Injectable clock, for tests. */
   now?: () => Date;
+  /**
+   * F7-1: say the hold's end on the hub's clock, as the editor's state line and
+   * the library card do. The editor's Show now (`pageScoped`) always does.
+   */
+  hubClock?: boolean;
 }
 
 type Kind = "pages" | "collections";
@@ -118,8 +124,12 @@ export function ChangePageDialog({
   pageName,
   onShown,
   now = () => new Date(),
+  hubClock = false,
 }: ChangePageDialogProps) {
   const t = useTranslations("changePage");
+  const onHubClock = hubClock || pageScoped;
+  const hubTimezone = useHubTimezone(onHubClock && open);
+  const timezone = onHubClock ? hubTimezone : undefined;
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -267,9 +277,7 @@ export function ChangePageDialog({
       else if (paused) toast.info(t("toastPaused", { page: picked.name, board: displayName }));
       else if (pageScoped && !pinned) {
         // Y-9 (Figma 453:74799): the editor's Show now says until when, and Stop is one tap away.
-        const time = until
-          ? new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(until)
-          : null;
+        const time = until ? formatHubClock(until, locale, timezone) : null;
         toast.success(
           time ? t("toastShownUntil", { board: displayName, time }) : t("toastShownNow", { board: displayName }),
           {
@@ -389,6 +397,8 @@ export function ChangePageDialog({
         replacesName={overrideName}
         layout={isPhone ? "grid" : "row"}
         now={now()}
+        timezone={timezone}
+        boardName={displayName}
       />
     </Stack>
   ) : null;
