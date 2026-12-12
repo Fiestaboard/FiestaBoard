@@ -75,6 +75,11 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
   // card, so the dialog's field lost the keys (E opened the editor). The
   // dialog then returns focus to the card, or to ··· when that opened it.
   const opensDialog = useRef(false);
+  // Set as Delete page is pressed: the delete hands focus to the next card
+  // once the library has refetched, so the closing dialog must not hand it
+  // back to this card's ··· (which is about to unmount, leaving focus on
+  // <body>). Whichever finished first used to win.
+  const deleting = useRef(false);
   const returnFocusTo = useRef<"card" | "button">("button");
   const menuFinalFocus = () => !opensDialog.current;
   const dialogFinalFocus = () =>
@@ -236,7 +241,10 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
         document.querySelector<HTMLElement>('input[type="search"]')
       )?.focus();
     },
-    onError: () => toast.error(tBuilder("toastDeleteFailed")),
+    onError: () => {
+      deleting.current = false;
+      toast.error(tBuilder("toastDeleteFailed"));
+    },
   });
 
   // Show now… shows this page on the current display, so it is offered only
@@ -368,7 +376,7 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
       </Dialog>
       {/* The editor's delete confirmation, word for word (UX-8-4). */}
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent finalFocus={dialogFinalFocus}>
+        <AlertDialogContent finalFocus={() => (deleting.current ? false : dialogFinalFocus())}>
           <AlertDialogHeader>
             <AlertDialogTitle>{tHeader("deleteTitle", { name: page.name })}</AlertDialogTitle>
             <AlertDialogDescription>{tHeader("deleteDescription")}</AlertDialogDescription>
@@ -376,7 +384,10 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => remove.mutate()}
+              onClick={() => {
+                deleting.current = true;
+                remove.mutate();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {remove.isPending ? tCommon("deleting") : tHeader("deleteAction")}
