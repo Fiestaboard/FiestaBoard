@@ -204,10 +204,29 @@ for (const width of [1440, 1024]) {
   });
 }
 
+for (const width of [1440, 1024]) {
+  test(`${width}px: Colors is one numbered row that stays above the board's tiles (FABLE-2681 S3)`, async ({
+    page,
+  }) => {
+    await mockHub(page);
+    await open(page, width);
+    await page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Color" }).click();
+    const strip = page.getByRole("listbox", { name: "Color picker" });
+    await expect(strip).toBeVisible();
+    const swatches = await strip
+      .getByRole("option")
+      .evaluateAll((options) => options.map((o) => Math.round(o.getBoundingClientRect().top)));
+    expect(new Set(swatches).size).toBe(1);
+    const panel = await box(page.getByTestId("toolbar-dropdown-panel"));
+    const board = await box(page.locator('[data-slot="editor-preview-board"]'));
+    expect(panel.y + panel.height).toBeLessThanOrEqual(board.y);
+  });
+}
+
 test("1440px: Export ▾ holds Export page… and Import from board…, which names the board (X-7)", async ({ page }) => {
   await mockHub(page);
   await open(page, 1440);
-  await page.getByRole("button", { name: "Export page" }).click();
+  await page.getByRole("button", { name: "Export or import" }).click();
   await expect(page.getByRole("menuitem", { name: /^Export page…/ })).toBeVisible();
   const importItem = page.getByRole("menuitem", { name: /^Import from board…/ });
   await expect(importItem).toBeVisible();

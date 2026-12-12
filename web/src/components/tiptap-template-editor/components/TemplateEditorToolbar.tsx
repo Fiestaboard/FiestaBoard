@@ -70,6 +70,12 @@ export function TemplateEditorToolbar(
     drawModeActive: withKeys(t("drawModeActive"), primaryChord(EDITOR_SHORTCUTS.exitDrawMode)),
     // The T menu holds Fill space and Fill space repeat: "Spacing", not "Formatting" (UX-2-4).
     formatting: tCard("spacing"),
+    // One vocabulary at every width (FABLE-2681): the desktop row's names from
+    // 07c 435:58992 are the touch tools' names too.
+    variables: t("toolVariable"),
+    colors: t("toolColor"),
+    wrapLine: t("wrapOntoRowsBelow"),
+    toggleWrap: t("wrapOntoRowsBelow"),
   };
   const toolbarProps: TemplateEditorToolbarProps = {
     ...props,

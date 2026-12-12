@@ -226,7 +226,7 @@ test.describe("Import from board", () => {
   const IMPORT = "Import from board…";
   // X-7: from 1024 px it is an item in the header's Export ▾ menu.
   const importItem = async (page: Page) => {
-    await page.getByRole("button", { name: "Export page" }).click();
+    await page.getByRole("button", { name: "Export or import" }).click();
     return page.getByRole("menuitem", { name: new RegExp(`^${IMPORT}`) });
   };
 

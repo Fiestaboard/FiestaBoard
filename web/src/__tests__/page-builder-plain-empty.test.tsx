@@ -84,16 +84,16 @@ it.each([390, 1440])("keeps supported H3 tools and explains disabled tools at %i
   baseline();
   const { container } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByText("Can’t tell what this display draws");
-  expect(await screen.findByRole("button", { name: "Variables" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Variable" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Formula" })).toBeEnabled();
-  for (const name of ["Colors", "Spacing"]) {
+  for (const name of ["Color", "Spacing"]) {
     const tool = screen.getByRole("button", { name });
     expect(tool).toBeDisabled();
     expect(tool).toHaveAccessibleDescription(/display type unknown/i);
   }
   expect(container.querySelector('[data-slot="board-preview-mode-toggle"]')).not.toBeInTheDocument();
   if (width === 390) {
-    expect(screen.getByRole("button", { name: "Variables" }).closest("section")).toHaveAccessibleName(/editor tools/i);
+    expect(screen.getByRole("button", { name: "Variable" }).closest("section")).toHaveAccessibleName(/editor tools/i);
   }
 });
 
@@ -123,7 +123,7 @@ it("inserts an H3 variable at the textarea selection", async () => {
   fireEvent.change(input, { target: { value: "Open HERE today" } });
   input.focus();
   input.setSelectionRange(5, 9);
-  await user.click(await screen.findByRole("button", { name: "Variables" }));
+  await user.click(await screen.findByRole("button", { name: "Variable" }));
   await user.click(await screen.findByRole("option", { name: /weather\.temperature/ }));
   expect(input).toHaveValue("Open {{weather.temperature}} today");
   await waitFor(() => expect(input).toHaveFocus());
@@ -135,7 +135,7 @@ it("inserts an H3 variable at the textarea selection", async () => {
   await user.click(screen.getByRole("button", { name: "Redo" }));
   expect(input).toHaveValue("Open {{weather.temperature}} today");
   await waitFor(() => expect(input).toHaveFocus());
-  const trigger = screen.getByRole("button", { name: "Variables" });
+  const trigger = screen.getByRole("button", { name: "Variable" });
   await user.click(trigger);
   await user.click(await screen.findByRole("combobox", { name: /search variables/i }));
   await user.keyboard("{Escape}");
@@ -232,7 +232,7 @@ it.each([390, 1440])("returns focus to Variables when its picker is dismissed wi
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByText("Can’t tell what this display draws");
-  const trigger = await screen.findByRole("button", { name: "Variables" });
+  const trigger = await screen.findByRole("button", { name: "Variable" });
   await user.click(trigger);
   await user.click(await screen.findByRole("combobox", { name: /search variables/i }));
   await user.keyboard("{Escape}");

@@ -2321,7 +2321,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         shouldIgnoreNextResponse.current = false;
         return;
       }
-      setCharsetIssues(drawnDifferently(data.charset_issues));
+      setCharsetIssues(drawnDifferently(data.charset_issues, debouncedTemplateLines));
       setPreviewDiagnostics(data.diagnostics ?? null);
       setPreviewLayers(data.layers ?? null);
       setCanvasIssues(data.canvas_issues ?? []);
@@ -2933,7 +2933,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       <Flex align="center" gap="1.5" className="flex-wrap">
         {/* Export ▾: on every page, saved or not, and it exports the editor's
             current content, as Docs does (UX-1-4). Import from board… moved here
-            from the template toolbar (X-7, 07c 435:58992). 1024–1279: icon + tooltip (D8). */}
+            from the template toolbar (X-7, 07c 435:58992), so the trigger is named
+            "Export or import" (FABLE-2681 S1). 1024–1279: icon + tooltip (D8). */}
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -2942,7 +2943,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   variant="secondary"
                   size="lg"
                   className={cn("gap-1.5", compactHeader ? "px-3" : "px-4 text-sm")}
-                  aria-label={t("exportPageAriaLabel")}
+                  aria-label={t("exportOrImport")}
                 >
                   <Upload className="h-3.5 w-3.5" />
                   {!compactHeader && t("exportPage")}
@@ -2951,7 +2952,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               </DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent>
-              <Text>{t("exportPageTooltip")}</Text>
+              <Text>{t("exportOrImport")}</Text>
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end" className="w-80">
