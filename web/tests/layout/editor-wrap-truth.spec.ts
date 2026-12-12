@@ -449,3 +449,58 @@ for (const width of [1440, 1024, 390]) {
     expect(rows - 6).toBe(await page.getByTestId("template-row-wraps").count());
   });
 }
+
+// FABLE-2685 re-review M1: the review's repro is typed on a new page (the
+// saved-page route above passed while this one read 1, 4, 5, 6 on rows 1–4).
+for (const width of [1440, 1024, 390]) {
+  test(`${width}px: a typed page wrapped into its blank rows keeps each number on its row (FABLE-2685 M1)`, async ({
+    page,
+  }) => {
+    await mockHub(page, { notScheduled: true });
+    await page.route(
+      (url) => url.pathname === "/api/templates/validate",
+      (route) => {
+        const body = route.request().postDataJSON() as ValidateBody;
+        const errors = body.template.flatMap((line, i) =>
+          line.length > 22 && !body.line_metadata?.[i]?.wrap
+            ? [{ line: i + 1, column: 22, code: "line_too_long", message: "Line too long", max_length: line.length }]
+            : [],
+        );
+        route.fulfill({ json: { valid: errors.length === 0, rows: 6, cols: 22, errors } });
+      },
+    );
+    await page.setViewportSize({ width, height: width >= 1440 ? 900 : width >= 1024 ? 768 : 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+    const editor = page.locator(".ProseMirror").first();
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.type("HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Enter");
+    await page.keyboard.type("NEXT");
+    if (width >= 1024) {
+      await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+    } else {
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.getByRole("button", { name: /wrap/i }).first().click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(2);
+    await expect
+      .poll(async () =>
+        page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
+          const top = gutter.getBoundingClientRect().top;
+          return [...gutter.children]
+            .map((row) => [
+              (row.firstChild?.textContent ?? "").trim(),
+              Math.round((row.getBoundingClientRect().top - top) / 24),
+            ])
+            .filter(([n]) => n)
+            .slice(0, 2);
+        }),
+      )
+      .toEqual([
+        ["1", 0],
+        ["4", 3],
+      ]);
+  });
+}

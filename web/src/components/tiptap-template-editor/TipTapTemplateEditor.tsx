@@ -409,6 +409,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
     const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
     const measureScheduledRef = useRef(false);
+    // The lines a wrap above collapses, for measureLineHeights (FABLE-2685 M1).
+    const collapsedRowsRef = useRef<ReadonlySet<number>>(new Set());
     // Ref so onUpdate/onCreate (closed over at mount) can call the latest scheduleMeasure
     const scheduleMeasureRef = useRef<(() => void) | null>(null);
 
@@ -1289,10 +1291,20 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           }
         }
 
+        // A line a wrap above collapses (BoardWrap hides its break) has no
+        // row of its own: 0, and it is not measured through. A line runs to
+        // the start of the next line that is not collapsed (FABLE-2685 M1).
+        const collapsed = collapsedRowsRef.current;
         const heights: number[] = [];
         for (let i = 0; i < lineStartYs.length; i++) {
-          if (i + 1 < lineStartYs.length) {
-            heights.push(Math.max(Math.round(lineStartYs[i + 1] - lineStartYs[i]), 24));
+          if (collapsed.has(i)) {
+            heights.push(0);
+            continue;
+          }
+          let next = i + 1;
+          while (next < lineStartYs.length && collapsed.has(next)) next++;
+          if (next < lineStartYs.length) {
+            heights.push(Math.max(Math.round(lineStartYs[next] - lineStartYs[i]), 24));
           } else {
             const p = view.dom.querySelector("p");
             const endY = p ? p.getBoundingClientRect().bottom : lineStartYs[i] + 24;
@@ -1700,7 +1712,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       scheduleMeasure();
     }, [editor, boardWidth, wrapLayout, scheduleMeasure]);
     const continuationRows = new Set(wrapLayout.continuation);
-    const collapsedRows = new Set(wrapLayout.collapsed);
+    const collapsedRows = useMemo(() => new Set(wrapLayout.collapsed), [wrapLayout]);
+    useLayoutEffect(() => {
+      collapsedRowsRef.current = collapsedRows;
+    }, [collapsedRows]);
     // The rows a collapsed line fills are drawn by the line above: no height of their own.
     const lineHeights = measuredHeights.map((height, i) => (collapsedRows.has(i) ? 0 : height));
     const activeLineTop =
