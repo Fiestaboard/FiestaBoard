@@ -86,6 +86,8 @@ export function TemplateBandLane<A>({
                     <Text
                       as="span"
                       tabIndex={0}
+                      // A named mark, so its aria-label is allowed (axe: none on a bare span).
+                      role="img"
                       data-testid="row-band"
                       aria-label={title}
                       className="focus-ring flex h-full cursor-help justify-center rounded-sm py-1"
