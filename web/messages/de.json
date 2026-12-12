@@ -3994,7 +3994,9 @@
     "undo": "Rückgängig",
     "deleteTitle": "„{name}“ löschen?",
     "deleteDescription": "Sie wird aus allen Zeitplänen und Sammlungen entfernt, die sie zeigen. Das lässt sich nicht rückgängig machen.",
-    "deleteAction": "Seite löschen"
+    "deleteAction": "Seite löschen",
+    "alreadySaved": "Bereits gespeichert · {time}",
+    "alreadySavedNoTime": "Bereits gespeichert"
   },
   "phonePairing": {
     "title": "Smartphone verbinden",

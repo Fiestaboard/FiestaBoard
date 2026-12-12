@@ -3994,7 +3994,9 @@
     "undo": "Annuler",
     "deleteTitle": "Supprimer « {name} » ?",
     "deleteDescription": "Elle sera retirée de tous les plannings et collections qui l’affichent. Cette action est irréversible.",
-    "deleteAction": "Supprimer la page"
+    "deleteAction": "Supprimer la page",
+    "alreadySaved": "Déjà enregistré · {time}",
+    "alreadySavedNoTime": "Déjà enregistré"
   },
   "phonePairing": {
     "title": "Connecter un téléphone",

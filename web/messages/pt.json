@@ -3994,7 +3994,9 @@
     "undo": "Desfazer",
     "deleteTitle": "Excluir “{name}”?",
     "deleteDescription": "Ela sai de todas as programações e coleções que a exibem. Não é possível desfazer.",
-    "deleteAction": "Excluir página"
+    "deleteAction": "Excluir página",
+    "alreadySaved": "Já guardado · {time}",
+    "alreadySavedNoTime": "Já guardado"
   },
   "phonePairing": {
     "title": "Conectar um celular",

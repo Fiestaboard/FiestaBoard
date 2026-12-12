@@ -3994,7 +3994,9 @@
     "undo": "撤销",
     "deleteTitle": "删除“{name}”？",
     "deleteDescription": "它将从所有显示它的日程和合集中移除。此操作无法撤销。",
-    "deleteAction": "删除页面"
+    "deleteAction": "删除页面",
+    "alreadySaved": "已保存 · {time}",
+    "alreadySavedNoTime": "已保存"
   },
   "phonePairing": {
     "title": "连接手机",

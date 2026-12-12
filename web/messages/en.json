@@ -3994,7 +3994,9 @@
     "undo": "Undo",
     "deleteTitle": "Delete “{name}”?",
     "deleteDescription": "It comes off every schedule and collection that shows it. You can't undo this.",
-    "deleteAction": "Delete page"
+    "deleteAction": "Delete page",
+    "alreadySaved": "Already saved · {time}",
+    "alreadySavedNoTime": "Already saved"
   },
   "phonePairing": {
     "title": "Connect a phone",

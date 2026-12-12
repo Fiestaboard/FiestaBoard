@@ -71,7 +71,7 @@ const key = (init: KeyboardEventInit) => act(() => void window.dispatchEvent(new
 describe("editor header actions (D6, D8)", () => {
   it("shows Save draft · Save & update board while a display shows the page", async () => {
     const saveDraft = vi.fn();
-    await renderSaved({ saveDraft, live: "Live on Kitchen" });
+    const { ref } = await renderSaved({ saveDraft, live: "Live on Kitchen" });
     expect(screen.queryByRole("button", { name: "Show now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Update/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
@@ -79,6 +79,8 @@ describe("editor header actions (D6, D8)", () => {
     expect(puts).toHaveLength(0);
     const primary = screen.getByRole("button", { name: "Save & update board" });
     expect(primary).toHaveAttribute("data-ai-anchor", "page-editor.save");
+    // An edit to save: an unchanged page writes nothing (Z-8).
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     fireEvent.click(primary);
     await waitFor(() => expect(puts).toHaveLength(1));
   });
@@ -92,22 +94,74 @@ describe("editor header actions (D6, D8)", () => {
   // binding: saveAndShow (Mod+Shift+S; ⌘S without Shift stays Save)
   it("⌘S saves the draft while live and ⌘⇧S saves and updates the board", async () => {
     const saveDraft = vi.fn();
-    await renderSaved({ saveDraft });
+    const { ref } = await renderSaved({ saveDraft });
     key({ key: "s", metaKey: true });
     expect(saveDraft).toHaveBeenCalledOnce();
     expect(puts).toHaveLength(0);
+    // An edit to save: an unchanged page writes nothing (Z-8).
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     key({ key: "S", metaKey: true, shiftKey: true });
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(saveDraft).toHaveBeenCalledOnce();
   });
 
   it("⌘⇧S is Show now, not Save, on a page no display shows", async () => {
-    await renderSaved();
+    const { ref } = await renderSaved();
     key({ key: "S", ctrlKey: true, shiftKey: true });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(puts).toHaveLength(0);
+    // An edit to save: an unchanged page writes nothing (Z-8).
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     key({ key: "s", ctrlKey: true });
     await waitFor(() => expect(puts).toHaveLength(1));
+  });
+});
+
+// Z-8 (FABLE-WALK-5): Save with nothing to save is not a save. It used to PUT
+// the same content, move updated_at to now and say "Saved just now" while
+// History's newest entry kept the old date: three dates for one page.
+describe("save with nothing to save (Z-8)", () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it("sends no PUT when Save is pressed on an unchanged page", async () => {
+    await renderSaved();
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await settle();
+    expect(puts).toHaveLength(0);
+  });
+
+  it("keeps the header's saved time on an unchanged page", async () => {
+    await renderSaved();
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await settle();
+    expect(saveState()).toHaveTextContent(/^Saved Jan 1, 2024/);
+  });
+
+  it("says the page is already saved, with its time", async () => {
+    await renderSaved();
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith(expect.stringMatching(/^Already saved · Jan 1, 2024/)));
+  });
+
+  it("sends no PUT for ⌘S on an unchanged page", async () => {
+    await renderSaved();
+    key({ key: "s", metaKey: true });
+    await settle();
+    expect(puts).toHaveLength(0);
+  });
+
+  it("sends no PUT for Save & update board on an unchanged live page", async () => {
+    await renderSaved({ saveDraft: vi.fn(), live: "Live on Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Save & update board" }));
+    await settle();
+    expect(puts).toHaveLength(0);
+  });
+
+  it("sends no PUT for ⌘⇧S on an unchanged live page", async () => {
+    await renderSaved({ saveDraft: vi.fn() });
+    key({ key: "S", metaKey: true, shiftKey: true });
+    await settle();
+    expect(puts).toHaveLength(0);
   });
 });
 

@@ -3994,7 +3994,9 @@
     "undo": "실행 취소",
     "deleteTitle": "“{name}”을(를) 삭제할까요?",
     "deleteDescription": "이 페이지를 표시하는 모든 일정과 컬렉션에서 빠집니다. 되돌릴 수 없습니다.",
-    "deleteAction": "페이지 삭제"
+    "deleteAction": "페이지 삭제",
+    "alreadySaved": "이미 저장됨 · {time}",
+    "alreadySavedNoTime": "이미 저장됨"
   },
   "phonePairing": {
     "title": "휴대폰 연결",

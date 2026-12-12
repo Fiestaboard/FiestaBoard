@@ -3994,7 +3994,9 @@
     "undo": "元に戻す",
     "deleteTitle": "「{name}」を削除しますか？",
     "deleteDescription": "表示しているすべてのスケジュールとコレクションから外れます。元に戻せません。",
-    "deleteAction": "ページを削除"
+    "deleteAction": "ページを削除",
+    "alreadySaved": "保存済み · {time}",
+    "alreadySavedNoTime": "保存済み"
   },
   "phonePairing": {
     "title": "スマートフォンを接続",

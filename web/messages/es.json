@@ -3994,7 +3994,9 @@
     "undo": "Deshacer",
     "deleteTitle": "¿Eliminar «{name}»?",
     "deleteDescription": "Se quitará de todas las programaciones y colecciones que la muestran. No se puede deshacer.",
-    "deleteAction": "Eliminar página"
+    "deleteAction": "Eliminar página",
+    "alreadySaved": "Ya guardado · {time}",
+    "alreadySavedNoTime": "Ya guardado"
   },
   "phonePairing": {
     "title": "Conectar un teléfono",

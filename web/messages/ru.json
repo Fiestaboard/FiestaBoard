@@ -3994,7 +3994,9 @@
     "undo": "Отменить",
     "deleteTitle": "Удалить «{name}»?",
     "deleteDescription": "Она исчезнет из всех расписаний и коллекций, где показывается. Это действие нельзя отменить.",
-    "deleteAction": "Удалить страницу"
+    "deleteAction": "Удалить страницу",
+    "alreadySaved": "Уже сохранено · {time}",
+    "alreadySavedNoTime": "Уже сохранено"
   },
   "phonePairing": {
     "title": "Подключить телефон",

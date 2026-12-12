@@ -3994,7 +3994,9 @@
     "undo": "Ångra",
     "deleteTitle": "Ta bort ”{name}”?",
     "deleteDescription": "Den tas bort från alla scheman och samlingar som visar den. Det går inte att ångra.",
-    "deleteAction": "Ta bort sida"
+    "deleteAction": "Ta bort sida",
+    "alreadySaved": "Redan sparad · {time}",
+    "alreadySavedNoTime": "Redan sparad"
   },
   "phonePairing": {
     "title": "Anslut en telefon",

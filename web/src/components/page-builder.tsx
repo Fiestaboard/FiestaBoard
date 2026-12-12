@@ -2267,6 +2267,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     },
   });
 
+  // Z-8: Save with nothing to save writes nothing (no PUT, no new updated_at, the
+  // header keeps its time) and says so. Assigned after the header's time below.
+  const alreadySavedRef = useRef<() => boolean>(() => false);
+
   requestShowNowRef.current = (savedId) => {
     if (saveMutation.isPending || stagingActive) return;
     if (hasUnsavedChangesRef.current || !(pageId ?? savedId)) {
@@ -2299,7 +2303,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       if (primary && !saveDraft) {
         if (selectedBoardId) requestShowNowRef.current();
       } else if (!primary && saveDraft) saveDraft();
-      else saveMutation.mutate();
+      else if (!alreadySavedRef.current()) saveMutation.mutate();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("keydown", onKey);
@@ -3253,6 +3257,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   : tPhone("saved")
                 : "";
   const saveStateLabel = saveStateText(true);
+  // The dirty compare is the one Unsaved changes uses (#2684 Y-2): nothing it counts, nothing to save.
+  alreadySavedRef.current = () => {
+    if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
+    toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"));
+    return true;
+  };
   const geometryMeta = boardMeta(previewBoard ?? undefined, {
     deviceType,
     notesWide,
@@ -3762,6 +3772,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   };
 
   const requestSave = () => {
+    if (alreadySavedRef.current()) return;
     saveMutation.mutate();
   };
 

@@ -3994,7 +3994,9 @@
     "undo": "Geri al",
     "deleteTitle": "“{name}” silinsin mi?",
     "deleteDescription": "Onu gösteren tüm programlardan ve koleksiyonlardan çıkarılır. Bu işlem geri alınamaz.",
-    "deleteAction": "Sayfayı sil"
+    "deleteAction": "Sayfayı sil",
+    "alreadySaved": "Zaten kaydedildi · {time}",
+    "alreadySavedNoTime": "Zaten kaydedildi"
   },
   "phonePairing": {
     "title": "Telefon bağla",

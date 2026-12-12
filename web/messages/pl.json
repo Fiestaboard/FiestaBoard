@@ -3994,7 +3994,9 @@
     "undo": "Cofnij",
     "deleteTitle": "Usunąć „{name}”?",
     "deleteDescription": "Zniknie ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
-    "deleteAction": "Usuń stronę"
+    "deleteAction": "Usuń stronę",
+    "alreadySaved": "Już zapisano · {time}",
+    "alreadySavedNoTime": "Już zapisano"
   },
   "phonePairing": {
     "title": "Połącz telefon",
