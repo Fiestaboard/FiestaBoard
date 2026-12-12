@@ -24,13 +24,22 @@ import {
 
 export type PadTool = "brush" | "eraser" | "fill" | "picker";
 
-const ZOOMS = [2, 4, 6, 8, 12, 16];
+const ZOOMS = [1, 2, 3, 4, 6, 8, 12, 16];
+/** The zoom before the pad has measured its room (and in tests, where nothing is measured). */
+const DEFAULT_ZOOM = 8;
+/** The pad's frame: 1px border + 4px padding each side. */
+const PAD_FRAME = 10;
 
 /** The pad's tools in 04b's Tool rail (`135:140352`); shapes on the pad are not built yet (DD-W). */
 const RAIL_TOOLS: readonly ToolRailTool[] = ["brush", "eraser", "fill", "eyedropper"];
 const toRail = (tool: PadTool): ToolRailTool => (tool === "picker" ? "eyedropper" : tool);
 const fromRail = (tool: ToolRailTool): PadTool => (tool === "eyedropper" ? "picker" : (tool as PadTool));
-const DEFAULT_ZOOM_INDEX = 3;
+
+/** The largest zoom at which *width* pixels fit *room* screen pixels (L1-3: the pad fits its card). */
+export function fitZoom(room: number, width: number): number {
+  const fits = ZOOMS.filter((zoom) => width * zoom <= room - PAD_FRAME);
+  return Math.min(DEFAULT_ZOOM * 2, fits.at(-1) ?? ZOOMS[0]);
+}
 
 interface CanvasDrawTabProps {
   content: CanvasContent | null | undefined;
@@ -50,7 +59,10 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
   const [tool, setTool] = useState<PadTool>("brush");
   const [color, setColor] = useState("#ff0000");
   const [hexDraft, setHexDraft] = useState("#ff0000");
-  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  // null: fit the pad to its card; a number once the person zooms.
+  const [chosenZoom, setChosenZoom] = useState<number | null>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const gridSwitchId = useId();
@@ -59,8 +71,25 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
 
   const grid = useMemo(() => decodePixels(content, width, height), [content, width, height]);
 
+  useEffect(() => {
+    const element = roomRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const measured = Math.floor(entry?.contentRect.width ?? 0);
+      if (measured > 0) setRoom(measured);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const zoom = chosenZoom ?? (room ? fitZoom(room, width) : DEFAULT_ZOOM);
+  const zoomOut = ZOOMS.filter((z) => z < zoom).at(-1);
+  const zoomIn = ZOOMS.find((z) => z > zoom);
+
+  // One stroke (a drag, a fill, a Space press) is one Undo step: its first
+  // change is recorded, the rest of the stroke rides on it.
+  const recordedStrokeRef = useRef<number | null>(null);
   const commit = useCallback(
-    (next: PixelGrid) => {
+    (next: PixelGrid, stroke?: number) => {
       if (next === grid) return;
       try {
         const references = [content?.background, ...(content?.shapes ?? []).flatMap(Object.values)].filter(
@@ -68,12 +97,18 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
         );
         const { palette, pixels } = encodePixels(next, content?.palette ?? {}, references);
         setError(null);
-        history.commit({ ...(content ?? {}), size: content?.size ?? [width, height], palette, pixels });
+        const nextContent = { ...(content ?? {}), size: content?.size ?? [width, height], palette, pixels };
+        if (stroke !== undefined && recordedStrokeRef.current === stroke) {
+          onContentChange(nextContent);
+          return;
+        }
+        recordedStrokeRef.current = stroke ?? null;
+        history.commit(nextContent);
       } catch {
         setError(t("tooManyColors", { max: MAX_PALETTE_COLORS }));
       }
     },
-    [content, grid, height, history, t, width],
+    [content, grid, height, history, onContentChange, t, width],
   );
 
   const chooseColor = (value: string) => {
@@ -118,8 +153,9 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
             size="icon-sm"
             variant="outline"
             aria-label={t("zoomOut")}
-            disabled={zoomIndex === 0}
-            onClick={() => setZoomIndex((z) => Math.max(0, z - 1))}
+            className="pointer-coarse:size-11"
+            disabled={zoomOut === undefined}
+            onClick={() => zoomOut !== undefined && setChosenZoom(zoomOut)}
           >
             <ZoomOut aria-hidden="true" />
           </Button>
@@ -127,8 +163,9 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
             size="icon-sm"
             variant="outline"
             aria-label={t("zoomIn")}
-            disabled={zoomIndex === ZOOMS.length - 1}
-            onClick={() => setZoomIndex((z) => Math.min(ZOOMS.length - 1, z + 1))}
+            className="pointer-coarse:size-11"
+            disabled={zoomIn === undefined}
+            onClick={() => zoomIn !== undefined && setChosenZoom(zoomIn)}
           >
             <ZoomIn aria-hidden="true" />
           </Button>
@@ -173,14 +210,16 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
             redo: tRail("redo"),
           }}
         />
-        <Box className="min-w-0">
+        <Box ref={roomRef} className="w-full min-w-0">
           <PixelPad
             grid={grid}
             tool={tool}
             color={color}
-            zoom={ZOOMS[zoomIndex]}
+            zoom={zoom}
             showGrid={showGrid}
             onChange={commit}
+            onUndo={history.undo}
+            onRedo={history.redo}
             onPick={(picked) => {
               if (picked) {
                 setColor(picked);
@@ -207,8 +246,12 @@ interface PixelPadProps {
   /** Screen pixels per canvas pixel. */
   zoom: number;
   showGrid: boolean;
-  onChange: (grid: PixelGrid) => void;
+  /** A changed grid; *stroke* names the stroke it belongs to (one Undo step per stroke). */
+  onChange: (grid: PixelGrid, stroke: number) => void;
   onPick: (color: PixelColor) => void;
+  /** Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (or Ctrl+Y) on the pad: the pad's own history, never the page's fields. */
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 /**
@@ -216,7 +259,7 @@ interface PixelPadProps {
  * keys move a cursor and Space (or Enter) applies the tool there; the
  * cursor's position and colour are announced.
  */
-export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }: PixelPadProps) {
+export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick, onUndo, onRedo }: PixelPadProps) {
   const t = useTranslations("canvasEditor");
   const height = grid.length;
   const width = grid[0]?.length ?? 0;
@@ -227,6 +270,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
   // its own result before the parent re-renders.
   const strokeGridRef = useRef<PixelGrid>(grid);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const strokeRef = useRef(0);
   const hintId = useId();
 
   useEffect(() => {
@@ -283,7 +327,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
         if (continuing) return;
         const next = floodFill(base, x, y, color);
         strokeGridRef.current = next;
-        onChange(next);
+        onChange(next, strokeRef.current);
         return;
       }
       const paint: PixelColor = tool === "eraser" ? null : color;
@@ -317,7 +361,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
       }
       if (!changed) return;
       strokeGridRef.current = next;
-      onChange(next);
+      onChange(next, strokeRef.current);
     },
     [color, grid, height, onChange, onPick, tool, width],
   );
@@ -333,6 +377,16 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
+      // The browser's own undo would step back the last typed field (Columns);
+      // on the pad, Undo is the pad's (LED walk 1, L1-6).
+      e.preventDefault();
+      e.stopPropagation();
+      if (key === "y" || e.shiftKey) onRedo?.();
+      else onUndo?.();
+      return;
+    }
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -347,6 +401,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
     } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       setCursor(at);
+      strokeRef.current += 1;
       apply(at.x, at.y, false);
     }
   };
@@ -370,6 +425,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
           onPointerDown={(e) => {
             paintingRef.current = tool === "brush" || tool === "eraser";
             e.currentTarget.setPointerCapture?.(e.pointerId);
+            strokeRef.current += 1;
             const { x, y } = cellAt(e);
             apply(x, y, false);
           }}

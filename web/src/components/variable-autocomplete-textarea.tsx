@@ -22,6 +22,9 @@ interface VariableAutocompleteTextareaProps {
   className?: string;
   id?: string;
   ariaLabel?: string;
+  /** Marks the field invalid and names the sentence that says why. */
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
   disabled?: boolean;
 }
 
@@ -68,7 +71,18 @@ function cursorIsInString(text: string, caret: number): boolean {
 
 export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, VariableAutocompleteTextareaProps>(
   function VariableAutocompleteTextarea(
-    { value, onChange, onKnownVariablesChange, placeholder, className, id, ariaLabel, disabled },
+    {
+      value,
+      onChange,
+      onKnownVariablesChange,
+      placeholder,
+      className,
+      id,
+      ariaLabel,
+      ariaInvalid,
+      ariaDescribedBy,
+      disabled,
+    },
     ref,
   ) {
     const innerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -185,6 +199,8 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
           ref={innerRef}
           id={id}
           aria-label={ariaLabel}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={ariaDescribedBy}
           value={value}
           onChange={(e) => {
             onChange(e.target.value);

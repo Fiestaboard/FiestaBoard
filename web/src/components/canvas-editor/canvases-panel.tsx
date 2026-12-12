@@ -29,11 +29,19 @@ import {
   ToggleGroup,
 } from "@fiestaboard/ui";
 import { Plus, Trash2 } from "lucide-react";
-import { forwardRef, type RefObject, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, type RefObject, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
-import { CanvasShapesEditor } from "@/components/canvas-editor/canvas-shapes-editor";
+import { fieldKindOf, refusalEntries, shapeFieldFromPath } from "@/components/canvas-editor/canvas-field-checks";
+import {
+  CanvasShapesEditor,
+  fieldProblemSentence,
+  impliedProblem,
+  SHAPE_FIELDS,
+  shapeFieldLabel,
+} from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-picker";
 import { CanvasLayers } from "@/components/complex-editing/canvas-layers";
 import { useTranslations } from "@/i18n/translations";
@@ -50,6 +58,56 @@ import {
 
 const SIDES: Exclude<CanvasBleedSide, "all">[] = ["top", "left", "right", "bottom"];
 const CANVAS_ID = /^[a-z0-9_-]{1,16}$/;
+
+type Translate = ReturnType<typeof useTranslations>;
+
+/** "sky, shape 2: Radius needs a number or one {{…}} value" for a shape field a render or refusal named. */
+function shapeProblemText(
+  t: Translate,
+  canvas: Canvas | undefined,
+  canvasId: string,
+  shapeIndex: number,
+  field: string,
+): string | null {
+  const shape = canvas?.content?.shapes?.[shapeIndex];
+  const kind = fieldKindOf(SHAPE_FIELDS, shape, field);
+  const problem = kind ? impliedProblem(field, kind) : null;
+  if (!problem) return null;
+  return t("shapeProblem", {
+    canvas: canvasId,
+    index: shapeIndex + 1,
+    sentence: fieldProblemSentence(t, shapeFieldLabel(t, field), problem),
+  });
+}
+
+/** The hub's refusal in sentences: never its validation JSON (L1-7). */
+function refusalSentences(t: Translate, error: string, canvases: Canvas[]): string[] {
+  const entries = refusalEntries(error);
+  if (!entries) return [t("serverError", { message: error })];
+  const sentences = entries.map(({ canvasIndex, ref }) => {
+    const canvas = canvasIndex === null ? undefined : canvases[canvasIndex];
+    if (canvas && ref) {
+      const text = shapeProblemText(t, canvas, canvas.id, ref.shapeIndex, ref.field);
+      if (text) return text;
+    }
+    return canvas ? t("canvasProblem", { canvas: canvas.id }) : t("refusedPlain");
+  });
+  return [...new Set(sentences)];
+}
+
+/** Shape fields the last render or refusal named for *canvas*, as `"<shape index>.<field>"`. */
+function flaggedFields(canvas: Canvas, index: number, issues: CanvasIssue[], error: string | null): Set<string> {
+  const flagged = new Set<string>();
+  for (const issue of issues) {
+    if (issue.canvas_id !== canvas.id) continue;
+    const ref = shapeFieldFromPath(issue.path);
+    if (ref) flagged.add(`${ref.shapeIndex}.${ref.field}`);
+  }
+  for (const { canvasIndex, ref } of (error && refusalEntries(error)) || []) {
+    if (canvasIndex === index && ref) flagged.add(`${ref.shapeIndex}.${ref.field}`);
+  }
+  return flagged;
+}
 
 function initialCanvasTab(canvas: Canvas): "draw" | "shapes" | "source" {
   if (canvas.source?.trim()) return "source";
@@ -109,6 +167,12 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   }
   const idInputRef = useRef<HTMLInputElement>(null);
   const [activation, setActivation] = useState(0);
+  // The toast's Undo runs after later edits: it restores into the canvases as they are then.
+  const latest = useRef({ canvases, onChange });
+  useEffect(() => {
+    latest.current = { canvases, onChange };
+  });
+  const refusal = useMemo(() => (error ? refusalSentences(t, error, canvases) : []), [t, error, canvases]);
 
   useImperativeHandle(
     ref,
@@ -155,9 +219,31 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     onChange(canvases.map((c) => (c.id === id ? next : c)));
   };
   const remove = (id: string) => {
+    const index = canvases.findIndex((c) => c.id === id);
+    if (index === -1) return;
+    const removed = canvases[index];
     const rest = canvases.filter((c) => c.id !== id);
     onChange(rest);
     setActiveId(rest[0]?.id ?? null);
+    // L1-6: nothing vanishes without a way back. Undo puts it back where it was.
+    toast(t("deleted", { name: removed.id }), {
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          const { canvases: now, onChange: change } = latest.current;
+          if (now.length >= MAX_CANVASES) {
+            toast.error(t("limitReached", { max: MAX_CANVASES }));
+            return;
+          }
+          // A canvas added since may have taken the name.
+          const restored = now.some((c) => c.id === removed.id) ? { ...removed, id: nextCanvasId(now) } : removed;
+          const next = [...now];
+          next.splice(Math.min(index, now.length), 0, restored);
+          change(next);
+          setActiveId(restored.id);
+        },
+      },
+    });
   };
 
   return (
@@ -181,10 +267,14 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
           {t("limitReached", { max: MAX_CANVASES })}
         </Text>
       )}
-      {error && (
-        <Text size="xs" tone="destructive" role="alert" data-testid="canvas-error">
-          {t("serverError", { message: error })}
-        </Text>
+      {refusal.length > 0 && (
+        <Stack gap="0.5" role="alert" data-testid="canvas-error">
+          {refusal.map((sentence) => (
+            <Text key={sentence} size="xs" tone="destructive">
+              {sentence}
+            </Text>
+          ))}
+        </Stack>
       )}
       {issues.length > 0 && (
         <Stack
@@ -195,11 +285,16 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
           <Text size="xs" weight="medium" tone="warning">
             {t("issuesTitle")}
           </Text>
-          {issues.map((issue, i) => (
-            <Text key={i} size="xs" tone="warning">
-              {t("issue", { canvas: issue.canvas_id, path: issue.path, message: issue.message })}
-            </Text>
-          ))}
+          {issues.map((issue, i) => {
+            const ref = shapeFieldFromPath(issue.path);
+            const canvas = canvases.find((c) => c.id === issue.canvas_id);
+            const sentence = ref && shapeProblemText(t, canvas, issue.canvas_id, ref.shapeIndex, ref.field);
+            return (
+              <Text key={i} size="xs" tone="warning">
+                {sentence || t("issue", { canvas: issue.canvas_id, path: issue.path, message: issue.message })}
+              </Text>
+            );
+          })}
         </Stack>
       )}
 
@@ -221,7 +316,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
               </Toggle>
             ))}
           </ToggleGroup>
-          {canvases.map((canvas) => {
+          {canvases.map((canvas, index) => {
             const identity = identities.get(canvas.id)!;
             if (!identity.visited) return null;
             const isActive = canvas.id === active?.id;
@@ -234,6 +329,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   gridRows={gridRows}
                   gridCols={gridCols}
                   board={board}
+                  fieldProblems={isActive ? flaggedFields(canvas, index, issues, error) : undefined}
                   onChange={(next) => {
                     replace(canvas.id, next);
                     if (next.id !== canvas.id) setActiveId(next.id);
@@ -256,6 +352,7 @@ interface CanvasEditorProps {
   gridRows: number;
   gridCols: number;
   board: PixelBoard;
+  fieldProblems?: ReadonlySet<string>;
   onChange: (canvas: Canvas) => void;
   onDelete: () => void;
 }
@@ -267,6 +364,7 @@ function CanvasEditor({
   gridRows,
   gridCols,
   board,
+  fieldProblems,
   onChange,
   onDelete,
 }: CanvasEditorProps) {
@@ -332,6 +430,7 @@ function CanvasEditor({
         <Button
           size="sm"
           variant="destructive"
+          className="pointer-coarse:h-11"
           onClick={onDelete}
           aria-label={t("deleteCanvasAria", { id: canvas.id })}
         >
@@ -360,13 +459,13 @@ function CanvasEditor({
           <AreaField
             label={t("areaRows")}
             value={canvas.area.rows}
-            max={gridRows}
+            max={Math.max(1, gridRows - canvas.area.row + 1)}
             onChange={(rows) => setArea({ ...canvas.area, rows })}
           />
           <AreaField
             label={t("areaCols")}
             value={canvas.area.cols}
-            max={gridCols}
+            max={Math.max(1, gridCols - canvas.area.col + 1)}
             onChange={(cols) => setArea({ ...canvas.area, cols })}
           />
         </Grid>
@@ -460,6 +559,7 @@ function CanvasEditor({
         <TabsContent value="shapes" className="pt-3" keepMounted>
           <CanvasShapesEditor
             shapes={canvas.content?.shapes ?? []}
+            fieldProblems={fieldProblems}
             onChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
           />
         </TabsContent>
@@ -487,7 +587,18 @@ function AreaField({
   max: number;
   onChange: (value: number) => void;
 }) {
+  const t = useTranslations("canvasEditor");
   const id = useId();
+  const sentenceId = `${id}-range`;
+  // Typed text is kept as typed; a value from outside (the picker) replaces it.
+  const [draft, setDraft] = useState(String(value));
+  const [seen, setSeen] = useState(value);
+  // "refused": the typed value is not used; "clamped": it was brought inside the board.
+  const [problem, setProblem] = useState<"refused" | "clamped" | null>(null);
+  if (seen !== value) {
+    setSeen(value);
+    setDraft(String(value));
+  }
   return (
     <Stack gap="1">
       <Label htmlFor={id} className="text-xs">
@@ -496,15 +607,47 @@ function AreaField({
       <Input
         id={id}
         type="number"
+        inputMode="numeric"
         min={1}
         max={max}
-        value={value}
-        className="h-8 text-xs"
+        value={draft}
+        aria-invalid={problem === "refused" ? true : undefined}
+        aria-describedby={problem ? sentenceId : undefined}
+        className="h-8 text-xs pointer-coarse:h-11"
         onChange={(e) => {
-          const n = Math.floor(Number(e.target.value));
-          if (Number.isFinite(n) && n >= 1) onChange(n);
+          const raw = e.target.value;
+          setDraft(raw);
+          if (raw.trim() === "") {
+            setProblem(null);
+            return;
+          }
+          const n = Number(raw);
+          if (!Number.isInteger(n) || n < 1) {
+            setProblem("refused");
+            return;
+          }
+          if (n > max) {
+            // L1-7: past the board is brought back to its edge, and the field says so.
+            setProblem("clamped");
+            setDraft(String(max));
+            if (max !== value) onChange(max);
+            return;
+          }
+          setProblem(null);
+          onChange(n);
+        }}
+        onBlur={() => {
+          if (problem === "refused" || draft.trim() === "") {
+            setDraft(String(value));
+            setProblem(null);
+          }
         }}
       />
+      {problem && (
+        <Text id={sentenceId} size="xs" tone={problem === "refused" ? "destructive" : "muted"}>
+          {t("areaRange", { field: label, min: 1, max })}
+        </Text>
+      )}
     </Stack>
   );
 }
