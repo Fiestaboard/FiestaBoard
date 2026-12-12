@@ -7,7 +7,7 @@
 "use client";
 
 import { ListRowGroup, Stack, Text } from "@fiestaboard/ui";
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 
 export interface MoreSectionProps {
   /** The group's small label ("Preview", "Page"); omitted for the Delete group. */
@@ -21,7 +21,7 @@ export function MoreSection({ label, children, ...rest }: MoreSectionProps) {
   return (
     <Stack gap="1" data-slot="editor-more-section" data-testid={rest["data-testid"]}>
       {label && (
-        <Text as="p" size="xs" tone="muted" className="pt-2 text-[11px] uppercase tracking-wide">
+        <Text as="p" size="xs" tone="muted" className="pt-2 text-[11px] leading-4 uppercase tracking-wide">
           {label}
         </Text>
       )}
@@ -31,4 +31,21 @@ export function MoreSection({ label, children, ...rest }: MoreSectionProps) {
       </ListRowGroup>
     </Stack>
   );
+}
+
+/**
+ * An action row in More closes More before it acts, as a menu item does, so a
+ * dialog it opens is never under the (inert) More panel. More has several hosts
+ * (the touch toolbar's sheet and popover, the tablet tool, the LED editor), so
+ * this asks whichever popup holds the row to close, with the Escape every one
+ * of them honours, and acts on the next frame, after the popup has let go.
+ */
+export function closeMoreThen(event: SyntheticEvent, action: () => void) {
+  const inPopup = (event.currentTarget as HTMLElement).closest(
+    '[data-slot="popover-content"], [data-slot="sheet-content"], [role="dialog"]',
+  );
+  if (inPopup) {
+    event.currentTarget.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    requestAnimationFrame(action);
+  } else action();
 }

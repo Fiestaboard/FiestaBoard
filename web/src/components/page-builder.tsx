@@ -103,7 +103,7 @@ import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import type { StrokeCell } from "@/components/drawable-board-preview";
 import { DrawableBoardPreview } from "@/components/drawable-board-preview";
-import { MoreSection } from "@/components/editor-more-rows";
+import { closeMoreThen, MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
 import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
@@ -3199,7 +3199,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               render={<button type="button" aria-keyshortcuts="?" />}
               leading={<Zap aria-hidden className="size-4" />}
               title={tShortcuts("button")}
-              onClick={() => shortcutList.setOpenFrom("header")}
+              onClick={(event) => closeMoreThen(event, () => shortcutList.setOpenFrom("header"))}
             />
           )}
           {/* Export: on every page, saved or not (UX-1-4). */}
@@ -3207,7 +3207,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             render={<button type="button" />}
             leading={<Upload aria-hidden className="size-4" />}
             title={t("exportPageTooltip")}
-            onClick={openExport}
+            onClick={(event) => closeMoreThen(event, openExport)}
           />
         </MoreSection>
       )}
@@ -3218,7 +3218,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             className="text-destructive [&_[data-slot=list-row-title]]:text-destructive"
             leading={<Trash2 aria-hidden className="size-4" />}
             title={tIde("deletePage")}
-            onClick={() => setDeleteOpen(true)}
+            onClick={(event) => closeMoreThen(event, () => setDeleteOpen(true))}
           />
         </MoreSection>
       )}
