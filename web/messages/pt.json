@@ -3926,7 +3926,9 @@
     "previewTarget": "Destino da pré-visualização",
     "previewTargetTrigger": "Pré-visualizar em {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "salvo pela última vez {time}"
+    "lastSaved": "salvo pela última vez {time}",
+    "moreGroupPreview": "Pré-visualização",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "agora mesmo",
@@ -4500,7 +4502,8 @@
     "doesNotFit": "Não cabe",
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desativado em Integrações"
+    "missingOff": "{plugin} está desativado em Integrações",
+    "renderAtRowTitle": "Pré-visualizar às"
   },
   "templateCard": {
     "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",

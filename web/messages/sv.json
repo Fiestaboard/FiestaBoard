@@ -3926,7 +3926,9 @@
     "previewTarget": "Förhandsvisningsmål",
     "previewTargetTrigger": "Förhandsvisa på {target}",
     "discardDraft": "Släng",
-    "lastSaved": "senast sparad {time}"
+    "lastSaved": "senast sparad {time}",
+    "moreGroupPreview": "Förhandsvisning",
+    "moreGroupPage": "Sida"
   },
   "editorHeader": {
     "justNow": "nyss",
@@ -4500,7 +4502,8 @@
     "doesNotFit": "Ryms inte",
     "fitReport": "Rad {line} är {widest} av {cols} kolumner",
     "nothingCut": "inget klipps",
-    "missingOff": "{plugin} är avstängt under Integrationer"
+    "missingOff": "{plugin} är avstängt under Integrationer",
+    "renderAtRowTitle": "Förhandsvisa kl."
   },
   "templateCard": {
     "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
