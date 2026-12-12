@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -49,11 +49,23 @@ describe("TemplateBandLane", () => {
     expect(second.style.height).toBe("48px");
   });
 
-  it("is a rail that says its integration and line on hover when the card is narrow", () => {
+  // FABLE-2685 should-fix 3: the rail's name is the kit tooltip, reachable by
+  // keyboard, not a slow native title.
+  it("is a focusable rail whose tooltip says its integration and line when the card is narrow", async () => {
     render(<Lane lane="rail" onChange={vi.fn()} lines={["", "", "", "", "", "", "", "{{date_time.day}}"]} />);
     const [rail] = screen.getAllByTestId("row-band");
-    expect(rail).toHaveAttribute("title", "date_time · line 8");
+    expect(rail).not.toHaveAttribute("title");
     expect(rail).toHaveAccessibleName("date_time · line 8");
     expect(within(rail).queryByText("date_time")).toBeNull();
+    act(() => rail.focus());
+    expect(rail).toHaveFocus();
+    await userEvent.hover(rail);
+    // The name shows in the kit's tooltip (the rail itself only has its aria-label).
+    expect(await screen.findByText("date_time · line 8", {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it("sets a labelled band's name small enough to read whole (FABLE-2685 should-fix 3)", () => {
+    render(<Lane lane="wide" onChange={vi.fn()} lines={["{{date_time.day}}"]} />);
+    expect(screen.getByTestId("row-band")).toHaveClass("[&_[data-slot=row-band-label]]:text-[10px]");
   });
 });

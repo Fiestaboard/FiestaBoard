@@ -1,6 +1,15 @@
 "use client";
 
-import { Box, RowBand, type RowBandMenuItem } from "@fiestaboard/ui";
+import {
+  Box,
+  RowBand,
+  type RowBandMenuItem,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@fiestaboard/ui";
 import { useState } from "react";
 
 import type { useTranslations } from "@/i18n/translations";
@@ -56,56 +65,67 @@ export function TemplateBandLane<A>({
   };
 
   return (
-    <Box
-      role="list"
-      aria-label={t("bandsLabel")}
-      data-slot="template-band-lane"
-      data-lane={lane}
-      className="relative min-w-0 flex-1"
-    >
-      {bands.map((band) => {
-        const y = top(band.start);
-        const height = Math.max(20, top(band.end + 1) - y);
-        const title = band.name ? `${band.name} · ${lines(band)}` : lines(band);
-        if (lane === "rail") {
+    <TooltipProvider>
+      <Box
+        role="list"
+        aria-label={t("bandsLabel")}
+        data-slot="template-band-lane"
+        data-lane={lane}
+        className="relative min-w-0 flex-1"
+      >
+        {bands.map((band) => {
+          const y = top(band.start);
+          const height = Math.max(20, top(band.end + 1) - y);
+          const title = band.name ? `${band.name} · ${lines(band)}` : lines(band);
+          if (lane === "rail") {
+            return (
+              // The name is the kit tooltip, on hover and on focus (FABLE-2685 should-fix 3).
+              <Box key={band.id} role="listitem" className="absolute inset-x-0" style={{ top: y, height }}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Text
+                      as="span"
+                      tabIndex={0}
+                      data-testid="row-band"
+                      aria-label={title}
+                      className="focus-ring flex h-full cursor-help justify-center rounded-sm py-1"
+                    >
+                      <Text as="span" aria-hidden className="block h-full w-0.5 rounded-full bg-muted-foreground/60" />
+                    </Text>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <Text>{title}</Text>
+                  </TooltipContent>
+                </Tooltip>
+              </Box>
+            );
+          }
           return (
-            <Box
-              key={band.id}
-              role="listitem"
-              data-testid="row-band"
-              title={title}
-              aria-label={title}
-              className="absolute inset-x-0 flex cursor-help justify-center py-1"
-              style={{ top: y, height }}
-            >
-              <Box aria-hidden className="h-full w-0.5 rounded-full bg-muted-foreground/60" />
+            <Box key={band.id} role="listitem" className="absolute inset-x-0 pl-1" style={{ top: y }}>
+              <RowBand
+                data-testid="row-band"
+                title={title}
+                className={
+                  // 10 px so `date_time` and `countdown` read whole in the 96 px gutter (FABLE-2685).
+                  "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:truncate [&_[data-slot=row-band-label]]:text-[10px] [&_[data-slot=row-band-meta]]:truncate" +
+                  (height < BAND_META_MIN_HEIGHT ? " [&_[data-slot=row-band-meta]]:hidden" : "")
+                }
+                style={{ height }}
+                label={band.label ?? sentence(lines(band))}
+                meta={band.label ? undefined : ""}
+                rows={[band.start, band.end]}
+                formatRows={(start, end) =>
+                  start === end ? t("bandLine", { line: start }) : t("bandLines", { start, end })
+                }
+                selected={selected === band.id}
+                onSelectedChange={(on) => setSelected(on ? band.id : null)}
+                menu={menu(band.id)}
+                menuLabel={t("bandMenu", { label: band.label ?? band.start })}
+              />
             </Box>
           );
-        }
-        return (
-          <Box key={band.id} role="listitem" className="absolute inset-x-0 pl-1" style={{ top: y }}>
-            <RowBand
-              data-testid="row-band"
-              title={title}
-              className={
-                "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:truncate [&_[data-slot=row-band-meta]]:truncate" +
-                (height < BAND_META_MIN_HEIGHT ? " [&_[data-slot=row-band-meta]]:hidden" : "")
-              }
-              style={{ height }}
-              label={band.label ?? sentence(lines(band))}
-              meta={band.label ? undefined : ""}
-              rows={[band.start, band.end]}
-              formatRows={(start, end) =>
-                start === end ? t("bandLine", { line: start }) : t("bandLines", { start, end })
-              }
-              selected={selected === band.id}
-              onSelectedChange={(on) => setSelected(on ? band.id : null)}
-              menu={menu(band.id)}
-              menuLabel={t("bandMenu", { label: band.label ?? band.start })}
-            />
-          </Box>
-        );
-      })}
-    </Box>
+        })}
+      </Box>
+    </TooltipProvider>
   );
 }

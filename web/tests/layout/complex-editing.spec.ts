@@ -250,7 +250,7 @@ for (const theme of ["light", "dark"] as const) {
       // W-10: data rows only, named for the part; plain text such as THIS WEEK and
       // a colour run get no band (Y-4). 96 columns leave no room for labels: a rail.
       await expect(bands.getByTestId("row-band")).toHaveCount(1);
-      await expect(bands.getByTestId("row-band")).toHaveAttribute("title", "date_time · line 10");
+      await expect(bands.getByTestId("row-band")).toHaveAccessibleName("date_time · line 10");
       await finish(page, testInfo, `impl-1440-${theme}-big-board`);
 
       // Tile md crops the board: the minimap appears, the page stays inside the viewport.
@@ -329,7 +329,7 @@ for (const theme of ["light", "dark"] as const) {
       const boxes = await bands.evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
-          return { top: r.top, bottom: r.bottom, width: r.width, title: el.getAttribute("title") };
+          return { top: r.top, bottom: r.bottom, width: r.width, title: el.getAttribute("aria-label") };
         }),
       );
       for (const box of boxes) {
@@ -352,7 +352,7 @@ for (const theme of ["light", "dark"] as const) {
     test("1440: a band is exactly its part's rows (X-5)", async ({ page }) => {
       await openEditor(page, "lobby-this-week", 1440, theme);
       const band = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band");
-      await expect(band).toHaveAttribute("title", "date_time · line 10");
+      await expect(band).toHaveAccessibleName("date_time · line 10");
       const rows = page.locator('[data-slot="template-card"] .ProseMirror p');
       await expect(rows.first()).toBeVisible();
       const [bandBox, lineHeight] = await Promise.all([

@@ -294,7 +294,7 @@ describe("Template card bands (Y-4)", () => {
     const card = document.querySelector('[data-slot="template-card"]')!;
     const bands = card.querySelectorAll('[data-testid="row-band"]');
     expect(bands).toHaveLength(1);
-    expect(bands[0]).toHaveAttribute("title", "date_time · line 5");
+    expect(bands[0]).toHaveAccessibleName("date_time · line 5");
   });
 
   it("draws no band without the host's say-so", async () => {
