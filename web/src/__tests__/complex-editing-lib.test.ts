@@ -279,7 +279,7 @@ describe("overflowCutText (X-1)", () => {
 
 describe("wrapPlan (X-1)", () => {
   it("pushes the lines below down when blank rows elsewhere make room", () => {
-    const plan = wrapPlan(KITCHEN, 1, 6, 22);
+    const plan = wrapPlan(KITCHEN, [], 1, 6, 22);
     expect(plan).toMatchObject({ line: 1, rowsNeeded: 2, insert: 1, fits: true, needsRows: 4 });
     expect(plan.moved).toEqual({ from: 2, to: 4, rows: 1, direction: "down" });
   });
@@ -287,38 +287,54 @@ describe("wrapPlan (X-1)", () => {
   it("counts every blank row on the board, not only the rows right below the line", () => {
     // The walk's page: text right under line 1, blanks at 3, 5 and 6.
     const lines = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN TODAY AT TEN", "LUNCH AT NOON", "", "X", "", ""];
-    const plan = wrapPlan(lines, 1, 6, 22);
+    const plan = wrapPlan(lines, [], 1, 6, 22);
     expect(plan.rowsNeeded).toBe(3);
     expect(plan.fits).toBe(true);
   });
 
   it("uses blank rows directly below without moving anything", () => {
-    const plan = wrapPlan([KITCHEN[0], "", "LUNCH", "", "", ""], 1, 6, 22);
+    const plan = wrapPlan([KITCHEN[0], "", "LUNCH", "", "", ""], [], 1, 6, 22);
     expect(plan).toMatchObject({ insert: 0, fits: true, moved: null });
   });
 
   it("pulls the line up when the only blank rows are above it", () => {
     const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""];
-    const plan = wrapPlan(lines, 5, 6, 22);
+    const plan = wrapPlan(lines, [], 5, 6, 22);
     expect(plan.fits).toBe(true);
     expect(plan.moved).toEqual({ from: 4, to: 5, rows: 1, direction: "up" });
   });
 
   it("is refused only when the board is full, with the rows it needs", () => {
     const full = [KITCHEN[0], "B", "C", "D", "E", "F"];
-    expect(wrapPlan(full, 1, 6, 22)).toMatchObject({ fits: false, needsRows: 7 });
+    expect(wrapPlan(full, [], 1, 6, 22)).toMatchObject({ fits: false, needsRows: 7 });
   });
 
   it("never counts a row with text below as free, even one that may render blank", () => {
-    const plan = wrapPlan([KITCHEN[0], "{{weather.alert}}", "", "", "", ""], 1, 6, 22);
+    const plan = wrapPlan([KITCHEN[0], "{{weather.alert}}", "", "", "", ""], [], 1, 6, 22);
     expect(plan.insert).toBe(1);
   });
 
-  it("inserts nothing for a line whose variables may be shorter today", () => {
-    expect(wrapPlan(["{{news.headline}} TODAY IS A VERY LONG DAY", "X"], 1, 2, 22)).toMatchObject({
+  it("inserts nothing for a line whose variables may be shorter today, and takes the blank rows under it", () => {
+    expect(wrapPlan(["{{news.headline}} TODAY IS A VERY LONG DAY", "", "X"], [], 1, 3, 22)).toMatchObject({
       insert: 0,
       fits: true,
+      blockedBy: null,
     });
+  });
+
+  // FABLE-2680 M3: a line whose length only the hub knows cannot push; text under it is in the way.
+  it("refuses a line with variables when the row under it has text, naming that line", () => {
+    expect(wrapPlan(["{{news.headline}} TODAY IS A VERY LONG DAY", "X"], [], 1, 2, 22)).toMatchObject({
+      fits: false,
+      blockedBy: 2,
+    });
+  });
+
+  // FABLE-2680 M1: the rows a wrapping line flows into are taken.
+  it("never takes the rows a wrapping line above flows into", () => {
+    const after = [KITCHEN[0], "", "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E"];
+    const plan = wrapPlan(after, [true, false, false, false, false, false], 4, 6, 22);
+    expect(plan).toMatchObject({ fits: false, needsRows: 7 });
   });
 });
 
@@ -348,6 +364,19 @@ describe("applyWrapPlans (X-1)", () => {
     const { state: next } = applyWrapPlans(meta(["", KITCHEN[0], "X"]), [2], 3, 22, "left");
     expect(next.lines).toEqual([KITCHEN[0], "", "X"]);
     expect(next.wraps).toEqual([true, false, false]);
+  });
+
+  // FABLE-2680 M1: Wrap all counts the row the first wrap takes.
+  it("wraps only the lines that still fit once the lines above have wrapped", () => {
+    const lines = [KITCHEN[0], "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E", ""];
+    const { state: next, wrapped } = applyWrapPlans(meta(lines), [1, 3], 6, 22, "left");
+    expect(wrapped).toEqual([1]);
+    expect(next.lines).toEqual([KITCHEN[0], "", "LUNCH AT NOON", lines[2], "D", "E"]);
+  });
+
+  it("says where each wrapped line is now", () => {
+    const { at } = applyWrapPlans(meta(["", KITCHEN[0], "X"]), [2], 3, 22, "left");
+    expect(at).toEqual([1]);
   });
 
   it("wraps every line that fits, top first, and skips one that does not", () => {

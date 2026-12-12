@@ -27,6 +27,8 @@ const ONE_COLUMN_ATOMS = new Set(["colorTile"]);
 
 const CUT_ATTRS = {
   class: "text-destructive underline decoration-destructive decoration-2 underline-offset-4",
+  // Inline, over any span rule: the cut text soft-wraps with the rest of its row (Den TV, FABLE-2680).
+  style: "white-space: inherit",
   "data-slot": "overflow-cut",
 };
 

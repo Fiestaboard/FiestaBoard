@@ -116,6 +116,16 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
   // The cut text is underlined where it is typed.
   await expect(page.locator('[data-slot="overflow-cut"]')).toHaveText("LONG FOR THE KITCHEN");
+  // FABLE-2680: it soft-wraps with its row, never nowrap.
+  const [cutSpace, rowSpace] = await Promise.all([
+    page.locator('[data-slot="overflow-cut"]').evaluate((el) => getComputedStyle(el).whiteSpace),
+    page
+      .locator(".ProseMirror p")
+      .first()
+      .evaluate((el) => getComputedStyle(el).whiteSpace),
+  ]);
+  expect(cutSpace).toBe(rowSpace);
+  expect(cutSpace).not.toBe("nowrap");
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "x1-wrap-before-1440.png") });
@@ -145,6 +155,53 @@ test("Wrap is disabled only when the board is full, with the reason (X-1)", asyn
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "x1-wrap-full-1440.png") });
+});
+
+// FABLE-2680 M1: Wrap all never gives a second line the row the first wrap takes.
+test("Wrap all that fit counts the row the first wrap takes (FABLE-2680 M1)", async ({ page }) => {
+  const dinner = "DINNER IS AT SIX IN THE DINING ROOM";
+  const bodies = await openPage(page, [KITCHEN_LONG, "LUNCH AT NOON", dinner, "D", "E", ""]);
+  await expect(card(page).getByText("1 of 2 fit · 1 row moves down")).toBeVisible();
+  await card(page).getByRole("button", { name: "Wrap all that fit" }).click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([KITCHEN_LONG, "", "LUNCH AT NOON", dinner, "D", "E"]);
+  // Line 1 keeps its second row; the line that no longer fits says why.
+  await expect(card(page).getByRole("button", { name: "Wrap line 4" })).toBeDisabled();
+  await expect(card(page).getByRole("button", { name: "Wrap line 4" })).toHaveAccessibleDescription(
+    "Kitchen board has 6 rows · this needs 7",
+  );
+});
+
+// FABLE-2680 M2: Plain mode has no rich editor; the host's rows take the same plan.
+test("in Plain, Wrap line 1 pushes the lines below down as the card says (FABLE-2680 M2)", async ({ page }) => {
+  const bodies = await openPage(page, [KITCHEN_LONG, "LUNCH AT NOON", "", "BACK BY 2", "", ""]);
+  await page
+    .getByRole("radio", { name: "Plain" })
+    .or(page.getByRole("button", { name: "Plain" }))
+    .first()
+    .click();
+  await expect(page.locator(".ProseMirror")).toHaveCount(0);
+  await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
+  await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([KITCHEN_LONG, "", "LUNCH AT NOON", "", "BACK BY 2", ""]);
+  expect(bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
+  await expect(card(page)).toHaveCount(0);
+});
+
+// FABLE-2680 M3: a line with variables cannot push the text under it.
+test("Wrap on a line with variables over text is disabled with the line in the way (FABLE-2680 M3)", async ({
+  page,
+}) => {
+  await openPage(page, [
+    "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE",
+    "LUNCH AT NOON",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  const wrap = card(page).getByRole("button", { name: "Wrap line 1" });
+  await expect(wrap).toBeDisabled();
+  await expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
 });
 
 test("a wrap past the last row is one problem, in the same words everywhere (W-1)", async ({ page }, testInfo) => {

@@ -4291,6 +4291,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 drawBrush={drawBrush}
                                 onDrawBrushChange={setDrawBrush}
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
+                                boardName={previewBoard?.name}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
@@ -4435,6 +4436,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines) => tipTapRef.current?.wrapLines(lines) ?? false}
+                        hostRows={{
+                          lines: templateLines,
+                          alignments: lineAlignments,
+                          wraps: lineWrapEnabled,
+                          apply: applyTemplateRows,
+                        }}
                       />
                       {complexEditing.noteArray && (
                         <Suspense fallback={null}>
