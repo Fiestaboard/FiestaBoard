@@ -44,6 +44,7 @@ import type {
 import { api, isCollectionId } from "@/lib/api";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
 import { boardForShape, isLedModel, resolveBoardModel } from "@/lib/device-preview";
+import { cn } from "@/lib/utils";
 
 // Cache key for batch previews in localStorage
 const BATCH_CACHE_KEY = "fiestaboard_previews_batch";
@@ -264,9 +265,11 @@ const PageButton = memo(
   }) {
     const TypeIcon = LayoutTemplate;
 
-    const buttonClassName = isActive
-      ? "group relative min-w-0 flex flex-col gap-3 p-4 rounded-xl border border-brand bg-brand/10 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-left page-button-container focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      : "group relative min-w-0 flex flex-col gap-3 p-4 rounded-xl border border-border hover:border-brand/50 hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed text-left page-button-container focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+    const cardClassName = cn(
+      "group relative isolate min-w-0 flex flex-col gap-3 p-4 rounded-xl border text-left page-button-container",
+      isActive ? "border-brand bg-brand/10 shadow-sm" : "border-border hover:border-brand/50 hover:bg-accent",
+      isPending && "opacity-50 cursor-not-allowed",
+    );
 
     const iconClassName = isActive
       ? "h-4 w-4 shrink-0 text-brand"
@@ -285,43 +288,44 @@ const PageButton = memo(
     );
 
     return (
-      <button
-        key={page.id}
-        onClick={handleClick}
-        disabled={isPending}
-        className={buttonClassName}
-        type="button"
-        aria-pressed={isActive}
-        data-section-item={page.id}
-        {...anchorProps(`page.${page.id}`)}
-      >
-        <Flex align="center" gap="2.5" className="min-w-0">
-          <TypeIcon className={iconClassName} aria-hidden="true" />
-          <Text as="span" className={nameClassName}>
-            {page.name}
-          </Text>
-          <BoardSizeIndicator
+      <Box className={cardClassName}>
+        {/* The stretched selection button leaves preview controls as keyboard- and
+            pointer-operable siblings, rather than nesting them inside a button. */}
+        <button
+          onClick={handleClick}
+          disabled={isPending}
+          className="flex min-w-0 flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          type="button"
+          aria-pressed={isActive}
+          data-section-item={page.id}
+          {...anchorProps(`page.${page.id}`)}
+        >
+          <Flex align="center" gap="2.5" className="w-full min-w-0">
+            <TypeIcon className={iconClassName} aria-hidden="true" />
+            <Text as="span" className={nameClassName}>
+              {page.name}
+            </Text>
+            <BoardSizeIndicator
+              deviceType={page.device_type || "flagship"}
+              notesWide={page.notes_wide}
+              notesTall={page.notes_tall}
+              gridRows={page.grid_rows}
+              gridCols={page.grid_cols}
+              className="ml-auto shrink-0"
+            />
+          </Flex>
+          {/* Keep the named display fit in the selection button's accessible name. */}
+          <PanelFitNote
             deviceType={page.device_type || "flagship"}
             notesWide={page.notes_wide}
             notesTall={page.notes_tall}
             gridRows={page.grid_rows}
             gridCols={page.grid_cols}
-            className="ml-auto shrink-0"
+            className="block truncate"
           />
-        </Flex>
+        </button>
 
-        {/* Which FiestaPanel this page's grid fits, if any — the auto-fit
-            dimensions beside it mean nothing to a panel owner on their own. */}
-        <PanelFitNote
-          deviceType={page.device_type || "flagship"}
-          notesWide={page.notes_wide}
-          notesTall={page.notes_tall}
-          gridRows={page.grid_rows}
-          gridCols={page.grid_cols}
-          className="-mt-2 block truncate"
-        />
-
-        <Box className="hover-stable">
+        <Box className="pointer-events-none relative z-10 hover-stable [&_button]:pointer-events-auto [&_[data-testid=actual-size-scroll]]:pointer-events-auto">
           <PageButtonPreview
             preview={preview}
             isLoading={isLoadingPreview}
@@ -337,9 +341,9 @@ const PageButton = memo(
         </Box>
 
         {showActiveIndicator && isActive && (
-          <Box className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-brand rounded-full" />
+          <Box className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-brand rounded-full" />
         )}
-      </button>
+      </Box>
     );
   },
   (prevProps, nextProps) => {
