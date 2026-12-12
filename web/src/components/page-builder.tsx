@@ -127,6 +127,7 @@ import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/
 import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
@@ -188,7 +189,7 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { seamStraddles, usedLineCount } from "@/lib/complex-editing";
+import { measuredNowWidth, seamStraddles, splitOverflows, usedLineCount } from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -637,6 +638,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const useTouchToolbar = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   // Under 390px Save is its icon, so the page name keeps two readable lines (BB-B-3).
   const narrowHeader = useMediaQuery("(max-width: 389px)");
+  // Z-2: under 480 px Names | Values is a More row, not a header switch.
+  const chipsInMore = useMediaQuery("(max-width: 479px)");
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
   // at 1024–1279 Save / Save draft and Export are icon + tooltip, "‹ Pages" is
   // the chevron and an open Explorer overlays the template. The primary keeps
@@ -3011,6 +3014,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           {t("plainEditor")}
         </Button>
       </Flex>
+      {!baselineDisplay && !chipsInMore && <ChipsShowSwitch plain={editorMode === "plain"} />}
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
         after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
       {plainCard && (
@@ -3437,6 +3441,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         </MoreSection>
       )}
       <MoreSection label={tTouch("moreGroupPreview")}>
+        {!baselineDisplay && chipsInMore && <ChipsShowMoreRow plain={editorMode === "plain"} />}
         {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
         {formulaIde.moreControls}
         {/* A saved page's board colour (D3: no target icon in the dock). */}
@@ -3834,13 +3839,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
   ]);
   const lineOverflow = useLineOverflow(overflowTarget, dims.cols, !baselineDisplay && !newPageEmpty);
+  // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
+  const overflowsNow = useMemo(
+    () =>
+      splitOverflows(
+        lineOverflow.overflows,
+        measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), previewDiagnostics?.lines, dims.cols),
+      ),
+    [lineOverflow.overflows, templateLines, shownPreviewMessage, previewDiagnostics, dims.cols],
+  );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
     cardedLinesRef.current = {
-      overflow: lineOverflow.overflows.map((overflow) => overflow.line),
+      overflow: overflowsNow.cut.map((overflow) => overflow.line),
       pastBoard: lineOverflow.pastBoard.map((row) => row.line),
+      grow: overflowsNow.grow.map((line) => line.line),
     };
-  }, [lineOverflow.overflows, lineOverflow.pastBoard]);
+  }, [overflowsNow, lineOverflow.pastBoard]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);
@@ -4634,6 +4649,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
+                        previewRows={renderedRows}
+                        lineReports={previewDiagnostics?.lines}
+                        cols={dims.cols}
                         hostRows={{
                           lines: templateLines,
                           alignments: lineAlignments,
@@ -4858,6 +4876,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             rows={dims.rows}
                             cols={dims.cols}
                             wrapped={lineWrapEnabled}
+                            lines={templateLines}
+                            previewRows={renderedRows}
+                            lineReports={previewDiagnostics?.lines}
                           />
                         )}
                         {baselineDisplay ? (

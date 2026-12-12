@@ -21,6 +21,8 @@ export interface IdeProblem {
 export interface CardedLines {
   overflow: readonly number[];
   pastBoard: readonly number[];
+  /** Lines that fit today and can grow (Z-1's amber row): warnings, not problems. */
+  grow?: readonly number[];
 }
 
 /**

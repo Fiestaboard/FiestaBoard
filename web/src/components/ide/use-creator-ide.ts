@@ -285,14 +285,23 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     mirroring: builder.mirroring,
   });
   const display = derivePreviewDisplay(showsOn.showingNow.length > 0, showsOn.scheduled);
-  const problems = problemsFromValidation(validation.data?.errors ?? []);
+  // Z-1: a line that fits today and can grow is a warning (the amber row), not a problem.
+  const grow = builder.carded?.grow ?? [];
+  const validated = problemsFromValidation(validation.data?.errors ?? []);
+  const growing = validated.filter(
+    (problem) => problem.kind === "line_too_long" && problem.line !== null && grow.includes(problem.line),
+  );
+  const problems = validated.filter((problem) => !growing.includes(problem));
   const tq = useTranslations("ideQuiet");
   // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
-  const warnings = warningsFromCharset(
-    render.data?.charset_issues,
-    { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
-    snapshot?.template,
-  );
+  const warnings = [
+    ...growing.map((problem) => ({ ...problem, severity: "warning" as const })),
+    ...warningsFromCharset(
+      render.data?.charset_issues,
+      { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
+      snapshot?.template,
+    ),
+  ];
 
   const invalidateHistory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });
