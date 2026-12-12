@@ -45,7 +45,7 @@ Object.defineProperty(window, "localStorage", {
 function TestWrapper({ children }: { children: React.ReactNode }) {
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry: false },
+      queries: { retry: false, retryDelay: 0 },
       mutations: { retry: false },
     },
   });
@@ -145,6 +145,29 @@ describe("PageGridSelector", () => {
     expect(screen.queryByRole("link", { name: /create.*page/i })).not.toBeInTheDocument();
 
     await userEvent.click(retry);
+    expect(await screen.findByText("Page 1")).toBeInTheDocument();
+  });
+
+  it("reports a pending retry without starting a second request", async () => {
+    let finishRetry!: (pages: Awaited<ReturnType<typeof api.getPages>>) => void;
+    vi.mocked(api.getPages)
+      .mockRejectedValueOnce(new Error("Pages unavailable"))
+      .mockRejectedValueOnce(new Error("Pages still unavailable"))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishRetry = resolve;
+        }),
+      );
+
+    render(<PageGridSelector activePageId={null} onSelectPage={vi.fn()} />, { wrapper: TestWrapper });
+
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    await userEvent.click(retry);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/loading/i));
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+    expect(api.getPages).toHaveBeenCalledTimes(3);
+
+    finishRetry({ pages: mockPages, total: mockPages.length });
     expect(await screen.findByText("Page 1")).toBeInTheDocument();
   });
 

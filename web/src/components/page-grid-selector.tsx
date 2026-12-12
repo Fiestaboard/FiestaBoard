@@ -645,6 +645,7 @@ export function PageGridSelector({
   const t = useTranslations("pageGridSelector");
   const effectiveLabel = label === undefined ? t("selectPageLabel") : label;
   const tOffline = useTranslations("offline");
+  const tCommon = useTranslations("common");
   // Fetch all pages. A failed initial request is not an empty library.
   const { data: pagesData, isLoading: isLoadingPages, isError: isPagesError, refetch: refetchPages } = usePages();
 
@@ -824,28 +825,33 @@ export function PageGridSelector({
 
   if (isLoadingPages) {
     return (
-      <Box aria-busy="true">
-        {effectiveLabel && (
-          <Text as="span" size="xs" weight="medium" tone="muted" className="mb-3 block">
-            {effectiveLabel}
-          </Text>
-        )}
-        {viewMode === "list" ? (
-          <Stack gap="3">
-            <Skeleton className="h-14 w-full rounded-lg" />
-            <Skeleton className="h-14 w-full rounded-lg" />
-            <Skeleton className="h-14 w-full rounded-lg" />
-            <Skeleton className="h-14 w-full rounded-lg" />
-          </Stack>
-        ) : (
-          <Grid cols="1" gap="4" className="sm:grid-cols-2">
-            <Skeleton className="h-40 w-full rounded-lg" />
-            <Skeleton className="h-40 w-full rounded-lg" />
-            <Skeleton className="h-40 w-full rounded-lg" />
-            <Skeleton className="h-40 w-full rounded-lg" />
-          </Grid>
-        )}
-      </Box>
+      <>
+        <Text role="status" className="sr-only">
+          {tCommon("loading")}
+        </Text>
+        <Box aria-busy="true">
+          {effectiveLabel && (
+            <Text as="span" size="xs" weight="medium" tone="muted" className="mb-3 block">
+              {effectiveLabel}
+            </Text>
+          )}
+          {viewMode === "list" ? (
+            <Stack gap="3">
+              <Skeleton className="h-14 w-full rounded-lg" />
+              <Skeleton className="h-14 w-full rounded-lg" />
+              <Skeleton className="h-14 w-full rounded-lg" />
+              <Skeleton className="h-14 w-full rounded-lg" />
+            </Stack>
+          ) : (
+            <Grid cols="1" gap="4" className="sm:grid-cols-2">
+              <Skeleton className="h-40 w-full rounded-lg" />
+              <Skeleton className="h-40 w-full rounded-lg" />
+              <Skeleton className="h-40 w-full rounded-lg" />
+              <Skeleton className="h-40 w-full rounded-lg" />
+            </Grid>
+          )}
+        </Box>
+      </>
     );
   }
 
@@ -857,7 +863,7 @@ export function PageGridSelector({
             <Text role="alert" size="sm">
               {t("loadFailed")}
             </Text>
-            <Button variant="outline" size="sm" onClick={() => void refetchPages()}>
+            <Button variant="outline" size="sm" onClick={() => void refetchPages({ cancelRefetch: false })}>
               {tOffline("tryAgain")}
             </Button>
           </Stack>
