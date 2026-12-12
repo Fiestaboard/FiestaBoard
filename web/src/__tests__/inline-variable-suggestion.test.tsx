@@ -107,4 +107,63 @@ describe("InlineVariableSuggestion (X-8)", () => {
     key("ArrowDown");
     expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
   });
+
+  // FABLE-2681 M2: on the last line of a tall board the list opened below the fold.
+  it("opens above the line when there is no room below", async () => {
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 260 });
+    vi.spyOn(editor.view, "coordsAtPos").mockReturnValue({ left: 100, right: 100, top: 840, bottom: 860 });
+    try {
+      type("{{ti");
+      const list = await screen.findByTestId("inline-variable-suggestion");
+      await waitFor(() => expect(parseFloat(list.style.top)).toBe(840 - 4 - 260));
+    } finally {
+      if (height) Object.defineProperty(HTMLElement.prototype, "offsetHeight", height);
+    }
+  });
+
+  it("opens below the line when there is room", async () => {
+    vi.spyOn(editor.view, "coordsAtPos").mockReturnValue({ left: 100, right: 100, top: 100, bottom: 120 });
+    type("{{ti");
+    const list = await screen.findByTestId("inline-variable-suggestion");
+    await waitFor(() => expect(parseFloat(list.style.top)).toBe(124));
+  });
+
+  // S2: clicking the preview left the list floating.
+  it("closes when the template loses focus", async () => {
+    type("{{ti");
+    await screen.findByRole("listbox", { name: "Variables" });
+    act(() => void editor.commands.blur());
+    await waitFor(() => expect(screen.queryByRole("listbox", { name: "Variables" })).toBeNull());
+  });
+
+  // S6: the template says it controls the open list and which row is highlighted.
+  it("ties the template to the list while it is open", async () => {
+    type("{{ti");
+    const list = await screen.findByRole("listbox", { name: "Variables" });
+    const dom = editor.view.dom;
+    await waitFor(() => expect(dom).toHaveAttribute("aria-expanded", "true"));
+    expect(dom).toHaveAttribute("aria-controls", list.id);
+    expect(dom.getAttribute("aria-activedescendant")).toBe(screen.getAllByRole("option")[0].id);
+    key("Escape");
+    await waitFor(() => expect(dom).not.toHaveAttribute("aria-activedescendant"));
+    expect(dom).not.toHaveAttribute("aria-expanded");
+    expect(dom).not.toHaveAttribute("aria-controls");
+  });
+
+  // S5: no keyboard hints where there is no keyboard.
+  it("hides the key hints on a coarse pointer", async () => {
+    type("{{ti");
+    await screen.findByRole("listbox", { name: "Variables" });
+    expect(screen.getByTestId("variable-picker-hints")).toHaveClass("pointer-coarse:hidden");
+  });
+
+  // S7: {{red was three Random rows; the red tile is what was meant.
+  it("offers colour tiles and fill space", async () => {
+    type("{{red");
+    const first = (await screen.findAllByRole("option"))[0];
+    expect(first).toHaveAttribute("data-variable", "red");
+    key("Enter");
+    expect(inserted).toEqual(["{{red}}"]);
+  });
 });

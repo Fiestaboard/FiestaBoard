@@ -82,36 +82,89 @@ export function buildVariableGroups(
 }
 
 /**
- * How well a row matches: 0 when a word of its label or a segment of its id
- * starts with the query ("ti" → "Time"), 1 when the query is only inside a word
- * ("ti" in "condition"), null when it does not match.
+ * How well a row matches, best first (FABLE-2681 M3):
+ * 0 the field is the query (`time` → `date_time.time`);
+ * 1 the field starts with it (`ti` → `time_12h`);
+ * 2 the label starts with it;
+ * 3 another id segment or label word starts with it;
+ * 4 it is only inside a word ("ti" in "condition");
+ * null: no match.
  */
-function matchRank(row: VariableRow, q: string): 0 | 1 | null {
+function matchRank(row: VariableRow, q: string): number | null {
   const label = row.label.toLowerCase();
   const id = row.id.toLowerCase();
   if (!label.includes(q) && !id.includes(q)) return null;
+  const field = id.slice(id.indexOf(".") + 1);
+  if (field === q) return 0;
+  if (field.startsWith(q)) return 1;
+  if (label.startsWith(q)) return 2;
   const words = [...label.split(/[\s·,/()-]+/), ...id.split(/[._-]+/)];
-  return words.some((word) => word.startsWith(q)) ? 0 : 1;
+  return words.some((word) => word.startsWith(q)) ? 3 : 4;
 }
+
+type Ranked = { row: VariableRow; rank: number; group: number; index: number };
+
+function ranked(groups: VariableRowGroup[], q: string): Ranked[] {
+  return groups.flatMap((group, g) =>
+    group.rows.flatMap((row, index) => {
+      const rank = matchRank(row, q);
+      return rank === null ? [] : [{ row, rank, group: g, index }];
+    }),
+  );
+}
+
+const byRank = (a: Ranked, b: Ranked) => a.rank - b.rank || a.group - b.group || a.index - b.index;
 
 /**
  * Rows whose label or id contains the query, case-insensitively; empty groups
- * drop. Rows that start a word with the query come first, in each group and
- * across groups, so the highlighted first match is the likely one.
+ * drop. Groups are ordered by their best match and rows by theirs, so the
+ * highlighted first row is the likely one.
  */
 export function filterVariableGroups(groups: VariableRowGroup[], query: string): VariableRowGroup[] {
   const q = query.trim().toLowerCase();
   if (!q) return groups.filter((group) => group.rows.length > 0);
+  const matches = ranked(groups, q);
   return groups
-    .map((group) => {
-      const ranked = group.rows
-        .map((row, index) => ({ row, index, rank: matchRank(row, q) }))
-        .filter((entry): entry is { row: VariableRow; index: number; rank: 0 | 1 } => entry.rank !== null)
-        .sort((a, b) => a.rank - b.rank || a.index - b.index);
-      return { group: { ...group, rows: ranked.map((entry) => entry.row) }, best: ranked[0]?.rank ?? 2 };
+    .map((group, g) => {
+      const own = matches.filter((m) => m.group === g).sort(byRank);
+      return { group: { ...group, rows: own.map((m) => m.row) }, best: own[0]?.rank ?? Infinity, g };
     })
     .filter((entry) => entry.group.rows.length > 0)
-    .map((entry, index) => ({ ...entry, index }))
-    .sort((a, b) => a.best - b.best || a.index - b.index)
+    .sort((a, b) => a.best - b.best || a.g - b.g)
     .map((entry) => entry.group);
+}
+
+/** The matching rows as one list in rank order: the inline `{{` list has no groups. */
+export function rankVariableRows(groups: VariableRowGroup[], query: string): VariableRow[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return groups.flatMap((group) => group.rows);
+  return ranked(groups, q)
+    .sort(byRank)
+    .map((m) => m.row);
+}
+
+/**
+ * Colour tiles (`{{red}}`) and spacing (`{{fill_space}}`) as rows, for the
+ * inline `{{` list: typing `{{red` means the red tile (FABLE-2681 S7). Only
+ * what the catalog serves.
+ */
+export function buildMarkupGroups(
+  templateVars: TemplateVariables | undefined,
+  names: { colors: string; spacing: string; colorName: (color: string) => string },
+): VariableRowGroup[] {
+  const colors = Object.keys(templateVars?.colors ?? {}).map((color): VariableRow => ({
+    id: color,
+    value: `{{${color}}}`,
+    label: names.colorName(color),
+  }));
+  const spacing = Object.entries(templateVars?.formatting ?? {}).map(([key, entry]): VariableRow => ({
+    id: key,
+    value: entry.syntax,
+    label: humaniseVariableId(key),
+    description: entry.description || undefined,
+  }));
+  return [
+    { plugin: "__colors", name: names.colors, rows: colors },
+    { plugin: "__spacing", name: names.spacing, rows: spacing },
+  ].filter((group) => group.rows.length > 0);
 }

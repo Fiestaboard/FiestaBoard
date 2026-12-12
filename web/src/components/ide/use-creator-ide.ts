@@ -278,10 +278,12 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
   const display = derivePreviewDisplay(showsOn.showingNow.length > 0, showsOn.scheduled);
   const problems = problemsFromValidation(validation.data?.errors ?? []);
   const tq = useTranslations("ideQuiet");
-  const warnings = warningsFromCharset(render.data?.charset_issues, {
-    space: tq("substitutionSpace"),
-    dropped: (from) => tq("substitutionDropped", { from }),
-  });
+  // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
+  const warnings = warningsFromCharset(
+    render.data?.charset_issues,
+    { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
+    snapshot?.template,
+  );
 
   const invalidateHistory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });

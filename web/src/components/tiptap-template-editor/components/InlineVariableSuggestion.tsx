@@ -2,7 +2,7 @@
 
 import { Box, insertTemplateContent } from "@fiestaboard/ui";
 import type { Editor } from "@tiptap/react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useTranslations } from "@/i18n/translations";
@@ -15,8 +15,21 @@ import {
   type VariableTrigger,
 } from "../extensions/variable-suggestion";
 import { useVariableCatalog } from "./use-variable-catalog";
-import { filterVariableGroups, type VariableRow } from "./variable-rows";
-import { flattenVariableRows, VariableKeyHints, VariableRowList } from "./VariableRowList";
+import { buildMarkupGroups, rankVariableRows, type VariableRow, type VariableRowGroup } from "./variable-rows";
+import { VariableKeyHints, variableOptionId, VariableRowList } from "./VariableRowList";
+
+const GAP = 4;
+const MARGIN = 8;
+
+/**
+ * Below the line when the list fits under it in the visible viewport (the
+ * phone keyboard counts, via visualViewport), else above it (FABLE-2681 M2).
+ */
+export function placeInlineList(line: { top: number; bottom: number }, listHeight: number, viewportHeight: number) {
+  const below = line.bottom + GAP;
+  if (below + listHeight <= viewportHeight - MARGIN) return below;
+  return Math.max(MARGIN, line.top - GAP - listHeight);
+}
 
 /**
  * The variable list that opens after `{{` in the template (X-8): the picker's
@@ -26,13 +39,30 @@ import { flattenVariableRows, VariableKeyHints, VariableRowList } from "./Variab
  */
 export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) {
   const t = useTranslations("variablePicker");
+  const tEditor = useTranslations("templateEditor");
+  const tCard = useTranslations("templateCard");
   const listId = useId();
-  const { groups } = useVariableCatalog();
+  const { groups, templateVars } = useVariableCatalog();
   const [trigger, setTrigger] = useState<VariableTrigger | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
 
-  const rowGroups = useMemo(() => (trigger ? filterVariableGroups(groups, trigger.query) : []), [groups, trigger]);
-  const rows = useMemo(() => flattenVariableRows(rowGroups), [rowGroups]);
+  // Variables, then colour tiles and spacing, ranked as one flat list (M3, S7).
+  const colorNames = tEditor.raw("drawColors") as Record<string, string> | undefined;
+  const markup = useMemo(
+    () =>
+      buildMarkupGroups(templateVars, {
+        colors: tEditor("toolColor"),
+        spacing: tCard("spacing"),
+        colorName: (color) => colorNames?.[color] ?? color,
+      }),
+    [templateVars, tEditor, tCard, colorNames],
+  );
+  const rows = useMemo(
+    () => (trigger ? rankVariableRows([...groups, ...markup], trigger.query) : []),
+    [groups, markup, trigger],
+  );
+  const rowGroups = useMemo<VariableRowGroup[]>(() => [{ plugin: "__inline", name: "", rows }], [rows]);
   const active = rows.length ? Math.min(activeIndex, rows.length - 1) : -1;
 
   // The plugin's key handler reads the latest list through this ref.
@@ -97,26 +127,73 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
       setActiveIndex(0);
     };
     editor.on("transaction", sync);
+    // S2: a click elsewhere leaves the token as typed and closes the list.
+    const onBlur = () => {
+      if (latest.current.trigger) dismissVariableSuggestion(editor.view);
+    };
+    editor.on("blur", onBlur);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
       editor.off("transaction", sync);
+      editor.off("blur", onBlur);
       if (!editor.isDestroyed) editor.unregisterPlugin(variableSuggestionKey);
     };
   }, [editor]);
 
-  if (!editor || !trigger || rows.length === 0) return null;
-  let coords: { left: number; bottom: number };
-  try {
-    coords = editor.view.coordsAtPos(trigger.from);
-  } catch {
-    return null;
-  }
-  const left = Math.max(8, Math.min(coords.left, window.innerWidth - 408));
+  const open = !!editor && !!trigger && rows.length > 0;
+
+  // S6: while the list is open the template names it and its highlighted row.
+  useEffect(() => {
+    if (!open || !editor || editor.isDestroyed) return;
+    const dom = editor.view.dom;
+    dom.setAttribute("aria-expanded", "true");
+    dom.setAttribute("aria-controls", listId);
+    dom.setAttribute("aria-activedescendant", variableOptionId(listId, active));
+    return () => {
+      dom.removeAttribute("aria-expanded");
+      dom.removeAttribute("aria-controls");
+      dom.removeAttribute("aria-activedescendant");
+    };
+  }, [editor, open, listId, active]);
+
+  // Placed after layout, from the list's real height, and again on scroll and
+  // resize (the phone keyboard resizes the visual viewport).
+  useLayoutEffect(() => {
+    if (!open || !editor) return;
+    const place = () => {
+      const box = boxRef.current;
+      const token = latest.current.trigger;
+      if (!box || !token) return;
+      let line: { left: number; top: number; bottom: number };
+      try {
+        line = editor.view.coordsAtPos(token.from);
+      } catch {
+        return;
+      }
+      const viewport = window.visualViewport;
+      const height = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+      box.style.left = `${Math.max(MARGIN, Math.min(line.left, window.innerWidth - box.offsetWidth - MARGIN))}px`;
+      box.style.top = `${placeInlineList(line, box.offsetHeight, height)}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
+    };
+  }, [open, editor, trigger, rows.length]);
+
+  if (!open) return null;
   return createPortal(
     <Box
+      ref={boxRef}
       data-testid="inline-variable-suggestion"
       className="fixed z-50 flex w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
-      style={{ left, top: coords.bottom + 4 }}
     >
       <VariableRowList
         listId={listId}
