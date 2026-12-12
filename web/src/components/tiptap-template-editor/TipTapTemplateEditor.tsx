@@ -401,7 +401,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       boardLinesRef.current = boardLines;
     }, [boardLines]);
     // Track line count for validation display
-    const [editorLineCount, setEditorLineCount] = useState(() => (value || "").split("\n").length);
+    const [editorLineCount, setEditorLineCountState] = useState(() => (value || "").split("\n").length);
+    // Only a real change is set. The `[value]` effect below re-reports the count
+    // onUpdate has just set on every keystroke; React cannot bail that same value
+    // out eagerly after a render, so each keystroke queued one more render behind
+    // its sync commit, and 51 fast keys in a row tripped "Maximum update depth
+    // exceeded" (#185) on the next setState.
+    const editorLineCountRef = useRef(editorLineCount);
+    const setEditorLineCount = useCallback((lineCount: number) => {
+      if (editorLineCountRef.current === lineCount) return;
+      editorLineCountRef.current = lineCount;
+      setEditorLineCountState(lineCount);
+    }, []);
     // Actual rendered pixel height of each board line (for gutter alignment)
     const [measuredHeights, setLineHeights] = useState<number[]>(() => Array.from({ length: boardLines }, () => 24));
     // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
@@ -1500,7 +1511,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         onLineCountChange(lineCount);
       }
       scheduleMeasureRef.current?.();
-    }, [value, editor, boardLines, onLineCountChange]);
+    }, [value, editor, boardLines, onLineCountChange, setEditorLineCount]);
 
     // No need to enforce paragraph count - we use line breaks now
 
