@@ -123,6 +123,8 @@ function useZoomKeys(zoom: PreviewZoom | null, enabled: boolean) {
  */
 const NARROW_HEADER = 410;
 const NARROW_HEADER_WITH_CHIP = 540;
+/** The target picker's chevron and its gap. */
+const TARGET_CHEVRON = 16;
 
 /** Whether the preview card's header is too narrow for the modes; measured before paint. */
 function useNarrowHeader(enabled: boolean, chip: boolean) {
@@ -131,8 +133,17 @@ function useNarrowHeader(enabled: boolean, chip: boolean) {
   useLayoutEffect(() => {
     const header = ref.current?.closest<HTMLElement>('[data-slot="editor-preview-header"]');
     if (!enabled || !header) return;
-    const floor = chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER;
-    const measure = () => setNarrow(header.clientWidth > 0 && header.clientWidth < floor);
+    // F6-8: a new page's target picker keeps its board's name ("Kitch…" kept 46
+    // of 91 px at 1024): the name's own width is added to the floor, so the modes
+    // move into View before the name is cut. Its scroll width is the whole name
+    // whether or not it is cut, so the floor does not move as the modes do.
+    const measure = () => {
+      const name = header.querySelector<HTMLElement>(
+        '[data-testid="preview-target-trigger"] [data-testid="preview-target-board"]',
+      );
+      const floor = (chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER) + (name ? name.scrollWidth + TARGET_CHEVRON : 0);
+      setNarrow(header.clientWidth > 0 && header.clientWidth < floor);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);

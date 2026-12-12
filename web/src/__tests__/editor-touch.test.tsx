@@ -268,7 +268,10 @@ it.each([390, 768])("keeps page geometry controls reachable at %ipx", async (wid
   expect(wide).toHaveTextContent("2");
 });
 
-it("renders the kit first-save toast actions in Show now then Add to Schedule order", async () => {
+// F6-7 (FABLE-WALK-6, Figma 453:74799): the first save's toast is one line like
+// every editor toast, `Saved to Pages · Show now`. It was a 124 px card with a
+// description and Add to Schedule (now on the state line) over the next thing to press.
+it("says the first save in one line: Saved to Pages and a Show now action", async () => {
   server.use(
     http.post("/api/v1/pages", async ({ request }) =>
       HttpResponse.json({ ...((await request.json()) as object), id: "toast-page", revision: 1 }),
@@ -288,46 +291,11 @@ it("renders the kit first-save toast actions in Show now then Add to Schedule or
   await user.click(screen.getByRole("button", { name: "Save page" }));
   await waitFor(() => expect(container.querySelector("[data-sonner-toast]")).toHaveTextContent("Saved to Pages"));
   const toastElement = container.querySelector("[data-sonner-toast]")!;
-  expect(toastElement.querySelector("[data-description]")).toHaveTextContent("Toast morning is in your page library.");
+  expect(toastElement.querySelector("[data-description]")).toBeNull();
   expect(toastElement.querySelector("[data-close-button]")).toBeInTheDocument();
   expect(Array.from(toastElement.querySelectorAll("[data-button]")).map((button) => button.textContent)).toEqual([
     "Show now",
-    "Add to Schedule",
   ]);
-  kitToast.dismiss();
-});
-
-it("opens Add to Schedule in the editor's display context after a first save", async () => {
-  const hall = { ...board, id: "hall", name: "Hall" };
-  localStorage.setItem("fiestaboard_current_board", "hall");
-  let saved: Record<string, unknown> | undefined;
-  server.use(
-    http.get("/api/settings/board", () =>
-      HttpResponse.json({ boards: [hall, board], devices: ["flagship"], board_type: "black" }),
-    ),
-    http.post("/api/v1/pages", async ({ request }) => {
-      saved = (await request.json()) as Record<string, unknown>;
-      return HttpResponse.json({ ...saved, id: "schedule-page", revision: 1 });
-    }),
-    http.get("/api/v1/pages/schedule-page", () => HttpResponse.json({ ...saved, id: "schedule-page", revision: 1 })),
-  );
-  const { CurrentBoardProvider } = await import("@/components/current-board-context");
-  const { Toaster, toast: kitToast } = await import("@fiestaboard/ui");
-  kitToast.dismiss();
-  const user = userEvent.setup();
-  const { container } = render(
-    <CurrentBoardProvider>
-      <Toaster />
-      <PageBuilder targetBoardId={board.id} onClose={vi.fn()} />
-    </CurrentBoardProvider>,
-    { wrapper: Wrapper },
-  );
-  fireEvent.change(await screen.findByLabelText(/page name/i), { target: { value: "Scheduled morning" } });
-  await user.click(screen.getByRole("button", { name: "Save page" }));
-  await waitFor(() => expect(container.querySelector("[data-sonner-toast]")).toHaveTextContent("Saved to Pages"));
-  expect(localStorage.getItem("fiestaboard_current_board")).toBe("hall");
-  await user.click(screen.getByRole("button", { name: "Add to Schedule" }));
-  expect(localStorage.getItem("fiestaboard_current_board")).toBe(board.id);
   kitToast.dismiss();
 });
 

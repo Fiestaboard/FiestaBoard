@@ -3947,7 +3947,6 @@
     "mirroring": "Weergave actief",
     "mirrorHint": "Verstuurt na elke typepauze. Stopt wanneer je de editor verlaat.",
     "savedToPages": "Opgeslagen in Pagina’s",
-    "savedToPagesDescription": "{name} staat in je paginabibliotheek.",
     "addToSchedule": "Toevoegen aan planning",
     "showNow": "Nu weergeven",
     "saved": "Opgeslagen",
@@ -4632,8 +4631,9 @@
     "missingFormulaError": "{error} op regel {line} is een formulefout, geen ontbrekende gegevens.",
     "seeProblems": "Problemen bekijken",
     "zoomOverview": "overzicht, {columns} kolommen",
-    "zoomReadMouse": "Weergave › Ware grootte om te lezen",
-    "zoomReadTouch": "tik op Ware grootte om te lezen",
+    "zoomReadMouse": "Weergave › Werkelijke grootte om te lezen",
+    "zoomReadTouch": "tik op Werkelijke grootte om te lezen",
+    "zoomReadPill": "Werkelijke grootte om te lezen",
     "zoomActual": "ware grootte · kolommen {first}–{last} van {total}",
     "zoomDragMap": "sleep de kaart om te verschuiven"
   }

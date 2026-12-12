@@ -3947,7 +3947,6 @@
     "mirroring": "Spiegelung aktiv",
     "mirrorHint": "Sendet nach jeder Tipp-Pause. Endet beim Verlassen des Editors.",
     "savedToPages": "In Seiten gespeichert",
-    "savedToPagesDescription": "{name} ist in deiner Seitenbibliothek.",
     "addToSchedule": "Zum Zeitplan hinzufügen",
     "showNow": "Jetzt anzeigen",
     "saved": "Gespeichert",
@@ -4632,8 +4631,9 @@
     "missingFormulaError": "{error} in Zeile {line} ist ein Formelfehler, keine fehlenden Daten.",
     "seeProblems": "Probleme anzeigen",
     "zoomOverview": "Übersicht, {columns} Spalten",
-    "zoomReadMouse": "Ansicht › Originalgröße zum Lesen",
-    "zoomReadTouch": "zum Lesen auf Originalgröße tippen",
+    "zoomReadMouse": "Ansicht › Tatsächliche Größe zum Lesen",
+    "zoomReadTouch": "zum Lesen „Tatsächliche Größe“ tippen",
+    "zoomReadPill": "Tatsächliche Größe zum Lesen",
     "zoomActual": "Originalgröße · Spalten {first}–{last} von {total}",
     "zoomDragMap": "Karte ziehen zum Verschieben"
   }

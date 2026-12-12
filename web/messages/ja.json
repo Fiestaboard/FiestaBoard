@@ -3947,7 +3947,6 @@
     "mirroring": "ミラーリング中",
     "mirrorHint": "入力が一時停止するたびに送信します。エディターを離れると停止します。",
     "savedToPages": "ページに保存しました",
-    "savedToPagesDescription": "{name}はページライブラリにあります。",
     "addToSchedule": "スケジュールに追加",
     "showNow": "今すぐ表示",
     "saved": "保存済み",
@@ -4632,8 +4631,9 @@
     "missingFormulaError": "{line} 行目の {error} は数式エラーで、データ欠落ではありません。",
     "seeProblems": "問題を表示",
     "zoomOverview": "全体表示、{columns} 列",
-    "zoomReadMouse": "表示 › 実寸で読む",
-    "zoomReadTouch": "実寸をタップして読む",
+    "zoomReadMouse": "表示 › 実寸表示で読む",
+    "zoomReadTouch": "読むには実寸表示をタップ",
+    "zoomReadPill": "読むには実寸表示",
     "zoomActual": "実寸 · {total} 列中 {first}–{last} 列",
     "zoomDragMap": "マップをドラッグして移動"
   }

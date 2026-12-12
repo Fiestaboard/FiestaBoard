@@ -205,7 +205,8 @@ test.describe("Editor phone flows", () => {
       const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Saved to Pages" });
       await expect(toast).toBeVisible();
       await expect(toast.getByRole("button", { name: "Show now", exact: true })).toBeVisible();
-      await expect(toast.getByRole("button", { name: "Add to Schedule", exact: true })).toBeVisible();
+      // F6-7: one line; Add to schedule is on the state line.
+      await expect(toast.getByRole("button", { name: "Add to Schedule", exact: true })).toHaveCount(0);
       expect(activationRequests).toEqual([]);
     } finally {
       if (createdId) await deletePage(createdId);

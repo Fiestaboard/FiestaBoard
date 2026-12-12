@@ -3947,7 +3947,6 @@
     "mirroring": "正在同步",
     "mirrorHint": "每次暂停输入后发送。离开编辑器后停止。",
     "savedToPages": "已保存到页面",
-    "savedToPagesDescription": "{name}已保存到您的页面库。",
     "addToSchedule": "添加到日程",
     "showNow": "立即显示",
     "saved": "已保存",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "总览，{columns} 列",
     "zoomReadMouse": "视图 › 实际大小以阅读",
     "zoomReadTouch": "点按实际大小以阅读",
+    "zoomReadPill": "实际大小以阅读",
     "zoomActual": "实际大小 · 第 {first}–{last} 列，共 {total} 列",
     "zoomDragMap": "拖动地图以移动"
   }

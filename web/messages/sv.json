@@ -3947,7 +3947,6 @@
     "mirroring": "Spegling pågår",
     "mirrorHint": "Skickar efter varje skrivpaus. Avslutas när du lämnar redigeraren.",
     "savedToPages": "Sparad i Sidor",
-    "savedToPagesDescription": "{name} finns i ditt sidbibliotek.",
     "addToSchedule": "Lägg till i schema",
     "showNow": "Visa nu",
     "saved": "Sparad",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "översikt, {columns} kolumner",
     "zoomReadMouse": "Visa › Verklig storlek för att läsa",
     "zoomReadTouch": "tryck på Verklig storlek för att läsa",
+    "zoomReadPill": "Verklig storlek för att läsa",
     "zoomActual": "verklig storlek · kolumn {first}–{last} av {total}",
     "zoomDragMap": "dra kartan för att flytta"
   }

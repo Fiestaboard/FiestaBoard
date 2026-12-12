@@ -3947,7 +3947,6 @@
     "mirroring": "Reproduction en cours",
     "mirrorHint": "Envoie après chaque pause de saisie. S’arrête lorsque vous quittez l’éditeur.",
     "savedToPages": "Enregistré dans Pages",
-    "savedToPagesDescription": "{name} est dans votre bibliothèque de pages.",
     "addToSchedule": "Ajouter à la planification",
     "showNow": "Afficher maintenant",
     "saved": "Enregistré",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "aperçu, {columns} colonnes",
     "zoomReadMouse": "Affichage › Taille réelle pour lire",
     "zoomReadTouch": "touchez Taille réelle pour lire",
+    "zoomReadPill": "Taille réelle pour lire",
     "zoomActual": "taille réelle · colonnes {first}–{last} sur {total}",
     "zoomDragMap": "faites glisser la carte pour vous déplacer"
   }

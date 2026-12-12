@@ -24,6 +24,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+import { useCurrentBoard } from "@/components/current-board-context";
 import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
 import type { PageBuilderDraftState, PageBuilderHandle } from "@/components/page-builder";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -89,7 +90,18 @@ function inSlot(slot: HTMLElement | null | undefined, node: ReactNode) {
  * "+N more" when other entries show the page too. Not scheduled: the pill says
  * it; the line offers "Add to schedule".
  */
-function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageId: string; onMore: () => void }) {
+function IdeStatusMessage({
+  ide,
+  pageId,
+  onMore,
+  onAddToSchedule,
+}: {
+  ide: CreatorIdeState;
+  pageId: string;
+  onMore: () => void;
+  /** Before the Schedule opens: it takes the editor's display (F6-7, as the first save's toast did). */
+  onAddToSchedule: () => void;
+}) {
   const t = useTranslations("creatorIde");
   const tq = useTranslations("ideQuiet");
   const locale = useLocale();
@@ -122,7 +134,9 @@ function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageI
     } else {
       action = (
         <Button asChild variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs">
-          <Link to={`/schedule?prefill_page_id=${encodeURIComponent(pageId)}`}>{tq("addToSchedule")}</Link>
+          <Link to={`/schedule?prefill_page_id=${encodeURIComponent(pageId)}`} onClick={onAddToSchedule}>
+            {tq("addToSchedule")}
+          </Link>
         </Button>
       );
     }
@@ -191,6 +205,7 @@ export default function CreatorIde({
   const t = useTranslations("creatorIde");
   const router = useRouter();
   const ide = useCreatorIde(pageId, builderRef, savedTick);
+  const { setCurrentBoardId } = useCurrentBoard();
   const desktop = useMediaQuery(IDE_DESKTOP_QUERY);
   const [tab, setTab] = useState<IdeTabId>("page");
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>("problems");
@@ -411,6 +426,12 @@ export default function CreatorIde({
         problemsDirection: desktop ? ("down" as const) : ("right" as const),
       }
     : {};
+  // The Schedule owns the globally selected display: carry the one the editor
+  // previews and checks the page as into it before it loads.
+  const carryDisplayToSchedule = () => {
+    const boardId = builderRef.current?.getPreviewBoardId();
+    if (boardId) setCurrentBoardId?.(boardId);
+  };
   const status = (
     <PreviewStatus
       data-slot="ide-preview-status"
@@ -418,7 +439,11 @@ export default function CreatorIde({
       displayLabel={t(`display.${ide.display}`)}
       // The kit's message is a string; this one carries "+N more" or "Add to
       // schedule" too (X-13). Kit ask: a ReactNode message (KIT-ASKS W5-A2).
-      message={(<IdeStatusMessage ide={ide} pageId={pageId} onMore={openShowsOn} />) as unknown as string}
+      message={
+        (
+          <IdeStatusMessage ide={ide} pageId={pageId} onMore={openShowsOn} onAddToSchedule={carryDisplayToSchedule} />
+        ) as unknown as string
+      }
       // One line (X-13): the pill and the problems link keep their width, the sentence gives way.
       className="flex-nowrap [&_[data-slot=preview-status-display]]:shrink-0 [&_[data-slot=preview-status-display]]:whitespace-nowrap [&_[data-slot=preview-status-message]]:flex [&_[data-slot=preview-status-message]]:min-w-0 [&_[data-slot=preview-status-problems]]:shrink-0 [&_[data-slot=preview-status-problems]]:whitespace-nowrap"
       // The header meta is the one place for the save state (D6, UX-1-1): no
@@ -436,7 +461,8 @@ export default function CreatorIde({
       aria-label={t("regionLabel")}
       data-slot="creator-ide"
       data-layout={desktop ? "desktop" : "compact"}
-      className="flex min-w-0 flex-col gap-3 px-2 pb-24 lg:px-0 lg:pb-0"
+      // F6-7: the end clears the phone dock and one toast over it (64 + 16 + 48 px).
+      className="flex min-w-0 flex-col gap-3 px-2 pb-32 lg:px-0 lg:pb-0"
     >
       {!statusSlot && status}
       <Card className="gap-0 py-0" id="ide-inspector">

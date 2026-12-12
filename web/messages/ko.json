@@ -3947,7 +3947,6 @@
     "mirroring": "미러링 중",
     "mirrorHint": "입력을 잠시 멈출 때마다 전송합니다. 편집기를 나가면 중지됩니다.",
     "savedToPages": "페이지에 저장됨",
-    "savedToPagesDescription": "{name}이(가) 페이지 라이브러리에 있습니다.",
     "addToSchedule": "스케줄에 추가",
     "showNow": "지금 표시",
     "saved": "저장됨",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "전체 보기, {columns}열",
     "zoomReadMouse": "보기 › 실제 크기로 읽기",
     "zoomReadTouch": "실제 크기를 탭해 읽기",
+    "zoomReadPill": "실제 크기로 읽기",
     "zoomActual": "실제 크기 · {total}열 중 {first}–{last}열",
     "zoomDragMap": "지도를 끌어 이동"
   }

@@ -3947,7 +3947,6 @@
     "mirroring": "Wyświetlanie na żywo",
     "mirrorHint": "Wysyła po każdej przerwie w pisaniu. Zatrzymuje się po opuszczeniu edytora.",
     "savedToPages": "Zapisano w Stronach",
-    "savedToPagesDescription": "{name} jest w Twojej bibliotece stron.",
     "addToSchedule": "Dodaj do harmonogramu",
     "showNow": "Wyświetl teraz",
     "saved": "Zapisano",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "podgląd całości, kolumny: {columns}",
     "zoomReadMouse": "Widok › Rzeczywisty rozmiar, by czytać",
     "zoomReadTouch": "dotknij Rzeczywisty rozmiar, by czytać",
+    "zoomReadPill": "Rzeczywisty rozmiar, by czytać",
     "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
     "zoomDragMap": "przeciągnij mapę, by przesunąć"
   }

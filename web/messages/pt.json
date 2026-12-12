@@ -3947,7 +3947,6 @@
     "mirroring": "Espelhando",
     "mirrorHint": "Envia após cada pausa na digitação. Para ao sair do editor.",
     "savedToPages": "Salvo em Páginas",
-    "savedToPagesDescription": "{name} está na sua biblioteca de páginas.",
     "addToSchedule": "Adicionar à agenda",
     "showNow": "Mostrar agora",
     "saved": "Salvo",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "vista geral, {columns} colunas",
     "zoomReadMouse": "Ver › Tamanho real para ler",
     "zoomReadTouch": "toque em Tamanho real para ler",
+    "zoomReadPill": "Tamanho real para ler",
     "zoomActual": "tamanho real · colunas {first}–{last} de {total}",
     "zoomDragMap": "arraste o mapa para mover"
   }

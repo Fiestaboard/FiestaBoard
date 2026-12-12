@@ -3947,7 +3947,6 @@
     "mirroring": "Yansıtılıyor",
     "mirrorHint": "Yazmaya her ara verdiğinizde gönderir. Düzenleyiciden çıkınca durur.",
     "savedToPages": "Sayfalara kaydedildi",
-    "savedToPagesDescription": "{name}, sayfa kitaplığınızda.",
     "addToSchedule": "Zamanlamaya ekle",
     "showNow": "Şimdi göster",
     "saved": "Kaydedildi",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "genel görünüm, {columns} sütun",
     "zoomReadMouse": "Görünüm › Okumak için gerçek boyut",
     "zoomReadTouch": "okumak için Gerçek boyuta dokunun",
+    "zoomReadPill": "Okumak için Gerçek boyut",
     "zoomActual": "gerçek boyut · {total} sütundan {first}–{last}",
     "zoomDragMap": "taşımak için haritayı sürükleyin"
   }

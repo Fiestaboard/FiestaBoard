@@ -1,0 +1,196 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+import { mockHub } from "./creator-ide-hub";
+
+// FABLE-WALK-6, pack W8-B (Figma 463:75965, 453:74799). The shell holds still and
+// says what is true: the first save moves nothing (F6-5), Draw on a panel page
+// with the Explorer open moves nothing (F6-5), the overview caption names the
+// control that is on screen at that width (F6-5), the first save's toast is one
+// line (F6-7), the caption's Details is a 24 px target and Rich | Plain is one
+// Tab stop (F6-8).
+
+const heightFor = (width: number) => (width >= 1440 ? 900 : width >= 1024 ? 768 : width >= 768 ? 1100 : 844);
+
+async function openSaved(page: Page, width: number, deviceType?: "panel") {
+  await mockHub(page, deviceType ? { deviceType } : {});
+  await page.setViewportSize({ width, height: heightFor(width) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+  await expect(page.getByRole("textbox", { name: "Template editor" })).toBeVisible();
+  if (width >= 768) await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
+  await settled(page);
+}
+
+async function openNew(page: Page, width: number) {
+  await mockHub(page, { noProblems: true });
+  await page.setViewportSize({ width, height: heightFor(width) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+  const editor = page.locator(".ProseMirror").first();
+  await expect(editor).toBeVisible();
+  await page.getByRole("textbox", { name: /page name/i }).fill("Kitchen morning");
+  await editor.click();
+  await page.keyboard.type("HELLO");
+  await settled(page);
+}
+
+const SELECTORS = [
+  '[data-slot="page-editor-template-card"]',
+  '[data-slot="page-editor-status-slot"]',
+  "#ide-inspector",
+  "#ide-console",
+];
+
+const rects = (page: Page) =>
+  page.evaluate(
+    (selectors) =>
+      Object.fromEntries(
+        selectors.map((selector) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return [selector, r ? [r.x, r.y, r.width, r.height].map(Math.round).join(",") : "-"];
+        }),
+      ),
+    SELECTORS,
+  );
+
+/** The editor's rects hold still for 400 ms. */
+async function settled(page: Page) {
+  let previous = JSON.stringify(await rects(page));
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(400);
+        const now = JSON.stringify(await rects(page));
+        const still = now === previous;
+        previous = now;
+        return still;
+      },
+      { timeout: 10_000, intervals: [0] },
+    )
+    .toBe(true);
+}
+
+const box = async (locator: Locator) => {
+  const b = (await locator.boundingBox())!;
+  return { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) };
+};
+
+const caption = (page: Page) => page.locator('#page-editor-preview [data-slot="preview-caption"]');
+
+test("1440px: the first save keeps the template card's height and the state line's (F6-5)", async ({ page }) => {
+  await openNew(page, 1440);
+  const card = page.locator('[data-slot="page-editor-template-card"]');
+  const slot = page.locator('[data-slot="page-editor-status-slot"]');
+  const before = { card: await box(card), slot: await box(slot) };
+  await page.getByRole("button", { name: /save page/i }).click();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Saved to Pages" })).toBeVisible();
+  // The IDE's state line lands in the slot.
+  await expect(slot.locator('[data-slot="preview-status"]')).toBeVisible();
+  await settled(page);
+  expect((await box(slot)).height, "state line").toBe(before.slot.height);
+  expect((await box(card)).height, "template card").toBe(before.card.height);
+});
+
+test("1440px: Draw on a panel page with the Explorer open moves neither the card nor the Inspector (F6-5)", async ({
+  page,
+}) => {
+  await openSaved(page, 1440, "panel");
+  const toggle = page.getByRole("button", { name: "Explorer", exact: true });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
+  await settled(page);
+  const before = await rects(page);
+  await page.getByRole("button", { name: "Draw on board", exact: true }).click();
+  await expect(page.getByText("Drawing on the board · Esc to finish")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await rects(page), "while drawing").toEqual(before);
+  await page.keyboard.press("Escape");
+  await settled(page);
+  expect(await rects(page), "after Esc").toEqual(before);
+});
+
+test("900px, fine pointer: the overview caption names the Actual size pill, not a View menu (F6-5)", async ({
+  page,
+}) => {
+  await openSaved(page, 900, "panel");
+  // The pills are what is on screen at this width.
+  await expect(
+    page.locator('[data-slot="board-preview-mode-toggle"]').getByRole("button", { name: "Actual size" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("preview-view-menu")).toHaveCount(0);
+  await expect(caption(page)).toContainText("overview, 34 columns · Actual size to read");
+  await expect(caption(page)).not.toContainText("View ›");
+  await expect(caption(page)).not.toContainText("tap ");
+});
+
+test("1440px: the overview caption sends the reader to View › Actual size, where the control is (F6-5)", async ({
+  page,
+}) => {
+  await openSaved(page, 1440, "panel");
+  await expect(page.getByTestId("preview-view-menu")).toBeVisible();
+  await expect(caption(page)).toContainText("overview, 34 columns · View › Actual size to read");
+});
+
+for (const width of [1440, 390]) {
+  test(`${width}px: the first save's toast is one line, Saved to Pages · Show now (F6-7)`, async ({ page }) => {
+    await openNew(page, width);
+    await page.getByRole("button", { name: /save page/i }).click();
+    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Saved to Pages" });
+    await expect(toast).toBeVisible();
+    await expect(toast.getByRole("button", { name: "Show now" })).toBeVisible();
+    await expect(toast.getByRole("button", { name: /add to schedule/i })).toHaveCount(0);
+    await expect.poll(async () => (await box(toast)).height, { message: "toast height" }).toBeLessThan(60);
+  });
+}
+
+test("390px: the end of the editor scrolls clear of the dock and one toast (F6-7)", async ({ page }) => {
+  await openNew(page, 390);
+  const scroll = page.locator('[data-slot="page-editor-scroll"]');
+  const padding = await scroll.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  // The 64 px dock, a 48 px toast and the 16 px between them.
+  expect(padding).toBeGreaterThanOrEqual(64 + 48 + 16);
+});
+
+test("1440px: the caption's Details is a 24 px target (F6-8)", async ({ page }) => {
+  await openSaved(page, 1440);
+  await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: "Missing" }).click();
+  const details = caption(page).getByRole("button", { name: "Details" });
+  await expect(details).toBeVisible();
+  expect((await box(details)).height).toBeGreaterThanOrEqual(24);
+  // The caption line keeps its 18 px.
+  expect((await box(caption(page))).height).toBe(18);
+});
+
+test("1440px: Rich | Plain is one Tab stop, the arrows move inside it (F6-8)", async ({ page }) => {
+  await openSaved(page, 1440);
+  const group = page.getByRole("group", { name: /editor mode/i });
+  const rich = group.getByRole("button", { name: "Rich", exact: true });
+  const plain = group.getByRole("button", { name: "Plain", exact: true });
+  await rich.focus();
+  await page.keyboard.press("Tab");
+  // Tab leaves the group rather than stopping on Plain.
+  await expect(plain).not.toBeFocused();
+  await expect(rich).not.toBeFocused();
+  await rich.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(plain).toBeFocused();
+  // Arrows move; they do not switch the editor.
+  await expect(rich).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(rich).toBeFocused();
+});
+
+test("1024px, new page: the preview's board picker keeps the board's name and drops the model first (F6-8)", async ({
+  page,
+}) => {
+  await openNew(page, 1024);
+  const trigger = page.getByTestId("preview-target-trigger");
+  await expect(trigger).toBeVisible();
+  const name = trigger.getByTestId("preview-target-board");
+  await expect(name).toHaveText("Kitchen board");
+  // Whole, not "Kitch…": the model gives way before the name does.
+  expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width > 0)).toBe(
+    true,
+  );
+});

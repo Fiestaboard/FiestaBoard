@@ -167,7 +167,9 @@ export function PreviewCaption({
                 {" · "}
               </Text>
               <Popover open={detailsOpen} onOpenChange={setDetailsOpen}>
-                <PopoverTrigger className="relative shrink-0 rounded-sm text-xs text-foreground underline underline-offset-2 before:absolute before:top-1/2 before:-right-1 before:-left-1 before:h-6 before:-translate-y-1/2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:h-11">
+                {/* F6-8: the word's own box is the 24 px target (44 on a coarse pointer),
+                    its overhang outside the 18 px line, so the line keeps its height. */}
+                <PopoverTrigger className="relative -my-[3px] inline-flex h-6 shrink-0 items-center rounded-sm px-1 -mx-1 text-xs text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-my-[13px] pointer-coarse:h-11">
                   {t("captionDetails")}
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-96 max-w-[calc(100vw-24px)]" label={t("captionMissing")}>
@@ -237,14 +239,66 @@ export interface MissingValuesCardProps {
   onAddFallback: (line: number, path: string) => void;
 }
 
+/** One blank on the board: a value the template reads, and the line it shows on. */
+interface MissingBlank {
+  entry: MissingEntry;
+  path: string;
+  /** Null when the template reads the root but no line shows it blank. */
+  line: number | null;
+  shows: "unknown" | "ref" | "fallback" | null;
+}
+
+function pathPattern(root: string): RegExp {
+  const escaped = root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\w.])${escaped}(?::[\\w-]+)?(?:\\.\\w+)+`);
+}
+
+/**
+ * F6-8 (FABLE-WALK-6): every blank value, one row each, in line order. One row
+ * per integration listed 3 of Den TV's 4 blanks beside a caption that said 4:
+ * `{{date_time.day_of_week}} {{date_time.date}}` on line 8 was one row.
+ */
+function missingBlanks(
+  entries: readonly MissingEntry[],
+  template: readonly string[],
+  formulas: readonly FormulaDiagnostic[],
+) {
+  const blanks: MissingBlank[] = [];
+  for (const entry of entries) {
+    const pattern = pathPattern(entry.root);
+    const before = blanks.length;
+    for (const line of entry.variableLines) {
+      for (const match of (template[line - 1] ?? "").matchAll(/\{\{(?!=)([^}]*)\}\}/g)) {
+        const path = match[1].trim().match(pattern)?.[0];
+        if (path) blanks.push({ entry, path, line, shows: "unknown" });
+      }
+    }
+    for (const [lines, shows] of [
+      [entry.formulaLines, "ref"],
+      [entry.fallbackLines, "fallback"],
+    ] as const) {
+      for (const line of lines) {
+        const source = formulas.find((formula) => formula.line === line && pattern.test(formula.source))?.source;
+        blanks.push({ entry, path: source?.match(pattern)?.[0] ?? entry.path, line, shows });
+      }
+    }
+    if (blanks.length === before) blanks.push({ entry, path: entry.path, line: null, shows: null });
+  }
+  // Stable: two on one line keep the order the line reads them in.
+  return blanks.sort((a, b) => (a.line ?? Infinity) - (b.line ?? Infinity));
+}
+
 function useReason(offRoots: readonly { root: string; name: string }[]) {
   const t = useTranslations("formulaIde");
-  return (entry: MissingEntry): string => {
+  return ({ entry, line, shows }: MissingBlank): string => {
     const off = offRoots.find((item) => item.root === entry.root);
-    const shows: string[] = [];
-    if (entry.variableLines.length) shows.push(t("missingShowsUnknown", { lines: entry.variableLines.join(", ") }));
-    if (entry.formulaLines.length) shows.push(t("missingShowsRef", { lines: entry.formulaLines.join(", ") }));
-    if (entry.fallbackLines.length) shows.push(t("missingShowsFallback", { lines: entry.fallbackLines.join(", ") }));
+    const where =
+      line === null || shows === null
+        ? null
+        : t(
+            shows === "unknown" ? "missingShowsUnknown" : shows === "ref" ? "missingShowsRef" : "missingShowsFallback",
+            { lines: line },
+          );
     const why = off
       ? t("missingOff", { plugin: off.name })
       : entry.state === "stale" && entry.updatedAt
@@ -254,7 +308,7 @@ function useReason(offRoots: readonly { root: string; name: string }[]) {
         : entry.state === "none"
           ? t("missingNone")
           : t("missingSimulated");
-    return [why, ...shows].join(" → ");
+    return [why, where].filter(Boolean).join(" → ");
   };
 }
 
@@ -328,6 +382,7 @@ export function MissingValuesCard({
   }
 
   const fixable = entries.find((entry) => entry.variableLines.length > 0 && entry.path !== entry.root);
+  const blanks = missingBlanks(entries, template, formulas);
   return (
     <Stack gap="2" data-testid="missing-values">
       <Alert variant="warning">
@@ -339,13 +394,13 @@ export function MissingValuesCard({
         </AlertTitle>
         <AlertDescription>
           <Stack gap="1">
-            {entries.map((entry) => (
-              <Text key={entry.root} size="sm">
+            {blanks.map((blank, index) => (
+              <Text key={`${blank.entry.root}-${index}`} size="sm" data-missing-blank>
                 <Text as="span" size="sm" weight="medium" className="font-mono">
-                  {entry.path}
+                  {blank.path}
                 </Text>
                 {" — "}
-                {reason(entry)}
+                {reason(blank)}
               </Text>
             ))}
             {fixable && (

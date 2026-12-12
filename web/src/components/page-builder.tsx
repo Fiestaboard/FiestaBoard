@@ -211,6 +211,7 @@ import {
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
 import type { CardedLines } from "@/lib/ide/problems";
+import { onRovingKeyDown, rovingTabIndex } from "@/lib/ide/roving-group";
 import { endEditToasts } from "@/lib/ide/state-toasts";
 import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
@@ -705,7 +706,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Fetch board settings for display type
   const { data: boardSettings } = useBoardSettings();
   const { data: status } = useStatus();
-  const { currentBoardId, currentBoard, setCurrentBoardId } = useCurrentBoard();
+  const { currentBoardId, currentBoard } = useCurrentBoard();
 
   // Device type: from prop (new pages), the requested or sidebar board (a new
   // page that asked for no device — see below), or the existing page (editing)
@@ -2241,21 +2242,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
 
       if (!pageId) {
+        // F6-7 (Figma 453:74799): one line, as every editor toast, `Saved to Pages ·
+        // Show now`. The 124 px card with a description and Add to Schedule covered
+        // the Inspector and, on a phone, the overflow card's Wrap; Add to schedule
+        // is on the state line, Show now in the header too.
         kitToast.success(tTouch("savedToPages"), {
-          description: tTouch("savedToPagesDescription", { name: data.page.name }),
           closeButton: true,
           duration: 6000,
           // No position of its own: the toast host puts editor toasts bottom-right (UX-8-2, W-3).
           action: { label: tTouch("showNow"), onClick: () => requestShowNowRef.current(data.page.id) },
-          cancel: {
-            label: tTouch("addToSchedule"),
-            onClick: () => {
-              // The Schedule owns the globally selected display. Carry the
-              // explicit editor target into that destination before loading it.
-              if (selectedBoardId) setCurrentBoardId(selectedBoardId);
-              window.location.assign(appUrl(`/schedule?prefill_page_id=${encodeURIComponent(data.page.id)}`));
-            },
-          },
         });
       }
       seededRevisionRef.current = data.page.revision;
@@ -3019,6 +3014,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         role="group"
         aria-label={t("editorModeAriaLabel")}
         className="border rounded-md overflow-hidden"
+        // F6-8: one Tab stop, the arrows inside (as the toolbar).
+        onKeyDown={onRovingKeyDown}
       >
         <Button
           size="sm"
@@ -3027,6 +3024,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
           disabled={baselineDisplay}
           aria-pressed={!baselineDisplay && editorMode === "rich"}
+          tabIndex={rovingTabIndex(!baselineDisplay && editorMode === "rich")}
         >
           {t("richEditor")}
         </Button>
@@ -3036,6 +3034,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           onClick={() => handleEditorModeChange("plain")}
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
           aria-pressed={baselineDisplay || editorMode === "plain"}
+          tabIndex={rovingTabIndex(baselineDisplay || editorMode === "plain")}
         >
           {t("plainEditor")}
         </Button>
@@ -3865,6 +3864,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
   const zoomActualWords = tView("zoomActual", { first: firstColumn, last: lastColumn, total: dims.cols });
   const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
+  // F6-5: the words name the control on screen. From 1024 a big board's zoom is
+  // in the View menu; under it (twoColumnBig) it is the Fit | Actual size pills,
+  // pressed with a mouse or tapped.
+  const zoomReadKey = complexEditing.bigBoard ? "zoomReadMouse" : coarsePointer ? "zoomReadTouch" : "zoomReadPill";
   const captionZoom: CaptionZoomNote | undefined = !bigPreview
     ? undefined
     : zoomedIn
@@ -3880,19 +3883,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             .join(" · "),
         }
       : {
-          node: (
-            <>
-              {tView("zoomOverview", { columns: dims.cols })}
-              {" · "}
-              <Text as="span" size="xs" tone="muted" className="pointer-coarse:hidden">
-                {tView("zoomReadMouse")}
-              </Text>
-              <Text as="span" size="xs" tone="muted" className="hidden pointer-coarse:inline">
-                {tView("zoomReadTouch")}
-              </Text>
-            </>
-          ),
-          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(coarsePointer ? "zoomReadTouch" : "zoomReadMouse")}`,
+          node: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
+          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
         };
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
@@ -4872,6 +4864,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         ) : (
                           <PreviewTargetPopover
                             target={previewTargetLabel}
+                            parts={{ name: previewBoard?.name, model: previewTargetModel }}
                             triggerProps={anchorProps("page-editor.device")}
                           >
                             {previewTargetControls}
@@ -4968,7 +4961,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         data-slot="preview-board-box"
                         className={cn(
                           "relative min-w-0",
-                          bigPreview && splitWorkspace && "[&_[data-slot=board-viewport-indicator]]:hidden",
+                          // F6-5: while drawing too, or the kit's "Overview · 34 columns" line
+                          // comes back under the board and pushes the card 26 px.
+                          (bigPreview || (drawMode && isBigBoard(dims) && !baselineDisplay)) &&
+                            splitWorkspace &&
+                            "[&_[data-slot=board-viewport-indicator]]:hidden",
                         )}
                       >
                         {/* Review of #2688 M3: 10 px under the board, always, for the
@@ -5132,12 +5129,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       />
                       {formulaIde.previewFooter}
                       {/* The IDE's status line, in the card's foot (UX-6-2, 184:159319). Its
-                      height is kept before the IDE loads, so the card never grows. */}
+                      height is kept before the IDE loads, so the card never grows: the
+                      saved line's 32 px (its Add to schedule row), not 28 (F6-5). */}
                       {workspaceSlots && splitWorkspace && (
                         <Box
                           ref={workspaceSlots.status}
                           data-slot="page-editor-status-slot"
-                          className="min-h-7 min-w-0"
+                          className="min-h-8 min-w-0"
                         />
                       )}
                     </EditorPreview>

@@ -2623,8 +2623,8 @@
     "viewportNote": "Note {current} of {total}",
     "viewportArrayColumn": "Column {current} of {total} · {notes} notes",
     "viewportColumns": "Columns {first}–{last} of {total}",
-    "viewportOverviewNotes": "Overview · {notes} notes · tap Actual to read",
-    "viewportOverviewColumns": "Overview · {columns} columns · tap Actual to read",
+    "viewportOverviewNotes": "Overview · {notes} notes · tap Actual size to read",
+    "viewportOverviewColumns": "Overview · {columns} columns · tap Actual size to read",
     "viewportHintNotes": "Shift + scroll, trackpad swipe, or ← → when focused. Snaps to each Note.",
     "viewportHintColumns": "Shift + scroll, trackpad swipe, or ← → when focused. Snaps to each column.",
     "viewportHintTouch": "swipe",
@@ -3947,7 +3947,6 @@
     "mirroring": "Mirroring",
     "mirrorHint": "Sends after each pause in typing. Stops when you leave the editor.",
     "savedToPages": "Saved to Pages",
-    "savedToPagesDescription": "{name} is in your page library.",
     "addToSchedule": "Add to Schedule",
     "showNow": "Show now",
     "saved": "Saved",
@@ -4634,6 +4633,7 @@
     "zoomOverview": "overview, {columns} columns",
     "zoomReadMouse": "View › Actual size to read",
     "zoomReadTouch": "tap Actual size to read",
+    "zoomReadPill": "Actual size to read",
     "zoomActual": "actual size · columns {first}–{last} of {total}",
     "zoomDragMap": "drag the map to move"
   }

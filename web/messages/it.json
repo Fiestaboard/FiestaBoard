@@ -3947,7 +3947,6 @@
     "mirroring": "Riproduzione in corso",
     "mirrorHint": "Invia dopo ogni pausa nella digitazione. Si interrompe quando esci dall’editor.",
     "savedToPages": "Salvato in Pagine",
-    "savedToPagesDescription": "{name} è nella tua libreria di pagine.",
     "addToSchedule": "Aggiungi alla programmazione",
     "showNow": "Mostra ora",
     "saved": "Salvato",
@@ -4632,8 +4631,9 @@
     "missingFormulaError": "{error} alla riga {line} è un errore di formula, non un dato mancante.",
     "seeProblems": "Vedi problemi",
     "zoomOverview": "panoramica, {columns} colonne",
-    "zoomReadMouse": "Vista › Dimensioni reali per leggere",
-    "zoomReadTouch": "tocca Dimensioni reali per leggere",
+    "zoomReadMouse": "Vista › Dimensione reale per leggere",
+    "zoomReadTouch": "tocca Dimensione reale per leggere",
+    "zoomReadPill": "Dimensione reale per leggere",
     "zoomActual": "dimensioni reali · colonne {first}–{last} di {total}",
     "zoomDragMap": "trascina la mappa per spostarti"
   }
