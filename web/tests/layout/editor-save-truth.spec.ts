@@ -5,8 +5,8 @@ import { kitchenMorning, mockHub } from "./creator-ide-hub";
 // X-2, X-3 (FABLE-WALK-3): the save state tells the truth on a page no display
 // shows or schedules, and Discard draft discards what is on screen.
 
-async function openUnscheduled(page: Page) {
-  const store = await mockHub(page, { notScheduled: true, noProblems: true, drafts: true });
+async function openUnscheduled(page: Page, template?: string[]) {
+  const store = await mockHub(page, { notScheduled: true, noProblems: true, drafts: true, template });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
@@ -89,4 +89,32 @@ test("Escape puts the name back and saves nothing (rename ruling)", async ({ pag
   await expect(name).toHaveValue("Kitchen morning");
   await page.waitForTimeout(1000);
   expect(store.pagePuts).toEqual([]);
+});
+
+// FABLE-WALK-4 Y-2: a page stored as `{red}` is written `{{red}}` by the rich
+// editor on any transaction. Opening the formula workbench and cancelling it
+// changes nothing, so the page stays Saved and no draft is written.
+test("Ctrl+E then Esc on an untouched page stays Saved and writes no draft (Y-2)", async ({ page }) => {
+  const store = await openUnscheduled(page, ["GOOD MORNING", "{red}{blue} HELLO", "", "", "", ""]);
+  await expect(saveState(page)).toHaveText(/^Saved /);
+  await template(page).click();
+  await page.keyboard.press("Control+e");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(3000);
+  await expect(saveState(page)).toHaveText(/^Saved /);
+  expect(store.puts).toBe(0);
+  expect(store.draft).toBeNull();
+});
+
+// FABLE-WALK-4 Y-13: the header Discard goes with the draft; focus goes to the template, not <body>.
+test("the header Discard hands focus back to the template (Y-13)", async ({ page }) => {
+  await openUnscheduled(page);
+  await typeAnEdit(page);
+  await expect(saveState(page)).toHaveText(/^Draft saved/, { timeout: 4000 });
+  const discard = page.getByTestId("page-editor-meta").getByRole("button", { name: "Discard" });
+  expect((await discard.boundingBox())!.height).toBeGreaterThanOrEqual(28);
+  await discard.click();
+  await expect(saveState(page)).toHaveText(/^Saved /);
+  await expect(template(page)).toBeFocused();
 });

@@ -215,7 +215,12 @@ export function IdeHistory({ ide, pageId }: { ide: CreatorIdeState; pageId: stri
               summary={summary(revision)}
               current={revision.id === compareId}
               status={revision.current ? "live" : undefined}
-              onCompare={() => setCompareId(revision.id === compareId ? null : revision.id)}
+              // Y-13: the live version against the live page is itself; only a draft differs from it.
+              onCompare={
+                revision.current && !ide.draft
+                  ? undefined
+                  : () => setCompareId(revision.id === compareId ? null : revision.id)
+              }
               onRestore={revision.current ? undefined : () => onRestore(revision.id)}
               loading={restore.isPending && restore.variables?.id === revision.id}
               labels={labels}

@@ -1058,6 +1058,30 @@ describe("status row and header actions", () => {
     await waitFor(() => expect(calls.draftDelete).toEqual(["phone-1"]));
   });
 
+  // FABLE-WALK-4 Y-13: once autosave writes the edits made after a restore, the
+  // hub holds a new draft; "Draft restored" no longer describes it.
+  it("stops saying Draft restored once autosave writes the edits made after it", async () => {
+    const draftContent = { ...snapshot, type: "template", template: ["FROM THE PHONE"] };
+    const calls = mockHub({
+      draft: {
+        page_id: PAGE,
+        revision: "phone-1",
+        saved_at: "2026-11-17T15:44:00Z",
+        stale: false,
+        content: draftContent,
+      },
+    });
+    const builder = fakeBuilder();
+    const onDraftStateChange = vi.fn();
+    renderIde(builder, 0, onDraftStateChange);
+    await waitFor(() =>
+      expect(onDraftStateChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: "Draft restored" })),
+    );
+    builder.applyContent({ ...snapshot, type: "template", template: ["FROM THE PHONE AND MORE"] } as never);
+    await waitFor(() => expect(calls.draftPut).toHaveLength(1), { timeout: 5000 });
+    await waitFor(() => expect(onDraftStateChange.mock.lastCall![0].label).toBeUndefined());
+  });
+
   it("Discard on a restored draft deletes it and puts the saved page back", async () => {
     const calls = mockHub({
       draft: {
@@ -1324,6 +1348,41 @@ describe("Inspector tabs", () => {
     fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(cleared).toEqual(["den"]));
     await waitFor(() => expect(screen.queryByText("Showing on Den TV now · until 4:00 PM")).not.toBeInTheDocument());
+  });
+
+  // FABLE-WALK-4 Y-13: the Stop row goes once it worked; focus goes to its neighbour, not <body>.
+  it("hands focus to a neighbour once Stop has ended the hold", async () => {
+    mockHub({ live: false });
+    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    const hub = { override: true };
+    server.use(
+      http.get("/api/schedules/active/page", ({ request }) => {
+        const mine = new URL(request.url).searchParams.get("board_id") === "den" && hub.override;
+        return HttpResponse.json({
+          page_id: "other",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "13:10",
+          current_day: "friday",
+          default_page_id: null,
+          temporary_override: mine
+            ? { active: true, page_id: PAGE, expires_at: expires, board_id: "den" }
+            : { active: false },
+        });
+      }),
+      http.delete("/api/settings/temporary-override", () => {
+        hub.override = false;
+        return HttpResponse.json({ active: false });
+      }),
+    );
+    renderIde(fakeBuilder());
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    const stop = within(group).getByRole("button", { name: "Stop" });
+    stop.focus();
+    fireEvent.click(stop);
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Showing now" })).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Shows on" })));
   });
 
   // FABLE-2662 deferral 3: a Stop the hub refused says so; the page is still live.
@@ -1632,12 +1691,29 @@ describe("History", () => {
     expect(draft).not.toHaveTextContent(/keeps the live version/);
   });
 
+  // FABLE-WALK-4 Y-13: with no draft, the live version compared with the live
+  // page is itself ("No rows changed"): it offers no Compare.
+  it("offers no Compare on the live version when there is nothing to compare it with", async () => {
+    mockHub();
+    renderIde();
+    fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+    const compare = await screen.findAllByRole("button", { name: /Compare/ });
+    expect(compare).toHaveLength(1);
+  });
+
+  it("compares the live version against a draft", async () => {
+    mockHub({ draft: editedDraft() });
+    renderIde(fakeBuilder());
+    fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Compare/ })).toHaveLength(2));
+  });
+
   it("compares a version against the live page", async () => {
     mockHub();
     renderIde();
     fireEvent.click(await screen.findByRole("tab", { name: "History" }));
     const compare = await screen.findAllByRole("button", { name: /Compare/ });
-    fireEvent.click(compare[1]);
+    fireEvent.click(compare[0]);
     const diff = await screen.findByRole("group", { name: "Version comparison" });
     expect(await within(diff).findByText("Row 1: “OLD” → “NEXT DEPARTURES”")).toBeInTheDocument();
     // The kit appends the version's time to the Restore label itself: it must appear once.

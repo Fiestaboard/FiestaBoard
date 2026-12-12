@@ -3972,11 +3972,21 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       )}
                       {draftState?.onDiscard && (
                         <Button
-                          variant="link"
+                          variant="ghost"
                           size="sm"
-                          className="h-auto shrink-0 p-0 font-mono text-xs"
+                          // Y-13: a 28 px button (44 on touch), not a 16 px text link.
+                          className="h-7 shrink-0 px-2 font-mono text-xs pointer-coarse:h-11"
                           // The IDE's one discard (History's too): it says "Draft discarded · Undo" (UX-1-7, X-3).
-                          onClick={() => void draftState.onDiscard?.()}
+                          // It goes with the draft, so focus goes to the template, not <body> (Y-13).
+                          onClick={(event) => {
+                            const button = event.currentTarget;
+                            void Promise.resolve(draftState.onDiscard?.()).finally(() =>
+                              requestAnimationFrame(() => {
+                                const active = document.activeElement;
+                                if (!active || active === document.body || active === button) focusTemplate();
+                              }),
+                            );
+                          }}
                         >
                           {tTouch("discardDraft")}
                         </Button>
@@ -4036,6 +4046,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       variant="brand"
                       size={dockedPreview ? "touch" : "lg"}
                       className="shrink-0 gap-1.5 px-3 text-sm"
+                      data-slot="page-editor-primary-action"
                       {...(draftState?.saveDraft && anchorProps("page-editor.save"))}
                       disabled={saveMutation.isPending || stagingActive || (!draftState?.saveDraft && !selectedBoardId)}
                       onClick={draftState?.saveDraft ? requestSave : () => requestShowNowRef.current()}

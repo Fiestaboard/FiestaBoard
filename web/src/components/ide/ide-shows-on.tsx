@@ -106,7 +106,18 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
       toast.dismiss(`stop-${boardId}`);
       nudgeDisplay(boardId);
       refresh();
-      reread();
+      // Y-13: the row goes with the hold; focus goes to a neighbour, not <body>:
+      // the header's Show now, else the Inspector tab this row was under.
+      void queryClient.invalidateQueries({ queryKey: ["ide", "active"] }).then(() =>
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          if (active && active !== document.body) return;
+          const next =
+            document.querySelector<HTMLElement>('[data-slot="page-editor-primary-action"]:not(:disabled)') ??
+            document.querySelector<HTMLElement>('#ide-inspector [role="tab"][aria-selected="true"]');
+          next?.focus();
+        }),
+      );
     },
     // FABLE-2662 deferral 3: the hub kept the page up, so the row stays and says nothing new.
     onError: (_error, boardId) => {

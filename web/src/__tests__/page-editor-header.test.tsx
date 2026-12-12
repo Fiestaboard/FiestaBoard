@@ -113,6 +113,15 @@ describe("Desktop editor header (BB-E-13)", () => {
     expect(onDiscard).toHaveBeenCalledOnce();
   });
 
+  // FABLE-WALK-4 Y-13: Discard is a button (28 px, 44 on touch), not a 16 px text link.
+  it("draws the header Discard as a 28 px ghost button", async () => {
+    renderBuilder({ draftState: { label: "Draft restored", onDiscard: vi.fn() } });
+    const meta = await screen.findByTestId("page-editor-meta");
+    const discard = within(meta).getByRole("button", { name: "Discard" });
+    expect(discard).toHaveAttribute("data-variant", "ghost");
+    expect(discard).toHaveClass("h-7", "pointer-coarse:h-11");
+  });
+
   // X-2: a page no display shows or schedules autosaves to the hub draft too, and says so.
   it("says Draft saved on a page no display shows once the hub holds the draft", async () => {
     renderBuilder({ draftState: { draftSavedAt: "2026-11-17T18:07:00Z" } });

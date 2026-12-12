@@ -321,6 +321,8 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     },
     onSuccess: (saved) => {
       own(saved.revision);
+      // Y-13: the hub now holds these edits, not the draft that was restored: "Draft saved".
+      setRestored((current) => (current && current.revision !== saved.revision ? null : current));
       setDraftConflict(false);
       setAutosaveFailed(false);
       queryClient.setQueryData(ideKeys.draft(pageId), saved);

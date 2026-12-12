@@ -19,6 +19,8 @@ export interface CreatorIdeHubOptions {
    * returned store says what the hub holds and every draft write it took.
    */
   drafts?: boolean;
+  /** The page's stored template, as the hub returns it (Y-2: `{red}`, not `{{red}}`). */
+  template?: string[];
 }
 
 export interface DraftStore {
@@ -78,6 +80,7 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): P
     ...(deviceType === "panel" && { grid_rows: 14, grid_cols: 34 }),
     // A page with drafts has a published version, saved at a known time ("Saved …").
     ...(options.drafts && { updated_at: revisions[0].saved_at }),
+    ...(options.template && { template: options.template }),
   };
   let created: Record<string, unknown> | undefined;
   const shownBoard = options.panelBoard ? { ...board, device_type: "panel", grid_rows: 14, grid_cols: 34 } : board;
