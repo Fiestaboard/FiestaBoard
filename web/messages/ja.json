@@ -4583,7 +4583,9 @@
     "captionAt": "{time} の数式",
     "captionSampleBoard": "{board} の今のデータではありません",
     "captionSampleNoBoard": "ボードの今のデータではありません",
-    "captionMissingCount": "{count, plural, =0 {空の値はありません} other {# 件の値が空です（ソースが停止したときと同じ）}}"
+    "captionMissingCount": "{count, plural, =0 {空の値はありません} other {# 件の値が空です（ソースが停止したときと同じ）}}",
+    "captionDetails": "詳細",
+    "captionNoIntegrations": "このページは連携を読み込みません"
   },
   "templateCard": {
     "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",

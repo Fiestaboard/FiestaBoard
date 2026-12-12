@@ -4583,7 +4583,9 @@
     "captionAt": "formler kl. {time}",
     "captionSampleBoard": "inte det {board} har nu",
     "captionSampleNoBoard": "inte det tavlan har nu",
-    "captionMissingCount": "{count, plural, =0 {inga värden är tomma} one {# värde är tomt, som när en källa ligger nere} other {# värden är tomma, som när en källa ligger nere}}"
+    "captionMissingCount": "{count, plural, =0 {inga värden är tomma} one {# värde är tomt, som när en källa ligger nere} other {# värden är tomma, som när en källa ligger nere}}",
+    "captionDetails": "Detaljer",
+    "captionNoIntegrations": "sidan läser inga integrationer"
   },
   "templateCard": {
     "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",

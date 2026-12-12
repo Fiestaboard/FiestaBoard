@@ -4583,7 +4583,9 @@
     "captionAt": "formuły o {time}",
     "captionSampleBoard": "nie to, co {board} ma teraz",
     "captionSampleNoBoard": "nie to, co tablica ma teraz",
-    "captionMissingCount": "{count, plural, =0 {żadna wartość nie jest pusta} one {# wartość jest pusta, jak przy awarii źródła} few {# wartości są puste, jak przy awarii źródła} many {# wartości jest pustych, jak przy awarii źródła} other {# wartości jest pustych, jak przy awarii źródła}}"
+    "captionMissingCount": "{count, plural, =0 {żadna wartość nie jest pusta} one {# wartość jest pusta, jak przy awarii źródła} few {# wartości są puste, jak przy awarii źródła} many {# wartości jest pustych, jak przy awarii źródła} other {# wartości jest pustych, jak przy awarii źródła}}",
+    "captionDetails": "Szczegóły",
+    "captionNoIntegrations": "ta strona nie czyta integracji"
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",

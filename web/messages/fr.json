@@ -4583,7 +4583,9 @@
     "captionAt": "formules à {time}",
     "captionSampleBoard": "pas ce qu’affiche {board} maintenant",
     "captionSampleNoBoard": "pas ce qu’affiche le tableau maintenant",
-    "captionMissingCount": "{count, plural, =0 {aucune valeur n’est vide} one {# valeur est vide, comme quand une source est en panne} other {# valeurs sont vides, comme quand une source est en panne}}"
+    "captionMissingCount": "{count, plural, =0 {aucune valeur n’est vide} one {# valeur est vide, comme quand une source est en panne} other {# valeurs sont vides, comme quand une source est en panne}}",
+    "captionDetails": "Détails",
+    "captionNoIntegrations": "cette page ne lit aucune intégration"
   },
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",

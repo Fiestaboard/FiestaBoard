@@ -239,7 +239,7 @@ describe("PreviewCaption (UX-4-4)", () => {
   it("keeps its one 18 px line on desktop and names live data", () => {
     wrap(<PreviewCaption {...caption} asOf="9:55 AM" />);
     const slot = document.querySelector('[data-slot="preview-caption"]');
-    expect(slot).toHaveClass("h-[18px]", "truncate");
+    expect(slot).toHaveClass("h-[18px]", "@max-[480px]/preview:h-[34px]");
     expect(slot).toHaveTextContent(/^Live data · as of 9:55 AM$/);
   });
   it("says Sample data is not what the board has now", () => {
@@ -248,6 +248,19 @@ describe("PreviewCaption (UX-4-4)", () => {
       /^Sample data · not what Kitchen has now/,
     );
   });
+  it("says a page that reads no integration has nothing for Missing to blank", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={1} readsIntegrations={false} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Missing data · this page reads no integrations/,
+    );
+  });
+  it("opens Missing's card from the caption's Details", async () => {
+    wrap(
+      <PreviewCaption {...caption} mode="missing" missingCount={2} missingDetails={<p>Add a fallback on line 10</p>} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(await screen.findByText("Add a fallback on line 10")).toBeVisible();
+  });
   it("says how many values Missing blanks", () => {
     wrap(<PreviewCaption {...caption} mode="missing" missingCount={2} />);
     expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
@@ -255,7 +268,12 @@ describe("PreviewCaption (UX-4-4)", () => {
     );
   });
   it("adds a big board's zoom note after the data", () => {
-    wrap(<PreviewCaption {...caption} zoomNote="actual size · columns 1–28 of 34" />);
+    wrap(
+      <PreviewCaption
+        {...caption}
+        zoom={{ node: "actual size · columns 1–28 of 34", text: "actual size · columns 1–28 of 34" }}
+      />,
+    );
     expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
       "Live data · actual size · columns 1–28 of 34",
     );

@@ -5,7 +5,8 @@
  * its title and More's first line).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,7 +24,7 @@ vi.mock("@/lib/api", async () => {
   };
 });
 
-import { PageBuilder } from "@/components/page-builder";
+import { PageBuilder, type PageBuilderHandle } from "@/components/page-builder";
 import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
 import { ThemeProvider } from "@/hooks/use-theme";
 import type { BoardSettings, Page } from "@/lib/api";
@@ -155,8 +156,12 @@ describe("Phone live-page header (DD-W166)", () => {
   it("flushes the draft early from More while edits are not in it yet", async () => {
     const saveDraft = vi.fn();
     const user = userEvent.setup();
-    renderBuilder({ draftState: { ...live(saveDraft), draftSavedAt: undefined } });
+    const ref = createRef<PageBuilderHandle>();
+    renderBuilder({ ref, draftState: { ...live(saveDraft), draftSavedAt: undefined } });
     await waitFor(header);
+    // Edits the draft does not hold yet: an unchanged page writes nothing, not even a draft (Z-8).
+    await waitFor(() => expect(ref.current?.getCurrentPage()).toBeTruthy());
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
     const more = await screen.findAllByRole("button", { name: "More" });
     await user.click(more[more.length - 1]);
     await user.click(await screen.findByRole("button", { name: "Save draft now" }));

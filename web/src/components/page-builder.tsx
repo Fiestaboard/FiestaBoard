@@ -115,6 +115,7 @@ import { DrawableBoardPreview } from "@/components/drawable-board-preview";
 import { closeMoreThen, MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
+import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
 import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
 import { boardMeta } from "@/components/home/home-board";
@@ -149,6 +150,7 @@ import {
   useStatus,
 } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
+import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
 import { useEditorViewportDock } from "@/hooks/use-editor-viewport-dock";
@@ -188,7 +190,7 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { seamStraddles, usedLineCount } from "@/lib/complex-editing";
+import { isBigBoard, seamStraddles, usedLineCount } from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -3385,6 +3387,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // Z-4: "Sample data · not what Kitchen has now", "Live data · as of 9:55 AM".
     boardName: previewBoard?.name ?? null,
     liveAt: previewMutation.submittedAt || null,
+    // Review of #2688 M5: every two-column width keeps the caption line (768 px and up).
+    captionReserved: splitWorkspace,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -3825,8 +3829,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const complexMinimapId = useId();
   // Z-4 (Figma 463:75965): Fit and Actual size draw in the same board box. The
   // box's Fit height is kept; at Actual size the board scrolls inside it, so the
-  // card, the status line and the Inspector under it never move.
-  const zoomedIn = complexEditing.bigBoard && complexEditing.zoom !== "fit";
+  // card, the status line and the Inspector under it never move. The rule is the
+  // two-column layout's (768 px and up), not only the desktop pane's (review of
+  // #2688 M5: at 900 Actual size pushed the Inspector 98 px).
+  const twoColumnBig = splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
+  const bigPreview = complexEditing.bigBoard || twoColumnBig;
+  const dockViewport = useBoardViewportScroll(previewStage, dims.cols, twoColumnBig);
+  const zoomedIn = complexEditing.bigBoard ? complexEditing.zoom !== "fit" : twoColumnBig && previewMode === "actual";
   const [boardBox, setBoardBox] = useState<HTMLElement | null>(null);
   const [fitBoxHeight, setFitBoxHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -3835,25 +3844,42 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     observer.observe(boardBox);
     return () => observer.disconnect();
   }, [boardBox, zoomedIn]);
-  const { first: firstColumn, last: lastColumn } = complexEditing.geometry;
+  const coarsePointer = useMediaQuery("(pointer: coarse)");
+  const { first: firstColumn, last: lastColumn } = complexEditing.bigBoard
+    ? complexEditing.geometry
+    : dockViewport.geometry;
   // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
-  const zoomNote = !complexEditing.bigBoard ? undefined : zoomedIn ? (
-    <>
-      {tView("zoomActual", { first: firstColumn, last: lastColumn, total: complexEditing.cols })}
-      {(firstColumn > 1 || lastColumn < complexEditing.cols) && ` · ${tView("zoomDragMap")}`}
-    </>
-  ) : (
-    <>
-      {tView("zoomOverview", { columns: complexEditing.cols })}
-      {" · "}
-      <Text as="span" size="xs" tone="muted" className="pointer-coarse:hidden">
-        {tView("zoomReadMouse")}
-      </Text>
-      <Text as="span" size="xs" tone="muted" className="hidden pointer-coarse:inline">
-        {tView("zoomReadTouch")}
-      </Text>
-    </>
-  );
+  const zoomActualWords = tView("zoomActual", { first: firstColumn, last: lastColumn, total: dims.cols });
+  const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
+  const captionZoom: CaptionZoomNote | undefined = !bigPreview
+    ? undefined
+    : zoomedIn
+      ? {
+          node: (
+            <>
+              {zoomActualWords}
+              {zoomCropped && complexEditing.bigBoard && ` · ${tView("zoomDragMap")}`}
+            </>
+          ),
+          text: [zoomActualWords, zoomCropped && complexEditing.bigBoard && tView("zoomDragMap")]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : {
+          node: (
+            <>
+              {tView("zoomOverview", { columns: dims.cols })}
+              {" · "}
+              <Text as="span" size="xs" tone="muted" className="pointer-coarse:hidden">
+                {tView("zoomReadMouse")}
+              </Text>
+              <Text as="span" size="xs" tone="muted" className="hidden pointer-coarse:inline">
+                {tView("zoomReadTouch")}
+              </Text>
+            </>
+          ),
+          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(coarsePointer ? "zoomReadTouch" : "zoomReadMouse")}`,
+        };
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
     ? {
@@ -4909,11 +4935,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         data-slot="preview-board-box"
                         className={cn(
                           "relative min-w-0",
-                          complexEditing.bigBoard && "[&_[data-slot=board-viewport-indicator]]:hidden",
+                          bigPreview && splitWorkspace && "[&_[data-slot=board-viewport-indicator]]:hidden",
                         )}
                       >
+                        {/* Review of #2688 M3: 10 px under the board, always, for the
+                            "+51 cut off" badge, so it never lies on the caption. */}
                         <Box
-                          className={cn("min-w-0", zoomedIn && fitBoxHeight && "overflow-auto")}
+                          className={cn("min-w-0 pb-2.5", zoomedIn && fitBoxHeight && "overflow-auto")}
                           style={zoomedIn && fitBoxHeight ? { height: fitBoxHeight } : undefined}
                         >
                           {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
@@ -5022,7 +5050,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         {complexEditing.bigBoard && (
                           <Box
                             data-slot="preview-minimap-overlay"
-                            className="absolute right-2 bottom-2 z-10 w-[110px] empty:hidden"
+                            // Review of #2688 M4: the map only, 110 px wide; the caption says
+                            // its title, range and hint.
+                            className={cn(
+                              "absolute right-2 bottom-4.5 z-10 w-[110px] empty:hidden",
+                              "[&_[data-slot=board-minimap]]:gap-0 [&_[data-slot=board-minimap]]:border-0 [&_[data-slot=board-minimap]]:bg-transparent [&_[data-slot=board-minimap]]:p-0",
+                              "[&_[data-slot=board-minimap]>*:not([data-slot=board-minimap-surface]):not(.sr-only)]:hidden",
+                              "[&_[data-slot=board-minimap-surface]]:w-[110px]",
+                            )}
                           >
                             <Suspense fallback={null}>
                               <ComplexPreviewOverview
@@ -5043,7 +5078,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           </Box>
                         )}
                       </Box>
-                      {formulaIde.renderCaption(zoomNote)}
+                      {formulaIde.renderCaption(captionZoom)}
 
                       {liveTargetPaused && (
                         <Alert id="live-output-paused-notice" className="mt-2">

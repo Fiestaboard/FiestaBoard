@@ -9,9 +9,13 @@ import {
   AlertDescription,
   AlertTitle,
   Badge,
+  Box,
   Button,
   type DataSource,
   Flex,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Skeleton,
   Stack,
   Text,
@@ -50,8 +54,18 @@ export interface PreviewCaptionProps {
   asOf?: string | null;
   /** Z-4: how many values Missing blanks, once known. */
   missingCount?: number | null;
-  /** Z-4: a big board's zoom note ("overview, 34 columns · View › Actual size to read"). */
-  zoomNote?: ReactNode;
+  /** Z-4: whether the page reads any integration (Missing has nothing to blank otherwise). */
+  readsIntegrations?: boolean;
+  /** Z-4: Missing's card, opened from the caption's Details instead of pushing the column. */
+  missingDetails?: ReactNode;
+  /** Z-4: a big board's zoom note, as drawn and as words for the title. */
+  zoom?: CaptionZoomNote;
+}
+
+/** A big board's zoom note ("overview, 34 columns · View › Actual size to read"). */
+export interface CaptionZoomNote {
+  node: ReactNode;
+  text: string;
 }
 
 /**
@@ -74,7 +88,9 @@ export function PreviewCaption({
   board,
   asOf,
   missingCount = null,
-  zoomNote,
+  readsIntegrations = true,
+  missingDetails = null,
+  zoom,
 }: PreviewCaptionProps) {
   const t = useTranslations("formulaIde");
   const tv = useTranslations("previewView");
@@ -102,36 +118,74 @@ export function PreviewCaption({
           ? t("captionSampleBoard", { board })
           : t("captionSampleNoBoard")
         : mode === "missing"
-          ? missingCount === null
-            ? ""
-            : t("captionMissingCount", { count: missingCount })
+          ? !readsIntegrations
+            ? t("captionNoIntegrations")
+            : missingCount === null
+              ? ""
+              : t("captionMissingCount", { count: missingCount })
           : atLabel
             ? t("captionAt", { time: atLabel })
             : asOf
               ? t("captionAsOf", { time: asOf })
               : "";
+    const dataLine = `${lead}${detail ? ` · ${detail}` : ""}`;
+    // Review of #2688 M5: under 480 px of preview the slot is two lines, 34 px in
+    // every mode (the data, then the zoom note); the title always holds both.
     return (
-      <Text
-        size="xs"
-        tone="muted"
+      <Box
+        as="div"
         aria-live="polite"
-        title={[`${lead}${detail ? ` · ${detail}` : ""}`, text].filter(Boolean).join(" — ")}
+        title={[dataLine, zoom?.text, text].filter(Boolean).join(" · ")}
         data-slot="preview-caption"
         data-testid={testId}
-        className="block h-[18px] min-w-0 truncate leading-[18px]"
+        className="flex h-[18px] min-w-0 flex-nowrap overflow-hidden text-xs leading-[18px] text-muted-foreground @max-[480px]/preview:h-[34px] @max-[480px]/preview:flex-wrap @max-[480px]/preview:leading-[17px]"
       >
-        <Text as="span" size="xs" weight="medium" className="text-foreground">
-          {lead}
+        <Text
+          as="span"
+          size="xs"
+          tone="muted"
+          data-caption-line
+          className="max-w-full shrink-0 truncate @max-[480px]/preview:basis-full"
+        >
+          <Text as="span" size="xs" weight="medium" className="text-foreground">
+            {lead}
+          </Text>
+          {detail && ` · ${detail}`}
+          {missingDetails && (
+            <>
+              {" · "}
+              <Popover>
+                <PopoverTrigger className="rounded-sm text-xs text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {t("captionDetails")}
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-96 max-w-[calc(100vw-24px)]" label={t("captionMissing")}>
+                  {missingDetails}
+                </PopoverContent>
+              </Popover>
+            </>
+          )}
+          {/* The whole Sample note stays readable to a screen reader, not only in the tooltip. */}
+          {text && (
+            <Text as="span" className="sr-only">
+              {` ${text}`}
+            </Text>
+          )}
         </Text>
-        {detail && ` · ${detail}`}
-        {zoomNote && <> · {zoomNote}</>}
-        {/* The whole Sample note stays readable to a screen reader, not only in the tooltip. */}
-        {text && (
-          <Text as="span" className="sr-only">
-            {` ${text}`}
+        {zoom && (
+          <Text
+            as="span"
+            size="xs"
+            tone="muted"
+            data-caption-line
+            className="min-w-0 truncate @max-[480px]/preview:basis-full"
+          >
+            <Text as="span" size="xs" tone="muted" className="@max-[480px]/preview:hidden">
+              {" · "}
+            </Text>
+            {zoom.node}
           </Text>
         )}
-      </Text>
+      </Box>
     );
   }
   if (!text && !reserved) return null;
@@ -143,7 +197,11 @@ export function PreviewCaption({
       title={text || undefined}
       data-slot="preview-caption"
       data-testid={testId}
-      className={cn("block truncate", reserved ? "h-[18px] leading-[18px]" : "h-4 leading-4")}
+      className={cn(
+        "block truncate",
+        // The reserved slot's height in every mode, Inspect's hint included (two lines under 480 px).
+        reserved ? "h-[18px] leading-[18px] @max-[480px]/preview:h-[34px]" : "h-4 leading-4",
+      )}
     >
       {text}
     </Text>

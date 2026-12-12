@@ -4583,7 +4583,9 @@
     "captionAt": "{time} 的公式",
     "captionSampleBoard": "不是 {board} 现在的内容",
     "captionSampleNoBoard": "不是看板现在的内容",
-    "captionMissingCount": "{count, plural, =0 {没有空值} other {# 个值为空，就像数据源中断时一样}}"
+    "captionMissingCount": "{count, plural, =0 {没有空值} other {# 个值为空，就像数据源中断时一样}}",
+    "captionDetails": "详情",
+    "captionNoIntegrations": "此页面不读取任何集成"
   },
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",

@@ -4583,7 +4583,9 @@
     "captionAt": "{time} için formüller",
     "captionSampleBoard": "{board} panosunda şu an olan değil",
     "captionSampleNoBoard": "panoda şu an olan değil",
-    "captionMissingCount": "{count, plural, =0 {boş değer yok} other {# değer boş, bir kaynak çöktüğünde olduğu gibi}}"
+    "captionMissingCount": "{count, plural, =0 {boş değer yok} other {# değer boş, bir kaynak çöktüğünde olduğu gibi}}",
+    "captionDetails": "Ayrıntılar",
+    "captionNoIntegrations": "bu sayfa hiçbir entegrasyonu okumuyor"
   },
   "templateCard": {
     "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",

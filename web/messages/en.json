@@ -4583,7 +4583,9 @@
     "captionAt": "formulas at {time}",
     "captionSampleBoard": "not what {board} has now",
     "captionSampleNoBoard": "not what the board has now",
-    "captionMissingCount": "{count, plural, =0 {no values are blank} one {# value is blank, as when a source is down} other {# values are blank, as when a source is down}}"
+    "captionMissingCount": "{count, plural, =0 {no values are blank} one {# value is blank, as when a source is down} other {# values are blank, as when a source is down}}",
+    "captionDetails": "Details",
+    "captionNoIntegrations": "this page reads no integrations"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",

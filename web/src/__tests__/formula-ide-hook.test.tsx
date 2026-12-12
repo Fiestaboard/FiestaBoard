@@ -273,10 +273,31 @@ describe("useFormulaIde", () => {
     // Z-4: on the desktop the count is the caption line's; no card pushes the Inspector.
     await waitFor(() =>
       expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
-        "Missing data · 1 value is blank, as when a source is down",
+        "Missing data · 2 values are blank, as when a source is down",
       ),
     );
     expect(screen.queryByTestId("missing-values")).toBeNull();
+    // The card's fixes open from the caption (review of #2688 M2).
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(await screen.findByTestId("missing-values")).toHaveTextContent("1 missing");
+  });
+
+  // Review of #2688 M2: the count is the board's blanks, not the integrations behind them.
+  it("counts the blanks the board shows in Missing, one per ??? or #REF run", async () => {
+    renderHarness(true);
+    const group = await screen.findByRole("radiogroup", { name: "Preview data" });
+    await userEvent.click(within(group).getByRole("radio", { name: "Missing" }));
+    const board = await waitFor(() => {
+      const text = screen.getByTestId("override").textContent ?? "";
+      expect(text).toContain("???");
+      return text;
+    });
+    const runs = board.match(/\?{3,}|#[A-Z]{2,}[!?]?/g)?.length ?? 0;
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+        new RegExp(`Missing data · ${runs} values? (is|are) blank`),
+      ),
+    );
   });
 
   it("Sample sends each integration's example values", async () => {

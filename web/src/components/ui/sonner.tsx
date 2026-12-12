@@ -173,7 +173,8 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
       offset={offset}
       mobileOffset={mobileOffset}
       // Sonner's own layer is above everything; the editor's sits just under --z-modal.
-      className={cn(props.className, onEditor && ["z-[calc(var(--z-modal)-1)]!", ...EDITOR_ONE_LINE_TOAST])}
+      // The one-line toast covers the whole Pages area: the library's "… kept as a draft · Open" too (review of #2688).
+      className={cn(props.className, onEditor && "z-[calc(var(--z-modal)-1)]!", onPages && EDITOR_ONE_LINE_TOAST)}
     />
   );
 };

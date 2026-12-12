@@ -4583,7 +4583,9 @@
     "captionAt": "formule alle {time}",
     "captionSampleBoard": "non ciò che ha {board} ora",
     "captionSampleNoBoard": "non ciò che ha il tabellone ora",
-    "captionMissingCount": "{count, plural, =0 {nessun valore è vuoto} one {# valore è vuoto, come quando una fonte non risponde} other {# valori sono vuoti, come quando una fonte non risponde}}"
+    "captionMissingCount": "{count, plural, =0 {nessun valore è vuoto} one {# valore è vuoto, come quando una fonte non risponde} other {# valori sono vuoti, come quando una fonte non risponde}}",
+    "captionDetails": "Dettagli",
+    "captionNoIntegrations": "questa pagina non legge integrazioni"
   },
   "templateCard": {
     "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",

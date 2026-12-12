@@ -4583,7 +4583,9 @@
     "captionAt": "{time} 기준 수식",
     "captionSampleBoard": "지금 {board}의 데이터가 아님",
     "captionSampleNoBoard": "지금 보드의 데이터가 아님",
-    "captionMissingCount": "{count, plural, =0 {빈 값이 없음} other {값 #개가 비어 있음(소스가 중단됐을 때처럼)}}"
+    "captionMissingCount": "{count, plural, =0 {빈 값이 없음} other {값 #개가 비어 있음(소스가 중단됐을 때처럼)}}",
+    "captionDetails": "자세히",
+    "captionNoIntegrations": "이 페이지는 연동을 읽지 않음"
   },
   "templateCard": {
     "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",

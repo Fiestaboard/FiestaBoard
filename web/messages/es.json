@@ -4583,7 +4583,9 @@
     "captionAt": "fórmulas a las {time}",
     "captionSampleBoard": "no lo que tiene {board} ahora",
     "captionSampleNoBoard": "no lo que tiene el tablero ahora",
-    "captionMissingCount": "{count, plural, =0 {ningún valor está vacío} one {# valor está vacío, como cuando falla una fuente} other {# valores están vacíos, como cuando falla una fuente}}"
+    "captionMissingCount": "{count, plural, =0 {ningún valor está vacío} one {# valor está vacío, como cuando falla una fuente} other {# valores están vacíos, como cuando falla una fuente}}",
+    "captionDetails": "Detalles",
+    "captionNoIntegrations": "esta página no lee integraciones"
   },
   "templateCard": {
     "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",

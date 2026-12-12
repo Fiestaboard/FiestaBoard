@@ -4583,7 +4583,9 @@
     "captionAt": "formules om {time}",
     "captionSampleBoard": "niet wat {board} nu heeft",
     "captionSampleNoBoard": "niet wat het bord nu heeft",
-    "captionMissingCount": "{count, plural, =0 {geen waarden zijn leeg} one {# waarde is leeg, zoals wanneer een bron uitvalt} other {# waarden zijn leeg, zoals wanneer een bron uitvalt}}"
+    "captionMissingCount": "{count, plural, =0 {geen waarden zijn leeg} one {# waarde is leeg, zoals wanneer een bron uitvalt} other {# waarden zijn leeg, zoals wanneer een bron uitvalt}}",
+    "captionDetails": "Details",
+    "captionNoIntegrations": "deze pagina leest geen integraties"
   },
   "templateCard": {
     "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
