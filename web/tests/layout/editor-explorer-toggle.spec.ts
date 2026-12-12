@@ -92,6 +92,11 @@ test("1440px: the open Explorer is a column there, so Esc and a press outside le
 
 /** Tab through the page once; every stop's region, name and whether it shows a ring. */
 async function tabStops(page: Page) {
+  // A ring is read as focused vs blurred computed style. The kit eases rings in
+  // (transition-[color,box-shadow]), so a stop read after its ring finished
+  // easing in would blur back from the same value and read as ringless: read
+  // end states only.
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const stops: { where: string; name: string; ring: boolean; scroller: boolean }[] = [];
   for (let i = 0; i < 150; i += 1) {
@@ -169,3 +174,22 @@ test("a FiestaPanel board at Fit is no Tab stop; at Actual size it is one, with 
   expect(scrollerStops).toHaveLength(1);
   expect(scrollerStops[0].ring, "the scrolling board shows a focus ring").toBe(true);
 });
+
+// X-4 (a): a FiestaPanel page opens its Explorer by default (D2), but only
+// where it is a column. At 1024 it would lie over the template card.
+for (const [width, open] of [
+  [1440, true],
+  [1024, false],
+] as const) {
+  test(`${width}px: a FiestaPanel page arrives with the Explorer ${open ? "open" : "closed"} (X-4 a)`, async ({
+    page,
+  }) => {
+    await mockHub(page, { deviceType: "panel" });
+    await page.setViewportSize({ width, height: width >= 1440 ? 900 : 768 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+    await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
+    await expect(toggle(page)).toHaveAttribute("aria-pressed", String(open));
+    await expect(explorer(page)).toHaveCount(open ? 1 : 0);
+  });
+}

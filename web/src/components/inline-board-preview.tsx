@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
+import { DIALOG_FIT } from "@/components/home/home-board";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { useBoardSettings } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
@@ -28,6 +29,8 @@ export interface InlineBoardPreviewProps {
    * identical "Board preview" landmarks (WEB-07, slice 2.4).
    */
   regionLabel?: string;
+  /** A dialog's preview: the whole board at Fit, no pills, no caption (X-11). */
+  fit?: boolean;
 }
 
 /**
@@ -61,6 +64,7 @@ export function InlineBoardPreview({
   size = "sm",
   className,
   regionLabel,
+  fit = false,
 }: InlineBoardPreviewProps) {
   const t = useTranslations("aiChatPanel");
   const effectiveDeviceType = snapshot.device_type ?? deviceType;
@@ -156,6 +160,7 @@ export function InlineBoardPreview({
           boardType="black"
           isStatic
           regionLabel={regionLabel}
+          {...(fit && DIALOG_FIT)}
         />
       </DevicePreview>
     </Box>

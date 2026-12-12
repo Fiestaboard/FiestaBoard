@@ -3,7 +3,7 @@
  * guard (BB-E-19; 306:32302). D5/D6 by Figma + Jev (program DESIGN-DELTAS).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api", async () => {
@@ -113,6 +113,46 @@ describe("Desktop editor header (BB-E-13)", () => {
     expect(onDiscard).toHaveBeenCalledOnce();
   });
 
+  // FABLE-WALK-4 Y-13: Discard is a button (28 px, 44 on touch), not a 16 px text link.
+  it("draws the header Discard as a 28 px ghost button", async () => {
+    renderBuilder({ draftState: { label: "Draft restored", onDiscard: vi.fn() } });
+    const meta = await screen.findByTestId("page-editor-meta");
+    const discard = within(meta).getByRole("button", { name: "Discard" });
+    expect(discard).toHaveAttribute("data-variant", "ghost");
+    expect(discard).toHaveClass("h-7", "pointer-coarse:h-11");
+  });
+
+  // X-2: a page no display shows or schedules autosaves to the hub draft too, and says so.
+  it("says Draft saved on a page no display shows once the hub holds the draft", async () => {
+    renderBuilder({ draftState: { draftSavedAt: "2026-11-17T18:07:00Z" } });
+    await screen.findByDisplayValue("Kitchen morning");
+    expect(await screen.findByTestId("page-editor-save-state")).toHaveTextContent(/^Draft saved /);
+  });
+
+  it("says Saving draft… on a page no display shows while autosave writes", async () => {
+    renderBuilder({ draftState: { savingDraft: true } });
+    await screen.findByDisplayValue("Kitchen morning");
+    expect(await screen.findByTestId("page-editor-save-state")).toHaveTextContent("Saving draft…");
+  });
+
+  it("does not ask before unload when the hub draft holds the edits", async () => {
+    renderBuilder({ draftState: { draftSavedAt: "2026-11-17T18:07:00Z", draftHoldsEdits: () => true } });
+    fireEvent.change(await screen.findByDisplayValue("Kitchen morning"), { target: { value: "Renamed" } });
+    await screen.findByDisplayValue("Renamed");
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("still asks before unload for edits the hub draft doesn't hold yet", async () => {
+    renderBuilder({ draftState: { draftHoldsEdits: () => false } });
+    fireEvent.change(await screen.findByDisplayValue("Kitchen morning"), { target: { value: "Renamed" } });
+    await waitFor(() => expect(screen.getByTestId("page-editor-save-state")).toHaveTextContent("Unsaved changes"));
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it("names the board once when the IDE's state names it (FABLE-2652 §3.2)", async () => {
     renderBuilder({ draftState: { live: "Scheduled on Kitchen", liveBoardMeta: "Kitchen" } });
     await screen.findByDisplayValue("Kitchen morning");
@@ -126,7 +166,7 @@ describe("Desktop editor header (BB-E-13)", () => {
     expect(screen.queryByRole("button", { name: "Page transition" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete page" })).toBeNull();
     // 40 px tall, labelled (h-10) or, at 1024–1279, icon-only (size-10; D8).
-    expect(screen.getByRole("button", { name: "Export page" }).className).toMatch(/\b(h|size)-10\b/);
+    expect(screen.getByRole("button", { name: "Export or import" }).className).toMatch(/\b(h|size)-10\b/);
     expect(screen.getByRole("button", { name: "Save page" }).className).toMatch(/\b(h|size)-10\b/);
   });
 
@@ -149,6 +189,21 @@ describe("Desktop editor header (BB-E-13)", () => {
     renderBuilder();
     await screen.findByDisplayValue("Kitchen morning");
     expect(screen.getByRole("heading", { level: 1, name: "Kitchen morning" })).toBeInTheDocument();
+  });
+});
+
+// X-14: a saved page with nothing in it asks the new page's question, not for syntax.
+describe("Empty template prompt", () => {
+  it("prompts a saved empty page the way it prompts a new one", async () => {
+    vi.mocked(api.getPage).mockResolvedValue({ ...page, template: [] });
+    renderBuilder();
+    await screen.findByDisplayValue("Kitchen morning");
+    await waitFor(() =>
+      expect(document.querySelector("[aria-placeholder]")).toHaveAttribute(
+        "aria-placeholder",
+        "Type what the Kitchen should say…",
+      ),
+    );
   });
 });
 

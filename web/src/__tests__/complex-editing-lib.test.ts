@@ -1,18 +1,30 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyWrapPlans,
   bandPartName,
   BIG_BOARD_MAX_FIT_COLUMNS,
+  boardBreaks,
+  boardWrapRows,
   deriveRowBands,
   duplicateBand,
   isBigBoard,
   lineOverflows,
+  longestVariable,
+  measuredNowWidth,
   moveBand,
   noteSeamMarks,
+  overflowCutText,
   rowsPastBoard,
   seamStraddles,
+  splitOverflows,
+  stoppedDataWraps,
+  templateGrid,
   usedLineCount,
-  wrapRowsShort,
+  wrapAgain,
+  wrapCutShort,
+  wrapPlan,
+  wrapRowCount,
 } from "@/lib/complex-editing";
 
 describe("isBigBoard", () => {
@@ -28,6 +40,49 @@ describe("isBigBoard", () => {
   });
 });
 
+// FABLE-WALK-4 Y-4 (07c 445:69216, 445:72720): the template reads like the
+// board. Cell pitch = floor(text column ÷ columns), clamped 10–22 px, tile =
+// pitch − 2; the gutter is 20 px of line numbers, 96 px with band labels while
+// the text column still holds columns × 10 px, else a 12 px rail.
+describe("templateGrid (Y-4)", () => {
+  it("gives a board wider than 22 columns one cell per character", () => {
+    // 600 − 20 (numbers) − 8 (gap) = 572 → 16 px pitch, 14 px tiles.
+    expect(templateGrid({ width: 600, cols: 34, bands: false })).toEqual({
+      pitch: 16,
+      tile: 14,
+      lane: "none",
+      gutter: 20,
+    });
+  });
+
+  it("labels bands in a 96 px gutter while the text column still holds columns × 10 px", () => {
+    expect(templateGrid({ width: 600, cols: 34, bands: true })).toMatchObject({ lane: "wide", gutter: 96, pitch: 14 });
+  });
+
+  it("narrows the bands to a 12 px rail when labels would squeeze the text under columns × 10 px", () => {
+    // 400 − 96 − 8 = 296 < 340, so the rail: 400 − 32 − 8 = 360 → 10 px pitch, 8 px tiles.
+    expect(templateGrid({ width: 400, cols: 34, bands: true })).toEqual({
+      pitch: 10,
+      tile: 8,
+      lane: "rail",
+      gutter: 32,
+    });
+  });
+
+  it("clamps the pitch to 10–22 px", () => {
+    expect(templateGrid({ width: 1200, cols: 30, bands: false }).pitch).toBe(22);
+    expect(templateGrid({ width: 200, cols: 34, bands: false }).pitch).toBe(10);
+  });
+
+  it("leaves a board of 22 columns or fewer to the text's own spacing", () => {
+    expect(templateGrid({ width: 600, cols: 22, bands: false })).toMatchObject({ pitch: null, tile: null });
+  });
+
+  it("draws no grid before the card is measured", () => {
+    expect(templateGrid({ width: 0, cols: 34, bands: true })).toMatchObject({ pitch: null, lane: "rail" });
+  });
+});
+
 describe("bandPartName (W-10)", () => {
   it("names a run for its first data part: integration, formula, colour", () => {
     expect(bandPartName(["COUNTDOWN: {{countdown.days}}"])).toBe("countdown");
@@ -37,28 +92,49 @@ describe("bandPartName (W-10)", () => {
     expect(bandPartName(["{{ rss.title | wrap }}"])).toBe("rss");
     expect(bandPartName(["TONIGHT", '{{= "LUNCH: " & random.pick }}'])).toBe("random");
     expect(bandPartName(['{{= FOREACH(FILTER(x, y), "z") }}'])).toBe("FOREACH");
-    expect(bandPartName(["{{red}}{{orange}}"])).toBe("red");
-    expect(bandPartName(["{red} NOW POURING"])).toBe("red");
   });
 
-  it("has no name for a character code, and is null for plain text, spacing and wrapped text", () => {
-    expect(bandPartName(["{63}{64}"])).toBe("");
+  // FABLE-WALK-4 Y-4 (07c 445:69216): a colour run is what the row shows, not
+  // a data part; a band over Frame Art's border only repeated the tiles.
+  it("is null for colour tiles and character codes: they are not data", () => {
+    expect(bandPartName(["{{red}}{{orange}}"])).toBeNull();
+    expect(bandPartName(["{red} NOW POURING"])).toBeNull();
+    expect(bandPartName(["{63}{64}"])).toBeNull();
+  });
+
+  it("is null for plain text, spacing and wrapped text", () => {
     expect(bandPartName(["DEN TV · FAMILY BOARD"])).toBeNull();
     expect(bandPartName(["A{{fill_space}}B", "{{HELLO THERE|wrap}}"])).toBeNull();
   });
 });
 
 describe("deriveRowBands", () => {
+  it("bands no colour run (Y-4: Frame Art's border is tiles, not data)", () => {
+    const edge = "{{blue}}".repeat(34);
+    expect(deriveRowBands([edge, "{{blue}}" + " ".repeat(32) + "{{blue}}", edge], 3)).toEqual([]);
+  });
+
   it("bands only the runs of non-blank rows that hold data, named for the part (W-10)", () => {
     const bands = deriveRowBands(
       ["HEADER", "", "A {{weather.temp}}", "B", "C", "", "", "TICKER", "{{red}}", "OVER {{x.y}}"],
-      9,
+      10,
     );
-    expect(bands.map((b) => [b.start, b.end, b.label, b.name])).toEqual([
-      [3, 5, "weather", "weather"],
-      [8, 9, "red", "red"],
+    expect(bands.map((b) => [b.label, b.name])).toEqual([
+      ["weather", "weather"],
+      ["x", "x"],
     ]);
     expect(new Set(bands.map((b) => b.id)).size).toBe(2);
+  });
+
+  it("spans exactly the rows its parts are on, not the whole run (X-5)", () => {
+    const bands = deriveRowBands(
+      ["TONIGHT", '{{= "LUNCH: " & random.pick }}', "", "{{a.x}}", "PLAIN", "{{a.y}}", "END"],
+      7,
+    );
+    expect(bands.map((b) => [b.start, b.end])).toEqual([
+      [2, 2],
+      [4, 6],
+    ]);
   });
 
   it("shortens a long part name for the gutter and keeps it whole for the tooltip", () => {
@@ -232,33 +308,422 @@ describe("rowsPastBoard (W-1)", () => {
   });
 });
 
-describe("wrapRowsShort (W-1)", () => {
-  const overflow = { line: 5, columns: 46, maxColumns: 22, cut: 24 };
-  const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""];
+const KITCHEN = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN", "LUNCH AT NOON", "", "BACK BY 2", "", ""];
 
-  it("counts the rows a wrap needs that the board does not have", () => {
-    // 46 columns need 3 rows; line 5 has itself and the blank row 6.
-    expect(wrapRowsShort(overflow, lines, [], 6)).toBe(1);
+describe("wrapRowCount (X-1)", () => {
+  it("counts the rows a word wrap takes at the board's width", () => {
+    expect(wrapRowCount(KITCHEN[0], 22)).toBe(2);
+    expect(wrapRowCount("LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", 22)).toBe(3);
+    expect(wrapRowCount("SHORT", 22)).toBe(1);
   });
 
-  it("is 0 when blank rows below take the whole wrap", () => {
-    expect(wrapRowsShort({ ...overflow, line: 2 }, ["", lines[4], "", "", "", ""], [], 6)).toBe(0);
+  it("counts a colour tile as one column", () => {
+    // 21 tiles: fits one row although the markup is 27 characters.
+    expect(wrapRowCount("{red}{red}{red} HELLO THERE HI", 22)).toBe(1);
+  });
+});
+
+describe("overflowCutText (X-1)", () => {
+  it("quotes the characters past the board's width", () => {
+    expect(overflowCutText(KITCHEN[0], 22)).toBe("LONG FOR THE KITCHEN");
   });
 
-  it("never refuses a line whose variables may be shorter today", () => {
-    expect(wrapRowsShort({ ...overflow, line: 6 }, ["", "", "", "", "", "{{news.headline}} TODAY"], [], 6)).toBe(0);
-  });
-
-  it("lets the wrap take a row with a variable below, which may render blank", () => {
-    expect(wrapRowsShort({ ...overflow, line: 2 }, ["", lines[4], "{{weather.alert}}", "", "", ""], [], 6)).toBe(0);
-  });
-
-  it("stops at a row with content below, as the hub's wrap does", () => {
-    // Row 3 holds text: line 2 keeps one row of the three it needs.
-    expect(wrapRowsShort({ ...overflow, line: 2 }, ["", lines[4], "FOOTER", "", "", ""], [], 6)).toBe(2);
-    // ...unless that row wraps too.
-    expect(wrapRowsShort({ ...overflow, line: 2 }, ["", lines[4], "FOOTER", "", "", ""], [false, false, true], 6)).toBe(
-      0,
+  it("keeps the last 24 characters of a long cut", () => {
+    expect(overflowCutText("A LONG MORNING NOTE THAT SAYS WELCOME TO EVERYONE IN THE OFFICE", 22)).toBe(
+      "WELCOME TO EVERYONE IN THE OFFICE".slice(-24).trim(),
     );
+  });
+
+  it("has nothing to quote for a line with a variable", () => {
+    expect(overflowCutText("{{news.headline}} AND MUCH MORE TEXT HERE", 22)).toBeNull();
+  });
+});
+
+describe("wrapPlan (X-1)", () => {
+  it("pushes the lines below down when blank rows elsewhere make room", () => {
+    const plan = wrapPlan(KITCHEN, [], 1, 6, 22);
+    expect(plan).toMatchObject({ line: 1, rowsNeeded: 2, insert: 1, fits: true, needsRows: 4 });
+    expect(plan.moved).toEqual({ from: 2, to: 4, rows: 1, direction: "down" });
+  });
+
+  it("counts every blank row on the board, not only the rows right below the line", () => {
+    // The walk's page: text right under line 1, blanks at 3, 5 and 6.
+    const lines = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN TODAY AT TEN", "LUNCH AT NOON", "", "X", "", ""];
+    const plan = wrapPlan(lines, [], 1, 6, 22);
+    expect(plan.rowsNeeded).toBe(3);
+    expect(plan.fits).toBe(true);
+  });
+
+  it("uses blank rows directly below without moving anything", () => {
+    const plan = wrapPlan([KITCHEN[0], "", "LUNCH", "", "", ""], [], 1, 6, 22);
+    expect(plan).toMatchObject({ insert: 0, fits: true, moved: null });
+  });
+
+  it("pulls the line up when the only blank rows are above it", () => {
+    const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""];
+    const plan = wrapPlan(lines, [], 5, 6, 22);
+    expect(plan.fits).toBe(true);
+    expect(plan.moved).toEqual({ from: 4, to: 5, rows: 1, direction: "up" });
+  });
+
+  it("is refused only when the board is full, with the rows it needs", () => {
+    const full = [KITCHEN[0], "B", "C", "D", "E", "F"];
+    expect(wrapPlan(full, [], 1, 6, 22)).toMatchObject({ fits: false, needsRows: 7 });
+  });
+
+  it("never counts a row with text below as free, even one that may render blank", () => {
+    const plan = wrapPlan([KITCHEN[0], "{{weather.alert}}", "", "", "", ""], [], 1, 6, 22);
+    expect(plan.insert).toBe(1);
+  });
+
+  it("inserts nothing for a line whose variables may be shorter today, and takes the blank rows under it", () => {
+    expect(wrapPlan(["{{news.headline}} TODAY IS A VERY LONG DAY", "", "X"], [], 1, 3, 22)).toMatchObject({
+      insert: 0,
+      fits: true,
+      blockedBy: null,
+    });
+  });
+
+  // FABLE-2680 M3: a line whose length only the hub knows cannot push; text under it is in the way.
+  it("refuses a line with variables when the row under it has text, naming that line", () => {
+    expect(wrapPlan(["{{news.headline}} TODAY IS A VERY LONG DAY", "X"], [], 1, 2, 22)).toMatchObject({
+      fits: false,
+      blockedBy: 2,
+    });
+  });
+
+  // FABLE-2680 M1: the rows a wrapping line flows into are taken.
+  it("never takes the rows a wrapping line above flows into", () => {
+    const after = [KITCHEN[0], "", "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E"];
+    const plan = wrapPlan(after, [true, false, false, false, false, false], 4, 6, 22);
+    expect(plan).toMatchObject({ fits: false, needsRows: 7 });
+  });
+});
+
+describe("applyWrapPlans (X-1)", () => {
+  const meta = (lines: string[]) => ({
+    lines,
+    alignments: lines.map((_, i) => (i === 3 ? "center" : "left")),
+    wraps: lines.map(() => false),
+  });
+
+  it("inserts the blank rows under the line, drops as many trailing blanks and turns wrap on", () => {
+    const { state: next, wrapped } = applyWrapPlans(meta(KITCHEN), [1], 6, 22, "left");
+    expect(next.lines).toEqual([KITCHEN[0], "", "LUNCH AT NOON", "", "BACK BY 2", ""]);
+    expect(next.wraps).toEqual([true, false, false, false, false, false]);
+    // Each row keeps its own alignment as it moves.
+    expect(next.alignments[4]).toBe("center");
+    expect(wrapped).toEqual([1]);
+  });
+
+  it("drops a blank row between lines when no trailing blank row is left", () => {
+    const lines = [KITCHEN[0], "LUNCH", "", "BACK"];
+    const { state: next } = applyWrapPlans(meta(lines), [1], 4, 22, "left");
+    expect(next.lines).toEqual([KITCHEN[0], "", "LUNCH", "BACK"]);
+  });
+
+  it("turns wrap on for the line itself when a blank row above it is the one dropped", () => {
+    const { state: next } = applyWrapPlans(meta(["", KITCHEN[0], "X"]), [2], 3, 22, "left");
+    expect(next.lines).toEqual([KITCHEN[0], "", "X"]);
+    expect(next.wraps).toEqual([true, false, false]);
+  });
+
+  // FABLE-2680 M1: Wrap all counts the row the first wrap takes.
+  it("wraps only the lines that still fit once the lines above have wrapped", () => {
+    const lines = [KITCHEN[0], "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E", ""];
+    const { state: next, wrapped } = applyWrapPlans(meta(lines), [1, 3], 6, 22, "left");
+    expect(wrapped).toEqual([1]);
+    expect(next.lines).toEqual([KITCHEN[0], "", "LUNCH AT NOON", lines[2], "D", "E"]);
+  });
+
+  it("says where each wrapped line is now", () => {
+    const { at } = applyWrapPlans(meta(["", KITCHEN[0], "X"]), [2], 3, 22, "left");
+    expect(at).toEqual([1]);
+  });
+
+  it("wraps every line that fits, top first, and skips one that does not", () => {
+    const lines = [KITCHEN[0], "LUNCH", "BACK BY TWO WITH A VERY LONG LINE OF TEXT", "", "X", ""];
+    const { state: next, wrapped, rowsMoved } = applyWrapPlans(meta(lines), [1, 3], 6, 22, "left");
+    expect(next.lines).toEqual([KITCHEN[0], "", "LUNCH", lines[2], "", "X"]);
+    expect(wrapped).toEqual([1, 3]);
+    expect(next.wraps.slice(0, 4)).toEqual([true, false, false, true]);
+    expect(rowsMoved).toBe(1);
+    const full = applyWrapPlans(meta([KITCHEN[0], lines[2], "X"]), [1, 2], 3, 22, "left");
+    expect(full.wrapped).toEqual([]);
+    expect(full.state.lines).toEqual([KITCHEN[0], lines[2], "X"]);
+  });
+});
+
+// FABLE-WALK-4 Y-7 (07c 451:73581, strip 451:75178): after Wrap, the template
+// draws the line's board rows, broken where the board breaks.
+const HELLO = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE";
+
+describe("boardBreaks (Y-7)", () => {
+  it("starts a board row at each word the hub's word wrap moves down", () => {
+    // HELLO WORLD AND | WELCOME TO EVERYONE IN | THE OFFICE
+    expect(boardBreaks([...HELLO], 22)).toEqual([16, 39]);
+  });
+
+  it("has no break for a line that fits", () => {
+    expect(boardBreaks([..."LUNCH AT NOON"], 22)).toEqual([]);
+  });
+});
+
+describe("boardWrapRows (Y-7)", () => {
+  it("draws a wrapped line's board rows in the blank rows under it, which are not lines", () => {
+    const lines = [HELLO, "", "", "LUNCH AT NOON", "", "BACK BY 2"];
+    expect(boardWrapRows(lines, [true, false, false, false, false, false], 22)).toEqual({
+      rows: { 0: 3 },
+      continuation: [1, 2],
+      collapsed: [1, 2],
+      values: {},
+      breaks: {},
+    });
+  });
+
+  it("draws nothing for a wrapped line that fits, or a line that does not wrap", () => {
+    expect(boardWrapRows(["LUNCH", "", ""], [true, false, false], 22).continuation).toEqual([]);
+    expect(boardWrapRows([HELLO, "", ""], [false, false, false], 22).continuation).toEqual([]);
+  });
+
+  it("shows a variable line's rest as the preview's value text in the rows it flows into", () => {
+    const lines = ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""];
+    const preview = ["GOOD MORNING", "", "N JUDAH 4 MIN, 12 MIN", "AND 21 MIN", "BACK BY 2", ""];
+    expect(boardWrapRows(lines, [false, false, true, false, false, false], 22, preview)).toEqual({
+      rows: { 2: 2 },
+      continuation: [3],
+      collapsed: [],
+      values: { 3: "AND 21 MIN" },
+      breaks: {},
+    });
+  });
+
+  // FABLE-2685 M2: when the board breaks in the line's own text after its
+  // variable, the source is broken there once; nothing is printed twice.
+  it("breaks a variable line in its own text where the board does, not as a second copy", () => {
+    const lines = ["GOOD", "", "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN", "", "BACK"];
+    const preview = ["GOOD", "", "TODAY IS SATURDAY AND", "THE KITCHEN IS OPEN", "BACK"];
+    expect(boardWrapRows(lines, [false, false, true, false, false], 22, preview)).toEqual({
+      rows: { 2: 2 },
+      continuation: [3],
+      collapsed: [3],
+      values: {},
+      breaks: { 2: ["THE KITCHEN IS OPEN".length] },
+    });
+  });
+
+  it("keeps a variable line as it is when the preview has not rendered it", () => {
+    const lines = ["N JUDAH {{muni.next}}", "", ""];
+    expect(boardWrapRows(lines, [true, false, false], 22).continuation).toEqual([]);
+  });
+});
+
+describe("wrapPlan with a measured width (Y-7)", () => {
+  const lines = ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "BACK BY 2", "", ""];
+  const wraps = lines.map(() => false);
+
+  it("plans a variable line from the width the card prints, so it pushes the lines below", () => {
+    const measure = (text: string) => (text.includes("muni") ? 32 : undefined);
+    expect(wrapPlan(lines, wraps, 3, 6, 22, measure)).toMatchObject({
+      rowsNeeded: 2,
+      insert: 1,
+      fits: true,
+      blockedBy: null,
+      moved: { from: 4, to: 4, rows: 1, direction: "down" },
+    });
+  });
+
+  it("still stops at the line under it when the width is not known", () => {
+    expect(wrapPlan(lines, wraps, 3, 6, 22)).toMatchObject({ fits: false, blockedBy: 4 });
+  });
+
+  it("wraps a measured variable line as one change, nothing lost", () => {
+    const measure = (text: string) => (text.includes("muni") ? 32 : undefined);
+    const state = { lines, alignments: lines.map(() => "left"), wraps };
+    const { state: after, wrapped } = applyWrapPlans(state, [3], 6, 22, "left", measure);
+    expect(wrapped).toEqual([3]);
+    expect(after.lines).toEqual(["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""]);
+    expect(after.wraps[2]).toBe(true);
+  });
+});
+
+describe("measuredNowWidth (Z-1)", () => {
+  const LINE = ["NOW {{countdown.event_name}} {{date_time.year}}"];
+
+  it("reads a preview row that ends short of the board, with the line's last words, as today's width", () => {
+    const now = measuredNowWidth(["NOW {{countdown.event_name}} TODAY"], ["NOW LAUNCH TODAY      "], null, 22);
+    expect(now(1)).toBe(16);
+  });
+
+  it("knows nothing from a row the board fills to its last column", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("does not trust a short row that lost the line's own last words to the cut", () => {
+    const lines = ["{{countdown.event_name}} TONIGHT"];
+    // Cut where column 22 is a space: the row ends short, but "TONIGHT" is gone.
+    const now = measuredNowWidth(lines, ["SUMMER STREET FESTIV  "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("takes the render's own measured width over the preview row", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], [{ line: 1, widest: 31 }], 22);
+    expect(now(1)).toBe(31);
+  });
+});
+
+describe("splitOverflows (Z-1)", () => {
+  const overflow = { line: 1, columns: 31, maxColumns: 22, cut: 9 };
+
+  it("puts a line that fits today in the can-grow list with both widths", () => {
+    expect(splitOverflows([overflow], () => 15)).toEqual({
+      cut: [],
+      grow: [{ line: 1, now: 15, maxColumns: 22, longest: 31, cut: 9 }],
+    });
+  });
+
+  it("keeps a line whose width today is unknown as cut", () => {
+    expect(splitOverflows([overflow], () => undefined)).toEqual({ cut: [overflow], grow: [] });
+  });
+
+  it("says the measured numbers for a line cut today", () => {
+    expect(splitOverflows([overflow], () => 26).cut).toEqual([{ line: 1, columns: 26, maxColumns: 22, cut: 4 }]);
+  });
+});
+
+describe("longestVariable (Z-1)", () => {
+  it("names the variable on the line that can run longest, as words", () => {
+    const text = "NOW {{countdown.event_name}} {{date_time.year}}";
+    expect(longestVariable(text, { "countdown.event_name": 22, "date_time.year": 4 })).toEqual({
+      name: "Event name",
+      maxLength: 22,
+    });
+  });
+
+  it("is null when no variable on the line has a known longest value", () => {
+    expect(longestVariable("NOW {{countdown.event_name}}", {})).toBeNull();
+  });
+});
+
+describe("wrapCutShort (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const wraps = [true, false, false, false, false, false];
+
+  it("says what a wrap stopped short does not show, and the rows it needs and has", () => {
+    expect(wrapCutShort(FULL, wraps, 1, 6, 22)).toEqual({
+      line: 1,
+      needs: 4,
+      has: 3,
+      hidden: "WAREHOUSE",
+      pageNeeds: 7,
+    });
+  });
+
+  it("is null when the line has every row it needs", () => {
+    const lines = ["HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE", "", "", "LUNCH AT NOON", "", ""];
+    expect(wrapCutShort(lines, wraps, 1, 6, 22)).toBeNull();
+  });
+});
+
+describe("wrapAgain (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const state = { lines: FULL, alignments: FULL.map(() => "left"), wraps: [true, false, false, false, false, false] };
+
+  it("gives the line its rows and pushes the last line past the board", () => {
+    const result = wrapAgain(state, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "CALL GRANDMA", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([6]);
+  });
+
+  it("takes a blank row lower down before pushing anything off the board", () => {
+    const lines = [FULL[0], "", "", "LUNCH AT NOON", "", "BACK BY 2"];
+    const result = wrapAgain({ ...state, lines }, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([]);
+  });
+});
+
+describe("wrapCutShort's quote (Z-5)", () => {
+  it("quotes whole words when the hidden text is longer than the quote", () => {
+    const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", "FOOTER"];
+    const short = wrapCutShort(lines, [false, false, false, false, true, false], 5, 6, 22);
+    expect(short).toMatchObject({ needs: 3, has: 1, hidden: "EVERYONE IN THE OFFICE", pageNeeds: 8 });
+  });
+});
+
+describe("measuredNowWidth · a line that ends in a value (FABLE-2687 M1)", () => {
+  it("does not call a short row 'fits now' when the line's last part is a value", () => {
+    const lines = ["AAAAAAAAAAAAAAAAAAAAA {{date_time.year}}"];
+    // The year was cut at the space after column 21: the row ends short.
+    const now = measuredNowWidth(lines, ["AAAAAAAAAAAAAAAAAAAAA "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+});
+
+describe("boardWrapRows · a break at a value's edge (FABLE-2687 M4)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const values: Record<string, string> = { "countdown.event_name": "Last day of school", "date_time.year": "2026" };
+  const valueOf = (body: string) => values[body];
+
+  it("breaks the line before the chip the board moved, once, with no read-only row", () => {
+    const layout = boardWrapRows(
+      [LINE, "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW LAST DAY OF SCHOOL", "2026", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toEqual([1]);
+    expect(layout.collapsed).toEqual([1]);
+    expect(layout.values).toEqual({});
+  });
+
+  it("keeps the read-only rest when the break falls inside a value", () => {
+    const layout = boardWrapRows(
+      ["NOW IT IS {{countdown.event_name}}", "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW IT IS LAST DAY OF", "SCHOOL", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toBeUndefined();
+    expect(layout.values).toEqual({ 1: "SCHOOL" });
+  });
+});
+
+describe("a wrapped value that grew past its rows (FABLE-2687 B)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const lines = [LINE, "OK", "", "", "", ""];
+  const wraps = [true, false, false, false, false, false];
+  const report = { line: 1, widest: 22, rows_wanted: 2, rows_shown: 1, hidden: ["2026"] };
+
+  it("is cut short when the shown render could not land its rows", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [report])).toEqual([
+      { line: 1, needs: 2, has: 1, hidden: "2026", pageNeeds: 3 },
+    ]);
+  });
+
+  it("is not cut short when every row landed", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [{ ...report, rows_shown: 2, hidden: [] }])).toEqual([]);
+  });
+
+  it("wraps again by pushing the line below down", () => {
+    const state = { lines, alignments: lines.map(() => "left"), wraps };
+    expect(wrapAgain(state, 1, 6, 22, "left", report)?.state.lines).toEqual([LINE, "", "OK", "", "", ""]);
   });
 });

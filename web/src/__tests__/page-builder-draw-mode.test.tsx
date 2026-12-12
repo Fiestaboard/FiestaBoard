@@ -121,7 +121,7 @@ describe("PageBuilder draw mode wiring", () => {
     expect(screen.getByTestId("draw-color-eraser")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("activating draw mode hides the rich-text textbox and shows the draw surface", async () => {
+  it("activating draw mode makes the rich-text textbox inert in place and shows the draw surface (X-6)", async () => {
     const user = userEvent.setup();
     const { container } = render(<PageBuilder onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: TestWrapper });
 
@@ -136,9 +136,10 @@ describe("PageBuilder draw mode wiring", () => {
 
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector('[data-draw-surface="true"]')).toBeTruthy();
-    // The textbox stays mounted (so applyStroke can keep operating on the
-    // live ProseMirror doc) but is visually hidden behind the drawable canvas.
-    expect(textbox.closest(".hidden")).toBeTruthy();
+    // X-6: the textbox stays mounted and in place (applyStroke keeps operating on
+    // the live ProseMirror doc), dimmed and read-only: inert, never hidden.
+    expect(textbox.closest(".hidden")).toBeNull();
+    expect(textbox.closest("[inert]")).toHaveClass("opacity-50");
   });
 
   it("binds Mod+S to Save, taking it from the browser's own Save", async () => {
