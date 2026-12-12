@@ -1,6 +1,8 @@
 "use client";
 
 import { Box, insertTemplateContent } from "@fiestaboard/ui";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { ReplaceStep } from "@tiptap/pm/transform";
 import type { Editor } from "@tiptap/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,6 +31,18 @@ export function placeInlineList(line: { top: number; bottom: number }, listHeigh
   const below = line.bottom + GAP;
   if (below + listHeight <= viewportHeight - MARGIN) return below;
   return Math.max(MARGIN, line.top - GAP - listHeight);
+}
+
+const CLOSED_TOKEN = /\{\{[A-Za-z0-9_.]+\}\}$/;
+
+/** A `{{…}}` token that ends at an empty selection, as typed text. */
+export function closedTokenBefore(state: EditorState): { from: number; to: number; text: string } | null {
+  const { selection } = state;
+  if (!selection.empty || !selection.$from.parent.isTextblock) return null;
+  const { $from } = selection;
+  // Chips read as one placeholder character, so none can be part of the token.
+  const match = CLOSED_TOKEN.exec($from.parent.textBetween(0, $from.parentOffset, undefined, "￼"));
+  return match ? { from: $from.pos - match[0].length, to: $from.pos, text: match[0] } : null;
 }
 
 /**
@@ -63,6 +77,16 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
     [groups, markup, trigger],
   );
   const rowGroups = useMemo<VariableRowGroup[]>(() => [{ plugin: "__inline", name: "", rows }], [rows]);
+  // Every value the list can insert, by its token: a token typed out in full
+  // and closed with `}}` becomes the same chip (FABLE-WALK-4 Y-1, X-8).
+  const known = useMemo(
+    () => new Map([...groups, ...markup].flatMap((group) => group.rows.map((row) => [row.value.toLowerCase(), row]))),
+    [groups, markup],
+  );
+  const knownRef = useRef(known);
+  useEffect(() => {
+    knownRef.current = known;
+  });
   const active = rows.length ? Math.min(activeIndex, rows.length - 1) : -1;
 
   // The key handler reads the latest list through this ref. The token is
@@ -132,6 +156,17 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
       setActiveIndex(0);
     };
     editor.on("transaction", sync);
+    // Y-1: the `}` that closes a typed `{{plugin.field}}` turns it into the chip.
+    const closeToken = ({ transaction }: { transaction: Transaction }) => {
+      const step = transaction.steps.length === 1 ? transaction.steps[0] : null;
+      if (!(step instanceof ReplaceStep) || step.slice.content.textBetween(0, step.slice.content.size) !== "}") return;
+      const token = closedTokenBefore(editor.state);
+      const row = token && knownRef.current.get(token.text.toLowerCase());
+      if (!token || !row) return;
+      editor.chain().deleteRange({ from: token.from, to: token.to }).run();
+      insertTemplateContent(editor, row.value);
+    };
+    editor.on("update", closeToken);
     // S2: a click elsewhere leaves the token as typed and closes the list.
     const onBlur = () => {
       if (latest.current.trigger) dismissVariableSuggestion(editor.view);
@@ -140,6 +175,7 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
       editor.off("transaction", sync);
+      editor.off("update", closeToken);
       editor.off("blur", onBlur);
       if (!editor.isDestroyed) editor.unregisterPlugin(variableSuggestionKey);
     };

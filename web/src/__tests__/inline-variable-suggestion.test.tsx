@@ -201,3 +201,27 @@ describe("InlineVariableSuggestion (X-8)", () => {
     expect(editorEnters).toBe(1);
   });
 });
+
+// FABLE-WALK-4 Y-1's tail (the half of X-8 that did not land): a variable
+// typed out in full becomes the chip the list would insert, so raw tokens
+// stop sitting beside chips in Rich.
+describe("typed }} (Y-1)", () => {
+  it("turns a typed {{plugin.field}} that names a known variable into its chip", async () => {
+    type("YEAR {{datetime.time");
+    await screen.findByRole("option", { name: /datetime\.time/ });
+    type("}");
+    type("}");
+    expect(inserted).toEqual(["{{datetime.time}}"]);
+    expect(text()).toBe("YEAR [{{datetime.time}}]");
+  });
+
+  it("leaves a typed token that names no known variable as text", async () => {
+    type("{{datetime.time");
+    await screen.findByRole("option", { name: /datetime\.time/ });
+    act(() => void editor.chain().focus("end").deleteRange({ from: 3, to: 16 }).run());
+    type("nope.field}");
+    type("}");
+    expect(inserted).toEqual([]);
+    expect(text()).toBe("{{nope.field}}");
+  });
+});
