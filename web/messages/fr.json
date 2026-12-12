@@ -4441,10 +4441,6 @@
     "missingExplainer": "En direct = ce que le tableau afficherait maintenant. Exemple = les valeurs d’exemple de chaque intégration. Manquant = toutes les intégrations vides : les variables affichent ???, les formules qui en dépendent affichent #REF sauf si elles sont dans DEFAULT().",
     "openIntegrations": "Ouvrir Intégrations",
     "addFallback": "Ajouter une valeur de repli à la ligne {line}",
-    "lineProduces": "La ligne {line} produit",
-    "rowLabel": "rangée {row}",
-    "rowsLabel": "rangées {from}–{to}",
-    "lineShowsNowhere": "Cette ligne n’apparaît nulle part sur le tableau.",
     "rowsShownSummary": "{shown} sur {wanted} rangées affichées",
     "clipStoppedByLine": "la ligne {line} arrête la liste",
     "clipBoardEnd": "le tableau n’a plus de rangées",
@@ -4554,7 +4550,13 @@
     "fitReport": "La ligne {line} fait {widest} sur {cols} colonnes",
     "nothingCut": "rien de coupé",
     "missingOff": "{plugin} est désactivé dans Intégrations",
-    "renderAtRowTitle": "Aperçu à"
+    "renderAtRowTitle": "Aperçu à",
+    "resultColumns": "{used} sur {cols} colonnes",
+    "resultCutOff": "{used} sur {cols} colonnes · {cut} coupées",
+    "resultPastBoard": "La ligne {line} dépasse les {rows} rangées du tableau · elle ne s’affichera pas",
+    "resultCantRead": "Illisible pour l’instant · {message}",
+    "resultNoValue": "aucune valeur pour {name}",
+    "workbenchFooter": "Échap ferme · l’Inspecteur revient"
   },
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",

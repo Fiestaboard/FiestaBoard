@@ -4441,10 +4441,6 @@
     "missingExplainer": "Na żywo = to, co tablica pokazałaby teraz. Przykład = przykładowe wartości każdej integracji. Brak danych = każda integracja pusta: zmienne wypisują ???, a formuły, które ich potrzebują, wypisują #REF, chyba że są objęte DEFAULT().",
     "openIntegrations": "Otwórz Integracje",
     "addFallback": "Dodaj wartość zastępczą w linii {line}",
-    "lineProduces": "Linia {line} daje",
-    "rowLabel": "wiersz {row}",
-    "rowsLabel": "wiersze {from}–{to}",
-    "lineShowsNowhere": "Ta linia nie pojawia się nigdzie na tablicy.",
     "rowsShownSummary": "Pokazano {shown} z {wanted} wierszy",
     "clipStoppedByLine": "linia {line} kończy listę",
     "clipBoardEnd": "tablicy zabrakło wierszy",
@@ -4554,7 +4550,13 @@
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
     "missingOff": "{plugin} jest wyłączone w Integracjach",
-    "renderAtRowTitle": "Podgląd o godzinie"
+    "renderAtRowTitle": "Podgląd o godzinie",
+    "resultColumns": "{used} z {cols} kolumn",
+    "resultCutOff": "{used} z {cols} kolumn · {cut} obcięte",
+    "resultPastBoard": "Wiersz {line} jest poza {rows} rzędami tablicy · nie zostanie pokazany",
+    "resultCantRead": "Jeszcze nie da się tego odczytać · {message}",
+    "resultNoValue": "brak wartości dla {name}",
+    "workbenchFooter": "Esc zamyka · wraca Inspektor"
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",

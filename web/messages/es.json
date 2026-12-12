@@ -4441,10 +4441,6 @@
     "missingExplainer": "En vivo = lo que mostraría el tablero ahora. Ejemplo = los valores de ejemplo de cada integración. Faltante = todas las integraciones en blanco: las variables muestran ???, y las fórmulas que las necesitan muestran #REF salvo que estén dentro de DEFAULT().",
     "openIntegrations": "Abrir Integraciones",
     "addFallback": "Añadir un valor alternativo en la línea {line}",
-    "lineProduces": "La línea {line} produce",
-    "rowLabel": "fila {row}",
-    "rowsLabel": "filas {from}–{to}",
-    "lineShowsNowhere": "Esta línea no aparece en ningún lugar del tablero.",
     "rowsShownSummary": "{shown} de {wanted} filas mostradas",
     "clipStoppedByLine": "la línea {line} detiene la lista",
     "clipBoardEnd": "al tablero se le acabaron las filas",
@@ -4554,7 +4550,13 @@
     "fitReport": "La línea {line} ocupa {widest} de {cols} columnas",
     "nothingCut": "nada cortado",
     "missingOff": "{plugin} está desactivado en Integraciones",
-    "renderAtRowTitle": "Vista previa a las"
+    "renderAtRowTitle": "Vista previa a las",
+    "resultColumns": "{used} de {cols} columnas",
+    "resultCutOff": "{used} de {cols} columnas · {cut} recortadas",
+    "resultPastBoard": "La línea {line} está más allá de las {rows} filas del tablero · no se mostrará",
+    "resultCantRead": "Aún no se puede leer · {message}",
+    "resultNoValue": "sin valor para {name}",
+    "workbenchFooter": "Esc cierra · vuelve el Inspector"
   },
   "templateCard": {
     "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",

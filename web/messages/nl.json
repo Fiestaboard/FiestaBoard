@@ -4441,10 +4441,6 @@
     "missingExplainer": "Live = wat het bord nu zou tonen. Voorbeeld = de voorbeeldwaarden van elke integratie. Ontbrekend = elke integratie leeg: variabelen tonen ???, formules die ze nodig hebben tonen #REF tenzij ze in DEFAULT() staan.",
     "openIntegrations": "Integraties openen",
     "addFallback": "Terugvalwaarde toevoegen op regel {line}",
-    "lineProduces": "Regel {line} levert",
-    "rowLabel": "rij {row}",
-    "rowsLabel": "rijen {from}–{to}",
-    "lineShowsNowhere": "Deze regel verschijnt nergens op het bord.",
     "rowsShownSummary": "{shown} van {wanted} rijen getoond",
     "clipStoppedByLine": "regel {line} stopt de lijst",
     "clipBoardEnd": "het bord had geen rijen meer",
@@ -4554,7 +4550,13 @@
     "fitReport": "Regel {line} is {widest} van {cols} kolommen",
     "nothingCut": "niets afgekapt",
     "missingOff": "{plugin} staat uit bij Integraties",
-    "renderAtRowTitle": "Voorbeeld om"
+    "renderAtRowTitle": "Voorbeeld om",
+    "resultColumns": "{used} van {cols} kolommen",
+    "resultCutOff": "{used} van {cols} kolommen · {cut} afgesneden",
+    "resultPastBoard": "Regel {line} valt buiten de {rows} rijen van het bord · hij wordt niet getoond",
+    "resultCantRead": "Nog niet leesbaar · {message}",
+    "resultNoValue": "geen waarde voor {name}",
+    "workbenchFooter": "Esc sluit · de Inspector komt terug"
   },
   "templateCard": {
     "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",

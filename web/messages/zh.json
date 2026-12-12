@@ -4441,10 +4441,6 @@
     "missingExplainer": "实时 = 看板此刻会显示的内容。示例 = 每个集成的示例值。缺失 = 所有集成为空：变量输出 ???，依赖它们的公式输出 #REF，除非包在 DEFAULT() 中。",
     "openIntegrations": "打开集成",
     "addFallback": "在第 {line} 行添加备用值",
-    "lineProduces": "第 {line} 行的输出",
-    "rowLabel": "第 {row} 排",
-    "rowsLabel": "第 {from}–{to} 排",
-    "lineShowsNowhere": "此行不会显示在看板的任何位置。",
     "rowsShownSummary": "已显示 {wanted} 排中的 {shown} 排",
     "clipStoppedByLine": "第 {line} 行终止了列表",
     "clipBoardEnd": "看板的排数用完了",
@@ -4554,7 +4550,13 @@
     "fitReport": "第 {line} 行占 {cols} 列中的 {widest} 列",
     "nothingCut": "无截断",
     "missingOff": "{plugin} 已在集成中关闭",
-    "renderAtRowTitle": "预览时间"
+    "renderAtRowTitle": "预览时间",
+    "resultColumns": "{cols} 列中的 {used} 列",
+    "resultCutOff": "{cols} 列中的 {used} 列 · 截掉 {cut} 列",
+    "resultPastBoard": "第 {line} 行超出了面板的 {rows} 行 · 不会显示",
+    "resultCantRead": "暂时无法读取 · {message}",
+    "resultNoValue": "{name} 没有值",
+    "workbenchFooter": "Esc 关闭 · 检查器会回来"
   },
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",

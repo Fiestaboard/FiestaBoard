@@ -4441,10 +4441,6 @@
     "missingExplainer": "Live = what the board would show now. Sample = each integration's example values. Missing = every integration blank: variables print ???, formulas that need them print #REF unless wrapped in DEFAULT().",
     "openIntegrations": "Open Integrations",
     "addFallback": "Add a fallback on line {line}",
-    "lineProduces": "Line {line} produces",
-    "rowLabel": "row {row}",
-    "rowsLabel": "rows {from}–{to}",
-    "lineShowsNowhere": "This line shows nowhere on the board.",
     "rowsShownSummary": "{shown} of {wanted} rows shown",
     "clipStoppedByLine": "line {line} stops the list",
     "clipBoardEnd": "the board ran out of rows",
@@ -4554,7 +4550,13 @@
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
     "missingOff": "{plugin} is off in Integrations",
-    "renderAtRowTitle": "Preview at"
+    "renderAtRowTitle": "Preview at",
+    "resultColumns": "{used} of {cols} columns",
+    "resultCutOff": "{used} of {cols} columns · {cut} cut off",
+    "resultPastBoard": "Line {line} is past the board’s {rows} rows · it won’t show",
+    "resultCantRead": "Can’t read this yet · {message}",
+    "resultNoValue": "no value for {name}",
+    "workbenchFooter": "Esc closes · the Inspector comes back"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",

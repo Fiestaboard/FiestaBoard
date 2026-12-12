@@ -4441,10 +4441,6 @@
     "missingExplainer": "Live = vad tavlan skulle visa nu. Exempel = varje integrations exempelvärden. Saknas = alla integrationer tomma: variabler skriver ???, formler som behöver dem skriver #REF om de inte är omslutna av DEFAULT().",
     "openIntegrations": "Öppna Integrationer",
     "addFallback": "Lägg till ett reservvärde på rad {line}",
-    "lineProduces": "Rad {line} ger",
-    "rowLabel": "tavelrad {row}",
-    "rowsLabel": "tavelrader {from}–{to}",
-    "lineShowsNowhere": "Den här raden visas ingenstans på tavlan.",
     "rowsShownSummary": "{shown} av {wanted} tavelrader visas",
     "clipStoppedByLine": "rad {line} stoppar listan",
     "clipBoardEnd": "tavlan fick slut på rader",
@@ -4554,7 +4550,13 @@
     "fitReport": "Rad {line} är {widest} av {cols} kolumner",
     "nothingCut": "inget klipps",
     "missingOff": "{plugin} är avstängt under Integrationer",
-    "renderAtRowTitle": "Förhandsvisa kl."
+    "renderAtRowTitle": "Förhandsvisa kl.",
+    "resultColumns": "{used} av {cols} kolumner",
+    "resultCutOff": "{used} av {cols} kolumner · {cut} klipps bort",
+    "resultPastBoard": "Rad {line} ligger efter tavlans {rows} rader · den visas inte",
+    "resultCantRead": "Kan inte läsas än · {message}",
+    "resultNoValue": "inget värde för {name}",
+    "workbenchFooter": "Esc stänger · inspektören kommer tillbaka"
   },
   "templateCard": {
     "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",

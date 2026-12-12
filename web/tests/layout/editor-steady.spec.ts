@@ -461,3 +461,30 @@ test("1440px: the sticky preview stops above the formula workbench while the pag
     expect(preview.y + preview.height).toBeLessThanOrEqual(bench.y + 1);
   }
 });
+
+// FABLE-WALK-4 Y-6 (07c 448:72407): the formula workbench takes the
+// Inspector's rect while open, so neither column moves; Esc brings the
+// Inspector back.
+test("1440px: a chip click opens the workbench in the Inspector's rect; nothing moves (Y-6)", async ({ page }) => {
+  await mockHub(page, { deviceType: "panel" });
+  await open(page, 1440);
+  const inspector = page.getByRole("tablist", { name: "Inspector" });
+  await expect(inspector).toBeVisible();
+  const foot = page.locator('[data-slot="page-editor-preview-foot"]');
+  // The Console's card: its own content may open (a formula's problems), its rect must not move.
+  const consoleCard = page.locator('[data-slot="card"]:has(> [data-slot="card-content"] > #ide-console)');
+  const tops = async () => [(await box(templateCard(page))).y, (await box(consoleCard)).y];
+  const before = { foot: await box(foot), tops: await tops() };
+  await templateCard(page).locator('[class*="formula"]').first().click();
+  const workbench = page.locator('[data-slot="page-editor-workbench"]');
+  await expect(workbench.getByTestId("formula-code-card")).toBeVisible();
+  const bench = await box(workbench);
+  expect(Math.round(bench.x)).toBe(Math.round(before.foot.x));
+  expect(Math.round(bench.y)).toBe(Math.round(before.foot.y));
+  expect(Math.round(bench.width)).toBe(Math.round(before.foot.width));
+  expect(await tops()).toEqual(before.tops);
+  await expect(inspector).not.toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(workbench).toHaveCount(0);
+  await expect(inspector).toBeVisible();
+});

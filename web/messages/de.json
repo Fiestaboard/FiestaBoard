@@ -4441,10 +4441,6 @@
     "missingExplainer": "Live = was das Board jetzt zeigen würde. Beispiel = die Beispielwerte jeder Integration. Fehlend = jede Integration leer: Variablen zeigen ???, Formeln, die sie brauchen, zeigen #REF, außer sie sind in DEFAULT() gefasst.",
     "openIntegrations": "Integrationen öffnen",
     "addFallback": "Ersatzwert in Zeile {line} hinzufügen",
-    "lineProduces": "Zeile {line} ergibt",
-    "rowLabel": "Reihe {row}",
-    "rowsLabel": "Reihen {from}–{to}",
-    "lineShowsNowhere": "Diese Zeile erscheint nirgends auf dem Board.",
     "rowsShownSummary": "{shown} von {wanted} Reihen angezeigt",
     "clipStoppedByLine": "Zeile {line} beendet die Liste",
     "clipBoardEnd": "dem Board gingen die Reihen aus",
@@ -4554,7 +4550,13 @@
     "fitReport": "Zeile {line} ist {widest} von {cols} Spalten",
     "nothingCut": "nichts abgeschnitten",
     "missingOff": "{plugin} ist unter Integrationen ausgeschaltet",
-    "renderAtRowTitle": "Vorschau um"
+    "renderAtRowTitle": "Vorschau um",
+    "resultColumns": "{used} von {cols} Spalten",
+    "resultCutOff": "{used} von {cols} Spalten · {cut} abgeschnitten",
+    "resultPastBoard": "Zeile {line} liegt hinter den {rows} Reihen des Boards · sie wird nicht angezeigt",
+    "resultCantRead": "Noch nicht lesbar · {message}",
+    "resultNoValue": "kein Wert für {name}",
+    "workbenchFooter": "Esc schließt · der Inspektor kehrt zurück"
   },
   "templateCard": {
     "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",

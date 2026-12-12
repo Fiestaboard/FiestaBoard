@@ -4821,14 +4821,31 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       )}
                     </EditorPreview>
                   </Box>
-                  {/* After the stack, so the sticky preview never travels over it (FABLE-2649). */}
-                  {formulaIde.rightSlot && (
-                    <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
-                      {formulaIde.rightSlot}
+                  {/* The foot of the preview column: the Inspector (desktop). The formula
+                      workbench takes its rect while open (FABLE-WALK-4 Y-6, 448:72407): one
+                      grid cell holds both, the Inspector kept mounted (its tab comes back)
+                      but hidden, so neither column moves. After the stack, so the sticky
+                      preview never travels over it (FABLE-2649). */}
+                  {workspaceSlots && !dockedPreview ? (
+                    <Box data-slot="page-editor-preview-foot" className="grid min-w-0 *:[grid-area:1/1]">
+                      <Box
+                        ref={workspaceSlots.preview}
+                        inert={!!formulaIde.rightSlot}
+                        className={cn("min-w-0", formulaIde.rightSlot && "invisible")}
+                      />
+                      {formulaIde.rightSlot && (
+                        <Box data-slot="page-editor-workbench" className="min-w-0">
+                          {formulaIde.rightSlot}
+                        </Box>
+                      )}
                     </Box>
+                  ) : (
+                    formulaIde.rightSlot && (
+                      <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
+                        {formulaIde.rightSlot}
+                      </Box>
+                    )
                   )}
-                  {/* The foot of the preview column: the Inspector (desktop). */}
-                  {workspaceSlots && !dockedPreview && <Box ref={workspaceSlots.preview} className="min-w-0" />}
                 </Box>
                 {/* Below 1024 px the IDE stacks under the pair, across both columns (M5). */}
                 {workspaceSlots && dockedPreview && (

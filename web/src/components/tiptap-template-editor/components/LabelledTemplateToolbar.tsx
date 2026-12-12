@@ -174,13 +174,13 @@ function useRovingTabStop(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** Hands a panel's close function to its owner while the panel is open (Y-10). */
-function CloseHandle({ close, into }: { close: () => void; into: { current: (() => void) | null } }) {
+function CloseHandle({ close, intoRef }: { close: () => void; intoRef: { current: (() => void) | null } }) {
   useEffect(() => {
-    into.current = close;
+    intoRef.current = close;
     return () => {
-      into.current = null;
+      intoRef.current = null;
     };
-  }, [close, into]);
+  }, [close, intoRef]);
   return null;
 }
 
@@ -617,7 +617,7 @@ export function LabelledTemplateToolbar({
                       numbered row, so it covers only the card's header line. */}
                   {(close) => (
                     <>
-                      <CloseHandle close={close} into={closeColorsRef} />
+                      <CloseHandle close={close} intoRef={closeColorsRef} />
                       <ColorStrip
                         onInsert={insert}
                         deviceType={deviceType}

@@ -4441,10 +4441,6 @@
     "missingExplainer": "Ao vivo = o que o painel mostraria agora. Exemplo = os valores de exemplo de cada integração. Ausente = todas as integrações em branco: variáveis exibem ???, e fórmulas que dependem delas exibem #REF, a menos que estejam dentro de DEFAULT().",
     "openIntegrations": "Abrir Integrações",
     "addFallback": "Adicionar um valor alternativo na linha {line}",
-    "lineProduces": "A linha {line} produz",
-    "rowLabel": "fileira {row}",
-    "rowsLabel": "fileiras {from}–{to}",
-    "lineShowsNowhere": "Esta linha não aparece em lugar nenhum do painel.",
     "rowsShownSummary": "{shown} de {wanted} fileiras mostradas",
     "clipStoppedByLine": "a linha {line} interrompe a lista",
     "clipBoardEnd": "o painel ficou sem fileiras",
@@ -4554,7 +4550,13 @@
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
     "missingOff": "{plugin} está desativado em Integrações",
-    "renderAtRowTitle": "Pré-visualizar às"
+    "renderAtRowTitle": "Pré-visualizar às",
+    "resultColumns": "{used} de {cols} colunas",
+    "resultCutOff": "{used} de {cols} colunas · {cut} cortadas",
+    "resultPastBoard": "A linha {line} passa das {rows} linhas do quadro · não vai aparecer",
+    "resultCantRead": "Ainda não dá para ler · {message}",
+    "resultNoValue": "sem valor para {name}",
+    "workbenchFooter": "Esc fecha · o Inspetor volta"
   },
   "templateCard": {
     "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",

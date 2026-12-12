@@ -1,13 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { type ReactNode, useCallback, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { FormulaBuilderCard, GeneratedCodeCard } from "@/components/formula-ide/formula-builder-card";
 import { FormulaCodeCard } from "@/components/formula-ide/formula-code-card";
+import { type FormulaIdeBridge, FormulaIdeContext } from "@/components/formula-ide/formula-ide-context";
+import { FormulaWorkbenchLeft } from "@/components/formula-ide/formula-workbench";
 import type { OpenFormulaState } from "@/components/formula-ide/use-formula-ide";
 import type { WorkbenchProps } from "@/components/formula-ide/workbench-types";
+
+import { server } from "./mocks/server";
 
 function wrap(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -18,10 +23,12 @@ function Workbench({
   card,
   initial,
   onState,
+  extra,
 }: {
   card: (props: WorkbenchProps) => ReactNode;
   initial: OpenFormulaState;
   onState?: (state: OpenFormulaState | null) => void;
+  extra?: Partial<WorkbenchProps>;
 }) {
   const [open, setOpenState] = useState<OpenFormulaState | null>(initial);
   // Stable, like the hook's state setter.
@@ -54,6 +61,7 @@ function Workbench({
         renderFailed: false,
         boardCols: 22,
         onReplaceFormula: vi.fn(),
+        ...extra,
       })}
       {open && <GeneratedCodeCard {...({ open, setOpen } as WorkbenchProps)} />}
     </>
@@ -138,6 +146,9 @@ describe("FormulaBuilderCard", () => {
   });
 });
 
+// Over 60 characters, so it opens pretty-printed (Y-6: shorter ones stay on one line).
+const LONG_IF = 'IF(weather.temperature > 80, "TOO HOT TODAY", "NICE OUT TODAY")';
+
 describe("FormulaCodeCard", () => {
   // axe color-contrast at 1440 light: `--warning` is a fill token (about 3:1
   // on the light surface); code text uses the kit's ink tokens.
@@ -158,14 +169,14 @@ describe("FormulaCodeCard", () => {
     wrap(
       <Workbench
         card={(p) => <FormulaCodeCard {...p} />}
-        initial={opened({ tab: "code", expression: 'IF(weather.temp > 80, "HOT", "NICE")', apply })}
+        initial={opened({ tab: "code", expression: LONG_IF, apply })}
       />,
     );
     const code = screen.getByTestId("formula-code");
     expect(code.querySelectorAll(".cm-line")).toHaveLength(5);
     await waitFor(() => expect(screen.getByText("Valid")).toBeInTheDocument());
     await userEvent.click(screen.getByRole("button", { name: /Update formula/ }));
-    expect(apply).toHaveBeenCalledWith('IF(weather.temp > 80, "HOT", "NICE")');
+    expect(apply).toHaveBeenCalledWith(LONG_IF);
   });
 
   // BB-B-13: the docked editor opens under the preview, sometimes below the
@@ -190,4 +201,102 @@ describe("FormulaCodeCard", () => {
       Element.prototype.scrollIntoView = original;
     }
   });
+});
+
+// FABLE-WALK-4 Y-6 (07c 448:72407, states 448:74851): one result row inside
+// the workbench says what the formula puts on the board, at every width.
+describe("FormulaCodeCard result row (Y-6)", () => {
+  const bridge: FormulaIdeBridge = {
+    hint: () => undefined,
+    openFormula: () => false,
+    inspectFormula: () => undefined,
+    preview: { target: { deviceType: "flagship", boardId: "kitchen" }, context: null, boardCols: 22 },
+  };
+  function renders(value: string) {
+    server.use(
+      http.post("/api/templates/render", () =>
+        HttpResponse.json({
+          rendered: value,
+          lines: [value],
+          line_count: 1,
+          diagnostics: {
+            formulas: [{ line: 1, start: 0, end: 9, source: "x", value, error: null, error_at: null, message: null }],
+            lines: [],
+          },
+        }),
+      ),
+    );
+  }
+  function openCode(expression: string, extra?: Partial<WorkbenchProps>) {
+    return wrap(
+      <FormulaIdeContext.Provider value={bridge}>
+        <Workbench
+          card={(p) => <FormulaCodeCard {...p} />}
+          initial={opened({ tab: "code", expression })}
+          extra={extra}
+        />
+      </FormulaIdeContext.Provider>,
+    );
+  }
+
+  it("shows the value in board case and the columns it takes", async () => {
+    renders("Saturday");
+    openCode("UPPER(date_time.day_of_week)");
+    const row = await screen.findByTestId("formula-result-row");
+    await waitFor(() => expect(row).toHaveTextContent("→ SATURDAY · 8 of 22 columns"));
+  });
+
+  it("says how much a value too long for the board loses, in the overflow card's words", async () => {
+    renders("SATURDAY, DECEMBER 12, 2026");
+    openCode("date_time.long");
+    const row = await screen.findByTestId("formula-result-row");
+    await waitFor(() => expect(row).toHaveTextContent("27 of 22 columns · 5 cut off"));
+  });
+
+  it("says when the formula's line is past the board's last row", async () => {
+    renders("SOUP");
+    openCode("date_time.day", {
+      formula: { line: 8, start: 0, end: 4, source: "x", value: "SOUP", error: null, error_at: null, message: null },
+      rendered: ["A", "B", "C", "D", "E", "F"],
+    });
+    expect(await screen.findByTestId("formula-result-row")).toHaveTextContent(
+      "Line 8 is past the board’s 6 rows · it won’t show",
+    );
+  });
+
+  it("says how to close it and what comes back", () => {
+    renders("SOUP");
+    openCode("date_time.day");
+    expect(screen.getByText("Esc closes · the Inspector comes back")).toBeInTheDocument();
+  });
+
+  it("opens a formula of 60 characters or fewer on one line", () => {
+    renders("SATURDAY");
+    openCode("UPPER(date_time.day_of_week)");
+    expect(screen.getByTestId("formula-code").querySelectorAll(".cm-line")).toHaveLength(1);
+  });
+});
+
+// Y-6: the result row replaced the "Line N produces" card, which pushed the Console down.
+it("puts nothing under the template while Code is open on a chip", () => {
+  const formula = { line: 1, start: 0, end: 4, source: "x", value: "SOUP", error: null, error_at: null, message: null };
+  const line = {
+    line: 1,
+    first_row: 1,
+    rows_wanted: 1,
+    rows_shown: 1,
+    clip: null,
+    clip_line: null,
+    widest: 4,
+    cut: false,
+    hidden: [],
+  };
+  wrap(
+    <Workbench
+      card={(p) => <FormulaWorkbenchLeft {...p} />}
+      initial={opened({ tab: "code", expression: "x" })}
+      extra={{ formula, diagnostics: { formulas: [formula], lines: [line] }, rendered: ["SOUP"] }}
+    />,
+  );
+  expect(screen.queryByTestId("line-produces")).toBeNull();
 });
