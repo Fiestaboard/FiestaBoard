@@ -296,6 +296,11 @@ export interface WrapPlan {
   needsRows: number;
   /** The template lines with text that move, one-based, by how many rows and which way; null when none moves. */
   moved: { from: number; to: number; rows: number; direction: "down" | "up" } | null;
+  /**
+   * A line with variables or formulas cannot push (its length is the hub's):
+   * the one-based line under it that stops it, or null.
+   */
+  blockedBy: number | null;
 }
 
 const isBlank = (line: string | undefined) => (line ?? "").trim() === "";
@@ -306,22 +311,55 @@ interface PlannedRows {
   order: number[];
 }
 
-function planRows(lines: readonly string[], line: number, rows: number, cols: number): PlannedRows {
+/**
+ * The blank rows other lines' wraps already flow into: under a wrapping line,
+ * the rows its text takes (for a line with variables or formulas, every blank
+ * row under it, as its length is the hub's). They are neither free for
+ * another wrap nor a row to drop (FABLE-2680 M1).
+ */
+function takenRows(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  n: number,
+  cols: number,
+  except: number,
+): Set<number> {
+  const taken = new Set<number>();
+  for (let j = 0; j < n; j++) {
+    if (j === except || !wraps[j] || isBlank(lines[j])) continue;
+    const text = lines[j] ?? "";
+    const extra = hasDataParts(text) ? n : wrapRowCount(text, cols) - 1;
+    for (let k = j + 1; k < n && k <= j + extra && isBlank(lines[k]); k++) taken.add(k);
+  }
+  return taken;
+}
+
+function planRows(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+): PlannedRows {
   const n = rows;
   const index = line - 1;
   const text = lines[index] ?? "";
+  const data = hasDataParts(text);
   // A line with variables: its longest value is not today's, so it only
   // takes the blank rows below as before (the hub says if it stops short).
-  const rowsNeeded = hasDataParts(text) ? 1 : wrapRowCount(text, cols);
-  // Only a truly blank row is free: a row with text, or one that wraps, would be covered.
+  const rowsNeeded = data ? 1 : wrapRowCount(text, cols);
+  const taken = takenRows(lines, wraps, n, cols, index);
+  // Only a truly blank row no other wrap flows into is free: a row with text would be covered.
   let free = 0;
-  while (index + 1 + free < n && isBlank(lines[index + 1 + free])) free++;
-  const insert = hasDataParts(text) ? 0 : Math.max(0, rowsNeeded - 1 - free);
-  const keep = (i: number) => i >= index && i <= index + free;
+  while (index + 1 + free < n && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
+  // A line with variables cannot push: text right under it is in the way.
+  const blockedBy = data && free === 0 && index + 1 < n && !isBlank(lines[index + 1]) ? index + 2 : null;
+  const insert = data ? 0 : Math.max(0, rowsNeeded - 1 - free);
+  const keep = (i: number) => (i >= index && i <= index + free) || taken.has(i);
   const removable: number[] = [];
   for (let i = n - 1; i >= 0; i--) if (!keep(i) && isBlank(lines[i])) removable.push(i);
   const needsRows = n - removable.length + insert;
-  const fits = insert <= removable.length;
+  const fits = blockedBy === null && insert <= removable.length;
   const dropped = new Set(fits ? removable.slice(0, insert) : []);
   const order: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -347,7 +385,7 @@ function planRows(lines: readonly string[], line: number, rows: number, cols: nu
     return range;
   };
   const moved = fits && insert > 0 ? (shifted("down") ?? shifted("up")) : null;
-  return { plan: { line, rowsNeeded, insert, fits, needsRows, moved }, order };
+  return { plan: { line, rowsNeeded, insert, fits, needsRows, moved, blockedBy }, order };
 }
 
 /**
@@ -356,8 +394,14 @@ function planRows(lines: readonly string[], line: number, rows: number, cols: nu
  * up, so every line below is pushed down, never covered. It fits while the
  * board has that many blank rows anywhere (used rows + extra rows ≤ board rows).
  */
-export function wrapPlan(lines: readonly string[], line: number, rows: number, cols: number): WrapPlan {
-  return planRows(lines, line, rows, cols).plan;
+export function wrapPlan(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+): WrapPlan {
+  return planRows(lines, wraps, line, rows, cols).plan;
 }
 
 /**
@@ -372,7 +416,7 @@ export function applyWrapPlans<A>(
   rows: number,
   cols: number,
   blankAlignment: A,
-): { state: TemplateRowsState<A>; wrapped: number[]; rowsMoved: number } {
+): { state: TemplateRowsState<A>; wrapped: number[]; at: number[]; rowsMoved: number } {
   const n = rows;
   const pad = <T>(values: readonly T[], fill: T) => Array.from({ length: n }, (_, i) => values[i] ?? fill);
   let lines = pad(state.lines, "");
@@ -385,7 +429,7 @@ export function applyWrapPlans<A>(
   for (const original of [...lineNumbers].sort((x, y) => x - y)) {
     const index = at[original - 1];
     if (index === undefined || index < 0) continue;
-    const { plan, order } = planRows(lines, index + 1, n, cols);
+    const { plan, order } = planRows(lines, wraps, index + 1, n, cols);
     if (!plan.fits) continue;
     const remap = new Map(order.map((from, to) => [from, to] as const));
     const target = remap.get(index);
@@ -403,6 +447,8 @@ export function applyWrapPlans<A>(
       wraps: [...wraps, ...state.wraps.slice(n)],
     },
     wrapped,
+    // Where each wrapped line is now, one-based (a pull up renumbers it).
+    at: wrapped.map((original) => at[original - 1] + 1),
     rowsMoved,
   };
 }

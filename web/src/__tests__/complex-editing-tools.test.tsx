@@ -332,6 +332,58 @@ describe("LineOverflowWarnings", () => {
     expect(wrap).toHaveAccessibleDescription("Kitchen has 6 rows · this needs 7");
   });
 
+  // FABLE-2680 M3: a line with variables cannot push past text under it.
+  it("disables Wrap on a line with variables when text is under it, naming that line", () => {
+    renderCard({
+      lines: ["TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE", "LUNCH AT NOON", "", "", "", ""],
+      overflows: [{ line: 1, columns: 47, maxColumns: 22, cut: 25 }],
+    });
+    const wrap = screen.getByRole("button", { name: "Wrap line 1" });
+    expect(wrap).toBeDisabled();
+    expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+  });
+
+  // FABLE-2680 M1: a second wrap never takes the row the first wrap flows into.
+  it("disables a second Wrap that would take the first wrap's row", () => {
+    renderCard({
+      lines: [KITCHEN[0], "", "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E"],
+      overflows: [{ line: 4, columns: 35, maxColumns: 22, cut: 13 }],
+      wrapped: [true, false, false, false, false, false],
+    });
+    const wrap = screen.getByRole("button", { name: "Wrap line 4" });
+    expect(wrap).toBeDisabled();
+    expect(wrap).toHaveAccessibleDescription("Kitchen has 6 rows · this needs 7");
+  });
+
+  it("counts only the lines that still fit once the first one wraps", () => {
+    renderCard({
+      lines: [KITCHEN[0], "LUNCH AT NOON", "DINNER IS AT SIX IN THE DINING ROOM", "D", "E", ""],
+      overflows: [kitchenOverflow, { line: 3, columns: 35, maxColumns: 22, cut: 13 }],
+    });
+    expect(screen.getByText("1 of 2 fit · 1 row moves down")).toBeVisible();
+  });
+
+  // FABLE-2680 M2: Plain and LED have no rich editor: the host's rows take the same plan.
+  it("applies the plan to the host's rows when no template editor takes it", async () => {
+    const apply = vi.fn();
+    const { onWrap } = renderCard({
+      onWrapLines: () => false,
+      hostRows: {
+        lines: KITCHEN,
+        alignments: KITCHEN.map(() => "left" as const),
+        wraps: KITCHEN.map(() => false),
+        apply,
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Wrap line 1" }));
+    expect(apply).toHaveBeenCalledWith({
+      lines: [KITCHEN[0], "", "LUNCH AT NOON", "", "BACK BY 2", ""],
+      alignments: Array(6).fill("left"),
+      wraps: [true, false, false, false, false, false],
+    });
+    expect(onWrap).not.toHaveBeenCalled();
+  });
+
   it("names a row past the board as the Problems console does (W-1)", () => {
     const message = "Line 5 wraps past the board's 6 rows · 1 row won't show";
     const { container } = render(

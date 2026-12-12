@@ -231,6 +231,8 @@ interface TipTapTemplateEditorProps {
   cardTitle?: ReactNode;
   /** Content for the card's quiet area under the rows (a new page's starter row, W-9). */
   cardFooter?: ReactNode;
+  /** The board's name, for a wrap the board has no rows for (`Kitchen has 6 rows · this needs 7`). */
+  boardName?: string | null;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -296,6 +298,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       scrollMargin,
       cardTitle,
       cardFooter,
+      boardName,
     },
     ref,
   ) {
@@ -1069,6 +1072,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const wrapLines = useWrapLines<LineAlignment>({
       rows: boardLines,
       cols: boardWidth,
+      boardName,
       read: readRows,
       blankAlignment: "left",
       replaceRows: (after) => {
@@ -1520,6 +1524,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         const size = editor.state.doc.content.size;
         if (editor.state.selection.from !== caretAt) editor.commands.setTextSelection(Math.min(caretAt, size - 1));
       } else if (onLineWrapChange) {
+        // A "Line N wrapped" toast no longer describes the template.
+        if (!newWrap) wrapLinesRef.current.dismiss();
         onLineWrapChange(lineIndex, newWrap);
       }
       // Depend on the actual values read above (boardLines for the bounds

@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+vi.mock("sonner", () => ({
+  toast: Object.assign(
+    vi.fn(() => "toast-1"),
+    { error: vi.fn(), dismiss: vi.fn() },
+  ),
+}));
 
 const KITCHEN = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN", "LUNCH AT NOON", "", "BACK BY 2", "", ""];
 const meta = (lines: string[]) => ({ lines, alignments: lines.map(() => "left"), wraps: lines.map(() => false) });
@@ -37,6 +42,7 @@ function toastUndo(): () => void {
 beforeEach(() => {
   vi.mocked(toast).mockClear();
   vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.dismiss).mockClear();
 });
 
 describe("useWrapLines (X-1)", () => {
@@ -93,5 +99,42 @@ describe("useWrapLines (X-1)", () => {
     const { wrap } = setup(lines);
     wrap([1, 3]);
     expect(toast).toHaveBeenCalledWith("2 lines wrapped", expect.anything());
+  });
+
+  // FABLE-2680 M3: a line with variables cannot push past the text under it.
+  it("changes nothing when text is under a line with variables, and names it", () => {
+    const { wrap, replaceRows, applyRows } = setup([
+      "{{news.headline}} AND A LOT MORE TEXT HERE",
+      "LUNCH",
+      "",
+      "",
+      "",
+      "",
+    ]);
+    wrap([1]);
+    expect(replaceRows).not.toHaveBeenCalled();
+    expect(applyRows).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Line 2 is in the way · wraps only into blank rows under it");
+  });
+
+  it("says nothing when the line already fits", () => {
+    const { wrap, applyRows } = setup(["SHORT", "", "", "", "", ""]);
+    wrap([1]);
+    expect(applyRows).toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("names the line where it is now after a pull up", () => {
+    const { wrap } = setup(["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""]);
+    wrap([5]);
+    expect(toast).toHaveBeenCalledWith("Line 4 wrapped", expect.anything());
+  });
+
+  it("can take back its toast when wrap is turned off again", () => {
+    const { wrap } = setup(KITCHEN);
+    wrap([1]);
+    wrap.dismiss();
+    expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
   });
 });

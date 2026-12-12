@@ -3,6 +3,8 @@
 import { Badge, Box, EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
 import { useId } from "react";
 
+import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
+import type { LineAlignment } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 import { useTranslations } from "@/i18n/translations";
 import {
   applyWrapPlans,
@@ -13,6 +15,14 @@ import {
   wrapPlan,
 } from "@/lib/complex-editing";
 import { jumpToTemplateLine } from "@/lib/ide/jump-to-line";
+
+/** The host's template rows, for applying a wrap plan without the rich editor. */
+export interface HostRows {
+  lines: readonly string[];
+  alignments: readonly LineAlignment[];
+  wraps: readonly boolean[];
+  apply: (next: { lines: string[]; alignments: LineAlignment[]; wraps: boolean[] }) => void;
+}
 
 /**
  * H4 overflow (07c `307:41698` desktop, `307:44268` phone; X-1 redraw
@@ -38,6 +48,7 @@ export function LineOverflowWarnings({
   wrapped,
   onWrap,
   onWrapLines,
+  hostRows,
 }: {
   overflows: readonly LineOverflow[];
   /** Lines the hub says run past the board's last row. */
@@ -61,10 +72,30 @@ export function LineOverflowWarnings({
    * took it. Absent or false: each line falls back to onWrap.
    */
   onWrapLines?: (lines: number[]) => boolean;
+  /**
+   * The host's rows and a way to set them: when no template editor takes the
+   * plan (Plain, LED), the same plan is applied to them as one change, so the
+   * card's caption stays true (FABLE-2680 M2).
+   */
+  hostRows?: HostRows;
 }) {
   const t = useTranslations("complexEditing");
   const tIde = useTranslations("creatorIde");
   const reasonId = useId();
+  const cols = overflows[0]?.maxColumns ?? 0;
+  const wrapHostRows = useWrapLines<LineAlignment>({
+    rows,
+    cols,
+    boardName,
+    read: () =>
+      hostRows
+        ? { lines: [...hostRows.lines], alignments: [...hostRows.alignments], wraps: [...hostRows.wraps] }
+        : { lines: [...lines], alignments: lines.map(() => "left"), wraps: [...wrapped] },
+    blankAlignment: "left",
+    replaceRows: () => false,
+    applyRows: (next) => hostRows?.apply(next),
+    undo: () => {},
+  });
   const [first, ...more] = overflows;
   const [firstPast, ...morePast] = pastBoard;
   if (!first && !firstPast) return null;
@@ -82,16 +113,22 @@ export function LineOverflowWarnings({
   const numbers = (overflow: LineOverflow) =>
     t("overflowTitle", { columns: overflow.columns, maxColumns: overflow.maxColumns, cut: overflow.cut });
   const wrap = (targets: number[]) => {
-    // The template editor wraps with the plan, as one undo step (X-1).
-    if (!onWrapLines?.(targets)) targets.forEach((line) => onWrap(line));
+    // The template editor wraps with the plan, as one undo step (X-1); without
+    // one, the same plan on the host's rows; set wrap only as a last resort.
+    if (onWrapLines?.(targets)) {
+      // taken
+    } else if (hostRows) {
+      wrapHostRows(targets);
+    } else {
+      targets.forEach((line) => onWrap(line));
+    }
     // The button goes with the problem it fixed: the caret goes back to the line.
     jumpToTemplateLine(targets[0]);
   };
 
   const wrappable = overflows.filter((overflow) => !wrapped[overflow.line - 1]);
   const target = wrappable[0];
-  const cols = target?.maxColumns ?? 0;
-  const plan = target ? wrapPlan(lines, target.line, rows, cols) : null;
+  const plan = target ? wrapPlan(lines, wrapped, target.line, rows, cols) : null;
   const full = (needed: WrapPlan) =>
     boardName
       ? t("overflowWrapFull", { board: boardName, rows, count: needed.needsRows })
@@ -122,6 +159,7 @@ export function LineOverflowWarnings({
           : t("overflowFitAll", { count });
   const caption = (() => {
     if (!plan) return null;
+    if (plan.blockedBy !== null) return t("overflowWrapBlocked", { line: plan.blockedBy });
     if (!plan.fits) return full(plan);
     if (all) {
       const parts = [fitText(all.wrapped.length, wrappable.length)];

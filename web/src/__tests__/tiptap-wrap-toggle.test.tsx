@@ -17,7 +17,12 @@ import {
   type TipTapTemplateEditorHandle,
 } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+vi.mock("sonner", () => ({
+  toast: Object.assign(
+    vi.fn(() => "toast-1"),
+    { error: vi.fn(), dismiss: vi.fn() },
+  ),
+}));
 
 type Props = ComponentProps<typeof TipTapTemplateEditor>;
 
@@ -29,7 +34,7 @@ function renderEditor(lines: string[], props: Partial<Props> = {}) {
   const onChange = vi.fn();
   const onLineWrapChange = vi.fn();
   const ref = createRef<TipTapTemplateEditorHandle>();
-  render(
+  const ui = (more: Partial<Props>) => (
     <QueryClientProvider client={client}>
       <TipTapTemplateEditor
         ref={ref}
@@ -42,10 +47,12 @@ function renderEditor(lines: string[], props: Partial<Props> = {}) {
         boardLines={6}
         boardWidth={22}
         {...props}
+        {...more}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { onChange, onLineWrapChange, ref };
+  const view = render(ui({}));
+  return { onChange, onLineWrapChange, ref, rerender: (more: Partial<Props>) => view.rerender(ui(more)) };
 }
 
 async function editorWithCaretOnLine1(): Promise<Editor> {
@@ -70,6 +77,7 @@ function lastWrap(spy: ReturnType<typeof vi.fn>, row: number): boolean | undefin
 beforeEach(() => {
   vi.mocked(toast).mockClear();
   vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.dismiss).mockClear();
 });
 
 describe("the toolbar wrap toggle (X-1)", () => {
@@ -95,12 +103,14 @@ describe("the toolbar wrap toggle (X-1)", () => {
   });
 
   it("changes nothing on a full board and says why", async () => {
-    const { onChange, onLineWrapChange } = renderEditor([LONG, "B", "C", "D", "E", "F"]);
+    const { onChange, onLineWrapChange } = renderEditor([LONG, "B", "C", "D", "E", "F"], {
+      boardName: "Kitchen board",
+    });
     await editorWithCaretOnLine1();
     await userEvent.click(await toggle());
     expect(onChange).not.toHaveBeenCalled();
     expect(onLineWrapChange).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith("The board has 6 rows · this needs 7");
+    expect(toast.error).toHaveBeenCalledWith("Kitchen board has 6 rows · this needs 7");
   });
 
   it("turns wrap off directly", async () => {
@@ -109,6 +119,19 @@ describe("the toolbar wrap toggle (X-1)", () => {
     await userEvent.click(await toggle());
     expect(onLineWrapChange).toHaveBeenCalledWith(0, false);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("turning wrap off again (FABLE-2680)", () => {
+  it("takes back the wrapped toast", async () => {
+    const { rerender, onLineWrapChange } = renderEditor(KITCHEN);
+    await editorWithCaretOnLine1();
+    await userEvent.click(await toggle());
+    await waitFor(() => expect(lastWrap(onLineWrapChange, 0)).toBe(true));
+    rerender({ lineWrapEnabled: [true, ...Array(5).fill(false)] });
+    await editorWithCaretOnLine1();
+    await userEvent.click(await toggle());
+    expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
   });
 });
 
@@ -132,6 +155,15 @@ describe("the cut text in the template (X-1)", () => {
   it("underlines the characters past the board's width", async () => {
     renderEditor(KITCHEN);
     await waitFor(() => expect(cut()).toBe("LONG FOR THE KITCHEN"));
+  });
+
+  // FABLE-2680 should-fix: the cut text soft-wraps with the rest of the row.
+  it("lets the underlined text wrap with the row", async () => {
+    renderEditor(KITCHEN);
+    await waitFor(() => expect(document.querySelector('[data-slot="overflow-cut"]')).not.toBeNull());
+    expect(document.querySelector('[data-slot="overflow-cut"]')?.getAttribute("style")).toContain(
+      "white-space: inherit",
+    );
   });
 
   it("underlines nothing on a line that wraps", async () => {

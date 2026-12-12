@@ -1,9 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "@/i18n/translations";
-import { applyWrapPlans, type TemplateRowsState, wrapPlan } from "@/lib/complex-editing";
+import { applyWrapPlans, type TemplateRowsState, wrapPlan, wrapRowCount } from "@/lib/complex-editing";
 
 export interface WrapLinesOptions<A> {
   /** The board's rows and columns. */
@@ -33,6 +34,11 @@ export interface WrapLinesOptions<A> {
  * board nothing changes and a toast says why. The change is one undo step,
  * and the toast says what wrapped, with Undo.
  */
+export type WrapLines = ((lines: number[]) => void) & {
+  /** Take back the last "Line N wrapped" toast (wrap turned off again). */
+  dismiss: () => void;
+};
+
 export function useWrapLines<A>({
   rows,
   cols,
@@ -42,18 +48,21 @@ export function useWrapLines<A>({
   replaceRows,
   applyRows,
   undo,
-}: WrapLinesOptions<A>): (lines: number[]) => void {
+}: WrapLinesOptions<A>): WrapLines {
   const t = useTranslations("complexEditing");
-  return (lineNumbers: number[]) => {
+  const toastRef = useRef<string | number | null>(null);
+  const wrap = (lineNumbers: number[]) => {
     if (lineNumbers.length === 0) return;
     const before = read();
-    const { state: after, wrapped } = applyWrapPlans(before, lineNumbers, rows, cols, blankAlignment);
+    const { state: after, wrapped, at } = applyWrapPlans(before, lineNumbers, rows, cols, blankAlignment);
     if (wrapped.length === 0) {
-      const plan = wrapPlan(before.lines, lineNumbers[0], rows, cols);
+      const plan = wrapPlan(before.lines, before.wraps, lineNumbers[0], rows, cols);
       toast.error(
-        boardName
-          ? t("overflowWrapFull", { board: boardName, rows, count: plan.needsRows })
-          : t("overflowWrapFullNoBoard", { rows, count: plan.needsRows }),
+        plan.blockedBy !== null
+          ? t("overflowWrapBlocked", { line: plan.blockedBy })
+          : boardName
+            ? t("overflowWrapFull", { board: boardName, rows, count: plan.needsRows })
+            : t("overflowWrapFullNoBoard", { rows, count: plan.needsRows }),
       );
       return;
     }
@@ -66,11 +75,21 @@ export function useWrapLines<A>({
       applyRows(after);
       revert = () => applyRows(before);
     }
-    toast(
-      wrapped.length === 1
-        ? t("overflowWrapped", { line: wrapped[0] })
-        : t("overflowWrappedMany", { count: wrapped.length }),
+    // A plain line that already fits: the board does not change, so nothing to say.
+    const changesBoard = wrapped.some((line) => {
+      const text = before.lines[line - 1] ?? "";
+      return text.includes("{{") || wrapRowCount(text, cols) > 1;
+    });
+    if (!changesBoard) return;
+    toastRef.current = toast(
+      at.length === 1 ? t("overflowWrapped", { line: at[0] }) : t("overflowWrappedMany", { count: at.length }),
       { action: { label: t("undo"), onClick: revert } },
     );
   };
+  return Object.assign(wrap, {
+    dismiss: () => {
+      if (toastRef.current !== null) toast.dismiss(toastRef.current);
+      toastRef.current = null;
+    },
+  });
 }
