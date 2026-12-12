@@ -108,26 +108,3 @@ export function focusTemplateCell(root: Element, row: number, column: number): b
   selection.addRange(range);
   return true;
 }
-
-/** The event the overflow card sends the template editor for `Wrap line N` / `Wrap all that fit` (X-1). */
-export const WRAP_TEMPLATE_LINES_EVENT = "fiestaboard:wrap-template-lines";
-
-export interface WrapTemplateLinesDetail {
-  /** One-based template lines to wrap, as one change. */
-  lines: number[];
-}
-
-/**
- * Ask the mounted template editor to wrap these lines with its wrap plan (one
- * undo step that pushes the lines below down), without a new handle on the
- * page builder. True when an editor took it; false when none listens (the LED
- * editor), and the caller falls back to setting wrap.
- */
-export function requestTemplateWrap(lines: number[]): boolean {
-  if (typeof window === "undefined") return false;
-  const event = new CustomEvent<WrapTemplateLinesDetail>(WRAP_TEMPLATE_LINES_EVENT, {
-    detail: { lines },
-    cancelable: true,
-  });
-  return !window.dispatchEvent(event);
-}

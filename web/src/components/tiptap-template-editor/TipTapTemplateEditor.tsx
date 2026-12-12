@@ -26,7 +26,6 @@ import {
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
 import { type TemplateRowsState, usedLineCount } from "@/lib/complex-editing";
-import { WRAP_TEMPLATE_LINES_EVENT, type WrapTemplateLinesDetail } from "@/lib/complex-editing-dom";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +73,11 @@ export interface TipTapTemplateEditorHandle {
    * can swap its per-row alignment/wrap with it. False when there is no editor.
    */
   replaceTemplate(text: string): boolean;
+  /**
+   * Wraps one-based lines with the wrap plan, as one undo step that pushes the
+   * lines below down (X-1: the overflow card's Wrap). False when there is no editor.
+   */
+  wrapLines(lines: number[]): boolean;
 }
 
 /**
@@ -1097,18 +1101,6 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     useEffect(() => {
       wrapLinesRef.current = wrapLines;
     });
-    // The overflow card's Wrap buttons (requestTemplateWrap).
-    useEffect(() => {
-      const onRequest = (event: Event) => {
-        const { lines } = (event as CustomEvent<WrapTemplateLinesDetail>).detail ?? { lines: [] };
-        if (!editorRef.current || editorRef.current.isDestroyed || lines.length === 0) return;
-        event.preventDefault();
-        wrapLinesRef.current(lines);
-      };
-      window.addEventListener(WRAP_TEMPLATE_LINES_EVENT, onRequest);
-      return () => window.removeEventListener(WRAP_TEMPLATE_LINES_EVENT, onRequest);
-    }, []);
-
     // X-1: the cut text is underlined where it is typed, on lines that do not wrap.
     const wrapsKey = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
     useEffect(() => {
@@ -1162,6 +1154,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           const ed = editorRef.current;
           if (!ed || ed.isDestroyed) return;
           ed.chain().redo().run();
+        },
+        wrapLines(lines: number[]): boolean {
+          const ed = editorRef.current;
+          if (!ed || ed.isDestroyed || lines.length === 0) return false;
+          wrapLinesRef.current(lines);
+          return true;
         },
         replaceTemplate(text: string): boolean {
           const ed = editorRef.current;

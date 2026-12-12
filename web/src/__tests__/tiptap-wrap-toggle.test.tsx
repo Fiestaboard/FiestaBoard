@@ -8,12 +8,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Editor } from "@tiptap/react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, createRef } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TipTapTemplateEditor } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
-import { requestTemplateWrap } from "@/lib/complex-editing-dom";
+import {
+  TipTapTemplateEditor,
+  type TipTapTemplateEditorHandle,
+} from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 
@@ -26,9 +28,11 @@ function renderEditor(lines: string[], props: Partial<Props> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onChange = vi.fn();
   const onLineWrapChange = vi.fn();
+  const ref = createRef<TipTapTemplateEditorHandle>();
   render(
     <QueryClientProvider client={client}>
       <TipTapTemplateEditor
+        ref={ref}
         value={lines.join("\n")}
         onChange={onChange}
         onLineWrapChange={onLineWrapChange}
@@ -41,7 +45,7 @@ function renderEditor(lines: string[], props: Partial<Props> = {}) {
       />
     </QueryClientProvider>,
   );
-  return { onChange, onLineWrapChange };
+  return { onChange, onLineWrapChange, ref };
 }
 
 async function editorWithCaretOnLine1(): Promise<Editor> {
@@ -109,12 +113,12 @@ describe("the toolbar wrap toggle (X-1)", () => {
 });
 
 describe("the overflow card's wrap request (X-1)", () => {
-  it("is taken by the editor and wraps with the plan", async () => {
-    const { onChange } = renderEditor(KITCHEN);
+  it("is taken by the editor's wrapLines and wraps with the plan", async () => {
+    const { onChange, ref } = renderEditor(KITCHEN);
     await editorWithCaretOnLine1();
     let taken = false;
     act(() => {
-      taken = requestTemplateWrap([1]);
+      taken = ref.current!.wrapLines([1]);
     });
     expect(taken).toBe(true);
     expect(onChange).toHaveBeenLastCalledWith([LONG, "", "LUNCH AT NOON", "", "BACK BY 2", ""].join("\n"));

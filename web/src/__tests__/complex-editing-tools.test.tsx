@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { measureLineBoxes, WRAP_TEMPLATE_LINES_EVENT } from "@/lib/complex-editing-dom";
+import { measureLineBoxes } from "@/lib/complex-editing-dom";
 
 vi.mock("@/lib/complex-editing-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/complex-editing-dom")>();
@@ -299,16 +299,14 @@ describe("LineOverflowWarnings", () => {
 
   // X-1: Wrap pushes the lines below down when the board has blank rows anywhere.
   it("offers Wrap line N above a line of text, saying what moves", async () => {
-    const { onWrap } = renderCard();
+    // The template editor takes the plan (its wrapLines); the host's set-wrap fallback is not used.
+    const onWrapLines = vi.fn(() => true);
+    const { onWrap } = renderCard({ onWrapLines });
     const wrap = screen.getByRole("button", { name: "Wrap line 1" });
     expect(wrap).toBeEnabled();
     expect(screen.getByText("Moves lines 2–4 down one row")).toBeVisible();
-    const asked = vi.fn((event: Event) => event.preventDefault());
-    window.addEventListener(WRAP_TEMPLATE_LINES_EVENT, asked);
     await userEvent.click(wrap);
-    window.removeEventListener(WRAP_TEMPLATE_LINES_EVENT, asked);
-    // The template editor takes the plan; the host's set-wrap fallback is not used.
-    expect((asked.mock.calls[0][0] as CustomEvent).detail).toEqual({ lines: [1] });
+    expect(onWrapLines).toHaveBeenCalledWith([1]);
     expect(onWrap).not.toHaveBeenCalled();
   });
 

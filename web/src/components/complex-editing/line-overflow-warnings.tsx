@@ -12,7 +12,6 @@ import {
   type WrapPlan,
   wrapPlan,
 } from "@/lib/complex-editing";
-import { requestTemplateWrap } from "@/lib/complex-editing-dom";
 import { jumpToTemplateLine } from "@/lib/ide/jump-to-line";
 
 /**
@@ -38,6 +37,7 @@ export function LineOverflowWarnings({
   touch,
   wrapped,
   onWrap,
+  onWrapLines,
 }: {
   overflows: readonly LineOverflow[];
   /** Lines the hub says run past the board's last row. */
@@ -53,9 +53,14 @@ export function LineOverflowWarnings({
   wrapped: readonly boolean[];
   /**
    * Set wrap on a one-based line: the fallback when no template editor takes
-   * the wrap plan (requestTemplateWrap), as on the LED editor.
+   * the wrap plan (onWrapLines), as on the LED editor.
    */
   onWrap: (line: number) => void;
+  /**
+   * The template editor's wrap plan, as one undo step (X-1); true when an editor
+   * took it. Absent or false: each line falls back to onWrap.
+   */
+  onWrapLines?: (lines: number[]) => boolean;
 }) {
   const t = useTranslations("complexEditing");
   const tIde = useTranslations("creatorIde");
@@ -78,7 +83,7 @@ export function LineOverflowWarnings({
     t("overflowTitle", { columns: overflow.columns, maxColumns: overflow.maxColumns, cut: overflow.cut });
   const wrap = (targets: number[]) => {
     // The template editor wraps with the plan, as one undo step (X-1).
-    if (!requestTemplateWrap(targets)) targets.forEach((line) => onWrap(line));
+    if (!onWrapLines?.(targets)) targets.forEach((line) => onWrap(line));
     // The button goes with the problem it fixed: the caret goes back to the line.
     jumpToTemplateLine(targets[0]);
   };
