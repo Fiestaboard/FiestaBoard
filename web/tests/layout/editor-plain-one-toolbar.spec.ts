@@ -50,6 +50,11 @@ test("1440px: Plain keeps the Rich toolbar, tool for tool and pixel for pixel (Y
   expect(rich.map((tool) => tool.name)).toContain("Variable");
   await mode(page).getByRole("button", { name: "Plain", exact: true }).click();
   await expect(page.locator("#page-template-plain")).toBeVisible();
+  // The plain toolbar is the lazily loaded Rich one: wait for it before measuring.
+  await expect(toolbar(page).getByRole("button", { name: "Color", exact: true })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   const plain = await toolRects(page);
   expect(plain.map((tool) => tool.name)).toEqual(rich.map((tool) => tool.name));
   plain.forEach((tool, index) => near(tool.name ?? String(index), tool, rich[index]));

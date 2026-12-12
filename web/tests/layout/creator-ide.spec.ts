@@ -50,7 +50,8 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
           const console = page.getByRole("region", { name: "Console" });
           await expect(console.getByRole("tab", { name: "Problems 1" })).toBeVisible();
-          await expect(console.getByText("Too long · Row 3")).toBeVisible();
+          // Y-8: the overflow card above owns the too-long line; the Console points to it.
+          await expect(console.getByRole("button", { name: "1 problem above" })).toBeVisible();
           // X-13: no Timeline card until the kit's WeekStrip; the status line carries the week.
           await expect(page.locator('[data-slot="ide-timeline"]')).toHaveCount(0);
         } else {
@@ -71,7 +72,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.locator('[data-slot="ide-history"]')).toBeVisible();
         await page
           .getByRole("button", { name: /Compare/ })
-          .nth(1)
+          // Y-13: the live version has no Compare without a draft; the older one does.
+          .first()
           .click();
         await expect(page.getByRole("group", { name: "Version comparison" })).toBeVisible();
         await checkA11y(page, '[data-slot="creator-ide"]');
@@ -85,7 +87,7 @@ for (const theme of ["light", "dark"] as const) {
 
         if (!desktop) {
           await inspector.getByRole("tab", { name: /Problems/ }).click();
-          await expect(page.getByText("Too long · Row 3")).toBeVisible();
+          await expect(page.getByText("Too long · Line 3")).toBeVisible();
           await checkA11y(page, '[data-slot="creator-ide"]');
         }
       });
