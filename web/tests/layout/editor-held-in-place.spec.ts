@@ -178,6 +178,8 @@ test("1440px: Plain tools have tooltips; a disabled tool's reason shows on focus
   const tooltip = page.locator('[data-slot="tooltip-content"]');
   await tools.getByRole("button", { name: "Cut", exact: true }).hover();
   await expect(tooltip).toHaveText("Cut");
+  await tools.getByRole("button", { name: "Variables", exact: true }).hover();
+  await expect(tooltip).toHaveText("Variables");
   const colors = tools.getByRole("button", { name: "Colors", exact: true });
   await expect(colors).toHaveAttribute("aria-disabled", "true");
   await page.mouse.move(700, 700);
@@ -188,4 +190,25 @@ test("1440px: Plain tools have tooltips; a disabled tool's reason shows on focus
   await expect(tooltip).toHaveText("Colors works in Rich");
   await page.getByRole("button", { name: "Plain syntax" }).hover();
   await expect(tooltip).toHaveText("Plain syntax");
+});
+
+// FABLE-2682 re-review: on a template that fills its card (Den TV), the Draw
+// caption has room of its own and never covers the last row.
+test("1440px: the Draw caption never covers a template row, even on a full card (X-6)", async ({ page }) => {
+  await open(page, { deviceType: "panel" });
+  const editor = page.getByRole("textbox", { name: "Template editor" });
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  for (let row = 0; row < 10; row += 1) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.insertText("A LONG ROW THAT KEEPS GOING SO THE CARD FILLS ALL THE WAY DOWN");
+  }
+  await page.getByRole("button", { name: "Draw on board", exact: true }).click();
+  const caption = await rect(page.getByText("Drawing on the board · Esc to finish"));
+  // The row stack's bottom: every row, wrapped or not.
+  const rowsBottom = await page
+    .locator('[data-slot="template-rows-area"] > .relative')
+    .last()
+    .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+  expect(caption.y).toBeGreaterThanOrEqual(rowsBottom);
 });

@@ -4182,6 +4182,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 className="flex-1"
                                 cardTitle={templateTitle}
                                 cardFooter={newPageEmpty ? starterRow : undefined}
+                                reserveCaptionLine
                                 ref={tipTapRef}
                                 scrollMargin={caretScrollMargin}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
