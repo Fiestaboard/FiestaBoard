@@ -26,6 +26,9 @@ export const ideKeys = {
   render: (key: string) => ["ide", "render", key] as const,
 };
 
+/** The one "Draft discarded · Undo" toast of a page's editor. */
+const discardedToastId = (pageId: string) => `draft-discarded-${pageId}`;
+
 /** How often the IDE re-reads the editor's state (unsaved, mirroring, content). */
 export const BUILDER_POLL_MS = 1000;
 /** Quiet time after typing before the Problems console re-validates. */
@@ -300,6 +303,9 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     [],
   );
   const [draftConflict, setDraftConflict] = useState(false);
+  // Review of #2679 should-fix 1: autosave failed and is retrying; the header
+  // holds one line instead of flickering Unsaved ↔ Saving draft….
+  const [autosaveFailed, setAutosaveFailed] = useState(false);
   const saveDraft = useMutation({
     /** `overwrite` drops the revision guard: only after the reader chose Replace. */
     mutationFn: ({ overwrite = false }: { overwrite?: boolean } = {}) => {
@@ -314,6 +320,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     onSuccess: (saved) => {
       own(saved.revision);
       setDraftConflict(false);
+      setAutosaveFailed(false);
       queryClient.setQueryData(ideKeys.draft(pageId), saved);
     },
     onError: (error) => {
@@ -321,7 +328,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
       if (error instanceof ApiError && error.status === 412) {
         setDraftConflict(true);
         void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });
-      }
+      } else setAutosaveFailed(true);
     },
   });
 
@@ -364,16 +371,25 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
       // The whole content (text, geometry, transition, canvases, duration).
       const kept = builderRef.current?.getCurrentPage() ?? null;
       const pending = queryClient.getQueryData<PageDraft | null>(ideKeys.draft(pageId));
-      if (pending) await pageHistoryApi.discardDraft(pageId, pending.revision).catch(() => undefined);
+      // A draft the hub could not delete is not discarded: say so and keep the
+      // edits (should-fix 2). One already gone (404) is what was asked.
+      if (pending) {
+        await pageHistoryApi.discardDraft(pageId, pending.revision).catch((error: unknown) => {
+          if (!(error instanceof ApiError && error.status === 404)) throw error;
+        });
+      }
       queryClient.setQueryData(ideKeys.draft(pageId), null);
       setRestored(null);
       invalidateHistory();
       await builderRef.current?.discardContent();
       return kept;
     },
+    onError: () => toast.error(tHeader("discardFailed")),
     onSuccess: (kept) => {
       if (!kept) return;
       toast(tHeader("draftDiscarded"), {
+        // M2: one per page, and gone with the editor its Undo writes into.
+        id: discardedToastId(pageId),
         duration: 8000,
         action: {
           label: tHeader("undo"),
@@ -382,9 +398,10 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
       });
     },
   });
+  useEffect(() => () => void toast.dismiss(discardedToastId(pageId)), [pageId]);
   const { mutateAsync: discardDraftAsync } = discardDraft;
   const discardRestored = useCallback(async () => {
-    await discardDraftAsync();
+    await discardDraftAsync().catch(() => undefined);
   }, [discardDraftAsync]);
 
   /**
@@ -488,6 +505,8 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     draftInStep,
     /** Unsaved edits that autosave leaves alone: a draft from elsewhere is waiting (History). */
     autosavePaused: builder.unsaved && !!hubDraft && !draftInStep && !ownsDraft,
+    /** Autosave's last write failed and it is retrying ("Couldn't save draft · retrying"). */
+    autosaveFailed: autosaveFailed && builder.unsaved && !draftInStep,
     discardRestored,
     discardOwnedDraft,
     draftHoldsEdits,

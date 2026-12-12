@@ -353,6 +353,8 @@ export interface PageBuilderDraftState {
    * be lost by leaving, so neither the browser nor the editor asks.
    */
   draftHoldsEdits?: () => boolean;
+  /** The page's name was saved on its own: the page's revision moved under the draft. */
+  onRenamed?: () => void;
   /** Drop the hub draft this session owns (the leave guard's Discard changes). */
   discardDraft?: () => Promise<void>;
   /** When the hub draft that holds exactly these edits was written ("Draft saved 6:15 AM"). */
@@ -2211,6 +2213,44 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   // Delete mutation
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // The rename ruling (review of #2679): a name is a label, not board content.
+  // It saves itself, name only, when editing ends (Docs); the template and any
+  // draft are untouched, so the Library, Schedule and Collections show it at once.
+  const renameMutation = useMutation({
+    mutationFn: ({ next }: { next: string; previous: string }) =>
+      api.updatePage(pageId!, { expected_revision: seededRevisionRef.current, name: next }),
+    onSuccess: ({ page: saved }) => {
+      seededRevisionRef.current = saved.revision;
+      setSavedSnapshot((previous) => (previous ? { ...previous, name: saved.name } : previous));
+      // Only the name and revision: the published template is what it was.
+      queryClient.setQueryData<Page>(["page", saved.id], (previous) =>
+        previous ? { ...previous, name: saved.name, revision: saved.revision, updated_at: saved.updated_at } : previous,
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
+      setSavedAt(new Date());
+      draftState?.onRenamed?.();
+    },
+    // The name stays in the field, an unsaved change again, for Save or the draft.
+    onError: (_error, { previous }) => {
+      setSavedSnapshot((current) => (current ? { ...current, name: previous } : current));
+      toast.error(tHeader("renameFailed"));
+    },
+  });
+  const renameCancelledRef = useRef(false);
+  const commitRename = () => {
+    if (renameCancelledRef.current) {
+      renameCancelledRef.current = false;
+      return;
+    }
+    const next = name.trim();
+    if (!pageId || !savedSnapshot || !next || next === savedSnapshot.name) return;
+    if (saveMutation.isPending || renameMutation.isPending || stagingActive) return;
+    // Counted as saved at once, so a link clicked to leave (the click that
+    // ended the edit) finds nothing to guard; a failure puts it back.
+    setSavedSnapshot((current) => (current ? { ...current, name: next } : current));
+    renameMutation.mutate({ next, previous: savedSnapshot.name });
+  };
+
   const deleteMutation = useMutation({
     mutationFn: () => api.deletePage(pageId!, seededRevisionRef.current),
     onSuccess: (data) => {
@@ -3179,7 +3219,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           {phoneDraftInMore && (
             <ListRow
               render={
-                <button type="button" disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft} />
+                <button
+                  type="button"
+                  disabled={
+                    saveMutation.isPending || stagingActive || !!draftState?.savingDraft || !!draftState?.draftSavedAt
+                  }
+                />
               }
               leading={<Save aria-hidden className="size-4" />}
               title={tPhone("saveDraftNow")}
@@ -3720,6 +3765,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     // and both hand the caret back to the template.
                     onFocus={(event) => {
                       nameBeforeEditRef.current = name;
+                      renameCancelledRef.current = false;
                       // A new page's "Untitled page" is selected, so typing replaces it (UX-8-1).
                       if (!pageId && name === untitledName) event.currentTarget.select();
                     }}
@@ -3727,7 +3773,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       if (event.nativeEvent.isComposing) return;
                       if (event.key !== "Enter" && event.key !== "Escape") return;
                       event.preventDefault();
-                      if (event.key === "Escape") setName(nameBeforeEditRef.current);
+                      if (event.key === "Escape") {
+                        // The blur that follows sees the edited name still: it must not save it.
+                        renameCancelledRef.current = true;
+                        setName(nameBeforeEditRef.current);
+                      }
                       focusTemplate();
                     }}
                     // Show the name from its start again once editing ends; a blank name
@@ -3736,6 +3786,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       event.currentTarget.scrollTop = 0;
                       event.currentTarget.scrollLeft = 0;
                       if (!name.trim()) setName(nameBeforeEditRef.current.trim() || untitledName);
+                      else commitRename();
                     }}
                     placeholder={t("pageNamePlaceholder")}
                     enterKeyHint="done"
@@ -3838,7 +3889,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           hidden={phoneDraftInMore || undefined}
                           {...(!draftState?.saveDraft && anchorProps("page-editor.save"))}
                           onClick={draftState?.saveDraft ?? requestSave}
-                          disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
+                          // Review of #2679 should-fix 4: nothing to save while the draft holds the edits.
+                          disabled={
+                            saveMutation.isPending ||
+                            stagingActive ||
+                            !!draftState?.savingDraft ||
+                            (!!draftState?.saveDraft && !!draftState.draftSavedAt)
+                          }
                           aria-label={draftState?.saveDraft ? tIde("saveDraft") : t("savePageAriaLabel")}
                           aria-keyshortcuts={ariaKeyShortcuts(EDITOR_SHORTCUTS.save)}
                         >

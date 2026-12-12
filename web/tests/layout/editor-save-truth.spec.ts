@@ -60,3 +60,33 @@ test("Discard draft in History puts the published template back and the draft st
   expect(store.draft).toBeNull();
   await expect(page.locator('[data-slot="ide-draft"]')).toHaveCount(0);
 });
+
+test("a rename saves itself, name only, and the header says Saved just now (rename ruling)", async ({ page }) => {
+  const store = await openUnscheduled(page);
+  const name = page.getByRole("textbox", { name: /page name/i });
+  await name.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" plus");
+  await page.keyboard.press("Enter");
+  await expect(saveState(page)).toHaveText("Saved just now");
+  expect(store.pagePuts).toHaveLength(1);
+  expect(store.pagePuts[0]).not.toHaveProperty("template");
+  expect(store.pagePuts[0].name).toBe("Kitchen morning plus");
+  // Nothing else changed, so there is nothing to draft.
+  await page.waitForTimeout(2000);
+  expect(store.puts).toBe(0);
+});
+
+// Escape hands the caret to the template, which blurs the field before React
+// re-renders with the name put back: that blur must not save the edited name.
+test("Escape puts the name back and saves nothing (rename ruling)", async ({ page }) => {
+  const store = await openUnscheduled(page);
+  const name = page.getByRole("textbox", { name: /page name/i });
+  await name.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" plus");
+  await page.keyboard.press("Escape");
+  await expect(name).toHaveValue("Kitchen morning");
+  await page.waitForTimeout(1000);
+  expect(store.pagePuts).toEqual([]);
+});

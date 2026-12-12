@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Chiudi",
     "discardChangesSince": "Hai modificato {count, plural, one {1 riga} other {# righe}} dalle {time}. Se esci ora, andranno perse.",
     "discardChangesLost": "Se esci ora, le modifiche andranno perse.",
+    "draftKeptOpen": "Apri",
+    "draftKeptUnchanged": "La pagina salvata non cambia.",
+    "draftKeptBoard": "{board} mantiene la versione salvata.",
+    "draftKeptTitle": "Modifiche a {name} tenute come bozza",
     "discardChangesBoardKeeps": "{board} continua a mostrare la versione salvata.",
     "discardChangesDisplaysKeep": "I display continuano a mostrare la versione salvata.",
     "discardChangedLabel": "Modificato",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Bacheca {board}",
     "untitledPage": "Pagina senza titolo",
     "draftDiscarded": "Bozza eliminata",
+    "renameFailed": "Impossibile rinominare la pagina",
+    "discardFailed": "Impossibile eliminare la bozza",
     "undo": "Annulla",
     "deleteTitle": "Eliminare «{name}»?",
     "deleteDescription": "Verrà rimossa da tutte le programmazioni e raccolte che la mostrano. Non è possibile annullare.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Ancora nessuna versione salvata. Ogni salvataggio ne aggiunge una.",
     "historyUnavailable": "La cronologia non è disponibile su questo hub.",
     "draftSaved": "Bozza salvata {time} · {board} mantiene la versione live",
+    "draftSavedUnchanged": "Bozza salvata {time} · la pagina salvata non cambia",
     "draftStale": "Bozza del {time} · la pagina live è cambiata da allora",
     "discardDraft": "Scarta bozza",
     "replaceDraftTitle": "Sostituire la bozza?",
@@ -4326,7 +4333,8 @@
     "liveOn": "In onda su {board}",
     "deletePage": "Elimina pagina…",
     "deletePageDetail": "La rimuove da tutte le programmazioni e raccolte",
-    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia"
+    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia",
+    "autosaveFailed": "Impossibile salvare la bozza · nuovo tentativo"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} su {board}",

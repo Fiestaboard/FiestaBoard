@@ -24,6 +24,8 @@ export interface CreatorIdeHubOptions {
 export interface DraftStore {
   draft: { revision: string; saved_at: string; content: Record<string, unknown> } | null;
   puts: number;
+  /** Every PUT of the page itself (a Save, or a rename's name-only save). */
+  pagePuts: Record<string, unknown>[];
 }
 
 export const board = {
@@ -68,7 +70,7 @@ const revisions = [
 ];
 
 export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): Promise<DraftStore> {
-  const store: DraftStore = { draft: null, puts: 0 };
+  const store: DraftStore = { draft: null, puts: 0, pagePuts: [] };
   const deviceType = options.deviceType ?? kitchenMorning.device_type;
   const opened = {
     ...kitchenMorning,
@@ -109,6 +111,11 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): P
         created = { ...opened, ...body, id: opened.id };
         response = created;
         status = 201;
+      } else if (options.drafts && pathname === `/v1/pages/${kitchenMorning.id}` && request.method() === "PUT") {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        store.pagePuts.push(body);
+        created = { ...(created ?? opened), ...body, revision: `r-${store.pagePuts.length}` };
+        response = { page: created, incompatible_references: [] };
       } else if (pathname === `/v1/pages/${kitchenMorning.id}`) {
         response = created ?? opened;
       } else if (pathname === "/v1/pages" || pathname === "/pages") {

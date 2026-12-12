@@ -1703,6 +1703,10 @@
     "discardDialogClose": "Close",
     "discardChangesSince": "You changed {count, plural, one {1 line} other {# lines}} since {time}. If you leave now, they’re lost.",
     "discardChangesLost": "If you leave now, your changes are lost.",
+    "draftKeptOpen": "Open",
+    "draftKeptUnchanged": "The saved page is unchanged.",
+    "draftKeptBoard": "{board} keeps the saved version.",
+    "draftKeptTitle": "Edits to {name} kept as a draft",
     "discardChangesBoardKeeps": "{board} keeps showing the saved version.",
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
@@ -3943,6 +3947,8 @@
     "boardLabel": "{board} board",
     "untitledPage": "Untitled page",
     "draftDiscarded": "Draft discarded",
+    "renameFailed": "Couldn't rename the page",
+    "discardFailed": "Couldn't discard the draft",
     "undo": "Undo",
     "deleteTitle": "Delete “{name}”?",
     "deleteDescription": "It comes off every schedule and collection that shows it. You can't undo this.",
@@ -4311,6 +4317,7 @@
     "noVersions": "No saved versions yet. Each save adds one.",
     "historyUnavailable": "History isn’t available on this hub.",
     "draftSaved": "Draft saved {time} · {board} keeps the live version",
+    "draftSavedUnchanged": "Draft saved {time} · the saved page is unchanged",
     "draftStale": "Draft from {time} · the live page changed since",
     "discardDraft": "Discard draft",
     "replaceDraftTitle": "Replace the draft?",
@@ -4326,7 +4333,8 @@
     "liveOn": "Live on {board}",
     "deletePage": "Delete page…",
     "deletePageDetail": "Removes it from every schedule and collection",
-    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History"
+    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History",
+    "autosaveFailed": "Couldn't save draft · retrying"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} on {board}",

@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Zamknij",
     "discardChangesSince": "Od {time} zmieniono {count, plural, one {1 wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}. Jeśli wyjdziesz teraz, zmiany przepadną.",
     "discardChangesLost": "Jeśli wyjdziesz teraz, zmiany przepadną.",
+    "draftKeptOpen": "Otwórz",
+    "draftKeptUnchanged": "Zapisana strona jest bez zmian.",
+    "draftKeptBoard": "{board} zachowuje zapisaną wersję.",
+    "draftKeptTitle": "Zmiany w {name} zachowane jako wersja robocza",
     "discardChangesBoardKeeps": "{board} nadal pokazuje zapisaną wersję.",
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Tablica {board}",
     "untitledPage": "Strona bez tytułu",
     "draftDiscarded": "Odrzucono wersję roboczą",
+    "renameFailed": "Nie udało się zmienić nazwy strony",
+    "discardFailed": "Nie udało się odrzucić wersji roboczej",
     "undo": "Cofnij",
     "deleteTitle": "Usunąć „{name}”?",
     "deleteDescription": "Zniknie ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Brak zapisanych wersji. Każde zapisanie dodaje jedną.",
     "historyUnavailable": "Historia nie jest dostępna na tym hubie.",
     "draftSaved": "Szkic zapisany {time} · {board} zachowuje wersję na żywo",
+    "draftSavedUnchanged": "Wersja robocza zapisana {time} · zapisana strona bez zmian",
     "draftStale": "Szkic z {time} · strona na żywo zmieniła się od tego czasu",
     "discardDraft": "Odrzuć szkic",
     "replaceDraftTitle": "Zastąpić szkic?",
@@ -4326,7 +4333,8 @@
     "liveOn": "Na żywo na {board}",
     "deletePage": "Usuń stronę…",
     "deletePageDetail": "Usuwa ją ze wszystkich harmonogramów i kolekcji",
-    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii"
+    "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii",
+    "autosaveFailed": "Nie zapisano wersji roboczej · ponawianie"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} na {board}",

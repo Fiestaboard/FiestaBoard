@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Fechar",
     "discardChangesSince": "Você alterou {count, plural, one {1 linha} other {# linhas}} desde {time}. Se sair agora, elas serão perdidas.",
     "discardChangesLost": "Se sair agora, suas alterações serão perdidas.",
+    "draftKeptOpen": "Abrir",
+    "draftKeptUnchanged": "A página salva não mudou.",
+    "draftKeptBoard": "{board} mantém a versão salva.",
+    "draftKeptTitle": "Edições em {name} mantidas como rascunho",
     "discardChangesBoardKeeps": "{board} continua mostrando a versão salva.",
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Quadro {board}",
     "untitledPage": "Página sem título",
     "draftDiscarded": "Rascunho descartado",
+    "renameFailed": "Não foi possível renomear a página",
+    "discardFailed": "Não foi possível descartar o rascunho",
     "undo": "Desfazer",
     "deleteTitle": "Excluir “{name}”?",
     "deleteDescription": "Ela sai de todas as programações e coleções que a exibem. Não é possível desfazer.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Ainda não há versões salvas. Cada salvamento adiciona uma.",
     "historyUnavailable": "O histórico não está disponível neste hub.",
     "draftSaved": "Rascunho salvo {time} · {board} mantém a versão ao vivo",
+    "draftSavedUnchanged": "Rascunho salvo {time} · a página salva não mudou",
     "draftStale": "Rascunho de {time} · a página ao vivo mudou desde então",
     "discardDraft": "Descartar rascunho",
     "replaceDraftTitle": "Substituir o rascunho?",
@@ -4326,7 +4333,8 @@
     "liveOn": "Ao vivo em {board}",
     "deletePage": "Excluir página…",
     "deletePageDetail": "Remove-a de todas as programações e coleções",
-    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico"
+    "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico",
+    "autosaveFailed": "Não foi possível salvar o rascunho · tentando de novo"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} em {board}",

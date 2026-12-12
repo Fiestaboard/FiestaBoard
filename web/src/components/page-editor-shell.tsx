@@ -23,7 +23,8 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { type BlockerFunction, useBlocker } from "react-router";
+import { type BlockerFunction, useBlocker, useNavigate } from "react-router";
+import { toast } from "sonner";
 
 import {
   IdeExplorerPlaceholder,
@@ -116,6 +117,12 @@ export function PageEditorShell({
   useEffect(() => {
     draftStateRef.current = draftState;
   }, [draftState]);
+  const keptDraftRef = useRef<{ pageId?: string; name?: string }>({});
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
   const shouldBlock = useCallback<BlockerFunction>(({ currentLocation, nextLocation }) => {
     // Query/hash updates within this editor do not discard its form state.
     const staysOnPage =
@@ -123,8 +130,22 @@ export function PageEditorShell({
       new URLSearchParams(currentLocation.search).get("id") === new URLSearchParams(nextLocation.search).get("id");
     // X-2: edits the hub draft already holds are not lost by leaving (the page
     // reopens with "Draft restored · Discard"), so there is nothing to ask.
-    const block =
-      !staysOnPage && (builderRef.current?.hasUnsavedChanges() ?? false) && !draftStateRef.current?.draftHoldsEdits?.();
+    if (staysOnPage || !(builderRef.current?.hasUnsavedChanges() ?? false)) return false;
+    const block = !draftStateRef.current?.draftHoldsEdits?.();
+    // Review of #2679 M1: leaving with a draft is not silent. The library still
+    // shows the saved page, so say where the edits went and offer the way back.
+    if (!block) {
+      const kept = keptDraftRef.current;
+      if (kept.pageId) {
+        const board = draftStateRef.current?.liveBoardMeta;
+        toast(t("draftKeptTitle", { name: kept.name ?? "" }), {
+          id: `draft-kept-${kept.pageId}`,
+          duration: 8000,
+          description: board ? t("draftKeptBoard", { board }) : t("draftKeptUnchanged"),
+          action: { label: t("draftKeptOpen"), onClick: () => navigateRef.current(`/pages/edit/${kept.pageId}`) },
+        });
+      }
+    }
     // The phone sheet names the page it would discard (BB-B-22).
     if (block) {
       const current = builderRef.current?.getCurrentPage?.();
@@ -133,6 +154,8 @@ export function PageEditorShell({
       setBlockedSettings(current ?? null);
     }
     return block;
+    // t is read through the render that registered the blocker; its words don't change while it stands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const blocker = useBlocker(shouldBlock);
   const phone = useMediaQuery("(max-width: 639px)");
@@ -163,6 +186,10 @@ export function PageEditorShell({
     queryFn: () => api.getPage(editorPageId!),
     enabled: false,
   });
+  // The kept-draft toast names the page as the library does: its saved name.
+  useEffect(() => {
+    keptDraftRef.current = { pageId: editorPageId, name: loadedPage?.name };
+  }, [editorPageId, loadedPage?.name]);
   // The workspace columns' slots (page-builder.tsx): the IDE portals into them.
   const [explorerSlot, setExplorerSlot] = useState<HTMLElement | null>(null);
   const [templateSlot, setTemplateSlot] = useState<HTMLElement | null>(null);

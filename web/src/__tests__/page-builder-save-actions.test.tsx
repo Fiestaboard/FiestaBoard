@@ -165,6 +165,56 @@ describe("editor header meta line (D6, UX-1-3)", () => {
   });
 });
 
+// Review of #2679 (orchestrator ruling): a rename is a label, not board
+// content. It saves itself, name only, the moment editing ends (as Docs).
+describe("rename saves itself", () => {
+  it("saves only the name when the name field loses focus", async () => {
+    await renderSaved();
+    fireEvent.focus(nameField());
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    fireEvent.blur(nameField());
+    await waitFor(() => expect(puts).toHaveLength(1));
+    // The name, and the revision guard when the page has one: no template, no settings.
+    expect(Object.keys(puts[0]).filter((key) => key !== "expected_revision")).toEqual(["name"]);
+    expect(puts[0].name).toBe("Renamed");
+  });
+
+  it("says Saved just now after a rename alone", async () => {
+    await renderSaved();
+    fireEvent.focus(nameField());
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    fireEvent.blur(nameField());
+    await waitFor(() => expect(saveState()).toHaveTextContent("Saved just now"));
+  });
+
+  it("keeps template edits unsaved when the name saves", async () => {
+    const { ref } = await renderSaved();
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
+    fireEvent.focus(nameField());
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    fireEvent.blur(nameField());
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).not.toHaveProperty("template");
+    await waitFor(() => expect(ref.current!.hasUnsavedChanges()).toBe(true));
+    expect(saveState()).toHaveTextContent("Unsaved changes");
+  });
+
+  it("tells the IDE the page was renamed, so its draft follows", async () => {
+    const onRenamed = vi.fn();
+    await renderSaved({ onRenamed });
+    fireEvent.focus(nameField());
+    fireEvent.change(nameField(), { target: { value: "Renamed" } });
+    fireEvent.blur(nameField());
+    await waitFor(() => expect(onRenamed).toHaveBeenCalledOnce());
+  });
+});
+
+// Review of #2679 should-fix 4: Save draft offers nothing the line says is done.
+it("disables Save draft while the hub draft holds the edits", async () => {
+  await renderSaved({ saveDraft: vi.fn(), live: "Live on Kitchen", draftSavedAt: new Date().toISOString() });
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+});
+
 // For #2678's tab title ("• " while unsaved, X-15): the builder reports its unsaved state.
 describe("onDirtyChange", () => {
   it("reports dirty on the first edit", async () => {

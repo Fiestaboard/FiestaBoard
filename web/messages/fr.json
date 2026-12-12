@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Fermer",
     "discardChangesSince": "Vous avez modifié {count, plural, one {1 ligne} other {# lignes}} depuis {time}. Si vous partez maintenant, elles seront perdues.",
     "discardChangesLost": "Si vous partez maintenant, vos modifications seront perdues.",
+    "draftKeptOpen": "Ouvrir",
+    "draftKeptUnchanged": "La page enregistrée est inchangée.",
+    "draftKeptBoard": "{board} garde la version enregistrée.",
+    "draftKeptTitle": "Modifications de {name} gardées en brouillon",
     "discardChangesBoardKeeps": "{board} continue d’afficher la version enregistrée.",
     "discardChangesDisplaysKeep": "Les écrans continuent d’afficher la version enregistrée.",
     "discardChangedLabel": "Modifié",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Tableau {board}",
     "untitledPage": "Page sans titre",
     "draftDiscarded": "Brouillon supprimé",
+    "renameFailed": "Impossible de renommer la page",
+    "discardFailed": "Impossible de supprimer le brouillon",
     "undo": "Annuler",
     "deleteTitle": "Supprimer « {name} » ?",
     "deleteDescription": "Elle sera retirée de tous les plannings et collections qui l’affichent. Cette action est irréversible.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Aucune version enregistrée pour l’instant. Chaque enregistrement en ajoute une.",
     "historyUnavailable": "L’historique n’est pas disponible sur ce hub.",
     "draftSaved": "Brouillon enregistré {time} · {board} garde la version en direct",
+    "draftSavedUnchanged": "Brouillon enregistré {time} · la page enregistrée est inchangée",
     "draftStale": "Brouillon de {time} · la page en direct a changé depuis",
     "discardDraft": "Abandonner le brouillon",
     "replaceDraftTitle": "Remplacer le brouillon ?",
@@ -4326,7 +4333,8 @@
     "liveOn": "En direct sur {board}",
     "deletePage": "Supprimer la page…",
     "deletePageDetail": "La retire de tous les plannings et collections",
-    "autosavePaused": "Non enregistré · un brouillon venu d’ailleurs attend dans Historique"
+    "autosavePaused": "Non enregistré · un brouillon venu d’ailleurs attend dans Historique",
+    "autosaveFailed": "Impossible d’enregistrer le brouillon · nouvel essai"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} sur {board}",

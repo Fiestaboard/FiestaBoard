@@ -16,7 +16,7 @@ import { server } from "./mocks/server";
 // than the page's own (UX-6-1).
 const sidebar = vi.hoisted(() => ({ currentBoardId: "den", loading: false }));
 const toast = vi.hoisted(() =>
-  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
+  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }),
 );
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@/components/current-board-context", () => {
@@ -376,6 +376,8 @@ afterEach(() => {
   sidebar.currentBoardId = "den";
   toast.mockClear();
   toast.success.mockClear();
+  toast.error.mockClear();
+  toast.dismiss.mockClear();
   cleanup();
   document.body.innerHTML = "";
 });
@@ -953,6 +955,33 @@ describe("status row and header actions", () => {
     );
   }, 10_000);
 
+  // Review of #2679 should-fix 1: a failing autosave holds one line, not a flicker.
+  it("says Couldn't save draft · retrying while autosave fails", async () => {
+    mockHub();
+    server.use(http.put(`/api/pages/${PAGE}/draft`, () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
+    const onDraftStateChange = vi.fn();
+    renderIde(fakeBuilder({ unsaved: true }), 0, onDraftStateChange);
+    await waitFor(
+      () =>
+        expect(onDraftStateChange).toHaveBeenLastCalledWith(
+          expect.objectContaining({ label: "Couldn't save draft · retrying" }),
+        ),
+      { timeout: 5000 },
+    );
+  }, 10_000);
+
+  // The orchestrator's rename ruling: the page's revision moved, so the draft this
+  // session owns is dropped and autosave writes it again on the renamed page.
+  it("drops its own draft when the page is renamed, so the next autosave is based on the new name", async () => {
+    const calls = mockHub();
+    const onDraftStateChange = vi.fn();
+    renderIde(fakeBuilder({ unsaved: true }), 0, onDraftStateChange);
+    await waitFor(() => expect(calls.draftPut).toHaveLength(1), { timeout: 5000 });
+    await waitFor(() => expect(onDraftStateChange.mock.lastCall?.[0]?.onRenamed).toBeDefined());
+    await act(async () => onDraftStateChange.mock.lastCall![0].onRenamed());
+    await waitFor(() => expect(calls.draftDelete).toEqual(["d1"]));
+  }, 10_000);
+
   // X-2: the leave guards ask the IDE whether the hub draft already holds the edits.
   it("says the hub draft holds the editor's edits while they agree", async () => {
     mockHub({ draft: { ...editedDraft(), content: { ...snapshot, type: "template" } } });
@@ -1459,6 +1488,52 @@ describe("History", () => {
     vi.mocked(builder.applyContent).mockClear();
     act(() => action.onClick());
     expect(builder.applyContent).toHaveBeenCalledWith(expect.objectContaining({ template: ["EDITED"] }));
+  });
+
+  // Review of #2679 M2: an Undo can't outlive the editor it would undo into.
+  it("dismisses Draft discarded · Undo when the editor closes", async () => {
+    mockHub({ draft: editedDraft() });
+    const builder = fakeBuilder();
+    const { unmount } = renderIde(builder);
+    await waitFor(() => expect(builder.applyContent).toHaveBeenCalled());
+    await discardFromHistory();
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith("Draft discarded", expect.objectContaining({ id: `draft-discarded-${PAGE}` })),
+    );
+    unmount();
+    expect(toast.dismiss).toHaveBeenCalledWith(`draft-discarded-${PAGE}`);
+  });
+
+  // Should-fix 2: a discard the hub refused discards nothing.
+  it("says Couldn't discard the draft and keeps the edits when the hub refuses", async () => {
+    mockHub({ draft: editedDraft() });
+    server.use(http.delete(`/api/pages/${PAGE}/draft`, () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
+    const builder = fakeBuilder();
+    renderIde(builder);
+    await waitFor(() => expect(builder.applyContent).toHaveBeenCalled());
+    await discardFromHistory();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't discard the draft"));
+    expect(builder.discardContent).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalledWith("Draft discarded", expect.anything());
+  });
+
+  // Should-fix 3: on a page no board shows, no board "keeps the live version".
+  it("says the saved page is unchanged beside a draft of a page no board shows", async () => {
+    mockHub({ draft: editedDraft(), live: false });
+    server.use(
+      http.get("/api/v1/schedules", () =>
+        HttpResponse.json({ schedules: [], total: 0, default_page_id: null, enabled: null }),
+      ),
+    );
+    renderIde(fakeBuilder());
+    fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+    const draft = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-slot="ide-draft"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    await waitFor(() => expect(draft).toHaveTextContent(/· the saved page is unchanged/));
+    expect(draft).not.toHaveTextContent(/keeps the live version/);
   });
 
   it("compares a version against the live page", async () => {

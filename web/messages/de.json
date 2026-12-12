@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Schließen",
     "discardChangesSince": "Du hast seit {time} {count, plural, one {1 Zeile} other {# Zeilen}} geändert. Wenn du jetzt gehst, gehen sie verloren.",
     "discardChangesLost": "Wenn du jetzt gehst, gehen deine Änderungen verloren.",
+    "draftKeptOpen": "Öffnen",
+    "draftKeptUnchanged": "Die gespeicherte Seite ist unverändert.",
+    "draftKeptBoard": "{board} behält die gespeicherte Version.",
+    "draftKeptTitle": "Änderungen an {name} als Entwurf behalten",
     "discardChangesBoardKeeps": "{board} zeigt weiter die gespeicherte Version.",
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Board {board}",
     "untitledPage": "Unbenannte Seite",
     "draftDiscarded": "Entwurf verworfen",
+    "renameFailed": "Seite konnte nicht umbenannt werden",
+    "discardFailed": "Entwurf konnte nicht verworfen werden",
     "undo": "Rückgängig",
     "deleteTitle": "„{name}“ löschen?",
     "deleteDescription": "Sie wird aus allen Zeitplänen und Sammlungen entfernt, die sie zeigen. Das lässt sich nicht rückgängig machen.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Noch keine gespeicherten Versionen. Jedes Speichern fügt eine hinzu.",
     "historyUnavailable": "Der Verlauf ist auf diesem Hub nicht verfügbar.",
     "draftSaved": "Entwurf gespeichert {time} · {board} behält die Live-Version",
+    "draftSavedUnchanged": "Entwurf gespeichert {time} · die gespeicherte Seite ist unverändert",
     "draftStale": "Entwurf von {time} · die Live-Seite hat sich seitdem geändert",
     "discardDraft": "Entwurf verwerfen",
     "replaceDraftTitle": "Entwurf ersetzen?",
@@ -4326,7 +4333,8 @@
     "liveOn": "Live auf {board}",
     "deletePage": "Seite löschen…",
     "deletePageDetail": "Entfernt sie aus allen Zeitplänen und Sammlungen",
-    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf"
+    "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf",
+    "autosaveFailed": "Entwurf nicht gespeichert · neuer Versuch"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} auf {board}",

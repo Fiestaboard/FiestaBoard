@@ -1792,6 +1792,10 @@
     "discardDialogClose": "閉じる",
     "discardChangesSince": "{time} 以降に {count} 行を変更しました。今移動すると失われます。",
     "discardChangesLost": "今移動すると変更は失われます。",
+    "draftKeptOpen": "開く",
+    "draftKeptUnchanged": "保存済みのページは変わりません。",
+    "draftKeptBoard": "{board} は保存済みのバージョンのままです。",
+    "draftKeptTitle": "{name} の編集を下書きとして保持しました",
     "discardChangesBoardKeeps": "{board} には保存済みのバージョンが表示され続けます。",
     "discardChangesDisplaysKeep": "ディスプレイには保存済みのバージョンが表示され続けます。",
     "discardChangedLabel": "変更",
@@ -3943,6 +3947,8 @@
     "boardLabel": "{board}ボード",
     "untitledPage": "無題のページ",
     "draftDiscarded": "下書きを破棄しました",
+    "renameFailed": "ページ名を変更できませんでした",
+    "discardFailed": "下書きを破棄できませんでした",
     "undo": "元に戻す",
     "deleteTitle": "「{name}」を削除しますか？",
     "deleteDescription": "表示しているすべてのスケジュールとコレクションから外れます。元に戻せません。",
@@ -4311,6 +4317,7 @@
     "noVersions": "保存済みのバージョンはまだありません。保存するたびに1つ追加されます。",
     "historyUnavailable": "このHubでは履歴を利用できません。",
     "draftSaved": "下書きを保存しました {time} · {board}はライブ版のままです",
+    "draftSavedUnchanged": "下書きを保存 {time} · 保存済みのページは変わりません",
     "draftStale": "{time}の下書き · その後ライブページが変更されました",
     "discardDraft": "下書きを破棄",
     "replaceDraftTitle": "下書きを置き換えますか?",
@@ -4326,7 +4333,8 @@
     "liveOn": "{board} で表示中",
     "deletePage": "ページを削除…",
     "deletePageDetail": "すべてのスケジュールとコレクションから削除されます",
-    "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります"
+    "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります",
+    "autosaveFailed": "下書きを保存できません · 再試行中"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window}・{board}",

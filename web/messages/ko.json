@@ -1792,6 +1792,10 @@
     "discardDialogClose": "닫기",
     "discardChangesSince": "{time} 이후 {count}줄을 변경했습니다. 지금 나가면 사라집니다.",
     "discardChangesLost": "지금 나가면 변경 사항이 사라집니다.",
+    "draftKeptOpen": "열기",
+    "draftKeptUnchanged": "저장된 페이지는 그대로입니다.",
+    "draftKeptBoard": "{board}에는 저장된 버전이 유지됩니다.",
+    "draftKeptTitle": "{name} 편집 내용을 초안으로 보관했습니다",
     "discardChangesBoardKeeps": "{board}에는 저장된 버전이 계속 표시됩니다.",
     "discardChangesDisplaysKeep": "디스플레이에는 저장된 버전이 계속 표시됩니다.",
     "discardChangedLabel": "변경됨",
@@ -3943,6 +3947,8 @@
     "boardLabel": "{board} 보드",
     "untitledPage": "제목 없는 페이지",
     "draftDiscarded": "초안을 삭제했습니다",
+    "renameFailed": "페이지 이름을 바꿀 수 없습니다",
+    "discardFailed": "초안을 삭제할 수 없습니다",
     "undo": "실행 취소",
     "deleteTitle": "“{name}”을(를) 삭제할까요?",
     "deleteDescription": "이 페이지를 표시하는 모든 일정과 컬렉션에서 빠집니다. 되돌릴 수 없습니다.",
@@ -4311,6 +4317,7 @@
     "noVersions": "저장된 버전이 아직 없습니다. 저장할 때마다 하나씩 추가됩니다.",
     "historyUnavailable": "이 허브에서는 기록을 사용할 수 없습니다.",
     "draftSaved": "초안 저장됨 {time} · {board}은(는) 라이브 버전을 유지합니다",
+    "draftSavedUnchanged": "초안 저장됨 {time} · 저장된 페이지는 그대로입니다",
     "draftStale": "{time}의 초안 · 이후 라이브 페이지가 변경되었습니다",
     "discardDraft": "초안 삭제",
     "replaceDraftTitle": "초안을 바꾸시겠습니까?",
@@ -4326,7 +4333,8 @@
     "liveOn": "{board}에서 표시 중",
     "deletePage": "페이지 삭제…",
     "deletePageDetail": "모든 일정과 컬렉션에서 제거됩니다",
-    "autosavePaused": "저장 안 됨 · 다른 곳의 초안이 기록에서 기다리고 있습니다"
+    "autosavePaused": "저장 안 됨 · 다른 곳의 초안이 기록에서 기다리고 있습니다",
+    "autosaveFailed": "초안을 저장할 수 없음 · 다시 시도 중"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",

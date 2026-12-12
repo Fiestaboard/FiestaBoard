@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Stäng",
     "discardChangesSince": "Du har ändrat {count, plural, one {1 rad} other {# rader}} sedan {time}. Om du lämnar nu försvinner de.",
     "discardChangesLost": "Om du lämnar nu försvinner dina ändringar.",
+    "draftKeptOpen": "Öppna",
+    "draftKeptUnchanged": "Den sparade sidan är oförändrad.",
+    "draftKeptBoard": "{board} behåller den sparade versionen.",
+    "draftKeptTitle": "Ändringar i {name} sparade som utkast",
     "discardChangesBoardKeeps": "{board} fortsätter visa den sparade versionen.",
     "discardChangesDisplaysKeep": "Skärmarna fortsätter visa den sparade versionen.",
     "discardChangedLabel": "Ändrat",
@@ -3943,6 +3947,8 @@
     "boardLabel": "Tavla {board}",
     "untitledPage": "Namnlös sida",
     "draftDiscarded": "Utkastet förkastades",
+    "renameFailed": "Kunde inte byta namn på sidan",
+    "discardFailed": "Kunde inte slänga utkastet",
     "undo": "Ångra",
     "deleteTitle": "Ta bort ”{name}”?",
     "deleteDescription": "Den tas bort från alla scheman och samlingar som visar den. Det går inte att ångra.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Inga sparade versioner än. Varje sparning lägger till en.",
     "historyUnavailable": "Historik är inte tillgänglig på den här hubben.",
     "draftSaved": "Utkast sparat {time} · {board} behåller liveversionen",
+    "draftSavedUnchanged": "Utkast sparat {time} · den sparade sidan är oförändrad",
     "draftStale": "Utkast från {time} · livesidan har ändrats sedan dess",
     "discardDraft": "Förkasta utkast",
     "replaceDraftTitle": "Ersätta utkastet?",
@@ -4326,7 +4333,8 @@
     "liveOn": "Live på {board}",
     "deletePage": "Ta bort sidan…",
     "deletePageDetail": "Tar bort den från alla scheman och samlingar",
-    "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik"
+    "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik",
+    "autosaveFailed": "Kunde inte spara utkastet · försöker igen"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} på {board}",

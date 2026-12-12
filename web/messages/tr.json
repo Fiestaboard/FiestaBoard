@@ -1792,6 +1792,10 @@
     "discardDialogClose": "Kapat",
     "discardChangesSince": "{time} saatinden beri {count} satırı değiştirdin. Şimdi çıkarsan kaybolur.",
     "discardChangesLost": "Şimdi çıkarsan değişikliklerin kaybolur.",
+    "draftKeptOpen": "Aç",
+    "draftKeptUnchanged": "Kayıtlı sayfa değişmedi.",
+    "draftKeptBoard": "{board} kayıtlı sürümü korur.",
+    "draftKeptTitle": "{name} düzenlemeleri taslak olarak tutuldu",
     "discardChangesBoardKeeps": "{board} kayıtlı sürümü göstermeye devam eder.",
     "discardChangesDisplaysKeep": "Ekranlar kayıtlı sürümü göstermeye devam eder.",
     "discardChangedLabel": "Değişti",
@@ -3943,6 +3947,8 @@
     "boardLabel": "{board} panosu",
     "untitledPage": "Adsız sayfa",
     "draftDiscarded": "Taslak atıldı",
+    "renameFailed": "Sayfa yeniden adlandırılamadı",
+    "discardFailed": "Taslak atılamadı",
     "undo": "Geri al",
     "deleteTitle": "“{name}” silinsin mi?",
     "deleteDescription": "Onu gösteren tüm programlardan ve koleksiyonlardan çıkarılır. Bu işlem geri alınamaz.",
@@ -4311,6 +4317,7 @@
     "noVersions": "Henüz kayıtlı sürüm yok. Her kayıt bir sürüm ekler.",
     "historyUnavailable": "Geçmiş bu hub’da kullanılamıyor.",
     "draftSaved": "Taslak kaydedildi {time} · {board} canlı sürümü korur",
+    "draftSavedUnchanged": "Taslak kaydedildi {time} · kayıtlı sayfa değişmedi",
     "draftStale": "{time} tarihli taslak · canlı sayfa o zamandan beri değişti",
     "discardDraft": "Taslağı at",
     "replaceDraftTitle": "Taslak değiştirilsin mi?",
@@ -4326,7 +4333,8 @@
     "liveOn": "{board} üzerinde yayında",
     "deletePage": "Sayfayı sil…",
     "deletePageDetail": "Tüm programlardan ve koleksiyonlardan kaldırır",
-    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor"
+    "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor",
+    "autosaveFailed": "Taslak kaydedilemedi · yeniden deneniyor"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",
