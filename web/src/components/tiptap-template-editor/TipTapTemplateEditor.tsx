@@ -43,6 +43,7 @@ import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { BoardWrap, boardWrapSettings, sameBoardWrap, setBoardWrap } from "./extensions/board-wrap";
+import { ChipCaretLine } from "./extensions/chip-caret-line";
 import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
@@ -474,6 +475,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         TrailingNewline,
         OverflowCut,
         BoardWrap,
+        ChipCaretLine,
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
