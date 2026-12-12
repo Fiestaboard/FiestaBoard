@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Está sendo mostrada em {board} até {time}.",
     "deleteShowingOnPinned": "Está sendo mostrada em {board} até você trocar.",
     "deleteShowingOn": "Está sendo mostrada em {board}.",
-    "deleteShowingDetail": "Excluir para a exibição lá primeiro. Também sai de todas as programações e coleções que a mostram. Não é possível desfazer.",
+    "deleteShowingDetail": "Excluir para a exibição lá primeiro. Não é possível desfazer.",
     "deleteStopAndDelete": "Parar de mostrar e excluir",
     "toastStoppedDeleted": "Parada em {board} · “{name}” excluída",
     "toastStopFailedNothingDeleted": "Não foi possível parar “{name}” em {board} · nada foi excluído",
     "toastDeleteFailedNamed": "Não foi possível excluir “{name}” · {reason}",
     "toastDeleteFailedPlain": "Não foi possível excluir “{name}”",
-    "tryAgain": "Tentar novamente"
+    "tryAgain": "Tentar novamente",
+    "deletePinnedDetail": "{board} vai mostrar outra página no lugar. Não é possível desfazer.",
+    "toastDeletedBoardShows": "“{name}” excluída · {board} agora mostra “{page}”",
+    "toastDeletedBoardShowsOther": "“{name}” excluída · {board} mostra outra página"
   },
   "collections": {
     "title": "Carrosséis",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Não foi possível descartar o rascunho",
     "undo": "Desfazer",
     "deleteTitle": "Excluir “{name}”?",
-    "deleteDescription": "Ela sai de todas as programações e coleções que a exibem. Não é possível desfazer.",
+    "deleteDescription": "Não é possível desfazer.",
     "deleteAction": "Excluir página",
     "alreadySaved": "Já guardado · {time}",
     "alreadySavedNoTime": "Já guardado"

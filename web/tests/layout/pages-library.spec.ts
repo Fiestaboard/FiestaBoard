@@ -254,6 +254,47 @@ for (const width of [1440, 390]) {
   });
 }
 
+// FABLE-2690 S6: Stop from a held card's right-click menu leaves focus on
+// the card's ···, not on the card's DIV.
+test("Stop from a held card's menu puts focus on its ···", async ({ page }) => {
+  await openStates(page, 1440);
+  let held = true;
+  await page.route(
+    (url) => url.pathname === "/api/schedules/active/page",
+    (route) =>
+      route.fulfill({
+        json: {
+          page_id: "evening",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "07:41",
+          current_day: "friday",
+          default_page_id: null,
+          temporary_override: held
+            ? { active: true, page_id: kitchenMorning.id, expires_at: "2026-11-20T21:00:00", remaining_seconds: 3600 }
+            : { active: false },
+        },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/settings/temporary-override",
+    (route) => {
+      held = false;
+      return route.fulfill({ json: { revert_mode: "schedule" } });
+    },
+  );
+  await page.route(
+    (url) => /\/api\/v1\/boards\/[^/]+\/restore$/.test(url.pathname),
+    (route) => route.fulfill({ json: { status: "ok" } }),
+  );
+  await page.reload();
+  await expect(card(page).locator("[data-card-state-detail]")).toHaveText("until 9:00 PM");
+  await card(page).click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Stop showing on / }).click();
+  await expect(page.getByText(/^Stopped on /)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-page-card-actions"))).toBe("");
+});
+
 // FABLE-2686 M3: with Live, a detail and Draft on one line, the detail gives
 // way first; the state chip's words are never cut.
 for (const width of [1440, 1024, 390]) {

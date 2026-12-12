@@ -291,7 +291,15 @@ export function PageCardMenu({
           key={now.boardId}
           className={row}
           disabled={stop.isPending}
-          onClick={() => stop.mutate(now)}
+          // The row goes with the hold: the menu must not hand focus back to
+          // its trigger (from a right-click, the card's DIV); it lands on
+          // the card's ··· once the menu has closed (FABLE-2690 S6).
+          onClick={() =>
+            openDialog(() => {
+              stop.mutate(now);
+              rootRef.current?.querySelector<HTMLElement>("[data-page-card-actions]")?.focus();
+            })
+          }
           data-stop-showing={now.boardId}
         >
           {/* A filled stop square, not an empty checkbox (F6-8). */}

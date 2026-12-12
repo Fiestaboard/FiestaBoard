@@ -17,12 +17,18 @@ import { toast } from "sonner";
 
 import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
 import { formatWallTime } from "@/components/ide/ide-format";
+import { usePages } from "@/hooks/use-board";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { PageDeleteResponse } from "@/lib/api";
 import { api } from "@/lib/api";
 import { endShowNowToast } from "@/lib/ide/state-toasts";
 import type { LibraryShowing } from "@/lib/library-page-state";
-import { usePageDeleteErrorToast } from "@/lib/page-delete-error";
+import {
+  deleteConflictBlockers,
+  type PageDeleteBlocker,
+  RETRY_TOAST_MS,
+  usePageDeleteErrorToast,
+} from "@/lib/page-delete-error";
 
 /** "Kitchen board" / "Kitchen board and Den TV", in the reader's language. */
 export function boardList(names: readonly string[], locale: string): string {
@@ -74,13 +80,17 @@ export interface DeletePageDialogProps {
 
 /**
  * The page delete confirmation (UX-8-4; F6-4, Figma 475:78227), shared by the
- * library card's menu and the editor's Inspector. A page held on a board by
- * Show now, or pinned there by Manual Mode, is named with its board and the
- * button becomes `Stop showing and delete`: it ends each hold, then deletes
- * (the hub moves a pinned board on to another page itself). Success is one
- * toast, `Stopped on Kitchen board · “Evening commute” deleted`. A Stop the
- * hub refuses deletes nothing; a refused delete says the hub's reason. Both
- * offer `Try again`.
+ * library card's menu and the editor's Inspector.
+ *
+ * - Held by Show now: the confirm names the board and when the hold ends, and
+ *   the button is `Stop showing and delete`. The hub is asked first: only
+ *   when the holds are all that keep the page does it stop them and delete
+ *   again; a schedule, collection or other reference stops nothing and is
+ *   said (FABLE-2690 M3). Success: `Stopped on Kitchen · “X” deleted`.
+ * - Pinned by Manual Mode: nothing stops a pin, the hub moves the board to a
+ *   page it picks. The confirm says so and the button stays `Delete page`;
+ *   the toast names the page the board shows now (FABLE-2690 M2).
+ * - A Stop the hub refuses deletes nothing, with `Try again`.
  */
 export function DeletePageDialog({
   page,
@@ -101,59 +111,90 @@ export function DeletePageDialog({
   const queryClient = useQueryClient();
   const refreshHome = useRefreshHomeStatus();
   const showDeleteError = usePageDeleteErrorToast();
+  const { data: library } = usePages();
   const [pending, setPending] = useState(false);
 
   const showingLine = deleteShowingLine(showing, { t, locale });
+  const held = showing.filter((now) => now.held);
+  const pinned = showing.filter((now) => now.pinned && !now.held);
+  const pinnedNames = boardList([...new Set(pinned.map((now) => now.boardName))], locale);
   // Try again runs with what the page was when it was pressed.
-  const latest = useRef({ page, showing, expectedRevision, onDeleted, onFailed });
+  const latest = useRef({ page, showing, expectedRevision, onDeleted, onFailed, library });
   useEffect(() => {
-    latest.current = { page, showing, expectedRevision, onDeleted, onFailed };
+    latest.current = { page, showing, expectedRevision, onDeleted, onFailed, library };
   });
 
   const run = useCallback(async () => {
-    const { page, showing, expectedRevision } = latest.current;
+    const { page, showing, expectedRevision, library } = latest.current;
+    const held = showing.filter((now) => now.held);
+    const pinned = showing.filter((now) => now.pinned && !now.held);
+    const heldIds = new Set(held.map((now) => now.boardId));
+    const isHold = (blocker: PageDeleteBlocker) => blocker.kind === "showing" && heldIds.has(blocker.boardId);
+    const retry = () => void run();
+    const failed = () => latest.current.onFailed?.();
     setPending(true);
     const stopped: string[] = [];
     try {
-      for (const now of showing) {
-        if (now.held) {
-          try {
-            await api.clearTemporaryOverride(now.boardId);
-          } catch {
-            toast.error(t("toastStopFailedNothingDeleted", { name: page.name, board: now.boardName }), {
-              action: { label: t("tryAgain"), onClick: () => void run() },
-            });
-            latest.current.onFailed?.();
-            return;
-          }
-          endShowNowToast(now.boardId);
-          nudgeDisplay(now.boardId);
-        }
-        if (now.held || now.pinned) stopped.push(now.boardName);
-      }
       let data: PageDeleteResponse;
       try {
         data = await api.deletePage(page.id, expectedRevision);
       } catch (error) {
-        showDeleteError(error, page.name, () => void run());
-        latest.current.onFailed?.();
-        return;
+        const blockers = deleteConflictBlockers(error);
+        // Anything but the holds keeps the page: touch no board, say why.
+        if (!blockers?.length || !blockers.every(isHold)) {
+          showDeleteError(error, page.name, { retry, skip: isHold });
+          failed();
+          return;
+        }
+        for (const blocker of blockers) {
+          if (blocker.kind !== "showing") continue;
+          const board = held.find((now) => now.boardId === blocker.boardId)!;
+          try {
+            await api.clearTemporaryOverride(board.boardId);
+          } catch {
+            toast.error(t("toastStopFailedNothingDeleted", { name: page.name, board: board.boardName }), {
+              action: { label: t("tryAgain"), onClick: retry },
+              duration: RETRY_TOAST_MS,
+            });
+            failed();
+            return;
+          }
+          endShowNowToast(board.boardId);
+          nudgeDisplay(board.boardId);
+          stopped.push(board.boardName);
+        }
+        try {
+          data = await api.deletePage(page.id, expectedRevision);
+        } catch (again) {
+          showDeleteError(again, page.name, { retry });
+          failed();
+          return;
+        }
       }
+      const pinnedNow = pinned.length === 1 && data.active_page_updated ? pinned[0] : null;
+      const shows = pinnedNow && library?.pages.find((other) => other.id === data.new_active_page_id);
       toast.success(
         stopped.length
           ? t("toastStoppedDeleted", { board: boardList([...new Set(stopped)], locale), name: page.name })
-          : tBuilder(
-              data.default_page_created
-                ? "toastDeletedDefaultCreated"
-                : data.active_page_updated
-                  ? "toastDeletedActiveUpdated"
-                  : "toastPageDeleted",
-            ),
+          : shows
+            ? t("toastDeletedBoardShows", { name: page.name, board: pinnedNow!.boardName, page: shows.name })
+            : pinned.length && data.active_page_updated
+              ? t("toastDeletedBoardShowsOther", {
+                  name: page.name,
+                  board: boardList([...new Set(pinned.map((now) => now.boardName))], locale),
+                })
+              : tBuilder(
+                  data.default_page_created
+                    ? "toastDeletedDefaultCreated"
+                    : data.active_page_updated
+                      ? "toastDeletedActiveUpdated"
+                      : "toastPageDeleted",
+                ),
       );
       latest.current.onDeleted(data);
     } finally {
       setPending(false);
-      if (stopped.length) {
+      if (stopped.length || pinned.length) {
         // The cards and the editor read each board's H8 answer under these keys.
         void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });
         refreshHome();
@@ -161,18 +202,24 @@ export function DeletePageDialog({
     }
   }, [t, tBuilder, locale, queryClient, refreshHome, showDeleteError]);
 
+  const detail = held.length
+    ? t("deleteShowingDetail")
+    : pinned.length
+      ? t("deletePinnedDetail", { board: pinnedNames })
+      : null;
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{tHeader("deleteTitle", { name: page.name })}</AlertDialogTitle>
-          {showingLine ? (
+          {showingLine && detail ? (
             <AlertDialogDescription className="grid gap-2">
               <Text as="span" size="sm" weight="medium" className="text-foreground" data-delete-showing="">
                 {showingLine}
               </Text>
               <Text as="span" size="sm" tone="muted">
-                {t("deleteShowingDetail")}
+                {detail}
               </Text>
             </AlertDialogDescription>
           ) : (
@@ -189,7 +236,7 @@ export function DeletePageDialog({
             }}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 max-sm:h-12"
           >
-            {pending ? tCommon("deleting") : showingLine ? t("deleteStopAndDelete") : tHeader("deleteAction")}
+            {pending ? tCommon("deleting") : held.length ? t("deleteStopAndDelete") : tHeader("deleteAction")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

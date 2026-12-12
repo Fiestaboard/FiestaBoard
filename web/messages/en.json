@@ -332,13 +332,16 @@
     "deleteShowingOnUntil": "It’s showing on {board} until {time}.",
     "deleteShowingOnPinned": "It’s showing on {board} until you change it.",
     "deleteShowingOn": "It’s showing on {board}.",
-    "deleteShowingDetail": "Deleting stops it there first. It also comes off every schedule and collection that shows it. You can’t undo this.",
+    "deleteShowingDetail": "Deleting stops it there first. You can’t undo this.",
     "deleteStopAndDelete": "Stop showing and delete",
     "toastStoppedDeleted": "Stopped on {board} · “{name}” deleted",
     "toastStopFailedNothingDeleted": "Couldn’t stop “{name}” on {board} · nothing was deleted",
     "toastDeleteFailedNamed": "Couldn’t delete “{name}” · {reason}",
     "toastDeleteFailedPlain": "Couldn’t delete “{name}”",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "deletePinnedDetail": "{board} will show another page instead. You can’t undo this.",
+    "toastDeletedBoardShows": "“{name}” deleted · {board} now shows “{page}”",
+    "toastDeletedBoardShowsOther": "“{name}” deleted · {board} shows another page"
   },
   "collections": {
     "title": "Collections",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Couldn't discard the draft",
     "undo": "Undo",
     "deleteTitle": "Delete “{name}”?",
-    "deleteDescription": "It comes off every schedule and collection that shows it. You can't undo this.",
+    "deleteDescription": "You can’t undo this.",
     "deleteAction": "Delete page",
     "alreadySaved": "Already saved · {time}",
     "alreadySavedNoTime": "Already saved"

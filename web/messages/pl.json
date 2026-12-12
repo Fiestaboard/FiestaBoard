@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Jest wyświetlana na {board} do {time}.",
     "deleteShowingOnPinned": "Jest wyświetlana na {board}, dopóki jej nie zmienisz.",
     "deleteShowingOn": "Jest wyświetlana na {board}.",
-    "deleteShowingDetail": "Usunięcie najpierw ją tam zatrzyma. Zniknie też ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
+    "deleteShowingDetail": "Usunięcie najpierw ją tam zatrzyma. Tego nie można cofnąć.",
     "deleteStopAndDelete": "Zatrzymaj i usuń",
     "toastStoppedDeleted": "Zatrzymano na {board} · usunięto „{name}”",
     "toastStopFailedNothingDeleted": "Nie udało się zatrzymać „{name}” na {board} · nic nie usunięto",
     "toastDeleteFailedNamed": "Nie udało się usunąć „{name}” · {reason}",
     "toastDeleteFailedPlain": "Nie udało się usunąć „{name}”",
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "deletePinnedDetail": "{board} pokaże zamiast niej inną stronę. Tego nie można cofnąć.",
+    "toastDeletedBoardShows": "Usunięto „{name}” · {board} pokazuje teraz „{page}”",
+    "toastDeletedBoardShowsOther": "Usunięto „{name}” · {board} pokazuje inną stronę"
   },
   "collections": {
     "title": "Karuzele",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Nie udało się odrzucić wersji roboczej",
     "undo": "Cofnij",
     "deleteTitle": "Usunąć „{name}”?",
-    "deleteDescription": "Zniknie ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
+    "deleteDescription": "Tego nie można cofnąć.",
     "deleteAction": "Usuń stronę",
     "alreadySaved": "Już zapisano · {time}",
     "alreadySavedNoTime": "Już zapisano"

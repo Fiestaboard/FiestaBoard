@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "{board} üzerinde {time} saatine kadar gösteriliyor.",
     "deleteShowingOnPinned": "{board} üzerinde siz değiştirene kadar gösteriliyor.",
     "deleteShowingOn": "{board} üzerinde gösteriliyor.",
-    "deleteShowingDetail": "Silmek önce oradaki gösterimi durdurur. Onu gösteren tüm programlardan ve koleksiyonlardan da çıkar. Geri alınamaz.",
+    "deleteShowingDetail": "Silmek önce oradaki gösterimi durdurur. Geri alınamaz.",
     "deleteStopAndDelete": "Göstermeyi durdur ve sil",
     "toastStoppedDeleted": "{board} üzerinde durduruldu · “{name}” silindi",
     "toastStopFailedNothingDeleted": "“{name}” {board} üzerinde durdurulamadı · hiçbir şey silinmedi",
     "toastDeleteFailedNamed": "“{name}” silinemedi · {reason}",
     "toastDeleteFailedPlain": "“{name}” silinemedi",
-    "tryAgain": "Tekrar dene"
+    "tryAgain": "Tekrar dene",
+    "deletePinnedDetail": "{board} bunun yerine başka bir sayfa gösterecek. Geri alınamaz.",
+    "toastDeletedBoardShows": "“{name}” silindi · {board} artık “{page}” gösteriyor",
+    "toastDeletedBoardShowsOther": "“{name}” silindi · {board} başka bir sayfa gösteriyor"
   },
   "collections": {
     "title": "Döngüler",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Taslak atılamadı",
     "undo": "Geri al",
     "deleteTitle": "“{name}” silinsin mi?",
-    "deleteDescription": "Onu gösteren tüm programlardan ve koleksiyonlardan çıkarılır. Bu işlem geri alınamaz.",
+    "deleteDescription": "Geri alınamaz.",
     "deleteAction": "Sayfayı sil",
     "alreadySaved": "Zaten kaydedildi · {time}",
     "alreadySavedNoTime": "Zaten kaydedildi"

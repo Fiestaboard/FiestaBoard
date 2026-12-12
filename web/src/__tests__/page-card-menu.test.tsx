@@ -163,7 +163,8 @@ describe("PageCardMenu (X-10)", () => {
     const { user, menu } = await openMenu();
     await user.click(within(menu).getByRole("menuitem", { name: "Delete page…" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete “Morning briefing”?" });
-    expect(dialog).toHaveTextContent("It comes off every schedule and collection that shows it. You can't undo this.");
+    expect(dialog).toHaveTextContent("You can’t undo this.");
+    expect(dialog).not.toHaveTextContent(/comes off every schedule/);
     expect(deleted).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
     await waitFor(() => expect(deleted).toBe("p1"));
@@ -191,8 +192,15 @@ describe("PageCardMenu (X-10)", () => {
       showing,
     });
     let calls: string[];
+    /** What the hub holds the page with: Show now holds by board, and any other reference. */
+    let holds: Set<string>;
+    let otherRefs: string[];
+    let deleted: Record<string, unknown>;
     beforeEach(() => {
       calls = [];
+      holds = new Set();
+      otherRefs = [];
+      deleted = { success: true, active_page_updated: false, default_page_created: false };
       server.use(
         http.get("/api/settings/board", () =>
           HttpResponse.json({
@@ -202,12 +210,24 @@ describe("PageCardMenu (X-10)", () => {
           }),
         ),
         http.delete("/api/settings/temporary-override", ({ request }) => {
-          calls.push(`stop ${new URL(request.url).searchParams.get("board_id")}`);
+          const board = new URL(request.url).searchParams.get("board_id")!;
+          calls.push(`stop ${board}`);
+          holds.delete(board);
           return HttpResponse.json({ revert_mode: "schedule" });
         }),
+        // The hub's check (src/content_references.py): every reference refuses the delete.
         http.delete("/api/v1/pages/:id", ({ params }) => {
           calls.push(`delete ${params.id}`);
-          return HttpResponse.json({ success: true, active_page_updated: false, default_page_created: false });
+          const refs = [
+            ...otherRefs,
+            ...[...holds].map((board) => `temporary override on board ${board} (page or revert page)`),
+          ];
+          return refs.length
+            ? HttpResponse.json(
+                { detail: `Cannot delete ${params.id}; remove or change these references first: ${refs.join("; ")}` },
+                { status: 409 },
+              )
+            : HttpResponse.json(deleted);
         }),
         http.post("/api/v1/boards/:board/restore", () => HttpResponse.json({ status: "ok" })),
       );
@@ -223,44 +243,87 @@ describe("PageCardMenu (X-10)", () => {
     it("names the board and its end, and offers Stop showing and delete", async () => {
       const { dialog } = await confirmDelete(live([heldOnKitchen]));
       expect(dialog).toHaveTextContent("It’s showing on Kitchen until 9:00 PM.");
-      expect(dialog).toHaveTextContent("Deleting stops it there first.");
+      expect(dialog).toHaveTextContent("Deleting stops it there first. You can’t undo this.");
       expect(within(dialog).getByRole("button", { name: "Stop showing and delete" })).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Delete page" })).toBeNull();
     });
 
-    it("says a pinned page shows until you change it", async () => {
-      const { dialog } = await confirmDelete(live([pinnedOnDen]));
-      expect(dialog).toHaveTextContent("It’s showing on Den TV until you change it.");
+    // FABLE-2690 M3: the hub does not take a page off schedules or collections; it refuses.
+    it("never promises the page comes off schedules and collections", async () => {
+      const held = await confirmDelete(live([heldOnKitchen]));
+      expect(held.dialog).not.toHaveTextContent(/comes off every schedule/);
     });
 
-    it("names every board for a page on two", async () => {
-      const { dialog } = await confirmDelete(live([heldOnKitchen, pinnedOnDen]));
-      expect(dialog).toHaveTextContent("It’s showing on Kitchen and Den TV.");
-    });
-
-    it("keeps the plain confirm for a page live by schedule only", async () => {
+    it("keeps the plain confirm for a page live by schedule only, without the untrue sentence", async () => {
       const { dialog } = await confirmDelete(
         live([{ boardId: "b1", boardName: "Kitchen", until: "09:00", held: false, pinned: false }]),
       );
-      expect(dialog).toHaveTextContent("It comes off every schedule and collection that shows it.");
+      expect(dialog).toHaveTextContent("You can’t undo this.");
+      expect(dialog).not.toHaveTextContent(/comes off every schedule/);
       expect(within(dialog).getByRole("button", { name: "Delete page" })).toBeInTheDocument();
     });
 
-    it("stops the hold, then deletes, in one toast", async () => {
-      const { user, dialog } = await confirmDelete(live([heldOnKitchen]));
+    // FABLE-2690 M2: nothing stops a pin; the hub moves the board to a page it picks.
+    it("says a pinned board will show another page, with a plain Delete page", async () => {
+      const { dialog } = await confirmDelete(live([pinnedOnDen]));
+      expect(dialog).toHaveTextContent("It’s showing on Den TV until you change it.");
+      expect(dialog).toHaveTextContent("Den TV will show another page instead. You can’t undo this.");
+      expect(dialog).not.toHaveTextContent(/Stop/);
+      expect(within(dialog).getByRole("button", { name: "Delete page" })).toBeInTheDocument();
+    });
+
+    it("names the page a pinned board shows after the delete", async () => {
+      deleted = { success: true, active_page_updated: true, new_active_page_id: "p2", default_page_created: false };
+      const { user, dialog } = await confirmDelete(live([pinnedOnDen]));
+      await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
+      await waitFor(() => expect(calls).toEqual(["delete p1"]));
+      await waitFor(() =>
+        expect(toastSuccess).toHaveBeenCalledWith("“Morning briefing” deleted · Den TV now shows “Evening news”"),
+      );
+    });
+
+    it("says a pinned board shows another page when it cannot name it", async () => {
+      deleted = { success: true, active_page_updated: true, new_active_page_id: "gone", default_page_created: false };
+      const { user, dialog } = await confirmDelete(live([pinnedOnDen]));
+      await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
+      await waitFor(() =>
+        expect(toastSuccess).toHaveBeenCalledWith("“Morning briefing” deleted · Den TV shows another page"),
+      );
+    });
+
+    it("names only the held board as stopped when another board pins the page", async () => {
+      holds.add("b1");
+      const { user, dialog } = await confirmDelete(live([heldOnKitchen, pinnedOnDen]));
+      expect(dialog).toHaveTextContent("It’s showing on Kitchen and Den TV.");
       await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
-      await waitFor(() => expect(calls).toEqual(["stop b1", "delete p1"]));
       await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Stopped on Kitchen · “Morning briefing” deleted"));
     });
 
-    it("deletes a pinned page without a Stop the hub has no use for", async () => {
-      const { user, dialog } = await confirmDelete(live([pinnedOnDen]));
+    // FABLE-2690 M3: ask the hub before touching the board.
+    it("stops a hold only when it is all that keeps the page, then deletes, in one toast", async () => {
+      holds.add("b1");
+      const { user, dialog } = await confirmDelete(live([heldOnKitchen]));
       await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
-      await waitFor(() => expect(calls).toEqual(["delete p1"]));
-      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Stopped on Den TV · “Morning briefing” deleted"));
+      await waitFor(() => expect(calls).toEqual(["delete p1", "stop b1", "delete p1"]));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Stopped on Kitchen · “Morning briefing” deleted"));
+    });
+
+    it("leaves the board alone when a schedule also keeps the page, and says so", async () => {
+      holds.add("b1");
+      otherRefs = ["schedule s1 (board b1)"];
+      const { user, dialog } = await confirmDelete(live([heldOnKitchen]));
+      await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(
+          "Couldn’t delete “Morning briefing” · Kitchen’s schedule shows this page · take it off first",
+          expect.not.objectContaining({ action: expect.anything() }),
+        ),
+      );
+      expect(calls).toEqual(["delete p1"]);
     });
 
     it("deletes nothing when the Stop fails, and offers Try again", async () => {
+      holds.add("b1");
       server.use(
         http.delete("/api/settings/temporary-override", () => {
           calls.push("stop failed");
@@ -275,48 +338,52 @@ describe("PageCardMenu (X-10)", () => {
           expect.objectContaining({ action: expect.objectContaining({ label: "Try again" }) }),
         ),
       );
-      expect(calls).toEqual(["stop failed"]);
+      expect(calls).toEqual(["delete p1", "stop failed"]);
       // Try again runs the whole step again.
       server.use(
         http.delete("/api/settings/temporary-override", () => {
           calls.push("stop b1");
+          holds.delete("b1");
           return HttpResponse.json({ revert_mode: "schedule" });
         }),
       );
       (toastError.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick();
-      await waitFor(() => expect(calls).toEqual(["stop failed", "stop b1", "delete p1"]));
+      await waitFor(() => expect(calls).toEqual(["delete p1", "stop failed", "delete p1", "stop b1", "delete p1"]));
     });
 
-    it("says which board still shows it when the hub refuses the delete", async () => {
-      server.use(
-        http.delete("/api/v1/pages/:id", () =>
-          HttpResponse.json(
-            {
-              detail:
-                "Cannot delete p1; remove or change these references first: temporary override on board b1 (page or revert page)",
-            },
-            { status: 409 },
-          ),
-        ),
-      );
+    it("says which board still shows it when the hub refuses, with no Try again that would get the same answer", async () => {
+      holds.add("b1");
       const { user, dialog } = await confirmDelete(null);
       await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
       await waitFor(() =>
         expect(toastError).toHaveBeenCalledWith(
           "Couldn’t delete “Morning briefing” · Kitchen is showing this page · stop it first",
-          expect.objectContaining({ action: expect.objectContaining({ label: "Try again" }) }),
+          expect.not.objectContaining({ action: expect.anything() }),
         ),
       );
     });
 
-    it("never says the bare Failed to delete page", async () => {
+    it("never says the bare Failed to delete page, and offers Try again when the hub did not answer", async () => {
       server.use(http.delete("/api/v1/pages/:id", () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
       const { user, dialog } = await confirmDelete(null);
       await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
       await waitFor(() =>
-        expect(toastError).toHaveBeenCalledWith("Couldn’t delete “Morning briefing”", expect.anything()),
+        expect(toastError).toHaveBeenCalledWith(
+          "Couldn’t delete “Morning briefing”",
+          expect.objectContaining({ action: expect.objectContaining({ label: "Try again" }) }),
+        ),
       );
       expect(toastError).not.toHaveBeenCalledWith("Failed to delete page");
+    });
+
+    // FABLE-2690 S5: the only recovery stays up long enough to reach.
+    it("keeps a Try again toast up for 10 seconds", async () => {
+      server.use(http.delete("/api/v1/pages/:id", () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
+      const { user, dialog } = await confirmDelete(null);
+      await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ duration: 10_000 })),
+      );
     });
 
     it("adds Stop showing on the board, second, to a held card's menu", async () => {
@@ -328,6 +395,8 @@ describe("PageCardMenu (X-10)", () => {
       await user.click(within(menu).getByRole("menuitem", { name: "Stop showing on Kitchen" }));
       await waitFor(() => expect(calls).toEqual(["stop b1"]));
       await waitFor(() => expect(toastPlain).toHaveBeenCalledWith("Stopped on Kitchen"));
+      // FABLE-2690 S6: focus goes back to the card's ···, not to a DIV.
+      await waitFor(() => expect(screen.getByRole("button", { name: /actions for morning briefing/i })).toHaveFocus());
     });
 
     it("has no Stop row for a pinned card or one nothing holds", async () => {

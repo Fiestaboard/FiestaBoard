@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Elle s’affiche sur {board} jusqu’à {time}.",
     "deleteShowingOnPinned": "Elle s’affiche sur {board} jusqu’à ce que vous la changiez.",
     "deleteShowingOn": "Elle s’affiche sur {board}.",
-    "deleteShowingDetail": "La suppression l’arrête d’abord là-bas. Elle sort aussi de chaque planning et collection qui l’affiche. Action irréversible.",
+    "deleteShowingDetail": "La suppression l’arrête d’abord là-bas. Action irréversible.",
     "deleteStopAndDelete": "Arrêter l’affichage et supprimer",
     "toastStoppedDeleted": "Arrêtée sur {board} · « {name} » supprimée",
     "toastStopFailedNothingDeleted": "Impossible d’arrêter « {name} » sur {board} · rien n’a été supprimé",
     "toastDeleteFailedNamed": "Impossible de supprimer « {name} » · {reason}",
     "toastDeleteFailedPlain": "Impossible de supprimer « {name} »",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "deletePinnedDetail": "{board} affichera une autre page à la place. Action irréversible.",
+    "toastDeletedBoardShows": "« {name} » supprimée · {board} affiche maintenant « {page} »",
+    "toastDeletedBoardShowsOther": "« {name} » supprimée · {board} affiche une autre page"
   },
   "collections": {
     "title": "Carrousels",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Impossible de supprimer le brouillon",
     "undo": "Annuler",
     "deleteTitle": "Supprimer « {name} » ?",
-    "deleteDescription": "Elle sera retirée de tous les plannings et collections qui l’affichent. Cette action est irréversible.",
+    "deleteDescription": "Action irréversible.",
     "deleteAction": "Supprimer la page",
     "alreadySaved": "Déjà enregistré · {time}",
     "alreadySavedNoTime": "Déjà enregistré"

@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "它正在 {board} 上显示，直到 {time}。",
     "deleteShowingOnPinned": "它正在 {board} 上显示，直到你更换。",
     "deleteShowingOn": "它正在 {board} 上显示。",
-    "deleteShowingDetail": "删除会先停止那里的显示。它也会从显示它的所有日程和合集中移除。此操作无法撤销。",
+    "deleteShowingDetail": "删除会先停止那里的显示。此操作无法撤销。",
     "deleteStopAndDelete": "停止显示并删除",
     "toastStoppedDeleted": "已在 {board} 上停止 · “{name}”已删除",
     "toastStopFailedNothingDeleted": "无法在 {board} 上停止“{name}” · 未删除任何内容",
     "toastDeleteFailedNamed": "无法删除“{name}” · {reason}",
     "toastDeleteFailedPlain": "无法删除“{name}”",
-    "tryAgain": "重试"
+    "tryAgain": "重试",
+    "deletePinnedDetail": "{board} 将改为显示另一页面。此操作无法撤销。",
+    "toastDeletedBoardShows": "“{name}”已删除 · {board} 现在显示“{page}”",
+    "toastDeletedBoardShowsOther": "“{name}”已删除 · {board} 显示另一页面"
   },
   "collections": {
     "title": "轮播",
@@ -4011,7 +4014,7 @@
     "discardFailed": "无法丢弃草稿",
     "undo": "撤销",
     "deleteTitle": "删除“{name}”？",
-    "deleteDescription": "它将从所有显示它的日程和合集中移除。此操作无法撤销。",
+    "deleteDescription": "此操作无法撤销。",
     "deleteAction": "删除页面",
     "alreadySaved": "已保存 · {time}",
     "alreadySavedNoTime": "已保存"

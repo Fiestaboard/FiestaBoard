@@ -38,6 +38,17 @@ function parseReference(reference: string): PageDeleteBlocker {
   return { kind: "other", text: reference };
 }
 
+/** The hub refused the delete because something still uses the page. */
+export function isDeleteConflict(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 409;
+}
+
+/** The references in a 409, or null when the failure is not one that lists them. */
+export function deleteConflictBlockers(error: unknown): PageDeleteBlocker[] | null {
+  if (!isDeleteConflict(error)) return null;
+  return parsePageDeleteConflict(typeof error.detail === "string" ? error.detail : error.message);
+}
+
 /** The references in a 409 detail, in the hub's order; null when it is not that list. */
 export function parsePageDeleteConflict(detail: string): PageDeleteBlocker[] | null {
   const match = detail.match(CONFLICT);
@@ -59,12 +70,22 @@ export interface PageDeleteToast {
 /** The reasons in a 409, board named and said as what to do; null when the failure is not a 409. */
 export function pageDeleteReasons(
   error: unknown,
-  { boards, t }: { boards: readonly { id: string; name: string }[]; t: Translate },
+  {
+    boards,
+    t,
+    skip,
+  }: {
+    boards: readonly { id: string; name: string }[];
+    t: Translate;
+    /** References the caller has already dealt with (the holds it is about to stop). */
+    skip?: (blocker: PageDeleteBlocker) => boolean;
+  },
 ): string[] | null {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  if (!isDeleteConflict(error)) return null;
   const detail = typeof error.detail === "string" ? error.detail : error.message;
-  const blockers = parsePageDeleteConflict(detail);
-  if (!blockers?.length) return [detail];
+  const parsed = parsePageDeleteConflict(detail);
+  if (!parsed?.length) return [detail];
+  const blockers = skip ? parsed.filter((blocker) => !skip(blocker)) : parsed;
   // A schedule with no board id (None / "") is the primary board's.
   const board = (id: string) =>
     boards.find((candidate) => candidate.id === id)?.name ??
@@ -99,30 +120,49 @@ export function pageDeleteReasons(
  */
 export function pageDeleteErrorToast(
   error: unknown,
-  { boards, t, pageName }: { boards: readonly { id: string; name: string }[]; t: Translate; pageName: string },
+  {
+    boards,
+    t,
+    pageName,
+    skip,
+  }: {
+    boards: readonly { id: string; name: string }[];
+    t: Translate;
+    pageName: string;
+    skip?: (blocker: PageDeleteBlocker) => boolean;
+  },
 ): PageDeleteToast {
-  const reasons = pageDeleteReasons(error, { boards, t });
+  const reasons = pageDeleteReasons(error, { boards, t, skip });
   if (!reasons?.length) return { title: t("toastDeleteFailedPlain", { name: pageName }) };
   const [reason, ...rest] = reasons;
   const title = t("toastDeleteFailedNamed", { name: pageName, reason });
   return rest.length ? { title, description: t("deleteBlockedAlso", { reasons: rest.join("; ") }) } : { title };
 }
 
+/** A toast whose only way on is its `Try again` stays up long enough to reach (FABLE-2690 S5). */
+export const RETRY_TOAST_MS = 10_000;
+
 /**
- * Shows a failed page delete with the hub's reason and the board named, and
- * `Try again` when `retry` is given. For the library card's menu and the
- * editor's Inspector alike.
+ * Shows a failed page delete with the hub's reason and the board named. A
+ * 409 gets no `Try again` (it would get the same answer until the reference
+ * changes); any other failure gets one when `retry` is given. For the library
+ * card's menu and the editor's Inspector alike.
  */
-export function usePageDeleteErrorToast(): (error: unknown, pageName: string, retry?: () => void) => void {
+export function usePageDeleteErrorToast(): (
+  error: unknown,
+  pageName: string,
+  options?: { retry?: () => void; skip?: (blocker: PageDeleteBlocker) => boolean },
+) => void {
   const t = useTranslations("pages");
   const { data: boardSettings } = useBoardSettings();
   const boards = boardSettings?.boards;
   return useCallback(
-    (error: unknown, pageName: string, retry?: () => void) => {
-      const { title, description } = pageDeleteErrorToast(error, { boards: boards ?? [], t, pageName });
+    (error, pageName, { retry, skip } = {}) => {
+      const { title, description } = pageDeleteErrorToast(error, { boards: boards ?? [], t, pageName, skip });
+      const offerRetry = retry && !isDeleteConflict(error);
       toast.error(title, {
         ...(description ? { description } : {}),
-        ...(retry ? { action: { label: t("tryAgain"), onClick: retry } } : {}),
+        ...(offerRetry ? { action: { label: t("tryAgain"), onClick: retry }, duration: RETRY_TOAST_MS } : {}),
       });
     },
     [boards, t],

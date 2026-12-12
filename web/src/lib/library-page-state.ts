@@ -2,7 +2,7 @@
 
 import type { PreviewDisplayState } from "@fiestaboard/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { toZonedTime } from "date-fns-tz";
+import { formatInTimeZone, toZonedTime } from "date-fns-tz";
 import { useMemo } from "react";
 
 import { nextShowing } from "@/components/ide/ide-timeline";
@@ -87,7 +87,6 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
     active: input.active,
     defaultBoardId: input.boards[0]?.id,
   });
-  const showing = model.showingNow[0];
   const display = derivePreviewDisplay(model.showingNow.length > 0, model.scheduled);
   // The hub's wall clock as a local Date: nextShowing lays the week out with
   // local getters, so it then lays it out on the hub's days and hours.
@@ -98,6 +97,20 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
     display === "scheduled"
       ? (next?.entry.schedule ?? model.entries.find((entry) => entry.schedule.enabled)?.schedule ?? null)
       : null;
+  // A Show now ends at an instant: say it on the hub's clock, as the hub and
+  // a schedule window do (FABLE-2690 S2), not on this browser's.
+  const showingNow = model.showingNow.map((now) => {
+    let until = now.until;
+    if (now.override?.expiresAt && input.timezone) {
+      try {
+        until = formatInTimeZone(now.override.expiresAt, input.timezone, "HH:mm");
+      } catch {
+        /* an unreadable instant keeps the device's reading */
+      }
+    }
+    return { ...now, until };
+  });
+  const showing = showingNow[0];
   return {
     display,
     liveBoard: showing?.boardName ?? null,
@@ -107,7 +120,7 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
     windowAt: next?.at ?? null,
     windowToday: !!next && next.at.toDateString() === hubNow.toDateString(),
     hasDraft: input.draftPageIds.has(pageId),
-    showing: model.showingNow.map((now) => ({
+    showing: showingNow.map((now) => ({
       boardId: now.boardId,
       boardName: now.boardName,
       until: now.until,

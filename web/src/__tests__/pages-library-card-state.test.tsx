@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentBoardProvider } from "@/components/current-board-context";
 import { LibraryCardStatus } from "@/components/pages/library-card-status";
-import type { BoardInstance, Page, ScheduleEntry } from "@/lib/api";
+import type { ActiveScheduleResponse, BoardInstance, Page, ScheduleEntry } from "@/lib/api";
 import { libraryPageState } from "@/lib/library-page-state";
 
 import PagesPage from "../../app/routes/pages._index";
@@ -359,5 +359,28 @@ describe("Library next window on the hub's clock", () => {
     const state = libraryPageState("p", { ...input("Asia/Tokyo"), now: new Date("2026-12-12T23:30:00Z") });
     expect(state.windowToday).toBe(true);
     expect(state.windowAt?.getDay()).toBe(0);
+  });
+
+  // FABLE-2690 S2: a Show now ends on the hub's clock; the card and the
+  // delete confirm say that time, not the browser's.
+  it("says when a hold ends on the hub's clock", () => {
+    const state = libraryPageState("p", {
+      ...input("America/Los_Angeles"),
+      active: {
+        kitchen: {
+          page_id: "other",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "08:45",
+          current_day: "saturday",
+          default_page_id: null,
+          temporary_override: { active: true, page_id: "p", expires_at: "2026-12-12T20:00:00Z", remaining_seconds: 60 },
+        } as ActiveScheduleResponse,
+      },
+    });
+    expect(state.liveUntil).toBe("12:00");
+    expect(state.showing).toEqual([
+      expect.objectContaining({ boardId: "kitchen", held: true, pinned: false, until: "12:00" }),
+    ]);
   });
 });

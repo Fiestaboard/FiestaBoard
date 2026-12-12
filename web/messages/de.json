@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Sie wird auf {board} bis {time} angezeigt.",
     "deleteShowingOnPinned": "Sie wird auf {board} angezeigt, bis du sie änderst.",
     "deleteShowingOn": "Sie wird auf {board} angezeigt.",
-    "deleteShowingDetail": "Beim Löschen wird sie dort zuerst beendet. Sie verschwindet außerdem aus jedem Zeitplan und jeder Sammlung, die sie zeigt. Das lässt sich nicht rückgängig machen.",
+    "deleteShowingDetail": "Beim Löschen wird sie dort zuerst beendet. Das lässt sich nicht rückgängig machen.",
     "deleteStopAndDelete": "Anzeige beenden und löschen",
     "toastStoppedDeleted": "Auf {board} beendet · „{name}“ gelöscht",
     "toastStopFailedNothingDeleted": "„{name}“ konnte auf {board} nicht beendet werden · nichts wurde gelöscht",
     "toastDeleteFailedNamed": "„{name}“ konnte nicht gelöscht werden · {reason}",
     "toastDeleteFailedPlain": "„{name}“ konnte nicht gelöscht werden",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "deletePinnedDetail": "{board} zeigt stattdessen eine andere Seite. Das lässt sich nicht rückgängig machen.",
+    "toastDeletedBoardShows": "„{name}“ gelöscht · {board} zeigt jetzt „{page}“",
+    "toastDeletedBoardShowsOther": "„{name}“ gelöscht · {board} zeigt eine andere Seite"
   },
   "collections": {
     "title": "Karussells",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Entwurf konnte nicht verworfen werden",
     "undo": "Rückgängig",
     "deleteTitle": "„{name}“ löschen?",
-    "deleteDescription": "Sie wird aus allen Zeitplänen und Sammlungen entfernt, die sie zeigen. Das lässt sich nicht rückgängig machen.",
+    "deleteDescription": "Das lässt sich nicht rückgängig machen.",
     "deleteAction": "Seite löschen",
     "alreadySaved": "Bereits gespeichert · {time}",
     "alreadySavedNoTime": "Bereits gespeichert"

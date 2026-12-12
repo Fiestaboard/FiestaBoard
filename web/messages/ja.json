@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "{board} に {time} まで表示中です。",
     "deleteShowingOnPinned": "{board} に表示中です（変更するまで）。",
     "deleteShowingOn": "{board} に表示中です。",
-    "deleteShowingDetail": "削除すると、まずそこでの表示を停止します。表示しているすべてのスケジュールとコレクションからも外れます。元に戻せません。",
+    "deleteShowingDetail": "削除すると、まずそこでの表示を停止します。元に戻せません。",
     "deleteStopAndDelete": "表示を停止して削除",
     "toastStoppedDeleted": "{board} で停止 · 「{name}」を削除しました",
     "toastStopFailedNothingDeleted": "{board} で「{name}」を停止できませんでした · 何も削除されていません",
     "toastDeleteFailedNamed": "「{name}」を削除できませんでした · {reason}",
     "toastDeleteFailedPlain": "「{name}」を削除できませんでした",
-    "tryAgain": "再試行"
+    "tryAgain": "再試行",
+    "deletePinnedDetail": "{board} には代わりに別のページが表示されます。元に戻せません。",
+    "toastDeletedBoardShows": "「{name}」を削除しました · {board} は「{page}」を表示中",
+    "toastDeletedBoardShowsOther": "「{name}」を削除しました · {board} は別のページを表示中"
   },
   "collections": {
     "title": "カルーセル",
@@ -4011,7 +4014,7 @@
     "discardFailed": "下書きを破棄できませんでした",
     "undo": "元に戻す",
     "deleteTitle": "「{name}」を削除しますか？",
-    "deleteDescription": "表示しているすべてのスケジュールとコレクションから外れます。元に戻せません。",
+    "deleteDescription": "元に戻せません。",
     "deleteAction": "ページを削除",
     "alreadySaved": "保存済み · {time}",
     "alreadySavedNoTime": "保存済み"

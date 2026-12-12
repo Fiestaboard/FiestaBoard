@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Показывается на {board} до {time}.",
     "deleteShowingOnPinned": "Показывается на {board}, пока вы её не смените.",
     "deleteShowingOn": "Показывается на {board}.",
-    "deleteShowingDetail": "При удалении показ там сначала остановится. Страница также уйдёт из всех расписаний и коллекций, которые её показывают. Это нельзя отменить.",
+    "deleteShowingDetail": "При удалении показ там сначала остановится. Это нельзя отменить.",
     "deleteStopAndDelete": "Остановить показ и удалить",
     "toastStoppedDeleted": "Остановлено на {board} · «{name}» удалена",
     "toastStopFailedNothingDeleted": "Не удалось остановить «{name}» на {board} · ничего не удалено",
     "toastDeleteFailedNamed": "Не удалось удалить «{name}» · {reason}",
     "toastDeleteFailedPlain": "Не удалось удалить «{name}»",
-    "tryAgain": "Повторить"
+    "tryAgain": "Повторить",
+    "deletePinnedDetail": "{board} покажет вместо неё другую страницу. Это нельзя отменить.",
+    "toastDeletedBoardShows": "«{name}» удалена · {board} теперь показывает «{page}»",
+    "toastDeletedBoardShowsOther": "«{name}» удалена · {board} показывает другую страницу"
   },
   "collections": {
     "title": "Карусели",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Не удалось удалить черновик",
     "undo": "Отменить",
     "deleteTitle": "Удалить «{name}»?",
-    "deleteDescription": "Она исчезнет из всех расписаний и коллекций, где показывается. Это действие нельзя отменить.",
+    "deleteDescription": "Это нельзя отменить.",
     "deleteAction": "Удалить страницу",
     "alreadySaved": "Уже сохранено · {time}",
     "alreadySavedNoTime": "Уже сохранено"

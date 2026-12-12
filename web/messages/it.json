@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "È in mostra su {board} fino alle {time}.",
     "deleteShowingOnPinned": "È in mostra su {board} finché non la cambi.",
     "deleteShowingOn": "È in mostra su {board}.",
-    "deleteShowingDetail": "Eliminandola, prima la si interrompe lì. Esce anche da ogni programmazione e raccolta che la mostra. Non si può annullare.",
+    "deleteShowingDetail": "Eliminandola, prima la si interrompe lì. Non si può annullare.",
     "deleteStopAndDelete": "Interrompi ed elimina",
     "toastStoppedDeleted": "Interrotta su {board} · “{name}” eliminata",
     "toastStopFailedNothingDeleted": "Impossibile interrompere “{name}” su {board} · non è stato eliminato nulla",
     "toastDeleteFailedNamed": "Impossibile eliminare “{name}” · {reason}",
     "toastDeleteFailedPlain": "Impossibile eliminare “{name}”",
-    "tryAgain": "Riprova"
+    "tryAgain": "Riprova",
+    "deletePinnedDetail": "{board} mostrerà un’altra pagina. Non si può annullare.",
+    "toastDeletedBoardShows": "“{name}” eliminata · {board} ora mostra “{page}”",
+    "toastDeletedBoardShowsOther": "“{name}” eliminata · {board} mostra un’altra pagina"
   },
   "collections": {
     "title": "Caroselli",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Impossibile eliminare la bozza",
     "undo": "Annulla",
     "deleteTitle": "Eliminare «{name}»?",
-    "deleteDescription": "Verrà rimossa da tutte le programmazioni e raccolte che la mostrano. Non è possibile annullare.",
+    "deleteDescription": "Non si può annullare.",
     "deleteAction": "Elimina pagina",
     "alreadySaved": "Già salvato · {time}",
     "alreadySavedNoTime": "Già salvato"

@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Se muestra en {board} hasta las {time}.",
     "deleteShowingOnPinned": "Se muestra en {board} hasta que la cambies.",
     "deleteShowingOn": "Se muestra en {board}.",
-    "deleteShowingDetail": "Al eliminarla, primero se detiene allí. También sale de todos los horarios y colecciones que la muestran. No se puede deshacer.",
+    "deleteShowingDetail": "Al eliminarla, primero se detiene allí. No se puede deshacer.",
     "deleteStopAndDelete": "Dejar de mostrar y eliminar",
     "toastStoppedDeleted": "Detenida en {board} · «{name}» eliminada",
     "toastStopFailedNothingDeleted": "No se pudo detener «{name}» en {board} · no se eliminó nada",
     "toastDeleteFailedNamed": "No se pudo eliminar «{name}» · {reason}",
     "toastDeleteFailedPlain": "No se pudo eliminar «{name}»",
-    "tryAgain": "Reintentar"
+    "tryAgain": "Reintentar",
+    "deletePinnedDetail": "{board} mostrará otra página en su lugar. No se puede deshacer.",
+    "toastDeletedBoardShows": "«{name}» eliminada · {board} ahora muestra «{page}»",
+    "toastDeletedBoardShowsOther": "«{name}» eliminada · {board} muestra otra página"
   },
   "collections": {
     "title": "Carruseles",
@@ -4011,7 +4014,7 @@
     "discardFailed": "No se pudo descartar el borrador",
     "undo": "Deshacer",
     "deleteTitle": "¿Eliminar «{name}»?",
-    "deleteDescription": "Se quitará de todas las programaciones y colecciones que la muestran. No se puede deshacer.",
+    "deleteDescription": "No se puede deshacer.",
     "deleteAction": "Eliminar página",
     "alreadySaved": "Ya guardado · {time}",
     "alreadySavedNoTime": "Ya guardado"

@@ -376,13 +376,16 @@
     "deleteShowingOnUntil": "Den visas på {board} till {time}.",
     "deleteShowingOnPinned": "Den visas på {board} tills du ändrar den.",
     "deleteShowingOn": "Den visas på {board}.",
-    "deleteShowingDetail": "Borttagningen stoppar den där först. Den försvinner också från alla scheman och samlingar som visar den. Det går inte att ångra.",
+    "deleteShowingDetail": "Borttagningen stoppar den där först. Det går inte att ångra.",
     "deleteStopAndDelete": "Sluta visa och ta bort",
     "toastStoppedDeleted": "Stoppad på {board} · ”{name}” borttagen",
     "toastStopFailedNothingDeleted": "Kunde inte stoppa ”{name}” på {board} · inget togs bort",
     "toastDeleteFailedNamed": "Kunde inte ta bort ”{name}” · {reason}",
     "toastDeleteFailedPlain": "Kunde inte ta bort ”{name}”",
-    "tryAgain": "Försök igen"
+    "tryAgain": "Försök igen",
+    "deletePinnedDetail": "{board} visar en annan sida i stället. Det går inte att ångra.",
+    "toastDeletedBoardShows": "”{name}” borttagen · {board} visar nu ”{page}”",
+    "toastDeletedBoardShowsOther": "”{name}” borttagen · {board} visar en annan sida"
   },
   "collections": {
     "title": "Karuseller",
@@ -4011,7 +4014,7 @@
     "discardFailed": "Kunde inte slänga utkastet",
     "undo": "Ångra",
     "deleteTitle": "Ta bort ”{name}”?",
-    "deleteDescription": "Den tas bort från alla scheman och samlingar som visar den. Det går inte att ångra.",
+    "deleteDescription": "Det går inte att ångra.",
     "deleteAction": "Ta bort sida",
     "alreadySaved": "Redan sparad · {time}",
     "alreadySavedNoTime": "Redan sparad"
