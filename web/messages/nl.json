@@ -1742,7 +1742,7 @@
     "savePage": "Opslaan",
     "savePageTooltip": "Pagina opslaan",
     "deletePageTooltip": "Pagina verwijderen",
-    "draftRestored": "Concept hersteld uit je vorige sessie. Je werk is automatisch opgeslagen.",
+    "draftRestored": "Hersteld wat je aan het typen was. Nog niet opgeslagen.",
     "pageNameLabel": "Paginanaam",
     "templateLabel": "Sjabloon",
     "pageNamePlaceholder": "Mijn aangepaste pagina",

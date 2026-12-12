@@ -1742,7 +1742,7 @@
     "savePage": "Zapisz",
     "savePageTooltip": "Zapisz stronę",
     "deletePageTooltip": "Usuń stronę",
-    "draftRestored": "Szkic przywrócony z poprzedniej sesji. Twoja praca została automatycznie zapisana.",
+    "draftRestored": "Przywrócono to, co wpisywano. Jeszcze nie zapisano.",
     "pageNameLabel": "Nazwa strony",
     "templateLabel": "Szablon",
     "pageNamePlaceholder": "Moja strona",

@@ -1742,7 +1742,7 @@
     "savePage": "Spara",
     "savePageTooltip": "Spara sida",
     "deletePageTooltip": "Ta bort sida",
-    "draftRestored": "Utkast återställt från din tidigare session. Ditt arbete har sparats automatiskt.",
+    "draftRestored": "Återställde det du skrev. Det är inte sparat än.",
     "pageNameLabel": "Sidnamn",
     "templateLabel": "Mall",
     "pageNamePlaceholder": "Min anpassade sida",

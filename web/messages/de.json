@@ -1742,7 +1742,7 @@
     "savePage": "Speichern",
     "savePageTooltip": "Seite speichern",
     "deletePageTooltip": "Seite löschen",
-    "draftRestored": "Entwurf aus Ihrer letzten Sitzung wiederhergestellt. Ihre Arbeit wurde automatisch gespeichert.",
+    "draftRestored": "Wiederhergestellt, was du getippt hast. Noch nicht gespeichert.",
     "pageNameLabel": "Seitenname",
     "templateLabel": "Vorlage",
     "pageNamePlaceholder": "Meine Seite",

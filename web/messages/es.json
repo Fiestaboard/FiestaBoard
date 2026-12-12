@@ -1742,7 +1742,7 @@
     "savePage": "Guardar",
     "savePageTooltip": "Guardar página",
     "deletePageTooltip": "Eliminar página",
-    "draftRestored": "Borrador restaurado de tu sesión anterior. Tu trabajo se guardó automáticamente.",
+    "draftRestored": "Se restauró lo que estabas escribiendo. Aún no está guardado.",
     "pageNameLabel": "Nombre de la página",
     "templateLabel": "Plantilla",
     "pageNamePlaceholder": "Mi página personalizada",

@@ -1742,7 +1742,7 @@
     "savePage": "Kaydet",
     "savePageTooltip": "Sayfayı Kaydet",
     "deletePageTooltip": "Sayfayı Sil",
-    "draftRestored": "Önceki oturumunuzdan taslak geri yüklendi. Çalışmanız otomatik olarak kaydedildi.",
+    "draftRestored": "Yazdıklarınız geri yüklendi. Henüz kaydedilmedi.",
     "pageNameLabel": "Sayfa Adı",
     "templateLabel": "Şablon",
     "pageNamePlaceholder": "Özel Sayfam",

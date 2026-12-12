@@ -1742,7 +1742,7 @@
     "savePage": "保存",
     "savePageTooltip": "ページを保存",
     "deletePageTooltip": "ページを削除",
-    "draftRestored": "前回のセッションから下書きを復元しました。作業内容は自動保存されています。",
+    "draftRestored": "入力中の内容を復元しました。まだ保存されていません。",
     "pageNameLabel": "ページ名",
     "templateLabel": "テンプレート",
     "pageNamePlaceholder": "マイカスタムページ",

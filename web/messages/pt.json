@@ -1742,7 +1742,7 @@
     "savePage": "Salvar",
     "savePageTooltip": "Salvar Página",
     "deletePageTooltip": "Excluir Página",
-    "draftRestored": "Rascunho restaurado da sua sessão anterior. Seu trabalho foi salvo automaticamente.",
+    "draftRestored": "O que você estava digitando foi restaurado. Ainda não foi salvo.",
     "pageNameLabel": "Nome da Página",
     "templateLabel": "Modelo",
     "pageNamePlaceholder": "Minha Página Personalizada",

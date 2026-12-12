@@ -418,6 +418,11 @@ export interface PageBuilderHandle {
   applyContent: (content: PageContent) => void;
   /** Drop every unsaved edit: the editor shows the saved page again (D4's Discard). */
   discardContent: () => void;
+  /**
+   * The leave guard's "Discard changes" on a page never saved (Y-3): drop the
+   * text kept in this browser for a closed tab, and keep nothing after it.
+   */
+  discardLocalDraft: () => void;
   /** Ask to delete the page (D6: the Inspector's Page tab, not the header). */
   requestDelete: () => void;
   /**
@@ -1231,6 +1236,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       discardStaging,
       reloadFromServer,
       applyContent,
+      discardLocalDraft: () => {
+        localDraftDiscardedRef.current = true;
+        localDraftCurrentRef.current = false;
+        try {
+          localStorage.removeItem(getDraftKey(pageId));
+        } catch {
+          // Storage unavailable: there is nothing kept to drop.
+        }
+      },
       requestDelete: () => setDeleteOpen(true),
       setPageSettings: (settings) => {
         if (settings.duration_seconds !== undefined) applyDuration(settings.duration_seconds);
@@ -1703,6 +1717,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // page, and re-seed later only while the editor is clean. Read through a
   // ref so the effect does not re-run on every keystroke.
   const hasUnsavedChangesRef = useRef(false);
+  // Y-3: a new page's text kept in this browser holds exactly what the editor
+  // shows, so a reload loses nothing; and once discarded, nothing is kept again.
+  const localDraftCurrentRef = useRef(false);
+  const localDraftDiscardedRef = useRef(false);
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
   }, [hasUnsavedChanges]);
@@ -1835,9 +1853,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               setDebouncedCanvases(draft.canvases ?? []);
               setDraftRestored(true);
               setHasRestoredDraft(true);
-
-              // Auto-dismiss the alert after 5 seconds
-              setTimeout(() => setDraftRestored(false), 5000);
+              // Y-3: said for as long as the restored text stands unsaved, not for 5 s.
             } else {
               // Draft too old, remove it
               localStorage.removeItem(draftKey);
@@ -1935,9 +1951,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     if (stagingActive) {
       return;
     }
+    localDraftCurrentRef.current = false;
+    if (localDraftDiscardedRef.current) return;
 
     // Debounce draft saving
     const timeoutId = setTimeout(() => {
+      if (localDraftDiscardedRef.current) return;
       try {
         const draft: DraftData = {
           name,
@@ -1948,6 +1967,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           timestamp: Date.now(),
         };
         localStorage.setItem(draftKey, JSON.stringify(draft));
+        localDraftCurrentRef.current = true;
       } catch (error) {
         // Ignore localStorage errors (quota exceeded, etc.)
         console.warn("Failed to save draft:", error);
@@ -2126,6 +2146,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         localStorage.removeItem(draftKey);
         if (!pageId) localStorage.removeItem(getDraftKey());
       }
+      // The restored text is a page now: "Restored what you were typing" is done (Y-3).
+      setDraftRestored(false);
 
       // Clear preview cache for this page
       if (targetPageId) {
@@ -2200,8 +2222,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      // X-2: edits the hub draft already holds come back as "Draft restored".
-      if (hasUnsavedChangesRef.current && !draftState?.draftHoldsEdits?.()) {
+      // X-2: edits the hub draft already holds come back as "Draft restored";
+      // a new page's text this browser keeps comes back too (Y-3).
+      if (
+        hasUnsavedChangesRef.current &&
+        !draftState?.draftHoldsEdits?.() &&
+        !(!existingPage && localDraftCurrentRef.current)
+      ) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -2226,7 +2253,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("keydown", onKey);
     };
-  }, [saveMutation, stagingActive, draftState, selectedBoardId]);
+  }, [saveMutation, stagingActive, draftState, selectedBoardId, existingPage]);
 
   // Delete mutation
   const [deleteOpen, setDeleteOpen] = useState(false);

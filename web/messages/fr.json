@@ -1742,7 +1742,7 @@
     "savePage": "Enregistrer",
     "savePageTooltip": "Enregistrer la page",
     "deletePageTooltip": "Supprimer la page",
-    "draftRestored": "Brouillon restauré depuis votre session précédente. Votre travail a été enregistré automatiquement.",
+    "draftRestored": "Ce que vous tapiez a été restauré. Ce n'est pas encore enregistré.",
     "pageNameLabel": "Nom de la page",
     "templateLabel": "Modèle",
     "pageNamePlaceholder": "Ma page personnalisée",

@@ -1654,7 +1654,7 @@
     "savePage": "Save",
     "savePageTooltip": "Save page",
     "deletePageTooltip": "Delete page",
-    "draftRestored": "Draft restored from your previous session. Your work has been automatically saved.",
+    "draftRestored": "Restored what you were typing. It isn't saved yet.",
     "pageNameLabel": "Page Name",
     "templateLabel": "Template",
     "pageNamePlaceholder": "My Custom Page",

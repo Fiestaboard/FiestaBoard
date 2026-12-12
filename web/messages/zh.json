@@ -1742,7 +1742,7 @@
     "savePage": "保存",
     "savePageTooltip": "保存页面",
     "deletePageTooltip": "删除页面",
-    "draftRestored": "已恢复上次会话的草稿。您的工作已自动保存。",
+    "draftRestored": "已恢复你正在输入的内容。尚未保存。",
     "pageNameLabel": "页面名称",
     "templateLabel": "模板",
     "pageNamePlaceholder": "我的自定义页面",

@@ -166,6 +166,8 @@ export function PageEditorShell({
   const discardAndLeave = () => {
     // D4: Discard also drops the hub draft this session kept of these edits.
     void draftStateRef.current?.discardDraft?.();
+    // Y-3: and a new page's text kept in this browser, so the next New Page is empty.
+    builderRef.current?.discardLocalDraft?.();
     // Let the router unmount the confirmation; resetting here can cancel a POP.
     if (blocker.state === "blocked") blocker.proceed();
   };

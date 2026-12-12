@@ -1742,7 +1742,7 @@
     "savePage": "저장",
     "savePageTooltip": "페이지 저장",
     "deletePageTooltip": "페이지 삭제",
-    "draftRestored": "이전 세션의 임시 저장본이 복원되었습니다. 작업 내용이 자동으로 저장되었습니다.",
+    "draftRestored": "입력하던 내용을 복원했습니다. 아직 저장되지 않았습니다.",
     "pageNameLabel": "페이지 이름",
     "templateLabel": "템플릿",
     "pageNamePlaceholder": "나의 커스텀 페이지",
