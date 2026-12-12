@@ -235,12 +235,66 @@ describe("PreviewDataControls (the dock's More, UX-10-2)", () => {
 
 describe("PreviewCaption (UX-4-4)", () => {
   const caption = { reserved: true, inspecting: false, mode: "live" as const, atLabel: null, unsampled: [] };
-  it("keeps its one line on desktop even when it has nothing to say", () => {
-    wrap(<PreviewCaption {...caption} />);
+  // Z-4 (Figma 463:75965): the desktop line is always there and names the data.
+  it("keeps its one 18 px line on desktop and names live data", () => {
+    wrap(<PreviewCaption {...caption} asOf="9:55 AM" />);
     const slot = document.querySelector('[data-slot="preview-caption"]');
-    expect(slot).not.toBeNull();
-    expect(slot).toHaveClass("h-4", "truncate");
-    expect(slot).toBeEmptyDOMElement();
+    expect(slot).toHaveClass("h-[18px]", "@max-[480px]/preview:h-[34px]");
+    expect(slot).toHaveTextContent(/^Live data · as of 9:55 AM$/);
+  });
+  it("says Sample data is not what the board has now", () => {
+    wrap(<PreviewCaption {...caption} mode="sample" board="Kitchen" />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Sample data · not what Kitchen has now/,
+    );
+  });
+  it("says a page that reads no integration has nothing for Missing to blank", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={1} readsIntegrations={false} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Missing data · this page reads no integrations/,
+    );
+  });
+  it("opens Missing's card from the caption's Details", async () => {
+    wrap(
+      <PreviewCaption {...caption} mode="missing" missingCount={2} missingDetails={<p>Add a fallback on line 10</p>} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(await screen.findByText("Add a fallback on line 10")).toBeVisible();
+  });
+  // Re-review of #2688: an action that takes the reader elsewhere closes the popover.
+  it("closes the Details popover as See Problems navigates", async () => {
+    wrap(
+      <PreviewCaption
+        {...caption}
+        mode="missing"
+        missingCount={1}
+        missingDetails={
+          <button type="button" data-navigates>
+            See Problems
+          </button>
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await userEvent.click(await screen.findByRole("button", { name: "See Problems" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "See Problems" })).toBeNull());
+  });
+  it("says how many values Missing blanks", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={2} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Missing data · 2 values are blank, as when a source is down",
+    );
+  });
+  it("adds a big board's zoom note after the data", () => {
+    wrap(
+      <PreviewCaption
+        {...caption}
+        zoom={{ node: "actual size · columns 1–28 of 34", text: "actual size · columns 1–28 of 34" }}
+      />,
+    );
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Live data · actual size · columns 1–28 of 34",
+    );
   });
   it("renders nothing on the dock when empty", () => {
     wrap(<PreviewCaption {...caption} reserved={false} />);

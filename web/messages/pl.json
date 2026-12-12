@@ -3994,7 +3994,9 @@
     "undo": "Cofnij",
     "deleteTitle": "Usunąć „{name}”?",
     "deleteDescription": "Zniknie ze wszystkich harmonogramów i kolekcji, które ją pokazują. Tego nie można cofnąć.",
-    "deleteAction": "Usuń stronę"
+    "deleteAction": "Usuń stronę",
+    "alreadySaved": "Już zapisano · {time}",
+    "alreadySavedNoTime": "Już zapisano"
   },
   "phonePairing": {
     "title": "Połącz telefon",
@@ -4240,7 +4242,6 @@
       "saved": "Zapisano"
     },
     "draftAt": "Szkic {time}",
-    "showingUntil": "Teraz wyświetlana na {board} · do {time}",
     "showingNow": "Teraz wyświetlana na {board}",
     "scheduledOn": "Zaplanowana na {board}",
     "problemsLink": "{count, plural, one {# problem} few {# problemy} many {# problemów} other {# problemu}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
     "stopShowing": "Zatrzymaj",
-    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
     "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
     "changePinned": "Zmień stronę…",
     "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "Wiersz {line} jest poza {rows} rzędami tablicy · nie zostanie pokazany",
     "resultCantRead": "Jeszcze nie da się tego odczytać · {message}",
     "resultNoValue": "brak wartości dla {name}",
-    "workbenchFooter": "Esc zamyka · wraca Inspektor"
+    "workbenchFooter": "Esc zamyka · wraca Inspektor",
+    "captionLive": "Dane na żywo",
+    "captionSample": "Dane przykładowe",
+    "captionMissing": "Brakujące dane",
+    "captionAsOf": "stan na {time}",
+    "captionAt": "formuły o {time}",
+    "captionSampleBoard": "nie to, co {board} ma teraz",
+    "captionSampleNoBoard": "nie to, co tablica ma teraz",
+    "captionMissingCount": "{count, plural, =0 {żadna wartość nie jest pusta} one {# wartość jest pusta, jak przy awarii źródła} few {# wartości są puste, jak przy awarii źródła} many {# wartości jest pustych, jak przy awarii źródła} other {# wartości jest pustych, jak przy awarii źródła}}",
+    "captionDetails": "Szczegóły",
+    "captionNoIntegrations": "ta strona nie czyta integracji"
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Inspekcja: kliknij kafelek, aby zobaczyć token i kroki formuły · Esc, aby zakończyć",
     "missingNoDataTitle": "Brak danych z integracji na tej stronie",
     "missingFormulaError": "{error} w wierszu {line} to błąd formuły, a nie brakujące dane.",
-    "seeProblems": "Pokaż problemy"
+    "seeProblems": "Pokaż problemy",
+    "zoomOverview": "podgląd całości, kolumny: {columns}",
+    "zoomReadMouse": "Widok › Rzeczywisty rozmiar, by czytać",
+    "zoomReadTouch": "dotknij Rzeczywisty rozmiar, by czytać",
+    "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
+    "zoomDragMap": "przeciągnij mapę, by przesunąć"
   }
 }

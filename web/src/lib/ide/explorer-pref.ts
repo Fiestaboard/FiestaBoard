@@ -4,13 +4,16 @@ import type { DeviceType } from "@/lib/api";
 
 /**
  * Owner decision D2 (BB-E-3): the Creator IDE Explorer is collapsible. It
- * opens by default where there is more board to find your way around (a Note
- * array of several boards, a FiestaPanel's big grid) and starts closed for a
- * single Flagship or Note, which get the width instead (Figma 53:137378 draws
- * no Explorer; 184:159319 "Full IDE" does).
+ * opens by default where there are several boards to find your way around (a
+ * Note array) and starts closed for a single Flagship or Note, which get the
+ * width instead (Figma 53:137378 draws no Explorer; 184:159319 "Full IDE"
+ * does). Z-7 (FABLE-WALK-5): a FiestaPanel starts closed too: its one big
+ * board needs the width more than any list (Den TV's board went 541 → 445 px
+ * at 1440 for an Explorer that on Frame Art held one sentence). A choice the
+ * reader made for the kind still wins (readExplorerOpen).
  */
 export function explorerOpenByDefault(kind: DeviceType): boolean {
-  return kind === "note_array" || kind === "panel";
+  return kind === "note_array";
 }
 
 const storageKey = (kind: DeviceType) => `fiestaboard_ide_explorer:${kind}`;

@@ -39,7 +39,7 @@ import { focusTemplate } from "@/lib/ide/jump-to-line";
 
 import { BoardCellHighlight } from "./board-cell-highlight";
 import type { FormulaIdeBridge, FormulaPreviewTarget, OpenFormulaRequest } from "./formula-ide-context";
-import { MissingValuesCard, PreviewCaption } from "./missing-values-card";
+import { type CaptionZoomNote, MissingValuesCard, PreviewCaption } from "./missing-values-card";
 import { PreviewDataControls, type PreviewDataView } from "./preview-data-controls";
 import type { WorkbenchProps } from "./workbench-types";
 
@@ -104,6 +104,15 @@ export interface UseFormulaIdeOptions {
   board?: Omit<RenderTarget, "template" | "lineMetadata"> & { rows: number };
   /** Rewrites one template line (one-tap fixes). */
   editTemplateLine: (index: number, edit: (line: string) => string) => void;
+  /** Z-4: the board's name for the caption ("Sample data · not what Kitchen has now"). */
+  boardName?: string | null;
+  /** Z-4: when the live preview's data was read (epoch ms), for "Live data · as of 9:55 AM". */
+  liveAt?: number | null;
+  /**
+   * Z-4: the preview has a reserved caption line (two columns, 768 px and up),
+   * and Missing's card opens from it instead of pushing the column. Default: `desktop`.
+   */
+  captionReserved?: boolean;
 }
 
 export interface FormulaIde {
@@ -121,6 +130,8 @@ export interface FormulaIde {
   moreControls: ReactNode;
   /** The one-line caption slot under the board (UX-4-4): reserved on desktop, empty when unused. */
   caption: ReactNode;
+  /** Z-4: the caption with a big board's zoom note, said once ("overview, 34 columns · …"). */
+  renderCaption: (zoom?: CaptionZoomNote) => ReactNode;
   previewFooter: ReactNode;
   boardProps: {
     ref: React.RefObject<HTMLDivElement | null>;
@@ -149,6 +160,9 @@ export function useFormulaIde({
   boardCols,
   board,
   editTemplateLine,
+  boardName = null,
+  liveAt = null,
+  captionReserved = desktop,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
   const [chosenMode, setModeState] = useState<DataSource>("live");
@@ -448,9 +462,18 @@ export function useFormulaIde({
   // An integration that is off has no hub data to keep: not in the Sample note.
   const unsampled = sample.unsampled.filter((root) => !disabled?.[root]);
 
-  const footer = inert ? null : (
+  // Z-4: where the caption line is reserved, Missing says its count there and its
+  // card (which pushed the Inspector 177 px) opens from the caption's Details.
+  // The count is of the blanks the board shows (??? and #REF runs), not of the
+  // integrations behind them (review of #2688: Den TV said 3 beside 4 blanks).
+  const missingCount =
+    mode === "missing" && own
+      ? ((own.rendered ?? own.lines.join("\n")).match(/\?{3,}|#[A-Z]{2,}[!?]?/g)?.length ?? 0)
+      : null;
+  const missingCard = inert ? null : (
     <MissingValuesCard
       mode={mode}
+      count={missingCount}
       template={template}
       roots={roots}
       offRoots={offRoots}
@@ -463,6 +486,24 @@ export function useFormulaIde({
       }
     />
   );
+  const footer = captionReserved && mode === "missing" && !render.isError ? null : missingCard;
+
+  const renderCaption = (zoom?: CaptionZoomNote) =>
+    !available ? null : (
+      <PreviewCaption
+        reserved={captionReserved}
+        inspecting={desktop && inspect && !inert}
+        mode={mode}
+        atLabel={atLabel}
+        unsampled={unsampled}
+        board={boardName}
+        asOf={liveAt ? formatClock(new Date(liveAt).toTimeString().slice(0, 5)) : null}
+        missingCount={missingCount}
+        readsIntegrations={roots.length > 0}
+        missingDetails={mode === "missing" && captionReserved ? missingCard : null}
+        zoom={zoom}
+      />
+    );
 
   const highlightRows = useMemo(() => {
     if (!sourceMap || !cellDetail?.origin) return [];
@@ -518,15 +559,8 @@ export function useFormulaIde({
     renderFailed,
     view: desktop ? dataView : null,
     moreControls: !desktop && dataView ? <PreviewDataControls data={dataView} /> : null,
-    caption: !available ? null : (
-      <PreviewCaption
-        reserved={desktop}
-        inspecting={desktop && inspect && !inert}
-        mode={mode}
-        atLabel={atLabel}
-        unsampled={unsampled}
-      />
-    ),
+    caption: renderCaption(),
+    renderCaption,
     previewFooter: footer,
     boardProps: {
       ref: boardRef,

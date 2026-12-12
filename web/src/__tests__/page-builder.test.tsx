@@ -211,13 +211,12 @@ describe("PageBuilder — Import from board", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(editorText()).toContain("HELLO"));
     expect(editorText()).not.toContain("SUNNY");
-    // Back to the saved page: nothing left to save.
+    // Back to the saved page: nothing left to save. The dirty compare (rows,
+    // alignment and wrap) finds the saved page, so Save writes nothing (Z-8).
     await waitFor(() => expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /^Save/ }));
-    await waitFor(() => expect(writes).toHaveLength(1));
-    const body = writes[0].body as { template: string[]; line_metadata: unknown[] };
-    expect(body.template).toEqual(ORIGINAL);
-    expect(body.line_metadata).toEqual(TEMPLATE_PAGE.line_metadata);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(writes).toEqual([]);
   });
 
   it("redo puts the board's rows and metadata back", async () => {

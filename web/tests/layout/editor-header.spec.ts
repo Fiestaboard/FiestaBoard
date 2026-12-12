@@ -143,8 +143,9 @@ for (const [width, explorerOpen] of [
   });
 }
 
-// X-16: at Actual size the preview's caption is one line, "Columns 1–28 of 34",
-// not that line again with the keyboard hint (the shortcut list teaches the keys).
+// X-16, Z-4: at Actual size the preview's caption is one line, the reserved
+// caption ("Live data · actual size · columns 1–28 of 34"), not the kit's line
+// again with the keyboard hint (the shortcut list teaches the keys).
 test("1440px: a FiestaPanel preview at Actual size has one caption line (X-16)", async ({ page }) => {
   await mockHub(page, { deviceType: "panel" });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -154,7 +155,8 @@ test("1440px: a FiestaPanel preview at Actual size has one caption line (X-16)",
   await page.getByTestId("preview-view-menu").click();
   await page.getByRole("menuitemradio", { name: /actual size/i }).click();
   const preview = page.locator('[data-slot="editor-preview"]');
-  const caption = preview.locator('[data-slot="board-viewport-indicator"]');
-  await expect(caption).toHaveText(/^Columns 1–\d+ of 34$/);
+  const caption = preview.locator('[data-slot="preview-caption"]');
+  await expect(caption).toHaveText(/^Live data · .*actual size · columns 1–\d+ of 34/);
   expect((await caption.boundingBox())!.height).toBeLessThanOrEqual(20);
+  await expect(preview.locator('[data-slot="board-viewport-indicator"]')).toBeHidden();
 });

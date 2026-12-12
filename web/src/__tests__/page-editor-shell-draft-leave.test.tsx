@@ -73,6 +73,7 @@ async function leave() {
 
 beforeEach(() => {
   toast.mockClear();
+  toast.dismiss.mockClear();
   hub.board = "Kitchen";
 });
 
@@ -142,4 +143,12 @@ it("raises no kept-draft toast when the guard asks instead", async () => {
   await leave();
   await screen.findByRole("alertdialog");
   expect(toast).not.toHaveBeenCalled();
+});
+
+// Z-6 (FABLE-WALK-5): "Edits to … kept as a draft · Open" followed the reader into
+// the page it offered to open. Opening the page, by the toast or any other way, ends it.
+it("takes the kept-draft toast down when the page it names opens", async () => {
+  renderShell();
+  await screen.findByText("ide");
+  expect(toast.dismiss).toHaveBeenCalledWith("draft-kept-p1");
 });

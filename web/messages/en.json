@@ -279,7 +279,7 @@
     "noPagesDescription": "Create your first page to display on the board.",
     "createFirstPage": "Create your first page",
     "importPage": "Import",
-    "importDialogTitle": "Import Page",
+    "importDialogTitle": "Import page",
     "importDialogDescription": "Paste a page code to add it to Pages.",
     "importDialogPlaceholder": "Paste a page code here…",
     "importDialogCancel": "Cancel",
@@ -1687,7 +1687,7 @@
     "exportPageTooltip": "Export page",
     "exportDisabledTooltip": "Save your changes before exporting",
     "exportFailed": "Couldn't get the page code",
-    "exportDialogTitle": "Export Page",
+    "exportDialogTitle": "Export page",
     "exportDialogDescription": "Copy the page code to share this page with others.",
     "exportStringAriaLabel": "Page code",
     "exportCopyAriaLabel": "Copy page code",
@@ -3994,7 +3994,9 @@
     "undo": "Undo",
     "deleteTitle": "Delete “{name}”?",
     "deleteDescription": "It comes off every schedule and collection that shows it. You can't undo this.",
-    "deleteAction": "Delete page"
+    "deleteAction": "Delete page",
+    "alreadySaved": "Already saved · {time}",
+    "alreadySavedNoTime": "Already saved"
   },
   "phonePairing": {
     "title": "Connect a phone",
@@ -4240,7 +4242,6 @@
       "saved": "Saved"
     },
     "draftAt": "Draft {time}",
-    "showingUntil": "Showing on {board} now · until {time}",
     "showingNow": "Showing on {board} now",
     "scheduledOn": "Scheduled on {board}",
     "problemsLink": "{count, plural, one {# problem} other {# problems}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
     "stopShowing": "Stop",
-    "showingPinned": "Showing on {board} now · until you change it",
     "pinnedOn": "Pinned on {board} · until you change it",
     "changePinned": "Change page…",
     "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "Line {line} is past the board’s {rows} rows · it won’t show",
     "resultCantRead": "Can’t read this yet · {message}",
     "resultNoValue": "no value for {name}",
-    "workbenchFooter": "Esc closes · the Inspector comes back"
+    "workbenchFooter": "Esc closes · the Inspector comes back",
+    "captionLive": "Live data",
+    "captionSample": "Sample data",
+    "captionMissing": "Missing data",
+    "captionAsOf": "as of {time}",
+    "captionAt": "formulas at {time}",
+    "captionSampleBoard": "not what {board} has now",
+    "captionSampleNoBoard": "not what the board has now",
+    "captionMissingCount": "{count, plural, =0 {no values are blank} one {# value is blank, as when a source is down} other {# values are blank, as when a source is down}}",
+    "captionDetails": "Details",
+    "captionNoIntegrations": "this page reads no integrations"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Inspect: click a tile to see the token and formula steps behind it · Esc to leave",
     "missingNoDataTitle": "No integration data on this page",
     "missingFormulaError": "{error} on line {line} is a formula error, not missing data.",
-    "seeProblems": "See Problems"
+    "seeProblems": "See Problems",
+    "zoomOverview": "overview, {columns} columns",
+    "zoomReadMouse": "View › Actual size to read",
+    "zoomReadTouch": "tap Actual size to read",
+    "zoomActual": "actual size · columns {first}–{last} of {total}",
+    "zoomDragMap": "drag the map to move"
   }
 }

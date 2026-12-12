@@ -323,7 +323,7 @@
     "noPagesDescription": "Panoda görüntülemek için ilk sayfanızı oluşturun.",
     "createFirstPage": "İlk sayfanızı oluşturun",
     "importPage": "İçe Aktar",
-    "importDialogTitle": "Sayfayı İçe Aktar",
+    "importDialogTitle": "Sayfayı içe aktar",
     "importDialogDescription": "Sayfalar'a eklemek için bir sayfa kodu yapıştırın.",
     "importDialogPlaceholder": "Sayfa kodunu buraya yapıştırın…",
     "importDialogCancel": "İptal",
@@ -1780,7 +1780,7 @@
     "exportPageTooltip": "Sayfayı dışa aktar",
     "exportDisabledTooltip": "Dışa aktarmadan önce değişikliklerinizi kaydedin",
     "exportFailed": "Sayfa kodu alınamadı",
-    "exportDialogTitle": "Sayfayı Dışa Aktar",
+    "exportDialogTitle": "Sayfayı dışa aktar",
     "exportDialogDescription": "Bu sayfayı başkalarıyla paylaşmak için sayfa kodunu kopyalayın.",
     "exportStringAriaLabel": "Sayfa kodu",
     "exportCopyAriaLabel": "Sayfa kodunu kopyala",
@@ -3994,7 +3994,9 @@
     "undo": "Geri al",
     "deleteTitle": "“{name}” silinsin mi?",
     "deleteDescription": "Onu gösteren tüm programlardan ve koleksiyonlardan çıkarılır. Bu işlem geri alınamaz.",
-    "deleteAction": "Sayfayı sil"
+    "deleteAction": "Sayfayı sil",
+    "alreadySaved": "Zaten kaydedildi · {time}",
+    "alreadySavedNoTime": "Zaten kaydedildi"
   },
   "phonePairing": {
     "title": "Telefon bağla",
@@ -4240,7 +4242,6 @@
       "saved": "Kaydedildi"
     },
     "draftAt": "Taslak {time}",
-    "showingUntil": "Şu an {board} üzerinde gösteriliyor · {time} saatine kadar",
     "showingNow": "Şu an {board} üzerinde gösteriliyor",
     "scheduledOn": "{board} için zamanlandı",
     "problemsLink": "{count, plural, one {# sorun} other {# sorun}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "{board} üzerinde {time} saatine kadar",
     "overrideUntilCancel": "{board} üzerinde sen durdurana kadar",
     "stopShowing": "Durdur",
-    "showingPinned": "Şu an {board} üzerinde · siz değiştirene kadar",
     "pinnedOn": "{board} üzerinde sabit · siz değiştirene kadar",
     "changePinned": "Sayfayı değiştir…",
     "stopFailed": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "{line}. satır panonun {rows} satırının ötesinde · gösterilmeyecek",
     "resultCantRead": "Henüz okunamıyor · {message}",
     "resultNoValue": "{name} için değer yok",
-    "workbenchFooter": "Esc kapatır · Denetçi geri gelir"
+    "workbenchFooter": "Esc kapatır · Denetçi geri gelir",
+    "captionLive": "Canlı veriler",
+    "captionSample": "Örnek veriler",
+    "captionMissing": "Eksik veriler",
+    "captionAsOf": "{time} itibarıyla",
+    "captionAt": "{time} için formüller",
+    "captionSampleBoard": "{board} panosunda şu an olan değil",
+    "captionSampleNoBoard": "panoda şu an olan değil",
+    "captionMissingCount": "{count, plural, =0 {boş değer yok} other {# değer boş, bir kaynak çöktüğünde olduğu gibi}}",
+    "captionDetails": "Ayrıntılar",
+    "captionNoIntegrations": "bu sayfa hiçbir entegrasyonu okumuyor"
   },
   "templateCard": {
     "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "İncele: belirteci ve formül adımlarını görmek için bir karoya tıkla · Çıkmak için Esc",
     "missingNoDataTitle": "Bu sayfada entegrasyon verisi yok",
     "missingFormulaError": "{line}. satırdaki {error} eksik veri değil, bir formül hatası.",
-    "seeProblems": "Sorunları göster"
+    "seeProblems": "Sorunları göster",
+    "zoomOverview": "genel görünüm, {columns} sütun",
+    "zoomReadMouse": "Görünüm › Okumak için gerçek boyut",
+    "zoomReadTouch": "okumak için Gerçek boyuta dokunun",
+    "zoomActual": "gerçek boyut · {total} sütundan {first}–{last}",
+    "zoomDragMap": "taşımak için haritayı sürükleyin"
   }
 }

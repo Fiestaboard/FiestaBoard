@@ -3994,7 +3994,9 @@
     "undo": "Annuler",
     "deleteTitle": "Supprimer « {name} » ?",
     "deleteDescription": "Elle sera retirée de tous les plannings et collections qui l’affichent. Cette action est irréversible.",
-    "deleteAction": "Supprimer la page"
+    "deleteAction": "Supprimer la page",
+    "alreadySaved": "Déjà enregistré · {time}",
+    "alreadySavedNoTime": "Déjà enregistré"
   },
   "phonePairing": {
     "title": "Connecter un téléphone",
@@ -4240,7 +4242,6 @@
       "saved": "Enregistré"
     },
     "draftAt": "Brouillon {time}",
-    "showingUntil": "Affichée sur {board} en ce moment · jusqu’à {time}",
     "showingNow": "Affichée sur {board} en ce moment",
     "scheduledOn": "Planifiée sur {board}",
     "problemsLink": "{count, plural, one {# problème} other {# problèmes}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "Sur {board} jusqu’à {time}",
     "overrideUntilCancel": "Sur {board} jusqu’à ce que vous l’arrêtiez",
     "stopShowing": "Arrêter",
-    "showingPinned": "Affichée sur {board} maintenant · jusqu’à ce que vous la changiez",
     "pinnedOn": "Épinglée sur {board} · jusqu’à ce que vous la changiez",
     "changePinned": "Changer de page…",
     "stopFailed": "Impossible de l’arrêter sur {board}. Elle y est toujours affichée.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "La ligne {line} dépasse les {rows} rangées du tableau · elle ne s’affichera pas",
     "resultCantRead": "Illisible pour l’instant · {message}",
     "resultNoValue": "aucune valeur pour {name}",
-    "workbenchFooter": "Échap ferme · l’Inspecteur revient"
+    "workbenchFooter": "Échap ferme · l’Inspecteur revient",
+    "captionLive": "Données en direct",
+    "captionSample": "Données d’exemple",
+    "captionMissing": "Données manquantes",
+    "captionAsOf": "à {time}",
+    "captionAt": "formules à {time}",
+    "captionSampleBoard": "pas ce qu’affiche {board} maintenant",
+    "captionSampleNoBoard": "pas ce qu’affiche le tableau maintenant",
+    "captionMissingCount": "{count, plural, =0 {aucune valeur n’est vide} one {# valeur est vide, comme quand une source est en panne} other {# valeurs sont vides, comme quand une source est en panne}}",
+    "captionDetails": "Détails",
+    "captionNoIntegrations": "cette page ne lit aucune intégration"
   },
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Inspecter : cliquez sur une case pour voir le jeton et les étapes de la formule · Échap pour quitter",
     "missingNoDataTitle": "Aucune donnée d’intégration sur cette page",
     "missingFormulaError": "{error} à la ligne {line} est une erreur de formule, pas une donnée manquante.",
-    "seeProblems": "Voir les problèmes"
+    "seeProblems": "Voir les problèmes",
+    "zoomOverview": "aperçu, {columns} colonnes",
+    "zoomReadMouse": "Affichage › Taille réelle pour lire",
+    "zoomReadTouch": "touchez Taille réelle pour lire",
+    "zoomActual": "taille réelle · colonnes {first}–{last} sur {total}",
+    "zoomDragMap": "faites glisser la carte pour vous déplacer"
   }
 }

@@ -3994,7 +3994,9 @@
     "undo": "元に戻す",
     "deleteTitle": "「{name}」を削除しますか？",
     "deleteDescription": "表示しているすべてのスケジュールとコレクションから外れます。元に戻せません。",
-    "deleteAction": "ページを削除"
+    "deleteAction": "ページを削除",
+    "alreadySaved": "保存済み · {time}",
+    "alreadySavedNoTime": "保存済み"
   },
   "phonePairing": {
     "title": "スマートフォンを接続",
@@ -4240,7 +4242,6 @@
       "saved": "保存済み"
     },
     "draftAt": "下書き {time}",
-    "showingUntil": "{board}に表示中 · {time}まで",
     "showingNow": "{board}に表示中",
     "scheduledOn": "{board}にスケジュール済み",
     "problemsLink": "{count, plural, other {#件の問題}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "{board} に {time} まで",
     "overrideUntilCancel": "{board} に停止するまで",
     "stopShowing": "停止",
-    "showingPinned": "{board}に表示中 · 変更するまで",
     "pinnedOn": "{board}に固定 · 変更するまで",
     "changePinned": "ページを変更…",
     "stopFailed": "{board}で停止できませんでした。まだ表示されています。",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "{line} 行目はボードの {rows} 行を超えています · 表示されません",
     "resultCantRead": "まだ読み取れません · {message}",
     "resultNoValue": "{name} の値がありません",
-    "workbenchFooter": "Esc で閉じる · インスペクターに戻ります"
+    "workbenchFooter": "Esc で閉じる · インスペクターに戻ります",
+    "captionLive": "ライブデータ",
+    "captionSample": "サンプルデータ",
+    "captionMissing": "欠損データ",
+    "captionAsOf": "{time} 時点",
+    "captionAt": "{time} の数式",
+    "captionSampleBoard": "{board} の今のデータではありません",
+    "captionSampleNoBoard": "ボードの今のデータではありません",
+    "captionMissingCount": "{count, plural, =0 {空の値はありません} other {# 件の値が空です（ソースが停止したときと同じ）}}",
+    "captionDetails": "詳細",
+    "captionNoIntegrations": "このページは連携を読み込みません"
   },
   "templateCard": {
     "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "検査: タイルをクリックすると元のトークンと数式の手順を表示 · Escで終了",
     "missingNoDataTitle": "このページには連携データがありません",
     "missingFormulaError": "{line} 行目の {error} は数式エラーで、データ欠落ではありません。",
-    "seeProblems": "問題を表示"
+    "seeProblems": "問題を表示",
+    "zoomOverview": "全体表示、{columns} 列",
+    "zoomReadMouse": "表示 › 実寸で読む",
+    "zoomReadTouch": "実寸をタップして読む",
+    "zoomActual": "実寸 · {total} 列中 {first}–{last} 列",
+    "zoomDragMap": "マップをドラッグして移動"
   }
 }

@@ -3994,7 +3994,9 @@
     "undo": "Annulla",
     "deleteTitle": "Eliminare «{name}»?",
     "deleteDescription": "Verrà rimossa da tutte le programmazioni e raccolte che la mostrano. Non è possibile annullare.",
-    "deleteAction": "Elimina pagina"
+    "deleteAction": "Elimina pagina",
+    "alreadySaved": "Già salvato · {time}",
+    "alreadySavedNoTime": "Già salvato"
   },
   "phonePairing": {
     "title": "Collega un telefono",
@@ -4240,7 +4242,6 @@
       "saved": "Salvato"
     },
     "draftAt": "Bozza {time}",
-    "showingUntil": "Mostrata ora su {board} · fino a {time}",
     "showingNow": "Mostrata ora su {board}",
     "scheduledOn": "Programmata su {board}",
     "problemsLink": "{count, plural, one {# problema} other {# problemi}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "Su {board} fino alle {time}",
     "overrideUntilCancel": "Su {board} finché non la interrompi",
     "stopShowing": "Interrompi",
-    "showingPinned": "In mostra su {board} ora · finché non la cambi",
     "pinnedOn": "Fissata su {board} · finché non la cambi",
     "changePinned": "Cambia pagina…",
     "stopFailed": "Impossibile fermarla su {board}. È ancora in mostra lì.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "La riga {line} è oltre le {rows} righe della bacheca · non verrà mostrata",
     "resultCantRead": "Non ancora leggibile · {message}",
     "resultNoValue": "nessun valore per {name}",
-    "workbenchFooter": "Esc chiude · torna l’Ispettore"
+    "workbenchFooter": "Esc chiude · torna l’Ispettore",
+    "captionLive": "Dati live",
+    "captionSample": "Dati di esempio",
+    "captionMissing": "Dati mancanti",
+    "captionAsOf": "alle {time}",
+    "captionAt": "formule alle {time}",
+    "captionSampleBoard": "non ciò che ha {board} ora",
+    "captionSampleNoBoard": "non ciò che ha il tabellone ora",
+    "captionMissingCount": "{count, plural, =0 {nessun valore è vuoto} one {# valore è vuoto, come quando una fonte non risponde} other {# valori sono vuoti, come quando una fonte non risponde}}",
+    "captionDetails": "Dettagli",
+    "captionNoIntegrations": "questa pagina non legge integrazioni"
   },
   "templateCard": {
     "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Ispeziona: fai clic su una tessera per vedere il token e i passaggi della formula · Esc per uscire",
     "missingNoDataTitle": "Nessun dato di integrazione in questa pagina",
     "missingFormulaError": "{error} alla riga {line} è un errore di formula, non un dato mancante.",
-    "seeProblems": "Vedi problemi"
+    "seeProblems": "Vedi problemi",
+    "zoomOverview": "panoramica, {columns} colonne",
+    "zoomReadMouse": "Vista › Dimensioni reali per leggere",
+    "zoomReadTouch": "tocca Dimensioni reali per leggere",
+    "zoomActual": "dimensioni reali · colonne {first}–{last} di {total}",
+    "zoomDragMap": "trascina la mappa per spostarti"
   }
 }

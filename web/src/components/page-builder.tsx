@@ -115,6 +115,7 @@ import { DrawableBoardPreview } from "@/components/drawable-board-preview";
 import { closeMoreThen, MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
+import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
 import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
 import { boardMeta } from "@/components/home/home-board";
@@ -149,6 +150,7 @@ import {
   useStatus,
 } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
+import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
 import { useEditorViewportDock } from "@/hooks/use-editor-viewport-dock";
@@ -188,7 +190,7 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { seamStraddles, usedLineCount } from "@/lib/complex-editing";
+import { isBigBoard, seamStraddles, usedLineCount } from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -201,6 +203,7 @@ import {
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
 import type { CardedLines } from "@/lib/ide/problems";
+import { endEditToasts } from "@/lib/ide/state-toasts";
 import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
@@ -674,6 +677,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tHeader = useTranslations("editorHeader");
   const tPhone = useTranslations("editorHeaderPhone");
   const tIde = useTranslations("creatorIde");
+  const tView = useTranslations("previewView");
   const locale = useLocale();
   // UX-8-1 (306:28127): a new page is called "Untitled page", a real name, so
   // its first Save never waits on the title.
@@ -2191,6 +2195,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // mutationFn — reading `data.id` here was undefined and silently skipped
       // every id-keyed cleanup below when creating a new page (issue #1586).
       const targetPageId = data.page.id;
+      // Z-6: the editing toasts ("Line 1 wrapped · Undo") said what the save now settles.
+      endEditToasts();
       const newerEdits = JSON.stringify(snapshotForm()) !== JSON.stringify(data.submitted);
       hasUnsavedChangesRef.current = newerEdits;
 
@@ -2267,6 +2273,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     },
   });
 
+  // Z-8: Save with nothing to save writes nothing (no PUT, no new updated_at, the
+  // header keeps its time) and says so. Assigned after the header's time below.
+  const alreadySavedRef = useRef<() => boolean>(() => false);
+  // Review of #2688 M1: Save draft asks the same question (an unchanged page wrote a draft of nothing).
+  const requestSaveDraft = draftState?.saveDraft
+    ? () => {
+        if (!alreadySavedRef.current()) draftState.saveDraft?.();
+      }
+    : undefined;
+
   requestShowNowRef.current = (savedId) => {
     if (saveMutation.isPending || stagingActive) return;
     if (hasUnsavedChangesRef.current || !(pageId ?? savedId)) {
@@ -2298,8 +2314,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Show now needs a display, as its button does.
       if (primary && !saveDraft) {
         if (selectedBoardId) requestShowNowRef.current();
-      } else if (!primary && saveDraft) saveDraft();
-      else saveMutation.mutate();
+      } else if (!primary && saveDraft) {
+        if (!alreadySavedRef.current()) saveDraft();
+      } else if (!alreadySavedRef.current()) saveMutation.mutate();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("keydown", onKey);
@@ -3253,6 +3270,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   : tPhone("saved")
                 : "";
   const saveStateLabel = saveStateText(true);
+  // The dirty compare is the one Unsaved changes uses (#2684 Y-2): nothing it counts, nothing to save.
+  // Set after each commit, never during render; a key or a click always follows one.
+  useEffect(() => {
+    alreadySavedRef.current = () => {
+      if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
+      // One toast however often it is pressed (review of #2688).
+      toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"), {
+        id: "already-saved",
+      });
+      return true;
+    };
+  });
   const geometryMeta = boardMeta(previewBoard ?? undefined, {
     deviceType,
     notesWide,
@@ -3355,6 +3384,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     mirroring: liveOutputEnabled,
     stopMirroring: () => changeMirroring(false),
     boardCols: dims.cols,
+    // Z-4: "Sample data · not what Kitchen has now", "Live data · as of 9:55 AM".
+    boardName: previewBoard?.name ?? null,
+    liveAt: previewMutation.submittedAt || null,
+    // Review of #2688 M5: every two-column width keeps the caption line (768 px and up).
+    captionReserved: splitWorkspace,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -3466,7 +3500,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Text>
                 ) : undefined
               }
-              onClick={draftState?.saveDraft}
+              onClick={requestSaveDraft}
             />
           )}
           {/* Per-page transition override; the meta says what applies now. */}
@@ -3762,6 +3796,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   };
 
   const requestSave = () => {
+    if (alreadySavedRef.current()) return;
     saveMutation.mutate();
   };
 
@@ -3792,6 +3827,59 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     onPreviewModeChange: changePreviewMode,
   });
   const complexMinimapId = useId();
+  // Z-4 (Figma 463:75965): Fit and Actual size draw in the same board box. The
+  // box's Fit height is kept; at Actual size the board scrolls inside it, so the
+  // card, the status line and the Inspector under it never move. The rule is the
+  // two-column layout's (768 px and up), not only the desktop pane's (review of
+  // #2688 M5: at 900 Actual size pushed the Inspector 98 px).
+  const twoColumnBig = splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
+  const bigPreview = complexEditing.bigBoard || twoColumnBig;
+  const dockViewport = useBoardViewportScroll(previewStage, dims.cols, twoColumnBig);
+  const zoomedIn = complexEditing.bigBoard ? complexEditing.zoom !== "fit" : twoColumnBig && previewMode === "actual";
+  const [boardBox, setBoardBox] = useState<HTMLElement | null>(null);
+  const [fitBoxHeight, setFitBoxHeight] = useState<number | null>(null);
+  useEffect(() => {
+    if (!boardBox || zoomedIn || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setFitBoxHeight(boardBox.getBoundingClientRect().height));
+    observer.observe(boardBox);
+    return () => observer.disconnect();
+  }, [boardBox, zoomedIn]);
+  const coarsePointer = useMediaQuery("(pointer: coarse)");
+  const { first: firstColumn, last: lastColumn } = complexEditing.bigBoard
+    ? complexEditing.geometry
+    : dockViewport.geometry;
+  // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
+  const zoomActualWords = tView("zoomActual", { first: firstColumn, last: lastColumn, total: dims.cols });
+  const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
+  const captionZoom: CaptionZoomNote | undefined = !bigPreview
+    ? undefined
+    : zoomedIn
+      ? {
+          node: (
+            <>
+              {zoomActualWords}
+              {zoomCropped && complexEditing.bigBoard && ` · ${tView("zoomDragMap")}`}
+            </>
+          ),
+          text: [zoomActualWords, zoomCropped && complexEditing.bigBoard && tView("zoomDragMap")]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : {
+          node: (
+            <>
+              {tView("zoomOverview", { columns: dims.cols })}
+              {" · "}
+              <Text as="span" size="xs" tone="muted" className="pointer-coarse:hidden">
+                {tView("zoomReadMouse")}
+              </Text>
+              <Text as="span" size="xs" tone="muted" className="hidden pointer-coarse:inline">
+                {tView("zoomReadTouch")}
+              </Text>
+            </>
+          ),
+          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(coarsePointer ? "zoomReadTouch" : "zoomReadMouse")}`,
+        };
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
     ? {
@@ -4152,7 +4240,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           // DD-W166: a phone's live page has it in More ("Save draft now").
                           hidden={phoneDraftInMore || undefined}
                           {...(!draftState?.saveDraft && anchorProps("page-editor.save"))}
-                          onClick={draftState?.saveDraft ?? requestSave}
+                          onClick={requestSaveDraft ?? requestSave}
                           // Review of #2679 should-fix 4: nothing to save while the draft holds the edits.
                           disabled={
                             saveMutation.isPending ||
@@ -4842,126 +4930,155 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           <ComplexPreviewRuler complex={complexEditing} />
                         </Suspense>
                       )}
-                      {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
-                      <Flex
-                        justify="center"
-                        {...formulaIde.boardProps}
-                        ref={setPreviewStageElement}
-                        className={cn("relative min-w-0", formulaIde.boardProps.className)}
+                      <Box
+                        ref={setBoardBox}
+                        data-slot="preview-board-box"
+                        className={cn(
+                          "relative min-w-0",
+                          bigPreview && splitWorkspace && "[&_[data-slot=board-viewport-indicator]]:hidden",
+                        )}
                       >
-                        {formulaIde.boardOverlay}
-                        {/* H4: where the board cuts a line (BB-E-10, 307:41698). */}
-                        {!drawMode && !baselineDisplay && (
-                          <PreviewCutMarkers
-                            stage={previewStage}
-                            overflows={lineOverflow.overflows}
-                            rows={dims.rows}
-                            cols={dims.cols}
-                            wrapped={lineWrapEnabled}
-                          />
-                        )}
-                        {baselineDisplay ? (
-                          <Alert variant="warning" className="w-full">
-                            <AlertDescription>
-                              <Stack gap="2">
-                                <Text weight="semibold">{tTouch("unknownDisplay")}</Text>
-                                <Text>{tTouch("plainTextOnly")}</Text>
-                                <Box className="rounded-lg border bg-background p-3">
-                                  <Text className="whitespace-pre-wrap font-mono">{editorPreviewMessage}</Text>
-                                </Box>
-                              </Stack>
-                            </AlertDescription>
-                          </Alert>
-                        ) : (
-                          <DrawableBoardPreview
-                            active={drawMode}
-                            onStrokePreview={setStrokePreviewCells}
-                            onStrokeCommit={handleStrokeCommit}
+                        {/* Review of #2688 M3: 10 px under the board, always, for the
+                            "+51 cut off" badge, so it never lies on the caption. */}
+                        <Box
+                          className={cn("min-w-0 pb-2.5", zoomedIn && fitBoxHeight && "overflow-auto")}
+                          style={zoomedIn && fitBoxHeight ? { height: fitBoxHeight } : undefined}
+                        >
+                          {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
+                          <Flex
+                            justify="center"
+                            {...formulaIde.boardProps}
+                            ref={setPreviewStageElement}
+                            className={cn("relative min-w-0", formulaIde.boardProps.className)}
                           >
-                            {/* An LED target board previews as its LED matrix; draw
-                            mode hit-tests flap tiles, so it stays on the flaps. */}
-                            <DevicePreview
-                              model={drawMode ? null : previewModel}
-                              ledLayout={previewBoard?.led_layout}
-                              layers={drawMode ? undefined : previewLayers}
-                              message={shownPreviewMessage}
-                              size={dockedPreview ? "sm" : "md"}
-                            >
-                              <ScaledBoardDisplay
-                                message={previewReplay.message}
-                                // D7: edits snap; only Replay flaps.
-                                animate={previewReplay.animate}
-                                isLoading={
-                                  drawMode
-                                    ? false
-                                    : (() => {
-                                        const hasContent = debouncedTemplateLines.some(
-                                          (line) => line.trim().length > 0,
-                                        );
-                                        const isPending = previewMutation.isPending;
-                                        const shouldIgnore = shouldIgnoreNextResponse.current;
-
-                                        if (isTransitioning) return true;
-                                        if (preview !== null) return false;
-                                        if (!hasContent) return false;
-                                        if (shouldIgnore) return false;
-                                        return isPending && hasContent;
-                                      })()
-                                }
-                                isStatic={drawMode}
-                                size={
-                                  complexEditing.ownsZoom ? complexEditing.previewSize : dockedPreview ? "sm" : "md"
-                                }
-                                // Hero layouts settle a board that overflows by a
-                                // little into the pane (tiles stay >= 13 px): a
-                                // Flagship shows whole, Den TV still scrolls (BB-B-11).
-                                layout={dockedPreview ? "phone-hero" : "medium-hero"}
-                                mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
-                                onModeChange={complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode}
-                                // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
-                                showModeToggle={false}
-                                // X-16: one caption line at Actual size; the keys are in the shortcut list.
-                                showHint={false}
-                                boardType={effectiveBoardColor}
-                                deviceType={deviceType}
-                                code62Glyph={effectiveCode62Glyph}
-                                notesWide={notesWide}
-                                notesTall={notesTall}
-                                gridRows={panelGrid?.rows}
-                                gridCols={panelGrid?.cols}
-                                // DrawableBoardPreview hit-tests strokes through the
-                                // tiles' data-row/data-col attributes; only this
-                                // editor preview opts into emitting them.
-                                emitCellMetadata
+                            {formulaIde.boardOverlay}
+                            {/* H4: where the board cuts a line (BB-E-10, 307:41698). */}
+                            {!drawMode && !baselineDisplay && (
+                              <PreviewCutMarkers
+                                stage={previewStage}
+                                overflows={lineOverflow.overflows}
+                                rows={dims.rows}
+                                cols={dims.cols}
+                                wrapped={lineWrapEnabled}
                               />
-                            </DevicePreview>
-                          </DrawableBoardPreview>
+                            )}
+                            {baselineDisplay ? (
+                              <Alert variant="warning" className="w-full">
+                                <AlertDescription>
+                                  <Stack gap="2">
+                                    <Text weight="semibold">{tTouch("unknownDisplay")}</Text>
+                                    <Text>{tTouch("plainTextOnly")}</Text>
+                                    <Box className="rounded-lg border bg-background p-3">
+                                      <Text className="whitespace-pre-wrap font-mono">{editorPreviewMessage}</Text>
+                                    </Box>
+                                  </Stack>
+                                </AlertDescription>
+                              </Alert>
+                            ) : (
+                              <DrawableBoardPreview
+                                active={drawMode}
+                                onStrokePreview={setStrokePreviewCells}
+                                onStrokeCommit={handleStrokeCommit}
+                              >
+                                {/* An LED target board previews as its LED matrix; draw
+                            mode hit-tests flap tiles, so it stays on the flaps. */}
+                                <DevicePreview
+                                  model={drawMode ? null : previewModel}
+                                  ledLayout={previewBoard?.led_layout}
+                                  layers={drawMode ? undefined : previewLayers}
+                                  message={shownPreviewMessage}
+                                  size={dockedPreview ? "sm" : "md"}
+                                >
+                                  <ScaledBoardDisplay
+                                    message={previewReplay.message}
+                                    // D7: edits snap; only Replay flaps.
+                                    animate={previewReplay.animate}
+                                    isLoading={
+                                      drawMode
+                                        ? false
+                                        : (() => {
+                                            const hasContent = debouncedTemplateLines.some(
+                                              (line) => line.trim().length > 0,
+                                            );
+                                            const isPending = previewMutation.isPending;
+                                            const shouldIgnore = shouldIgnoreNextResponse.current;
+
+                                            if (isTransitioning) return true;
+                                            if (preview !== null) return false;
+                                            if (!hasContent) return false;
+                                            if (shouldIgnore) return false;
+                                            return isPending && hasContent;
+                                          })()
+                                    }
+                                    isStatic={drawMode}
+                                    size={
+                                      complexEditing.ownsZoom ? complexEditing.previewSize : dockedPreview ? "sm" : "md"
+                                    }
+                                    // Hero layouts settle a board that overflows by a
+                                    // little into the pane (tiles stay >= 13 px): a
+                                    // Flagship shows whole, Den TV still scrolls (BB-B-11).
+                                    layout={dockedPreview ? "phone-hero" : "medium-hero"}
+                                    mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
+                                    onModeChange={complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode}
+                                    // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
+                                    showModeToggle={false}
+                                    // X-16: one caption line at Actual size; the keys are in the shortcut list.
+                                    showHint={false}
+                                    boardType={effectiveBoardColor}
+                                    deviceType={deviceType}
+                                    code62Glyph={effectiveCode62Glyph}
+                                    notesWide={notesWide}
+                                    notesTall={notesTall}
+                                    gridRows={panelGrid?.rows}
+                                    gridCols={panelGrid?.cols}
+                                    // DrawableBoardPreview hit-tests strokes through the
+                                    // tiles' data-row/data-col attributes; only this
+                                    // editor preview opts into emitting them.
+                                    emitCellMetadata
+                                  />
+                                </DevicePreview>
+                              </DrawableBoardPreview>
+                            )}
+                            {complexEditing.noteArray && (
+                              <Suspense fallback={null}>
+                                <ComplexPreviewSeams complex={complexEditing} />
+                              </Suspense>
+                            )}
+                          </Flex>
+                        </Box>
+                        {/* Z-4: the map floats in the board's lower-right corner, 8 px in. */}
+                        {complexEditing.bigBoard && (
+                          <Box
+                            data-slot="preview-minimap-overlay"
+                            // Review of #2688 M4: the map only, 110 px wide; the caption says
+                            // its title, range and hint.
+                            className={cn(
+                              "absolute right-2 bottom-4.5 z-10 w-[110px] empty:hidden",
+                              "[&_[data-slot=board-minimap]]:gap-0 [&_[data-slot=board-minimap]]:border-0 [&_[data-slot=board-minimap]]:bg-transparent [&_[data-slot=board-minimap]]:p-0",
+                              "[&_[data-slot=board-minimap]>*:not([data-slot=board-minimap-surface]):not(.sr-only)]:hidden",
+                              "[&_[data-slot=board-minimap-surface]]:w-[110px]",
+                            )}
+                          >
+                            <Suspense fallback={null}>
+                              <ComplexPreviewOverview
+                                complex={complexEditing}
+                                board={{
+                                  message: shownPreviewMessage,
+                                  boardType: effectiveBoardColor,
+                                  deviceType,
+                                  code62Glyph: effectiveCode62Glyph,
+                                  notesWide,
+                                  notesTall,
+                                  gridRows: panelGrid?.rows,
+                                  gridCols: panelGrid?.cols,
+                                }}
+                                minimapId={complexMinimapId}
+                              />
+                            </Suspense>
+                          </Box>
                         )}
-                        {complexEditing.noteArray && (
-                          <Suspense fallback={null}>
-                            <ComplexPreviewSeams complex={complexEditing} />
-                          </Suspense>
-                        )}
-                      </Flex>
-                      {formulaIde.caption}
-                      {complexEditing.bigBoard && (
-                        <Suspense fallback={null}>
-                          <ComplexPreviewOverview
-                            complex={complexEditing}
-                            board={{
-                              message: shownPreviewMessage,
-                              boardType: effectiveBoardColor,
-                              deviceType,
-                              code62Glyph: effectiveCode62Glyph,
-                              notesWide,
-                              notesTall,
-                              gridRows: panelGrid?.rows,
-                              gridCols: panelGrid?.cols,
-                            }}
-                            minimapId={complexMinimapId}
-                          />
-                        </Suspense>
-                      )}
+                      </Box>
+                      {formulaIde.renderCaption(captionZoom)}
 
                       {liveTargetPaused && (
                         <Alert id="live-output-paused-notice" className="mt-2">

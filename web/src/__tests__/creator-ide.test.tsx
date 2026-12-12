@@ -347,7 +347,7 @@ function renderIde(
         pageId={PAGE}
         builderRef={builderRef}
         explorerSlot={slot}
-        // Commute is a FiestaPanel page: its Explorer opens by default (D2).
+        // Commute is a FiestaPanel page: its Explorer starts closed (Z-7) unless the reader opened it.
         boardKind="panel"
         savedTick={savedTick}
         onDraftStateChange={draftSpy}
@@ -418,8 +418,9 @@ describe("Creator IDE below 1024 px", () => {
 describe("Creator IDE at 1024 px and wider", () => {
   beforeEach(() => {
     setDesktop(true);
-    // Each test starts from the per-kind default (D2), not a toggle remembered by the last.
-    localStorage.removeItem("fiestaboard_ide_explorer:panel");
+    // Each test starts with the Explorer open, as a reader who opened it left it
+    // (a panel page's default is closed, Z-7), not a toggle remembered by the last.
+    localStorage.setItem("fiestaboard_ide_explorer:panel", "open");
   });
 
   it("draws five Inspector tabs and docks Problems | Warnings | Sent in the console", async () => {
@@ -932,7 +933,7 @@ describe("status row and header actions", () => {
   it("says where the page shows now and until when", async () => {
     mockHub();
     renderIde();
-    expect(await screen.findByText(/Showing on Den TV now · until 8:30/)).toBeInTheDocument();
+    expect(await screen.findByTitle(/Showing on Den TV now · until 8:30/)).toBeInTheDocument();
   });
 
   // D6 (UX-1-1): the header meta is the one place for the save state, so the
@@ -1414,7 +1415,7 @@ describe("Inspector tabs", () => {
     );
     const onDraftStateChange = vi.fn();
     renderIde(fakeBuilder(), 0, onDraftStateChange);
-    expect(await screen.findByText("Showing on Den TV now · until 4:00 PM")).toBeInTheDocument();
+    expect(await screen.findByTitle("Showing on Den TV now · until 4:00 PM")).toBeInTheDocument();
     await waitFor(() =>
       expect(onDraftStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({ live: "Live on Den TV", saveDraft: expect.any(Function) }),
@@ -1426,7 +1427,7 @@ describe("Inspector tabs", () => {
     expect(screen.queryByText("Not on any schedule or collection yet.")).not.toBeInTheDocument();
     fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(cleared).toEqual(["den"]));
-    await waitFor(() => expect(screen.queryByText("Showing on Den TV now · until 4:00 PM")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTitle("Showing on Den TV now · until 4:00 PM")).not.toBeInTheDocument());
   });
 
   // FABLE-WALK-4 Y-13: the Stop row goes once it worked; focus goes to its neighbour, not <body>.
@@ -1497,7 +1498,7 @@ describe("Inspector tabs", () => {
       }),
     );
     expect(within(group).getByText("On Den TV until 4:00 PM")).toBeInTheDocument();
-    expect(screen.getByText("Showing on Den TV now · until 4:00 PM")).toBeInTheDocument();
+    expect(screen.getByTitle("Showing on Den TV now · until 4:00 PM")).toBeInTheDocument();
   });
 
   // FABLE-2675: a failed Stop's toast goes once a retried Stop works.
@@ -1593,7 +1594,7 @@ describe("Inspector tabs", () => {
       }),
     );
     renderIde();
-    expect(await screen.findByText("Showing on Den TV now · until you change it")).toBeInTheDocument();
+    expect(await screen.findByTitle("Showing on Den TV now · until you change it")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
     const group = await screen.findByRole("group", { name: "Showing now" });
     expect(within(group).getByText("Pinned on Den TV · until you change it")).toBeInTheDocument();
@@ -1984,6 +1985,28 @@ describe("truthful, quiet IDE (FP-2)", () => {
     expect(await screen.findByRole("group", { name: "Collections" })).toHaveTextContent("Den rotation");
     const panel = document.querySelector<HTMLElement>('[data-slot="ide-shows-on"]')!;
     expect(within(panel).queryByRole("button", { name: "Make a copy…" })).toBeNull();
+  });
+
+  // Z-9 (FABLE-WALK-5): after the first save the line said "0 problems" for about
+  // 2 s, then "2 problems". No count is said before the first check answers.
+  it("holds the problem count until the first check answers", async () => {
+    setDesktop(true);
+    mockHub();
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.post("/api/templates/validate", async () => {
+        await answered;
+        return HttpResponse.json({ valid: true, rows: 12, cols: 29, errors: [] });
+      }),
+    );
+    renderIde();
+    const status = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="preview-status"]')!);
+    // Long enough for the debounced check to be asked and still be waiting.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 900)));
+    expect(within(status).queryByRole("button", { name: /problem/ })).toBeNull();
+    answer();
+    expect(await within(status).findByRole("button", { name: "0 problems" })).toBeInTheDocument();
   });
 
   it("moves focus into the console from the problems link, and folds an opened quiet console back", async () => {

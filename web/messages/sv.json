@@ -3994,7 +3994,9 @@
     "undo": "Ångra",
     "deleteTitle": "Ta bort ”{name}”?",
     "deleteDescription": "Den tas bort från alla scheman och samlingar som visar den. Det går inte att ångra.",
-    "deleteAction": "Ta bort sida"
+    "deleteAction": "Ta bort sida",
+    "alreadySaved": "Redan sparad · {time}",
+    "alreadySavedNoTime": "Redan sparad"
   },
   "phonePairing": {
     "title": "Anslut en telefon",
@@ -4240,7 +4242,6 @@
       "saved": "Sparad"
     },
     "draftAt": "Utkast {time}",
-    "showingUntil": "Visas nu på {board} · till {time}",
     "showingNow": "Visas nu på {board}",
     "scheduledOn": "Schemalagd på {board}",
     "problemsLink": "{count, plural, one {# problem} other {# problem}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "På {board} till {time}",
     "overrideUntilCancel": "På {board} tills du stoppar den",
     "stopShowing": "Stoppa",
-    "showingPinned": "Visas på {board} nu · tills du byter",
     "pinnedOn": "Fäst på {board} · tills du byter",
     "changePinned": "Byt sida…",
     "stopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "Rad {line} ligger efter tavlans {rows} rader · den visas inte",
     "resultCantRead": "Kan inte läsas än · {message}",
     "resultNoValue": "inget värde för {name}",
-    "workbenchFooter": "Esc stänger · inspektören kommer tillbaka"
+    "workbenchFooter": "Esc stänger · inspektören kommer tillbaka",
+    "captionLive": "Livedata",
+    "captionSample": "Exempeldata",
+    "captionMissing": "Saknade data",
+    "captionAsOf": "kl. {time}",
+    "captionAt": "formler kl. {time}",
+    "captionSampleBoard": "inte det {board} har nu",
+    "captionSampleNoBoard": "inte det tavlan har nu",
+    "captionMissingCount": "{count, plural, =0 {inga värden är tomma} one {# värde är tomt, som när en källa ligger nere} other {# värden är tomma, som när en källa ligger nere}}",
+    "captionDetails": "Detaljer",
+    "captionNoIntegrations": "sidan läser inga integrationer"
   },
   "templateCard": {
     "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Inspektera: klicka på en bricka för att se token och formelstegen · Esc för att avsluta",
     "missingNoDataTitle": "Inga integrationsdata på den här sidan",
     "missingFormulaError": "{error} på rad {line} är ett formelfel, inte saknade data.",
-    "seeProblems": "Visa problem"
+    "seeProblems": "Visa problem",
+    "zoomOverview": "översikt, {columns} kolumner",
+    "zoomReadMouse": "Visa › Verklig storlek för att läsa",
+    "zoomReadTouch": "tryck på Verklig storlek för att läsa",
+    "zoomActual": "verklig storlek · kolumn {first}–{last} av {total}",
+    "zoomDragMap": "dra kartan för att flytta"
   }
 }

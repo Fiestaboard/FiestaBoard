@@ -3994,7 +3994,9 @@
     "undo": "Rückgängig",
     "deleteTitle": "„{name}“ löschen?",
     "deleteDescription": "Sie wird aus allen Zeitplänen und Sammlungen entfernt, die sie zeigen. Das lässt sich nicht rückgängig machen.",
-    "deleteAction": "Seite löschen"
+    "deleteAction": "Seite löschen",
+    "alreadySaved": "Bereits gespeichert · {time}",
+    "alreadySavedNoTime": "Bereits gespeichert"
   },
   "phonePairing": {
     "title": "Smartphone verbinden",
@@ -4240,7 +4242,6 @@
       "saved": "Gespeichert"
     },
     "draftAt": "Entwurf {time}",
-    "showingUntil": "Wird jetzt auf {board} angezeigt · bis {time}",
     "showingNow": "Wird jetzt auf {board} angezeigt",
     "scheduledOn": "Geplant auf {board}",
     "problemsLink": "{count, plural, one {# Problem} other {# Probleme}}",
@@ -4424,7 +4425,6 @@
     "overrideUntil": "Auf {board} bis {time}",
     "overrideUntilCancel": "Auf {board}, bis du es beendest",
     "stopShowing": "Beenden",
-    "showingPinned": "Jetzt auf {board} · bis du sie änderst",
     "pinnedOn": "Fest auf {board} · bis du sie änderst",
     "changePinned": "Seite wechseln…",
     "stopFailed": "Konnte auf {board} nicht gestoppt werden. Die Seite wird dort weiter angezeigt.",
@@ -4575,7 +4575,17 @@
     "resultPastBoard": "Zeile {line} liegt hinter den {rows} Reihen des Boards · sie wird nicht angezeigt",
     "resultCantRead": "Noch nicht lesbar · {message}",
     "resultNoValue": "kein Wert für {name}",
-    "workbenchFooter": "Esc schließt · der Inspektor kehrt zurück"
+    "workbenchFooter": "Esc schließt · der Inspektor kehrt zurück",
+    "captionLive": "Live-Daten",
+    "captionSample": "Beispieldaten",
+    "captionMissing": "Fehlende Daten",
+    "captionAsOf": "Stand {time}",
+    "captionAt": "Formeln um {time}",
+    "captionSampleBoard": "nicht, was {board} gerade hat",
+    "captionSampleNoBoard": "nicht, was die Tafel gerade hat",
+    "captionMissingCount": "{count, plural, =0 {keine Werte sind leer} one {# Wert ist leer, wie wenn eine Quelle ausfällt} other {# Werte sind leer, wie wenn eine Quelle ausfällt}}",
+    "captionDetails": "Details",
+    "captionNoIntegrations": "diese Seite liest keine Integrationen"
   },
   "templateCard": {
     "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
@@ -4597,6 +4607,11 @@
     "inspectCaption": "Untersuchen: Klicke auf eine Kachel, um Token und Formelschritte dahinter zu sehen · Esc zum Beenden",
     "missingNoDataTitle": "Keine Integrationsdaten auf dieser Seite",
     "missingFormulaError": "{error} in Zeile {line} ist ein Formelfehler, keine fehlenden Daten.",
-    "seeProblems": "Probleme anzeigen"
+    "seeProblems": "Probleme anzeigen",
+    "zoomOverview": "Übersicht, {columns} Spalten",
+    "zoomReadMouse": "Ansicht › Originalgröße zum Lesen",
+    "zoomReadTouch": "zum Lesen auf Originalgröße tippen",
+    "zoomActual": "Originalgröße · Spalten {first}–{last} von {total}",
+    "zoomDragMap": "Karte ziehen zum Verschieben"
   }
 }
