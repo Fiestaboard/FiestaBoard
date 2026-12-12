@@ -17,6 +17,21 @@ import { duplicateBand, moveBand, type RowBandModel, type TemplateRowsState } fr
 
 const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
+/** What a labelled band reads in the lane: its part's name, else its line range. */
+export function bandLabel(band: RowBandModel, t: ReturnType<typeof useTranslations>): string {
+  return (
+    band.label ??
+    sentence(
+      band.start === band.end
+        ? t("bandLine", { line: band.start })
+        : t("bandLines", { start: band.start, end: band.end }),
+    )
+  );
+}
+
+/** The lane's label type (the kit RowBand's label at 10 px), for measuring the longest. */
+export const BAND_LABEL_FONT = "text-[10px] font-medium leading-4";
+
 /** Below this height a labelled band drops its line range and shows only its name. */
 const BAND_META_MIN_HEIGHT = 36;
 
@@ -108,12 +123,14 @@ export function TemplateBandLane<A>({
                 data-testid="row-band"
                 title={title}
                 className={
-                  // 10 px so `date_time` and `countdown` read whole in the 96 px gutter (FABLE-2685).
-                  "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:truncate [&_[data-slot=row-band-label]]:text-[10px] [&_[data-slot=row-band-meta]]:truncate" +
+                  // 10 px, in a lane as wide as its longest label (F6-8). No ellipsis
+                  // (W8-B #2691): a label that cannot fit makes the lane a rail,
+                  // whose tooltip names it; the line range drops first.
+                  "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:overflow-hidden [&_[data-slot=row-band-label]]:whitespace-nowrap [&_[data-slot=row-band-label]]:text-[10px] [&_[data-slot=row-band-meta]]:truncate" +
                   (height < BAND_META_MIN_HEIGHT ? " [&_[data-slot=row-band-meta]]:hidden" : "")
                 }
                 style={{ height }}
-                label={band.label ?? sentence(lines(band))}
+                label={bandLabel(band, t)}
                 meta={band.label ? undefined : ""}
                 rows={[band.start, band.end]}
                 formatRows={(start, end) =>

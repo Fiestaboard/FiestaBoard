@@ -3939,6 +3939,7 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "applyFormula": "Aplicar uma fórmula (editor de fórmulas)",
+    "openChip": "Abrir a fórmula no cursor",
     "closePicker": "Fechar um seletor",
     "exitDrawMode": "Sair do modo de desenho",
     "showShortcuts": "Mostrar atalhos de teclado",
@@ -4234,8 +4235,12 @@
     "bandLine": "linha {line}",
     "bandLines": "linhas {start}–{end}",
     "pastBoardTitle": "Depois da última fileira · não vai aparecer",
-    "pastBoardDetail": "{board} tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}",
-    "pastBoardDetailNoBoard": "O quadro tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}"
+    "pastBoardTitleMany": "Depois da última fila · não serão mostradas",
+    "pastBoardLines": "Linhas {start}–{end}",
+    "pastBoardRows": "{board} tem {rows, plural, one {# fila} other {# filas}}.",
+    "pastBoardRowsNoBoard": "O painel tem {rows, plural, one {# fila} other {# filas}}.",
+    "pastBoardDelete": "Excluir linhas {start}–{end}",
+    "pastBoardDeleteOne": "Excluir linha {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE do criador",
@@ -4639,7 +4644,12 @@
     "chipsNames": "Nomes",
     "chipsValues": "Valores",
     "chipsShowHint": "Valores na largura das peças · ou nomes",
-    "chipsShowInRich": "Os chips aparecem no Rich"
+    "chipsShowInRich": "Os chips aparecem no Rich",
+    "readoutBlankInMissing": "vazio em Ausente",
+    "lastRow": "A linha {row} é a última de {board}",
+    "lastRowNoBoard": "A linha {row} é a última do painel",
+    "endOfBoard": "Fim de {board} · {rows, plural, one {# linha} other {# linhas}}",
+    "endOfBoardNoBoard": "Fim do painel · {rows, plural, one {# linha} other {# linhas}}"
   },
   "previewView": {
     "view": "Visualização",

@@ -102,8 +102,9 @@ describe("pasting text from outside the app (BB-E-1)", () => {
     });
     paste(editor.view.dom, { "text/plain": "one\ntwo\n" });
     await waitFor(() => expect(lastLines(onChange).slice(0, 3)).toEqual(["ONE", "TWO", ""]));
-    // Two lines into a 6-row template add one row (the break between them), not two.
-    expect(lastLines(onChange)).toHaveLength(7);
+    // Two lines into a 6-row template take one of its blank rows, and no blank
+    // row is left past the board (F6-3, FABLE-2689 Must-fix 4; was 7 rows).
+    expect(lastLines(onChange)).toHaveLength(6);
   });
 
   it("keeps every line of a rich (HTML) paste from a document", async () => {

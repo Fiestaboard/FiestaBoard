@@ -3939,6 +3939,7 @@
     "undo": "撤销",
     "redo": "重做",
     "applyFormula": "应用公式（公式编辑器）",
+    "openChip": "打开光标处的公式",
     "closePicker": "关闭选择器",
     "exitDrawMode": "退出绘制模式",
     "showShortcuts": "显示键盘快捷键",
@@ -4234,8 +4235,12 @@
     "bandLine": "第 {line} 行",
     "bandLines": "第 {start}–{end} 行",
     "pastBoardTitle": "超出最后一排 · 不会显示",
-    "pastBoardDetail": "{board} 有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}",
-    "pastBoardDetailNoBoard": "面板有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}"
+    "pastBoardTitleMany": "超出最后一排 · 不会显示",
+    "pastBoardLines": "第 {start}–{end} 行",
+    "pastBoardRows": "{board} 有 {rows, plural, other {# 排}}。",
+    "pastBoardRowsNoBoard": "看板有 {rows, plural, other {# 排}}。",
+    "pastBoardDelete": "删除第 {start}–{end} 行",
+    "pastBoardDeleteOne": "删除第 {line} 行"
   },
   "creatorIde": {
     "regionLabel": "创作者 IDE",
@@ -4639,7 +4644,12 @@
     "chipsNames": "名称",
     "chipsValues": "值",
     "chipsShowHint": "按格宽显示值 · 或名称",
-    "chipsShowInRich": "标签在 Rich 中显示"
+    "chipsShowInRich": "标签在 Rich 中显示",
+    "readoutBlankInMissing": "在缺失数据中为空",
+    "lastRow": "第 {row} 行是 {board} 的最后一行",
+    "lastRowNoBoard": "第 {row} 行是看板的最后一行",
+    "endOfBoard": "{board} 结束 · {rows} 行",
+    "endOfBoardNoBoard": "看板结束 · {rows} 行"
   },
   "previewView": {
     "view": "视图",

@@ -490,6 +490,8 @@ for (const width of [1440, 1024, 390]) {
     const editor = page.locator(".ProseMirror").first();
     await expect(editor).toBeVisible();
     await editor.click();
+    // A click lands on the row it hits (F6-3); this page starts on row 1.
+    await page.keyboard.press("ControlOrMeta+Home");
     await page.keyboard.type("HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE");
     for (let i = 0; i < 3; i++) await page.keyboard.press("Enter");
     await page.keyboard.type("NEXT");

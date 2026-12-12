@@ -5,10 +5,11 @@
  */
 "use client";
 
+import { Extension } from "@tiptap/core";
 import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history";
 import { Fragment, type Node as PMNode, Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
-import { TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -44,7 +45,7 @@ import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { BoardWrap, boardWrapSettings, sameBoardWrap, setBoardWrap } from "./extensions/board-wrap";
-import { ChipCaretLine } from "./extensions/chip-caret-line";
+import { TouchedChip, touchedChipAt } from "./extensions/chip-caret-line";
 import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
@@ -54,12 +55,20 @@ import { SingleParagraphDoc } from "./extensions/single-paragraph-doc";
 import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
 import { WrappedTextNode } from "./extensions/wrapped-text-node";
+import { CHIP_OPENER } from "./node-views/chip-click";
 import { BOARD_LINES, BOARD_WIDTH } from "./utils/constants";
 import type { CellPaint, DrawBrush } from "./utils/draw-mode";
 import { brushToCell } from "./utils/draw-mode";
 import { parsePastedText, parseTemplateSimple, serializeTemplateSimple } from "./utils/serialization";
 import { buildStrokeTransaction } from "./utils/stroke-transaction";
-import { enterTransaction, isEmptyTemplateDoc } from "./utils/template-rows";
+import {
+  deletePastBoardTransaction,
+  enterIntent,
+  enterTransaction,
+  isEmptyTemplateDoc,
+  lastContentEnd,
+  padToBoardRows,
+} from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
 import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
 
@@ -67,7 +76,8 @@ import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
-import { TemplateBandLane } from "./components/TemplateBandLane";
+import { ChipReadout, type TouchedChipInfo } from "./components/ChipReadout";
+import { BAND_LABEL_FONT, bandLabel, TemplateBandLane } from "./components/TemplateBandLane";
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
 import { rowTileCounts } from "./utils/length-calculator";
@@ -97,6 +107,12 @@ export interface TipTapTemplateEditorHandle {
    * there is no editor.
    */
   wrapLines(lines: number[], measure?: MeasuredWidth): boolean;
+  /**
+   * Deletes every line after the board's last row as one undo step (F6-3's
+   * `Delete lines 7–8`, FABLE-2689 Must-fix 2). False when there is no editor
+   * or nothing past the board.
+   */
+  deletePastLines(): boolean;
 }
 
 /**
@@ -292,6 +308,22 @@ export function rulerColumns(cols: number): number[] {
   return ticks;
 }
 
+/** What the card's last row reads for a chip node (F6-1). */
+function touchedInfo(node: PMNode): TouchedChipInfo | null {
+  if (node.type.name === "formula") {
+    const expression = String(node.attrs.expression ?? "");
+    return expression ? { kind: "formula", source: expression } : null;
+  }
+  const { pluginId, field, filters } = node.attrs as {
+    pluginId: string;
+    field: string;
+    filters?: { name: string; arg?: string }[];
+  };
+  const path = `${pluginId}.${field}`;
+  const source = [path, ...(filters ?? []).map((f) => `${f.name}${f.arg ? `:${f.arg}` : ""}`)].join("|");
+  return { kind: "variable", path, source };
+}
+
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
 export interface CaretPosition {
   line: number;
@@ -371,7 +403,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // cell grid a board wider than 22 columns gets (Y-4).
     const rowsAreaRef = useRef<HTMLDivElement | null>(null);
     const advanceProbeRef = useRef<HTMLSpanElement | null>(null);
-    const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0 });
+    const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0, label: 0 });
+    // F6-8: the longest band label, measured in the lane's type, sets the lane's width.
+    const bandLabelProbeRef = useRef<HTMLSpanElement | null>(null);
     // The text column's sideways scroll, which the ruler follows, and which
     // sides it clips (FABLE-2685 M3: the clipped side fades, the ruler pins
     // the board's last column).
@@ -394,6 +428,40 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         setCaretState((current) => (current.line === next.line && current.column === next.column ? current : next)),
       [],
     );
+    // F6-3: Enter at the end of the last row adds nothing and says so for 4 s.
+    const [lastRowHint, setLastRowHint] = useState<number | null>(null);
+    const lastRowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastRowRef = useRef<number | null>(null);
+    const showLastRow = useCallback((row: number) => {
+      if (lastRowTimer.current) clearTimeout(lastRowTimer.current);
+      lastRowRef.current = row;
+      setLastRowHint(row);
+      lastRowTimer.current = setTimeout(() => {
+        lastRowRef.current = null;
+        setLastRowHint(null);
+      }, 4000);
+    }, []);
+    // The next edit or caret move clears it (FABLE-2689 Must-fix 3); a ref guard,
+    // so a keystroke with no hint showing sets no state (#185).
+    const clearLastRow = useCallback(() => {
+      if (lastRowRef.current === null) return;
+      lastRowRef.current = null;
+      if (lastRowTimer.current) clearTimeout(lastRowTimer.current);
+      setLastRowHint(null);
+    }, []);
+    useEffect(() => () => void (lastRowTimer.current && clearTimeout(lastRowTimer.current)), []);
+    // F6-1: the chip the caret touches, read in the card's last row. Set only
+    // when it changes (a ref guard, no same-value setState per key, #185).
+    const [touched, setTouchedState] = useState<TouchedChipInfo | null>(null);
+    const touchedKeyRef = useRef("");
+    const reportTouched = useCallback((state: EditorState | null, focused: boolean) => {
+      const chip = state && focused && state.selection.empty ? touchedChipAt(state.doc, state.selection.head) : null;
+      const info = chip ? touchedInfo(chip.node) : null;
+      const key = info ? `${info.kind}:${info.source}` : "";
+      if (key === touchedKeyRef.current) return;
+      touchedKeyRef.current = key;
+      setTouchedState(info);
+    }, []);
     // Use device-aware defaults when props not provided
     const effectiveAlignments = lineAlignments || Array.from({ length: boardLines }, () => "left" as LineAlignment);
     const effectiveWrapEnabled = lineWrapEnabled || Array.from({ length: boardLines }, () => false);
@@ -480,7 +548,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         TrailingNewline,
         OverflowCut,
         BoardWrap,
-        ChipCaretLine,
+        TouchedChip,
+        // F6-3: an edit that joins lines puts blank rows back at the bottom.
+        Extension.create({
+          name: "boardRows",
+          addProseMirrorPlugins: () => [
+            new Plugin({
+              key: new PluginKey("boardRows"),
+              appendTransaction: (transactions, _old, state) =>
+                transactions.some((tr) => tr.docChanged) ? padToBoardRows(state, boardLinesRef.current) : null,
+            }),
+          ],
+        }),
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -515,6 +594,26 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             tool.focus();
             return true;
           }
+          // F6-3: Ctrl/⌘+End goes to the end of the last line with content, not
+          // into the blank rows a board template always holds.
+          if (event.key === "End" && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            const to = lastContentEnd(view.state.doc);
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, to)).scrollIntoView());
+            return true;
+          }
+          // F6-1: Ctrl/⌘+Enter opens the chip the caret touches, as a double-click does.
+          if (matchesShortcut(event, EDITOR_SHORTCUTS.openChip)) {
+            const chip = view.state.selection.empty ? touchedChipAt(view.state.doc, view.state.selection.head) : null;
+            const dom = chip ? view.nodeDOM(chip.pos) : null;
+            const opener = dom instanceof HTMLElement ? dom.querySelector(`[${CHIP_OPENER}]`) : null;
+            // Always consumed (FABLE-2689 Must-fix 5): with no formula to open it
+            // does nothing, never the line break Enter would make.
+            event.preventDefault();
+            if (!opener) return true;
+            opener.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, button: 0 }));
+            return true;
+          }
           // ⌘E inserts a formula at the caret, as the toolbar's Formula does (UX-9-1).
           if (matchesShortcut(event, EDITOR_SHORTCUTS.insertFormula)) {
             event.preventDefault();
@@ -527,6 +626,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
             event.preventDefault();
             if (event.shiftKey) return true; // block Shift-Enter
+            // F6-3 (471:78182): at the end of a line with a blank row under it the
+            // caret moves into that row; at the end of the last row nothing is added.
+            const intent = enterIntent(view.state, boardLinesRef.current);
+            if (intent.kind === "move") {
+              view.dispatch(
+                view.state.tr.setSelection(TextSelection.create(view.state.doc, intent.to)).scrollIntoView(),
+              );
+              return true;
+            }
+            if (intent.kind === "lastRow") {
+              showLastRow(intent.row);
+              return true;
+            }
             // A fixed grid: the new row takes a blank one off the end (W-4).
             const tr = enterTransaction(view.state, boardLinesRef.current);
             if (tr) view.dispatch(tr);
@@ -973,6 +1085,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       },
       onSelectionUpdate: ({ editor }) => {
         setCaret(caretPosition(editor.state));
+        reportTouched(editor.state, editor.view.hasFocus());
+        clearLastRow();
         // Toggle .selected-inline on atom node DOM elements that are inside the
         // current range selection so color tiles etc. get a visible highlight.
         const container = editor.view.dom;
@@ -1007,6 +1121,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           return;
         }
         setCaret(caretPosition(editor.state));
+        reportTouched(editor.state, editor.view.hasFocus());
+        clearLastRow();
         const doc = editor.getJSON();
         const templateString = serializeTemplateSimple(doc, boardLines);
         const lineCount = templateString.split("\n").length;
@@ -1031,11 +1147,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onTransaction: ({ editor }) => {
         setEmptyState(isEmptyTemplateDoc(editor.state.doc));
       },
+      onBlur: () => reportTouched(null, false),
       onFocus: ({ editor }) => {
-        // Tabbing into an empty template starts on row 1, as a click does (W-4).
-        if (isEmptyTemplateDoc(editor.state.doc) && caretPosition(editor.state).line !== 1) {
-          editor.commands.setTextSelection(1);
-        }
+        reportTouched(editor.state, true);
+        // F6-3: blank rows are real lines; focus keeps the caret where a click put it.
         onFocus?.();
       },
     });
@@ -1328,6 +1443,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           const ed = editorRef.current;
           if (!ed || ed.isDestroyed) return;
           ed.chain().redo().run();
+        },
+        deletePastLines(): boolean {
+          const ed = editorRef.current;
+          if (!ed || ed.isDestroyed) return false;
+          const tr = deletePastBoardTransaction(ed.state, boardLinesRef.current);
+          if (!tr) return false;
+          ed.view.dispatch(closeHistory(tr));
+          ed.view.dispatch(closeHistory(ed.state.tr));
+          return true;
         },
         wrapLines(lines: number[], measure?: MeasuredWidth): boolean {
           const ed = editorRef.current;
@@ -1756,8 +1880,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         const style = getComputedStyle(area);
         const width = area.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
         const advance = (advanceProbeRef.current?.getBoundingClientRect().width ?? 0) / 10;
+        const label = Math.ceil(bandLabelProbeRef.current?.getBoundingClientRect().width ?? 0);
+        // Same numbers, same state: a resize that changes nothing renders nothing.
         setAreaMetrics((current) =>
-          current.width === width && current.advance === advance ? current : { width, advance },
+          current.width === width && current.advance === advance && current.label === label
+            ? current
+            : { width, advance, label },
         );
       };
       measure();
@@ -1768,6 +1896,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         updateRowsClip();
       });
       observer.observe(area);
+      // A new longest label resizes the probe, so the lane follows it.
+      if (bandLabelProbeRef.current) observer.observe(bandLabelProbeRef.current);
       const text = area.querySelector(".ProseMirror");
       if (text) observer.observe(text);
       return () => observer.disconnect();
@@ -1779,7 +1909,21 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       () => (showBands ? deriveRowBands(templateLines, boardLines) : []),
       [showBands, templateLines, boardLines],
     );
-    const grid = templateGrid({ width: Math.floor(areaMetrics.width), cols: boardWidth, bands: bands.length > 0 });
+    // Every label, measured (FABLE-2689 Must-fix 6): two names of one length can
+    // differ in width (`date_time` 46 px, `countdown` 51 px).
+    const bandLabels = useMemo(() => [...new Set(bands.map((band) => bandLabel(band, tComplex)))], [bands, tComplex]);
+    const lastRowHintText =
+      lastRowHint === null
+        ? null
+        : boardName
+          ? tCard("lastRow", { row: lastRowHint, board: boardName })
+          : tCard("lastRowNoBoard", { row: lastRowHint });
+    const grid = templateGrid({
+      width: Math.floor(areaMetrics.width),
+      cols: boardWidth,
+      bands: bands.length > 0,
+      labelWidth: areaMetrics.label,
+    });
     // A grid needs the font's advance; before it is measured the text keeps its own spacing.
     const pitch = grid.pitch !== null && areaMetrics.advance > 0 ? grid.pitch : null;
     const rulerHeight = pitch !== null ? 16 : 0;
@@ -1974,7 +2118,30 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               >
                 {/* Separators trail the part before the caret, so a dropped part takes its
                     own; phones have no caret, so there the rows-past part leads with one. */}
-                <Text as="span" size="xs" data-testid="template-line-count" className="order-3">
+                {/* F6-3: Enter at the end of the last row says so for 4 s, politely: in the
+                    card's last row when it has one (FABLE-2689 Must-fix 3), else here. */}
+                {!ideBridge && (
+                  <Text
+                    as="span"
+                    size="xs"
+                    aria-live="polite"
+                    data-testid="template-last-row-hint"
+                    className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
+                  >
+                    {lastRowHintText}
+                    {lastRowHint !== null && (
+                      <Text as="span" size="xs" className="max-md:hidden">
+                        {" · "}
+                      </Text>
+                    )}
+                  </Text>
+                )}
+                <Text
+                  as="span"
+                  size="xs"
+                  data-testid="template-line-count"
+                  className={cn("order-3", lastRowHint !== null && !ideBridge && "hidden")}
+                >
                   <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
                     {/* Y-7: with wrapped lines the count says lines and the board rows they take. */}
                     {continuationRows.size > 0
@@ -2022,28 +2189,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
                 minHeight: `calc(${boardLines * 1.5 + 1.25}rem + ${rulerHeight}px)`,
               }}
-              // An empty template is one blank page: a click anywhere in it starts on
-              // row 1, so the first line is row 1 (W-4, 306:28127).
-              onMouseDownCapture={(event) => {
-                if (event.button !== 0 || !empty || !editor) return;
-                event.preventDefault();
-                // Synchronously: TipTap's focus() waits a frame, and keys typed
-                // in that frame would land nowhere.
-                editor.view.focus();
-                editor.commands.setTextSelection(1);
-              }}
               // The card fills its column (UX-3-1): a click in the empty stretch under
               // the last row puts the caret at the end, as Docs and VS Code do.
               onMouseDown={(event) => {
-                // An empty template's click was already put on row 1 above.
                 if (event.button !== 0 || event.defaultPrevented || event.target !== event.currentTarget || !editor)
                   return;
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
-                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                // Synchronously: keys typed in the frame focus() waits would be lost.
+                // The end of the last line with content, as Ctrl+End (F6-3).
                 editor.view.focus();
-                editor.chain().focus("end").run();
+                editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
               }}
             >
               {/* Rows past the board's height (UX-3-4): tinted so a row made by Enter
@@ -2080,6 +2237,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 // Clipped to the text column and moved with its sideways scroll.
                 <Box
                   aria-hidden="true"
+                  // W8-B (#2691): the row a host caption (Draw) can sit in.
+                  data-slot="template-ruler"
                   className="relative h-4 select-none overflow-hidden"
                   style={{
                     marginLeft: grid.gutter + GUTTER_GAP,
@@ -2119,6 +2278,24 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
                 {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
                 <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
+                  {/* Every band label in the lane's type, one per line: the probe is as
+                      wide as the widest (F6-8, FABLE-2689 Must-fix 6). */}
+                  <Text
+                    as="span"
+                    ref={bandLabelProbeRef}
+                    aria-hidden="true"
+                    data-slot="band-label-probe"
+                    className={cn(
+                      "pointer-events-none invisible absolute left-0 top-0 flex flex-col whitespace-pre",
+                      BAND_LABEL_FONT,
+                    )}
+                  >
+                    {bandLabels.map((label) => (
+                      <Text as="span" key={label} className={BAND_LABEL_FONT}>
+                        {label}
+                      </Text>
+                    ))}
+                  </Text>
                   <Box
                     data-slot="template-line-numbers"
                     className="select-none shrink-0 text-right"
@@ -2140,8 +2317,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                           lineHeight: "1.5rem",
                           // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
                           color:
+                            // F6-3: a line past the board with content has a red number; blank padding stays muted (BB-E-18).
                             i >= boardLines && isOverLineLimit
-                              ? "var(--warning)"
+                              ? "var(--destructive)"
                               : i === currentLineIndex
                                 ? "var(--foreground)"
                                 : "var(--muted-foreground)",
@@ -2268,6 +2446,35 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                   </Text>
                 </Box>
               </Flex>
+              {/* F6-3 (471:78182): lines past the board are drawn under "End of
+                  Kitchen · 6 rows", dimmed, with red numbers. */}
+              {rowsPastBoard > 0 && (
+                <Box
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1.5"
+                  style={{ top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`, height: `${pastBoardHeight}px` }}
+                >
+                  <Box className="absolute inset-0 bg-background/45" />
+                  <Flex
+                    align="center"
+                    gap="2"
+                    data-testid="template-end-of-board"
+                    className="absolute inset-x-0 top-0 h-3 -translate-y-1/2 text-[10px] leading-none text-destructive"
+                  >
+                    <Box className="h-px w-6 shrink-0 bg-destructive" />
+                    <Text
+                      as="span"
+                      size="xs"
+                      className="shrink-0 bg-background px-1 font-mono text-[10px] text-destructive"
+                    >
+                      {boardName
+                        ? tCard("endOfBoard", { board: boardName, rows: boardLines })
+                        : tCard("endOfBoardNoBoard", { rows: boardLines })}
+                    </Text>
+                    <Box className="h-px flex-1 bg-destructive" />
+                  </Flex>
+                </Box>
+              )}
             </Box>
             {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
                 page's "Or start from" row (306:28127 draws it inside the card). */}
@@ -2288,13 +2495,14 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     return;
                   event.preventDefault();
                   editor.view.focus();
-                  if (empty) editor.commands.setTextSelection(1);
-                  else editor.chain().focus("end").run();
+                  editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
                 }}
               >
                 {cardFooter}
               </Box>
             )}
+            {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
+            {ideBridge && <ChipReadout chip={touched} hint={lastRowHintText} />}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

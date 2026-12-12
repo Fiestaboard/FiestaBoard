@@ -42,8 +42,8 @@ export function cutCells(
   wrapped: readonly boolean[],
   now: (line: number) => number | undefined = () => undefined,
 ): { line: number; cut: number; row: number; col: number }[] {
-  return splitOverflows(overflows, now)
-    .cut.filter((overflow) => overflow.line <= rows && !wrapped[overflow.line - 1])
+  return splitOverflows(overflows, now, rows)
+    .cut.filter((overflow) => !wrapped[overflow.line - 1])
     .map((overflow) => ({ line: overflow.line, cut: overflow.cut, row: overflow.line - 1, col: cols - 1 }));
 }
 

@@ -3939,6 +3939,7 @@
     "undo": "Undo",
     "redo": "Redo",
     "applyFormula": "Apply a formula (formula editor)",
+    "openChip": "Open the formula at the caret",
     "closePicker": "Close a picker",
     "exitDrawMode": "Leave draw mode",
     "showShortcuts": "Show keyboard shortcuts",
@@ -4234,8 +4235,12 @@
     "bandLine": "line {line}",
     "bandLines": "lines {start}–{end}",
     "pastBoardTitle": "Past the last row · it won’t show",
-    "pastBoardDetail": "{board} has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}",
-    "pastBoardDetailNoBoard": "The board has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}"
+    "pastBoardTitleMany": "Past the last row · they won’t show",
+    "pastBoardLines": "Lines {start}–{end}",
+    "pastBoardRows": "{board} has {rows, plural, one {# row} other {# rows}}.",
+    "pastBoardRowsNoBoard": "The board has {rows, plural, one {# row} other {# rows}}.",
+    "pastBoardDelete": "Delete lines {start}–{end}",
+    "pastBoardDeleteOne": "Delete line {line}"
   },
   "creatorIde": {
     "regionLabel": "Creator IDE",
@@ -4639,7 +4644,12 @@
     "chipsNames": "Names",
     "chipsValues": "Values",
     "chipsShowHint": "Values at tile width · or names",
-    "chipsShowInRich": "Chips show in Rich"
+    "chipsShowInRich": "Chips show in Rich",
+    "readoutBlankInMissing": "blank in Missing data",
+    "lastRow": "Row {row} is the last row on {board}",
+    "lastRowNoBoard": "Row {row} is the last row on the board",
+    "endOfBoard": "End of {board} · {rows, plural, one {# row} other {# rows}}",
+    "endOfBoardNoBoard": "End of the board · {rows, plural, one {# row} other {# rows}}"
   },
   "previewView": {
     "view": "View",

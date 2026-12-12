@@ -129,6 +129,7 @@ describe("EditorShortcutList", () => {
       "Redo",
       "Insert a formula",
       "Apply a formula (formula editor)",
+      "Open the formula at the caret",
       "Close a picker",
       "Leave draw mode",
       "Go to the toolbar · Esc comes back",

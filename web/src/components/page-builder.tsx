@@ -136,6 +136,7 @@ import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { setChipsShow, useChipsShow } from "@/components/tiptap-template-editor/chips-show";
 import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
+import { EditorModeSwitch } from "@/components/tiptap-template-editor/components/EditorModeSwitch";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
   DrawHistoryEvent,
@@ -4003,8 +4004,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       splitOverflows(
         lineOverflow.overflows,
         measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
+        dims.rows,
       ),
-    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols],
+    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
   );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
@@ -4819,6 +4821,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
+                        onDeletePastLines={() => tipTapRef.current?.deletePastLines() ?? false}
                         previewRows={renderedRows}
                         lineReports={shownLineReports}
                         cols={dims.cols}
