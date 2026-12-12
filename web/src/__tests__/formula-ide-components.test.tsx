@@ -235,12 +235,30 @@ describe("PreviewDataControls (the dock's More, UX-10-2)", () => {
 
 describe("PreviewCaption (UX-4-4)", () => {
   const caption = { reserved: true, inspecting: false, mode: "live" as const, atLabel: null, unsampled: [] };
-  it("keeps its one line on desktop even when it has nothing to say", () => {
-    wrap(<PreviewCaption {...caption} />);
+  // Z-4 (Figma 463:75965): the desktop line is always there and names the data.
+  it("keeps its one 18 px line on desktop and names live data", () => {
+    wrap(<PreviewCaption {...caption} asOf="9:55 AM" />);
     const slot = document.querySelector('[data-slot="preview-caption"]');
-    expect(slot).not.toBeNull();
-    expect(slot).toHaveClass("h-4", "truncate");
-    expect(slot).toBeEmptyDOMElement();
+    expect(slot).toHaveClass("h-[18px]", "truncate");
+    expect(slot).toHaveTextContent(/^Live data · as of 9:55 AM$/);
+  });
+  it("says Sample data is not what the board has now", () => {
+    wrap(<PreviewCaption {...caption} mode="sample" board="Kitchen" />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Sample data · not what Kitchen has now/,
+    );
+  });
+  it("says how many values Missing blanks", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={2} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Missing data · 2 values are blank, as when a source is down",
+    );
+  });
+  it("adds a big board's zoom note after the data", () => {
+    wrap(<PreviewCaption {...caption} zoomNote="actual size · columns 1–28 of 34" />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Live data · actual size · columns 1–28 of 34",
+    );
   });
   it("renders nothing on the dock when empty", () => {
     wrap(<PreviewCaption {...caption} reserved={false} />);

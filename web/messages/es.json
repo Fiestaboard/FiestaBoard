@@ -4575,7 +4575,15 @@
     "resultPastBoard": "La línea {line} está más allá de las {rows} filas del tablero · no se mostrará",
     "resultCantRead": "Aún no se puede leer · {message}",
     "resultNoValue": "sin valor para {name}",
-    "workbenchFooter": "Esc cierra · vuelve el Inspector"
+    "workbenchFooter": "Esc cierra · vuelve el Inspector",
+    "captionLive": "Datos en vivo",
+    "captionSample": "Datos de ejemplo",
+    "captionMissing": "Datos faltantes",
+    "captionAsOf": "a las {time}",
+    "captionAt": "fórmulas a las {time}",
+    "captionSampleBoard": "no lo que tiene {board} ahora",
+    "captionSampleNoBoard": "no lo que tiene el tablero ahora",
+    "captionMissingCount": "{count, plural, =0 {ningún valor está vacío} one {# valor está vacío, como cuando falla una fuente} other {# valores están vacíos, como cuando falla una fuente}}"
   },
   "templateCard": {
     "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "Inspeccionar: haz clic en una ficha para ver el token y los pasos de la fórmula · Esc para salir",
     "missingNoDataTitle": "No hay datos de integraciones en esta página",
     "missingFormulaError": "{error} en la línea {line} es un error de fórmula, no datos que faltan.",
-    "seeProblems": "Ver problemas"
+    "seeProblems": "Ver problemas",
+    "zoomOverview": "vista general, {columns} columnas",
+    "zoomReadMouse": "Ver › Tamaño real para leer",
+    "zoomReadTouch": "toca Tamaño real para leer",
+    "zoomActual": "tamaño real · columnas {first}–{last} de {total}",
+    "zoomDragMap": "arrastra el mapa para moverte"
   }
 }

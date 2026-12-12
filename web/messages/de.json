@@ -4575,7 +4575,15 @@
     "resultPastBoard": "Zeile {line} liegt hinter den {rows} Reihen des Boards · sie wird nicht angezeigt",
     "resultCantRead": "Noch nicht lesbar · {message}",
     "resultNoValue": "kein Wert für {name}",
-    "workbenchFooter": "Esc schließt · der Inspektor kehrt zurück"
+    "workbenchFooter": "Esc schließt · der Inspektor kehrt zurück",
+    "captionLive": "Live-Daten",
+    "captionSample": "Beispieldaten",
+    "captionMissing": "Fehlende Daten",
+    "captionAsOf": "Stand {time}",
+    "captionAt": "Formeln um {time}",
+    "captionSampleBoard": "nicht, was {board} gerade hat",
+    "captionSampleNoBoard": "nicht, was die Tafel gerade hat",
+    "captionMissingCount": "{count, plural, =0 {keine Werte sind leer} one {# Wert ist leer, wie wenn eine Quelle ausfällt} other {# Werte sind leer, wie wenn eine Quelle ausfällt}}"
   },
   "templateCard": {
     "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "Untersuchen: Klicke auf eine Kachel, um Token und Formelschritte dahinter zu sehen · Esc zum Beenden",
     "missingNoDataTitle": "Keine Integrationsdaten auf dieser Seite",
     "missingFormulaError": "{error} in Zeile {line} ist ein Formelfehler, keine fehlenden Daten.",
-    "seeProblems": "Probleme anzeigen"
+    "seeProblems": "Probleme anzeigen",
+    "zoomOverview": "Übersicht, {columns} Spalten",
+    "zoomReadMouse": "Ansicht › Originalgröße zum Lesen",
+    "zoomReadTouch": "zum Lesen auf Originalgröße tippen",
+    "zoomActual": "Originalgröße · Spalten {first}–{last} von {total}",
+    "zoomDragMap": "Karte ziehen zum Verschieben"
   }
 }

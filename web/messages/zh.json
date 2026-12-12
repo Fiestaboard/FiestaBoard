@@ -4575,7 +4575,15 @@
     "resultPastBoard": "第 {line} 行超出了面板的 {rows} 行 · 不会显示",
     "resultCantRead": "暂时无法读取 · {message}",
     "resultNoValue": "{name} 没有值",
-    "workbenchFooter": "Esc 关闭 · 检查器会回来"
+    "workbenchFooter": "Esc 关闭 · 检查器会回来",
+    "captionLive": "实时数据",
+    "captionSample": "示例数据",
+    "captionMissing": "缺失数据",
+    "captionAsOf": "截至 {time}",
+    "captionAt": "{time} 的公式",
+    "captionSampleBoard": "不是 {board} 现在的内容",
+    "captionSampleNoBoard": "不是看板现在的内容",
+    "captionMissingCount": "{count, plural, =0 {没有空值} other {# 个值为空，就像数据源中断时一样}}"
   },
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "检查：点击方块查看其来源标记和公式步骤 · 按 Esc 退出",
     "missingNoDataTitle": "此页面没有集成数据",
     "missingFormulaError": "第 {line} 行的 {error} 是公式错误，不是缺少数据。",
-    "seeProblems": "查看问题"
+    "seeProblems": "查看问题",
+    "zoomOverview": "总览，{columns} 列",
+    "zoomReadMouse": "视图 › 实际大小以阅读",
+    "zoomReadTouch": "点按实际大小以阅读",
+    "zoomActual": "实际大小 · 第 {first}–{last} 列，共 {total} 列",
+    "zoomDragMap": "拖动地图以移动"
   }
 }

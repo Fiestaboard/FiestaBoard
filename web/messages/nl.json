@@ -4575,7 +4575,15 @@
     "resultPastBoard": "Regel {line} valt buiten de {rows} rijen van het bord · hij wordt niet getoond",
     "resultCantRead": "Nog niet leesbaar · {message}",
     "resultNoValue": "geen waarde voor {name}",
-    "workbenchFooter": "Esc sluit · de Inspector komt terug"
+    "workbenchFooter": "Esc sluit · de Inspector komt terug",
+    "captionLive": "Live gegevens",
+    "captionSample": "Voorbeeldgegevens",
+    "captionMissing": "Ontbrekende gegevens",
+    "captionAsOf": "om {time}",
+    "captionAt": "formules om {time}",
+    "captionSampleBoard": "niet wat {board} nu heeft",
+    "captionSampleNoBoard": "niet wat het bord nu heeft",
+    "captionMissingCount": "{count, plural, =0 {geen waarden zijn leeg} one {# waarde is leeg, zoals wanneer een bron uitvalt} other {# waarden zijn leeg, zoals wanneer een bron uitvalt}}"
   },
   "templateCard": {
     "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "Inspecteren: klik op een tegel om het token en de formulestappen te zien · Esc om te stoppen",
     "missingNoDataTitle": "Geen integratiegegevens op deze pagina",
     "missingFormulaError": "{error} op regel {line} is een formulefout, geen ontbrekende gegevens.",
-    "seeProblems": "Problemen bekijken"
+    "seeProblems": "Problemen bekijken",
+    "zoomOverview": "overzicht, {columns} kolommen",
+    "zoomReadMouse": "Weergave › Ware grootte om te lezen",
+    "zoomReadTouch": "tik op Ware grootte om te lezen",
+    "zoomActual": "ware grootte · kolommen {first}–{last} van {total}",
+    "zoomDragMap": "sleep de kaart om te verschuiven"
   }
 }

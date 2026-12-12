@@ -4575,7 +4575,15 @@
     "resultPastBoard": "Line {line} is past the board’s {rows} rows · it won’t show",
     "resultCantRead": "Can’t read this yet · {message}",
     "resultNoValue": "no value for {name}",
-    "workbenchFooter": "Esc closes · the Inspector comes back"
+    "workbenchFooter": "Esc closes · the Inspector comes back",
+    "captionLive": "Live data",
+    "captionSample": "Sample data",
+    "captionMissing": "Missing data",
+    "captionAsOf": "as of {time}",
+    "captionAt": "formulas at {time}",
+    "captionSampleBoard": "not what {board} has now",
+    "captionSampleNoBoard": "not what the board has now",
+    "captionMissingCount": "{count, plural, =0 {no values are blank} one {# value is blank, as when a source is down} other {# values are blank, as when a source is down}}"
   },
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "Inspect: click a tile to see the token and formula steps behind it · Esc to leave",
     "missingNoDataTitle": "No integration data on this page",
     "missingFormulaError": "{error} on line {line} is a formula error, not missing data.",
-    "seeProblems": "See Problems"
+    "seeProblems": "See Problems",
+    "zoomOverview": "overview, {columns} columns",
+    "zoomReadMouse": "View › Actual size to read",
+    "zoomReadTouch": "tap Actual size to read",
+    "zoomActual": "actual size · columns {first}–{last} of {total}",
+    "zoomDragMap": "drag the map to move"
   }
 }

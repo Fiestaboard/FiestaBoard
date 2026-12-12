@@ -18,12 +18,14 @@ import {
   TextLink,
 } from "@fiestaboard/ui";
 import { Sigma } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useTranslations } from "@/i18n/translations";
 import type { FormulaDiagnostic, PreviewSource } from "@/lib/api/formula-debug";
 import { appUrl } from "@/lib/base-path";
 import { fallbackTip, type MissingEntry, missingReport } from "@/lib/formula-ide/data-source";
 import { openIdeProblems } from "@/lib/ide/open-problems";
+import { cn } from "@/lib/utils";
 
 /**
  * Kit `AlertTitle` is always an `<h5>`. In the editor it sits under the page
@@ -42,14 +44,38 @@ export interface PreviewCaptionProps {
   atLabel: string | null;
   /** Referenced plugins with no example values (Sample keeps their hub data). */
   unsampled: readonly string[];
+  /** Z-4: the board the page is previewed as ("not what Kitchen has now"). */
+  board?: string | null;
+  /** Z-4: when the live preview's data was read, localized ("as of 9:55 AM"). */
+  asOf?: string | null;
+  /** Z-4: how many values Missing blanks, once known. */
+  missingCount?: number | null;
+  /** Z-4: a big board's zoom note ("overview, 34 columns · View › Actual size to read"). */
+  zoomNote?: ReactNode;
 }
 
 /**
  * The fixed one-line caption under the board (UX-4-4): Inspect's hint, then
  * Sample's note, then the render-at note. One line with an ellipsis; the full
  * text is its tooltip.
+ *
+ * Z-4 (Figma 463:75965): on the desktop the line is always there and always
+ * says which data the board shows ("Live data · as of 9:55 AM", "Sample data ·
+ * not what Kitchen has now", "Missing data · 2 values are blank, as when a
+ * source is down"), then a big board's zoom note. It replaces the Sample and
+ * Missing cards that pushed the Inspector down, so switching moves nothing.
  */
-export function PreviewCaption({ reserved, inspecting, mode, atLabel, unsampled }: PreviewCaptionProps) {
+export function PreviewCaption({
+  reserved,
+  inspecting,
+  mode,
+  atLabel,
+  unsampled,
+  board,
+  asOf,
+  missingCount = null,
+  zoomNote,
+}: PreviewCaptionProps) {
   const t = useTranslations("formulaIde");
   const tv = useTranslations("previewView");
   const text = inspecting
@@ -61,6 +87,53 @@ export function PreviewCaption({ reserved, inspecting, mode, atLabel, unsampled 
       : atLabel
         ? t("renderAtNote", { time: atLabel })
         : "";
+  const testId = inspecting
+    ? "inspect-hint"
+    : mode === "sample"
+      ? "sample-note"
+      : atLabel
+        ? "render-at-note"
+        : undefined;
+  if (reserved && !inspecting) {
+    const lead = t(mode === "sample" ? "captionSample" : mode === "missing" ? "captionMissing" : "captionLive");
+    const detail =
+      mode === "sample"
+        ? board
+          ? t("captionSampleBoard", { board })
+          : t("captionSampleNoBoard")
+        : mode === "missing"
+          ? missingCount === null
+            ? ""
+            : t("captionMissingCount", { count: missingCount })
+          : atLabel
+            ? t("captionAt", { time: atLabel })
+            : asOf
+              ? t("captionAsOf", { time: asOf })
+              : "";
+    return (
+      <Text
+        size="xs"
+        tone="muted"
+        aria-live="polite"
+        title={[`${lead}${detail ? ` · ${detail}` : ""}`, text].filter(Boolean).join(" — ")}
+        data-slot="preview-caption"
+        data-testid={testId}
+        className="block h-[18px] min-w-0 truncate leading-[18px]"
+      >
+        <Text as="span" size="xs" weight="medium" className="text-foreground">
+          {lead}
+        </Text>
+        {detail && ` · ${detail}`}
+        {zoomNote && <> · {zoomNote}</>}
+        {/* The whole Sample note stays readable to a screen reader, not only in the tooltip. */}
+        {text && (
+          <Text as="span" className="sr-only">
+            {` ${text}`}
+          </Text>
+        )}
+      </Text>
+    );
+  }
   if (!text && !reserved) return null;
   return (
     <Text
@@ -69,10 +142,8 @@ export function PreviewCaption({ reserved, inspecting, mode, atLabel, unsampled 
       aria-live="polite"
       title={text || undefined}
       data-slot="preview-caption"
-      data-testid={
-        inspecting ? "inspect-hint" : mode === "sample" ? "sample-note" : atLabel ? "render-at-note" : undefined
-      }
-      className="block h-4 truncate leading-4"
+      data-testid={testId}
+      className={cn("block truncate", reserved ? "h-[18px] leading-[18px]" : "h-4 leading-4")}
     >
       {text}
     </Text>

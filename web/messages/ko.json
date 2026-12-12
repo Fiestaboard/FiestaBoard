@@ -4575,7 +4575,15 @@
     "resultPastBoard": "{line}번째 줄은 보드의 {rows}행을 넘습니다 · 표시되지 않습니다",
     "resultCantRead": "아직 읽을 수 없습니다 · {message}",
     "resultNoValue": "{name} 값 없음",
-    "workbenchFooter": "Esc로 닫기 · 인스펙터가 돌아옵니다"
+    "workbenchFooter": "Esc로 닫기 · 인스펙터가 돌아옵니다",
+    "captionLive": "실시간 데이터",
+    "captionSample": "샘플 데이터",
+    "captionMissing": "누락된 데이터",
+    "captionAsOf": "{time} 기준",
+    "captionAt": "{time} 기준 수식",
+    "captionSampleBoard": "지금 {board}의 데이터가 아님",
+    "captionSampleNoBoard": "지금 보드의 데이터가 아님",
+    "captionMissingCount": "{count, plural, =0 {빈 값이 없음} other {값 #개가 비어 있음(소스가 중단됐을 때처럼)}}"
   },
   "templateCard": {
     "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "검사: 타일을 클릭하면 토큰과 수식 단계를 볼 수 있습니다 · Esc로 종료",
     "missingNoDataTitle": "이 페이지에는 연동 데이터가 없습니다",
     "missingFormulaError": "{line}행의 {error}는 데이터 누락이 아니라 수식 오류입니다.",
-    "seeProblems": "문제 보기"
+    "seeProblems": "문제 보기",
+    "zoomOverview": "전체 보기, {columns}열",
+    "zoomReadMouse": "보기 › 실제 크기로 읽기",
+    "zoomReadTouch": "실제 크기를 탭해 읽기",
+    "zoomActual": "실제 크기 · {total}열 중 {first}–{last}열",
+    "zoomDragMap": "지도를 끌어 이동"
   }
 }

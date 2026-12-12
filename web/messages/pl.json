@@ -4575,7 +4575,15 @@
     "resultPastBoard": "Wiersz {line} jest poza {rows} rzędami tablicy · nie zostanie pokazany",
     "resultCantRead": "Jeszcze nie da się tego odczytać · {message}",
     "resultNoValue": "brak wartości dla {name}",
-    "workbenchFooter": "Esc zamyka · wraca Inspektor"
+    "workbenchFooter": "Esc zamyka · wraca Inspektor",
+    "captionLive": "Dane na żywo",
+    "captionSample": "Dane przykładowe",
+    "captionMissing": "Brakujące dane",
+    "captionAsOf": "stan na {time}",
+    "captionAt": "formuły o {time}",
+    "captionSampleBoard": "nie to, co {board} ma teraz",
+    "captionSampleNoBoard": "nie to, co tablica ma teraz",
+    "captionMissingCount": "{count, plural, =0 {żadna wartość nie jest pusta} one {# wartość jest pusta, jak przy awarii źródła} few {# wartości są puste, jak przy awarii źródła} many {# wartości jest pustych, jak przy awarii źródła} other {# wartości jest pustych, jak przy awarii źródła}}"
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
@@ -4597,6 +4605,11 @@
     "inspectCaption": "Inspekcja: kliknij kafelek, aby zobaczyć token i kroki formuły · Esc, aby zakończyć",
     "missingNoDataTitle": "Brak danych z integracji na tej stronie",
     "missingFormulaError": "{error} w wierszu {line} to błąd formuły, a nie brakujące dane.",
-    "seeProblems": "Pokaż problemy"
+    "seeProblems": "Pokaż problemy",
+    "zoomOverview": "podgląd całości, kolumny: {columns}",
+    "zoomReadMouse": "Widok › Rzeczywisty rozmiar, by czytać",
+    "zoomReadTouch": "dotknij Rzeczywisty rozmiar, by czytać",
+    "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
+    "zoomDragMap": "przeciągnij mapę, by przesunąć"
   }
 }

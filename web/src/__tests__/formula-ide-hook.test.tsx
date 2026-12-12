@@ -270,7 +270,13 @@ describe("useFormulaIde", () => {
     await waitFor(() => expect(screen.getByTestId("override")).toHaveTextContent("???°"));
     expect(bodies.at(-1)).toMatchObject({ preview: { missing: ["weather"], data: "cached" } });
     expect(screen.getByTestId("hint")).toHaveTextContent('error:{"kind":"error","tag":"#REF"}');
-    expect(await screen.findByTestId("missing-values")).toHaveTextContent("1 missing");
+    // Z-4: on the desktop the count is the caption line's; no card pushes the Inspector.
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+        "Missing data · 1 value is blank, as when a source is down",
+      ),
+    );
+    expect(screen.queryByTestId("missing-values")).toBeNull();
   });
 
   it("Sample sends each integration's example values", async () => {

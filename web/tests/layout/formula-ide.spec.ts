@@ -281,8 +281,16 @@ for (const theme of ["light", "dark"] as const) {
         await sources.getByRole("radio", { name: "Missing" }).click();
         await closeMore();
         const missing = page.getByTestId("missing-values");
-        await expect(missing).toContainText("2 missing");
-        await expect(missing).toContainText("weather.temperature");
+        if (docked) {
+          await expect(missing).toContainText("2 missing");
+          await expect(missing).toContainText("weather.temperature");
+        } else {
+          // Z-4: on the desktop the reserved caption says it; no card pushes the Inspector.
+          await expect(page.locator('#page-editor-preview [data-slot="preview-caption"]')).toContainText(
+            "Missing data · 2 values are blank",
+          );
+          await expect(missing).toHaveCount(0);
+        }
         await expect(chip).toContainText("#REF");
         expect(renders.some((body) => (body.preview as { missing?: string[] })?.missing?.includes("weather"))).toBe(
           true,

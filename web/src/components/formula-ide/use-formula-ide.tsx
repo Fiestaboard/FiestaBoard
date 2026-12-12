@@ -22,6 +22,7 @@ import { hasOpenOverlay } from "@/lib/editor-shortcuts";
 import {
   atIsoForTime,
   buildPreviewContext,
+  missingReport,
   referencedRoots,
   sampleValues,
   withDisabledExamples,
@@ -104,6 +105,10 @@ export interface UseFormulaIdeOptions {
   board?: Omit<RenderTarget, "template" | "lineMetadata"> & { rows: number };
   /** Rewrites one template line (one-tap fixes). */
   editTemplateLine: (index: number, edit: (line: string) => string) => void;
+  /** Z-4: the board's name for the caption ("Sample data · not what Kitchen has now"). */
+  boardName?: string | null;
+  /** Z-4: when the live preview's data was read (epoch ms), for "Live data · as of 9:55 AM". */
+  liveAt?: number | null;
 }
 
 export interface FormulaIde {
@@ -121,6 +126,8 @@ export interface FormulaIde {
   moreControls: ReactNode;
   /** The one-line caption slot under the board (UX-4-4): reserved on desktop, empty when unused. */
   caption: ReactNode;
+  /** Z-4: the caption with a big board's zoom note, said once ("overview, 34 columns · …"). */
+  renderCaption: (zoomNote?: ReactNode) => ReactNode;
   previewFooter: ReactNode;
   boardProps: {
     ref: React.RefObject<HTMLDivElement | null>;
@@ -149,6 +156,8 @@ export function useFormulaIde({
   boardCols,
   board,
   editTemplateLine,
+  boardName = null,
+  liveAt = null,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
   const [chosenMode, setModeState] = useState<DataSource>("live");
@@ -448,21 +457,43 @@ export function useFormulaIde({
   // An integration that is off has no hub data to keep: not in the Sample note.
   const unsampled = sample.unsampled.filter((root) => !disabled?.[root]);
 
-  const footer = inert ? null : (
-    <MissingValuesCard
-      mode={mode}
-      template={template}
-      roots={roots}
-      offRoots={offRoots}
-      formulas={diagnostics?.formulas ?? []}
-      sources={own?.sources ?? null}
-      loading={render.isPending && previewContext !== null}
-      failed={render.isError && previewContext !== null}
-      onAddFallback={(line, path) =>
-        editTemplateLine(line - 1, (text) => text.replace(`{{${path}}}`, `{{= DEFAULT(${path}, "--") }}`))
-      }
-    />
-  );
+  // Z-4: on the desktop Missing says its count in the caption line; the card
+  // under the board (which pushed the Inspector 177 px) is the phone's.
+  const missingCount =
+    mode === "missing" && own?.sources
+      ? missingReport({ template, roots, formulas: diagnostics?.formulas ?? [], sources: own.sources }).length
+      : null;
+  const footer =
+    inert || (desktop && mode === "missing" && !render.isError) ? null : (
+      <MissingValuesCard
+        mode={mode}
+        template={template}
+        roots={roots}
+        offRoots={offRoots}
+        formulas={diagnostics?.formulas ?? []}
+        sources={own?.sources ?? null}
+        loading={render.isPending && previewContext !== null}
+        failed={render.isError && previewContext !== null}
+        onAddFallback={(line, path) =>
+          editTemplateLine(line - 1, (text) => text.replace(`{{${path}}}`, `{{= DEFAULT(${path}, "--") }}`))
+        }
+      />
+    );
+
+  const renderCaption = (zoomNote?: ReactNode) =>
+    !available ? null : (
+      <PreviewCaption
+        reserved={desktop}
+        inspecting={desktop && inspect && !inert}
+        mode={mode}
+        atLabel={atLabel}
+        unsampled={unsampled}
+        board={boardName}
+        asOf={liveAt ? formatClock(new Date(liveAt).toTimeString().slice(0, 5)) : null}
+        missingCount={missingCount}
+        zoomNote={zoomNote}
+      />
+    );
 
   const highlightRows = useMemo(() => {
     if (!sourceMap || !cellDetail?.origin) return [];
@@ -518,15 +549,8 @@ export function useFormulaIde({
     renderFailed,
     view: desktop ? dataView : null,
     moreControls: !desktop && dataView ? <PreviewDataControls data={dataView} /> : null,
-    caption: !available ? null : (
-      <PreviewCaption
-        reserved={desktop}
-        inspecting={desktop && inspect && !inert}
-        mode={mode}
-        atLabel={atLabel}
-        unsampled={unsampled}
-      />
-    ),
+    caption: renderCaption(),
+    renderCaption,
     previewFooter: footer,
     boardProps: {
       ref: boardRef,
