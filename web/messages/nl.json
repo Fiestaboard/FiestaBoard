@@ -4566,7 +4566,7 @@
   "templateCard": {
     "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
     "wrapsLonger": "Alleen op het scherm afgebroken · het bord snijdt regel {line} af bij kolom {cols}",
-    "wrapsRow": "Rij {row}: {note}",
+    "wrapsRow": "Regel {row}: {note}",
     "lines": "{used} / {max} regels",
     "rowsPastBoard": "{rows} > {max} rijen",
     "caret": "Rg {line}, Kol {column}",

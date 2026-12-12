@@ -225,3 +225,12 @@ describe("typed }} (Y-1)", () => {
     expect(text()).toBe("{{nope.field}}");
   });
 });
+
+// FABLE-2685 should-fix 5: the hub reads `{{ date_time.year }}`; so does the typed-}} chip.
+it("turns a typed token with spaces inside its braces into the chip", async () => {
+  type("{{");
+  await screen.findAllByRole("option");
+  type(" datetime.time }");
+  type("}");
+  expect(inserted).toEqual(["{{datetime.time}}"]);
+});

@@ -4566,7 +4566,7 @@
   "templateCard": {
     "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
     "wrapsLonger": "Ajuste solo en pantalla · el tablero corta la línea {line} en la columna {cols}",
-    "wrapsRow": "Fila {row}: {note}",
+    "wrapsRow": "Línea {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",

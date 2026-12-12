@@ -4566,7 +4566,7 @@
   "templateCard": {
     "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
     "wrapsLonger": "画面上だけの折り返し · ボードは {line} 行目を {cols} 列目で切ります",
-    "wrapsRow": "{row} 行目: {note}",
+    "wrapsRow": "行 {row}: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "{line} 行、{column} 列",

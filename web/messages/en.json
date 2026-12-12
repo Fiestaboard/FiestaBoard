@@ -4566,7 +4566,7 @@
   "templateCard": {
     "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
     "wrapsLonger": "On-screen wrap only · the board cuts line {line} at column {cols}",
-    "wrapsRow": "Row {row}: {note}",
+    "wrapsRow": "Line {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",

@@ -33,7 +33,8 @@ export function placeInlineList(line: { top: number; bottom: number }, listHeigh
   return Math.max(MARGIN, line.top - GAP - listHeight);
 }
 
-const CLOSED_TOKEN = /\{\{[A-Za-z0-9_.]+\}\}$/;
+// Spaces inside the braces are the hub's too: `{{ date_time.year }}` (FABLE-2685).
+const CLOSED_TOKEN = /\{\{\s*([A-Za-z0-9_.]+)\s*\}\}$/;
 
 /** A `{{…}}` token that ends at an empty selection, as typed text. */
 export function closedTokenBefore(state: EditorState): { from: number; to: number; text: string } | null {
@@ -42,7 +43,7 @@ export function closedTokenBefore(state: EditorState): { from: number; to: numbe
   const { $from } = selection;
   // Chips read as one placeholder character, so none can be part of the token.
   const match = CLOSED_TOKEN.exec($from.parent.textBetween(0, $from.parentOffset, undefined, "￼"));
-  return match ? { from: $from.pos - match[0].length, to: $from.pos, text: match[0] } : null;
+  return match ? { from: $from.pos - match[0].length, to: $from.pos, text: `{{${match[1]}}}` } : null;
 }
 
 /**

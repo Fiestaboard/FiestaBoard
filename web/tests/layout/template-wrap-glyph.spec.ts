@@ -37,5 +37,5 @@ test("the wrap glyph says whether the row fits the board", async ({ page }) => {
   await expect(glyphs.nth(0)).toHaveAttribute("title", fits);
   await expect(glyphs.nth(1)).toHaveAttribute("title", long);
   // The same words for a screen reader (the gutter itself is hidden from it).
-  await expect(page.getByTestId("template-row-wrap-notes")).toHaveText(`Row 1: ${fits} Row 2: ${long}`);
+  await expect(page.getByTestId("template-row-wrap-notes")).toHaveText(`Line 1: ${fits} Line 2: ${long}`);
 });
