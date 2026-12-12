@@ -4018,7 +4018,10 @@
     "deleteDescription": "Non si può annullare.",
     "deleteAction": "Elimina pagina",
     "alreadySaved": "Già salvato · {time}",
-    "alreadySavedNoTime": "Già salvato"
+    "alreadySavedNoTime": "Già salvato",
+    "restoredTyping": "Ripristinato ciò che stavi scrivendo",
+    "restoredShort": "Ripristinato",
+    "startFresh": "Ricomincia da capo"
   },
   "phonePairing": {
     "title": "Collega un telefono",

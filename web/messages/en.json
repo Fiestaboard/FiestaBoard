@@ -4018,7 +4018,10 @@
     "deleteDescription": "You can’t undo this.",
     "deleteAction": "Delete page",
     "alreadySaved": "Already saved · {time}",
-    "alreadySavedNoTime": "Already saved"
+    "alreadySavedNoTime": "Already saved",
+    "restoredTyping": "Restored what you were typing",
+    "restoredShort": "Restored",
+    "startFresh": "Start fresh"
   },
   "phonePairing": {
     "title": "Connect a phone",

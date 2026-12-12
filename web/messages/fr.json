@@ -4018,7 +4018,10 @@
     "deleteDescription": "Action irréversible.",
     "deleteAction": "Supprimer la page",
     "alreadySaved": "Déjà enregistré · {time}",
-    "alreadySavedNoTime": "Déjà enregistré"
+    "alreadySavedNoTime": "Déjà enregistré",
+    "restoredTyping": "Votre saisie a été restaurée",
+    "restoredShort": "Restauré",
+    "startFresh": "Repartir de zéro"
   },
   "phonePairing": {
     "title": "Connecter un téléphone",

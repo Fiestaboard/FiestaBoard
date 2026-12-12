@@ -4018,7 +4018,10 @@
     "deleteDescription": "此操作无法撤销。",
     "deleteAction": "删除页面",
     "alreadySaved": "已保存 · {time}",
-    "alreadySavedNoTime": "已保存"
+    "alreadySavedNoTime": "已保存",
+    "restoredTyping": "已恢复你正在输入的内容",
+    "restoredShort": "已恢复",
+    "startFresh": "重新开始"
   },
   "phonePairing": {
     "title": "连接手机",

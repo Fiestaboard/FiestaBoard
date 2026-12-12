@@ -4018,7 +4018,10 @@
     "deleteDescription": "되돌릴 수 없습니다.",
     "deleteAction": "페이지 삭제",
     "alreadySaved": "이미 저장됨 · {time}",
-    "alreadySavedNoTime": "이미 저장됨"
+    "alreadySavedNoTime": "이미 저장됨",
+    "restoredTyping": "입력하던 내용을 복원했습니다",
+    "restoredShort": "복원됨",
+    "startFresh": "새로 시작"
   },
   "phonePairing": {
     "title": "휴대폰 연결",

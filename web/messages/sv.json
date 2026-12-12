@@ -4018,7 +4018,10 @@
     "deleteDescription": "Det går inte att ångra.",
     "deleteAction": "Ta bort sida",
     "alreadySaved": "Redan sparad · {time}",
-    "alreadySavedNoTime": "Redan sparad"
+    "alreadySavedNoTime": "Redan sparad",
+    "restoredTyping": "Återställde det du skrev",
+    "restoredShort": "Återställt",
+    "startFresh": "Börja om"
   },
   "phonePairing": {
     "title": "Anslut en telefon",

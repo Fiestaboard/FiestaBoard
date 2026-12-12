@@ -4018,7 +4018,10 @@
     "deleteDescription": "Tego nie można cofnąć.",
     "deleteAction": "Usuń stronę",
     "alreadySaved": "Już zapisano · {time}",
-    "alreadySavedNoTime": "Już zapisano"
+    "alreadySavedNoTime": "Już zapisano",
+    "restoredTyping": "Przywrócono to, co wpisywano",
+    "restoredShort": "Przywrócono",
+    "startFresh": "Zacznij od nowa"
   },
   "phonePairing": {
     "title": "Połącz telefon",

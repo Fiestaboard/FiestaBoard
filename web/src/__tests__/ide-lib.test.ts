@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ActiveScheduleResponse, BoardInstance, Collection, ScheduleEntry } from "@/lib/api";
 import { drawnDifferently } from "@/lib/charset-issues";
-import { deriveEditState, derivePreviewDisplay, offersDraft } from "@/lib/ide/edit-state";
+import { deriveEditState, derivePreviewDisplay, holdsRestoredText, offersDraft } from "@/lib/ide/edit-state";
 import { ideDataSources, inspectorTabIds, isIdeTabId, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
 import { jumpToTemplateLine, lineStartPosition, textOffsetOfLine } from "@/lib/ide/jump-to-line";
 import { problemsFromValidation, substitutionSummary, warningsFromCharset } from "@/lib/ide/problems";
@@ -78,6 +78,22 @@ function fakeEditor(nodes: { name: string; pos: number }[]) {
     },
   };
 }
+
+// F7-2: the restore notice stands until the text is edited, not until the editor pads it.
+describe("restored text", () => {
+  const restored = { name: "Untitled page", templateLines: ["SECOND TRY", ""] };
+  it("is still held when the editor only padded it to the board's rows", () => {
+    expect(
+      holdsRestoredText(restored, { name: "Untitled page", templateLines: ["SECOND TRY", "", "", "", "", ""] }),
+    ).toBe(true);
+  });
+  it("is no longer held after an edit to a line", () => {
+    expect(holdsRestoredText(restored, { name: "Untitled page", templateLines: ["SECOND TRY AGAIN"] })).toBe(false);
+  });
+  it("is no longer held after a rename", () => {
+    expect(holdsRestoredText(restored, { name: "Lunch", templateLines: ["SECOND TRY"] })).toBe(false);
+  });
+});
 
 describe("jump to source", () => {
   it("finds the position after the (line-1)th hard break", () => {

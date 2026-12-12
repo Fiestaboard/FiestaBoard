@@ -4018,7 +4018,10 @@
     "deleteDescription": "Geri alınamaz.",
     "deleteAction": "Sayfayı sil",
     "alreadySaved": "Zaten kaydedildi · {time}",
-    "alreadySavedNoTime": "Zaten kaydedildi"
+    "alreadySavedNoTime": "Zaten kaydedildi",
+    "restoredTyping": "Yazdıklarınız geri yüklendi",
+    "restoredShort": "Geri yüklendi",
+    "startFresh": "Baştan başla"
   },
   "phonePairing": {
     "title": "Telefon bağla",

@@ -4018,7 +4018,10 @@
     "deleteDescription": "Это нельзя отменить.",
     "deleteAction": "Удалить страницу",
     "alreadySaved": "Уже сохранено · {time}",
-    "alreadySavedNoTime": "Уже сохранено"
+    "alreadySavedNoTime": "Уже сохранено",
+    "restoredTyping": "Восстановлено то, что вы вводили",
+    "restoredShort": "Восстановлено",
+    "startFresh": "Начать заново"
   },
   "phonePairing": {
     "title": "Подключить телефон",

@@ -65,6 +65,7 @@ import {
   writeStoredBoardPreviewMode,
 } from "@fiestaboard/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TiptapEditorHTMLElement } from "@tiptap/react";
 import {
   ArrowLeft,
   ChevronDown,
@@ -217,6 +218,7 @@ import {
   previewBindsBoardViewportKeys,
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
+import { holdsRestoredText, type KeptText } from "@/lib/ide/edit-state";
 import type { CardedLines } from "@/lib/ide/problems";
 import { onRovingKeyDown, rovingTabIndex } from "@/lib/ide/roving-group";
 import { endEditToasts } from "@/lib/ide/state-toasts";
@@ -1784,6 +1786,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // shows, so a reload loses nothing; and once discarded, nothing is kept again.
   const localDraftCurrentRef = useRef(false);
   const localDraftDiscardedRef = useRef(false);
+  // F7-2: the text a new page's kept draft brought back, until the first edit.
+  // `shown` once the editor holds it: until then a run of the autosave sees the page before the restore.
+  const restoredDraftRef = useRef<(KeptText & { shown?: boolean }) | null>(null);
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
   }, [hasUnsavedChanges]);
@@ -1917,6 +1922,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               setDebouncedLineWrapEnabled(draft.lineWrapEnabled || [false, false, false, false, false, false]);
               setCanvases(draft.canvases ?? []);
               setDebouncedCanvases(draft.canvases ?? []);
+              // F7-2: what came back, so a reload before any edit asks nothing and
+              // the first edit ends the notice.
+              restoredDraftRef.current = { name: draft.name || untitledName, templateLines: restoredLines };
+              localDraftCurrentRef.current = true;
               setDraftRestored(true);
               setHasRestoredDraft(true);
               // Y-3: said for as long as the restored text stands unsaved, not for 5 s.
@@ -2016,6 +2025,20 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // A staged reveal is not the user's draft.
     if (stagingActive) {
       return;
+    }
+    // F7-2: the restored text, as the browser keeps it: nothing to write, nothing to
+    // ask on a reload. Any other text is an edit, and the line says Unsaved again.
+    const restored = restoredDraftRef.current;
+    if (restored && holdsRestoredText(restored, { name, templateLines })) {
+      restored.shown = true;
+      localDraftCurrentRef.current = true;
+      return;
+    }
+    // The run in the restore's own commit still sees the blank page from before it.
+    if (restored && !restored.shown) return;
+    if (restored) {
+      restoredDraftRef.current = null;
+      setDraftRestored(false);
     }
     localDraftCurrentRef.current = false;
     if (localDraftDiscardedRef.current) return;
@@ -2236,6 +2259,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         if (!pageId) localStorage.removeItem(getDraftKey());
       }
       // The restored text is a page now: "Restored what you were typing" is done (Y-3).
+      restoredDraftRef.current = null;
       setDraftRestored(false);
 
       // Clear preview cache for this page
@@ -3351,21 +3375,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     gridRows: gridRows ?? undefined,
     gridCols: gridCols ?? undefined,
   });
-  // A new page, as 306:28127 draws it: "New Page · Kitchen board · Flagship 22 × 6 · Unsaved".
+  const restoredNotice = !pageId && draftRestored;
+  // F7-4 (d): a new page's meta is the one it has once saved, in that order:
+  // "Flagship 22 × 6 · Kitchen · Unsaved" becomes "Flagship 22 × 6 · Kitchen · Saved".
   const headerMeta = (
     pageId
       ? // FABLE-2652 §3.2: "Live on Den TV (Panel)" already names the board.
         [geometryMeta, previewBoard?.name !== draftState?.liveBoardMeta && previewBoard?.name, draftState?.live]
-      : [tHeader("newPage"), previewBoard?.name && tHeader("boardLabel", { board: previewBoard.name }), geometryMeta]
+      : [geometryMeta, previewBoard?.name]
   )
     .filter(Boolean)
     .join(" · ");
   // The save/draft state never truncates: it carries "Draft restored · Discard".
-  const headerState = draftState?.label ?? saveStateLabel;
+  // F7-2: a restored new page's state is the notice, "Restored what you were typing", with Start fresh after it.
+  const headerState = draftState?.label ?? (restoredNotice ? tHeader("restoredTyping") : saveStateLabel);
   const headerStateTitle = !draftState?.label && stateAt ? editTimeTitle(stateAt, locale) : undefined;
   // Under the name on a phone: no time, which never fits; the timed state and the
   // full timestamp are its title and the first line of the dock's More.
-  const phoneSaveState = draftState?.label ?? saveStateText(false);
+  const phoneSaveState = draftState?.label ?? (restoredNotice ? tHeader("restoredTyping") : saveStateText(false));
   // Y-9 (Figma 453:74799): "Live on Kitchen · until 4:00 PM", "Scheduled · Draft saved",
   // "Not scheduled · Saved". The tail is the save state whenever there is one to say
   // beyond Saved; otherwise when the page shows (the until, the schedule's window).
@@ -3869,6 +3896,62 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     else (document.activeElement as HTMLElement | null)?.blur();
   };
 
+  // F7-2 (Figma 483:79151): "Start fresh" empties the template as ONE undo step
+  // (⌘Z brings the text back, as Import from board's Replace does) and drops the
+  // kept text. No confirm and no toast: the line says Unsaved and the count 0 / 6.
+  const startFresh = () => {
+    restoredDraftRef.current = null;
+    setDraftRestored(false);
+    try {
+      localStorage.removeItem(getDraftKey());
+    } catch {
+      // Storage unavailable: nothing kept to drop.
+    }
+    const rows = numLinesRef.current;
+    const after: RowMeta = {
+      lines: Array.from({ length: rows }, () => ""),
+      alignments: Array.from({ length: rows }, () => "left" as LineAlignment),
+      wraps: Array.from({ length: rows }, () => false),
+    };
+    const before: RowMeta = {
+      lines: templateLinesRef.current.slice(),
+      alignments: lineAlignmentsRef.current.slice(),
+      wraps: lineWrapEnabledRef.current.slice(),
+    };
+    if (tipTapRef.current?.replaceTemplate(after.lines.join("\n"))) {
+      const hist = strokeMetaHistoryRef.current;
+      hist.done.push({ rows: [], alignments: [], wraps: [], replace: { before, after } });
+      hist.undone = [];
+    }
+    setTemplateInputStarted(true);
+    setTemplateLines(after.lines);
+    setLineAlignments(after.alignments);
+    setLineWrapEnabled(after.wraps);
+    // The button goes with the notice: the caret goes to line 1, not <body>.
+    requestAnimationFrame(() => {
+      // Through the editor, not the DOM: ProseMirror puts its own selection back on focus.
+      const rich = richTemplateContainerRef.current?.querySelector<TiptapEditorHTMLElement>(".ProseMirror");
+      if (editorMode === "rich" && rich?.editor && rich.offsetParent !== null) {
+        rich.editor.commands.focus("start");
+        return;
+      }
+      focusTemplate();
+      const field = document.activeElement;
+      if (field instanceof HTMLTextAreaElement) field.setSelectionRange(0, 0);
+    });
+  };
+  const startFreshButton = (
+    <button
+      type="button"
+      onClick={startFresh}
+      data-testid="page-editor-start-fresh"
+      // A text button in the line: underlined, one Tab stop, 44 px tall to a finger.
+      className="pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-1 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:-inset-y-3.5"
+    >
+      {tHeader("startFresh")}
+    </button>
+  );
+
   const requestSave = () => {
     if (alreadySavedRef.current()) return;
     saveMutation.mutate();
@@ -4264,6 +4347,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         data-testid="page-editor-save-state"
                       >
                         {headerState}
+                        {restoredNotice && (
+                          <>
+                            {" · "}
+                            {startFreshButton}
+                          </>
+                        )}
                       </Text>
                     )
                   ) : (
@@ -4301,6 +4390,20 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           >
                             {headerState}
                           </Text>
+                          {restoredNotice && (
+                            <>
+                              <Text
+                                as="span"
+                                size="xs"
+                                tone="muted"
+                                aria-hidden
+                                className="shrink-0 whitespace-pre font-mono"
+                              >
+                                {" · "}
+                              </Text>
+                              {startFreshButton}
+                            </>
+                          )}
                         </>
                       )}
                       {draftState?.onDiscard && (
@@ -4399,7 +4502,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   title={phoneStateTitle}
                   data-testid="page-editor-save-state"
                 >
-                  {phoneState}
+                  {restoredNotice && !draftState?.label ? (
+                    // F7-2: the notice and its way out on one line that never wraps;
+                    // where the words cannot fit, "Restored · Start fresh".
+                    <Text as="span" size="xs" className="@container/state-line flex w-full min-w-0 items-center">
+                      <Text as="span" size="xs" className="hidden truncate @min-[19rem]/state-line:inline">
+                        {tHeader("restoredTyping")}
+                      </Text>
+                      <Text as="span" size="xs" className="truncate @min-[19rem]/state-line:hidden">
+                        {tHeader("restoredShort")}
+                      </Text>
+                      <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
+                        {" · "}
+                      </Text>
+                      {startFreshButton}
+                    </Text>
+                  ) : (
+                    phoneState
+                  )}
                 </Text>
               )}
             </CardHeader>
@@ -4491,13 +4611,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             at every width (BB-B-29). Standalone, the builder keeps it. */}
           <CardContent className={cn("flex flex-col flex-1 min-h-0 px-0 lg:px-4 pt-0", embedded ? "pb-4" : "pb-20")}>
             <Box className="min-w-0">
-              {/* Draft restored notification */}
-              {draftRestored && (
-                <Alert className="bg-info/10 border-info/20">
-                  <AlertDescription className="text-sm">{t("draftRestored")}</AlertDescription>
-                </Alert>
-              )}
-
+              {/* F7-2: a restored new page says so in the state line; no banner row moves the workspace. */}
               {/* One workspace (184:159319; BB-E-7): Explorer | template, Console and
                 Timeline | preview and Inspector. Each column is its own stack (UX-8-3),
                 so nothing that opens in one column moves the other. The Creator IDE

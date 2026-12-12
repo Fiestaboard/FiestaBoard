@@ -4018,7 +4018,10 @@
     "deleteDescription": "元に戻せません。",
     "deleteAction": "ページを削除",
     "alreadySaved": "保存済み · {time}",
-    "alreadySavedNoTime": "保存済み"
+    "alreadySavedNoTime": "保存済み",
+    "restoredTyping": "入力中の内容を復元しました",
+    "restoredShort": "復元済み",
+    "startFresh": "最初からやり直す"
   },
   "phonePairing": {
     "title": "スマートフォンを接続",

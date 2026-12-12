@@ -4018,7 +4018,10 @@
     "deleteDescription": "Não é possível desfazer.",
     "deleteAction": "Excluir página",
     "alreadySaved": "Já guardado · {time}",
-    "alreadySavedNoTime": "Já guardado"
+    "alreadySavedNoTime": "Já guardado",
+    "restoredTyping": "Restaurado o que você estava digitando",
+    "restoredShort": "Restaurado",
+    "startFresh": "Começar do zero"
   },
   "phonePairing": {
     "title": "Conectar um celular",

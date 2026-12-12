@@ -4018,7 +4018,10 @@
     "deleteDescription": "No se puede deshacer.",
     "deleteAction": "Eliminar página",
     "alreadySaved": "Ya guardado · {time}",
-    "alreadySavedNoTime": "Ya guardado"
+    "alreadySavedNoTime": "Ya guardado",
+    "restoredTyping": "Se restauró lo que estabas escribiendo",
+    "restoredShort": "Restaurado",
+    "startFresh": "Empezar de cero"
   },
   "phonePairing": {
     "title": "Conectar un teléfono",

@@ -1,0 +1,183 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { mockHub } from "./creator-ide-hub";
+
+// FABLE-WALK-7 pack W9-A (Figma 07c steps 36–38).
+// F7-2 (483:79151): a restored new page says so in the state line, with
+//   "Start fresh"; no banner row, so nothing moves.
+// F7-3 (481:79121): the line count lives in the card's last row; at 1280 one
+//   test decides both view switches.
+// F7-5 (482:79136): under 1024 the preview header is the board's name and size,
+//   and the size pills show only where Actual size changes anything.
+
+const KEY = "fiestaboard-page-draft-new";
+const heightFor = (width: number) => (width >= 1440 ? 900 : width >= 1024 ? 768 : width >= 768 ? 1100 : 844);
+
+async function openNew(page: Page, width: number, kept: string | null) {
+  await mockHub(page, { noProblems: true });
+  await page.addInitScript(
+    ([key, line]) => {
+      if (sessionStorage.getItem("w9a-seeded")) return;
+      sessionStorage.setItem("w9a-seeded", "1");
+      localStorage.removeItem(key as string);
+      if (line === null) return;
+      localStorage.setItem(
+        key as string,
+        JSON.stringify({
+          name: "",
+          templateLines: ["", "", "", line, "", ""],
+          lineAlignments: Array.from({ length: 6 }, () => "left"),
+          lineWrapEnabled: Array.from({ length: 6 }, () => false),
+          timestamp: Date.now(),
+        }),
+      );
+    },
+    [KEY, kept],
+  );
+  await page.setViewportSize({ width, height: heightFor(width) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+  await expect(page.locator(".ProseMirror").first()).toBeVisible();
+}
+
+const stateLine = (page: Page) => page.getByTestId("page-editor-save-state").locator("visible=true");
+/** The line as drawn: the desktop meta line, or the phone's state row (its hidden fallback words left out). */
+const drawnLine = (page: Page, width: number) =>
+  (width >= 1024 ? page.getByTestId("page-editor-meta") : stateLine(page)).evaluate((el) =>
+    (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
+  );
+const cardTop = async (page: Page) => (await page.locator('[data-slot="template-card"]').first().boundingBox())!.y;
+
+for (const width of [1440, 390]) {
+  test(`${width}px: a restored new page's card sits where a fresh one's does (F7-2)`, async ({ page, browser }) => {
+    const fresh = await browser.newPage();
+    await openNew(fresh, width, null);
+    await expect(stateLine(fresh)).toHaveText("Unsaved");
+    const freshTop = await cardTop(fresh);
+    await fresh.close();
+
+    await openNew(page, width, "SECOND TRY");
+    await expect(page.locator(".ProseMirror").first()).toContainText("SECOND TRY");
+    await expect.poll(() => drawnLine(page, width)).toMatch(/Restored what you were typing · Start fresh$/);
+    await expect(page.getByText(/It isn.t saved yet/)).toHaveCount(0);
+    expect(await cardTop(page)).toBe(freshTop);
+  });
+}
+
+test("390px: the notice and Start fresh fit the phone's state line on one line (F7-2)", async ({ page }) => {
+  await openNew(page, 390, "SECOND TRY");
+  const line = stateLine(page);
+  await expect.poll(() => drawnLine(page, 390)).toBe("Restored what you were typing · Start fresh");
+  const fits = await line.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.scrollWidth <= el.clientWidth && box.height <= 20 && box.right <= innerWidth;
+  });
+  expect(fits).toBe(true);
+  const button = page.getByRole("button", { name: "Start fresh" });
+  await expect(button).toBeVisible();
+});
+
+test("1440px: the meta reads size, board, then the notice (F7-2, F7-4)", async ({ page }) => {
+  await openNew(page, 1440, "SECOND TRY");
+  await expect
+    .poll(() => drawnLine(page, 1440))
+    .toBe("Flagship 22 × 6 · Kitchen board · Restored what you were typing · Start fresh");
+});
+
+test("1440px: Start fresh empties the template in one undo step, with no confirm (F7-2)", async ({ page }) => {
+  await openNew(page, 1440, "SECOND TRY");
+  page.on("dialog", (dialog) => {
+    throw new Error(`unexpected dialog: ${dialog.message()}`);
+  });
+  await page.getByRole("button", { name: "Start fresh" }).click();
+  await expect(stateLine(page)).toHaveText("Unsaved");
+  await expect(page.getByTestId("template-line-count")).toHaveText(/^0 \/ 6 lines/);
+  await expect(page.locator(".ProseMirror").first()).not.toContainText("SECOND TRY");
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  // The caret is on line 1, so ⌘Z is the template's.
+  await expect(page.getByTestId("template-caret")).toHaveText("Ln 1, Col 1");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.locator(".ProseMirror").first()).toContainText("SECOND TRY");
+  await expect(page.getByTestId("template-line-count")).toHaveText(/^4 \/ 6 lines/);
+  await expect(stateLine(page)).toHaveText("Unsaved");
+});
+
+// F7-3
+async function openSaved(page: Page, width: number, panel = false) {
+  await mockHub(page, panel ? { deviceType: "panel", panelBoard: true } : {});
+  await page.addInitScript(() => localStorage.removeItem("fiestaboard.templateEditor.chipsShow"));
+  await page.setViewportSize({ width, height: heightFor(width) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+  await expect(page.getByRole("textbox", { name: "Template editor" })).toBeVisible();
+}
+
+const preview = (page: Page) => page.locator("#page-editor-preview");
+const templateHeader = (page: Page) => page.locator('[data-slot="page-editor-template-title"]');
+
+async function homes(page: Page) {
+  const chips = await templateHeader(page).getByRole("group", { name: "Chips show" }).locator("visible=true").count();
+  const data = await preview(page).getByRole("radiogroup", { name: "Preview data" }).locator("visible=true").count();
+  return { chips: chips ? "header" : "view", data: data ? "header" : "view" };
+}
+
+test("1280px, Den TV, Explorer closed: both switches in their headers (F7-3)", async ({ page }) => {
+  await openSaved(page, 1280, true);
+  await page.waitForTimeout(300);
+  expect(await homes(page)).toEqual({ chips: "header", data: "header" });
+});
+
+test("1280px, Den TV, Explorer open: both switches in View (F7-3)", async ({ page }) => {
+  await openSaved(page, 1280, true);
+  await page.getByRole("button", { name: "Explorer", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await homes(page)).toEqual({ chips: "view", data: "view" });
+  await preview(page).getByTestId("preview-view-menu").click();
+  const items = await page.getByRole("menu").getByRole("menuitemradio").allInnerTexts();
+  expect(items.map((text) => text.trim().split(/\s/)[0]).slice(0, 5)).toEqual([
+    "Live",
+    "Sample",
+    "Missing",
+    "Values",
+    "Names",
+  ]);
+});
+
+for (const width of [1440, 1280, 390]) {
+  test(`${width}px: the line count is in the card's last row, before the readout (F7-3)`, async ({ page }) => {
+    await openSaved(page, width, true);
+    const lastRow = page.locator('[data-slot="chip-readout"]');
+    await expect(lastRow.getByTestId("template-line-count")).toHaveText(/^\d+ \/ 14 lines/);
+    await expect(page.locator('[data-slot="template-card-header"]').getByTestId("template-line-count")).toHaveCount(0);
+    if (width >= 768) await expect(page.getByTestId("template-caret")).toBeVisible();
+  });
+}
+
+// F7-5
+test("900px, Den TV: the header names the board and size whole, without Live preview (F7-5)", async ({ page }) => {
+  await openSaved(page, 900, true);
+  const header = preview(page).locator('[data-slot="editor-preview-header"]');
+  await expect(header).not.toContainText("Live preview");
+  const title = header.getByTestId("preview-dock-title");
+  await expect(title).toHaveText("Kitchen board · 34 × 14");
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // Fit is smaller than actual size: the pills act, so they show.
+  await expect(header.getByRole("group", { name: "Preview size" })).toBeVisible();
+});
+
+test("900px, Kitchen: no size pills where Actual size changes nothing (F7-5)", async ({ page }) => {
+  await openSaved(page, 900);
+  const header = preview(page).locator('[data-slot="editor-preview-header"]');
+  await expect(header.getByTestId("preview-dock-title")).toHaveText("Kitchen board · 22 × 6");
+  await page.waitForTimeout(300);
+  await expect(header.getByRole("group", { name: "Preview size" })).toHaveCount(0);
+});
+
+test("900px, a new page: the header has the board's name from the first paint (F7-5)", async ({ page }) => {
+  await openNew(page, 900, null);
+  const header = preview(page).locator('[data-slot="editor-preview-header"]');
+  await expect(header.getByTestId("preview-dock-title")).toHaveText("Kitchen board · 22 × 6");
+  await expect(header.getByRole("group", { name: "Preview size" })).toHaveCount(0);
+});

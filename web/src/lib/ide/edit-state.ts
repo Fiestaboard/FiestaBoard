@@ -34,3 +34,25 @@ export function derivePreviewDisplay(showingNow: boolean, scheduled: boolean): P
 export function offersDraft(display: PreviewDisplayState): boolean {
   return display !== "not-scheduled";
 }
+
+/** What a new page keeps in this browser, as far as "is this still the restored text" asks. */
+export interface KeptText {
+  name: string;
+  templateLines: string[];
+}
+
+/**
+ * F7-2: whether the editor still holds exactly the text the browser restored.
+ * Trailing blank rows are the board's padding, not an edit: the editor pads a
+ * restored template to the board's height.
+ */
+export function holdsRestoredText(restored: KeptText, current: KeptText): boolean {
+  const trim = (lines: string[]) => {
+    let end = lines.length;
+    while (end > 0 && lines[end - 1] === "") end--;
+    return lines.slice(0, end);
+  };
+  const a = trim(restored.templateLines);
+  const b = trim(current.templateLines);
+  return restored.name === current.name && a.length === b.length && a.every((line, i) => line === b[i]);
+}
