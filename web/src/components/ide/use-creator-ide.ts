@@ -31,6 +31,8 @@ const discardedToastId = (pageId: string) => `draft-discarded-${pageId}`;
 
 /** How often the IDE re-reads the editor's state (unsaved, mirroring, content). */
 export const BUILDER_POLL_MS = 1000;
+/** How long the first problem count waits for the editor's cards to settle. */
+const CARDS_SETTLE_MS = 3000;
 /** Quiet time after typing before the Problems console re-validates. */
 export const VALIDATE_DEBOUNCE_MS = 600;
 /** H8 and H9b reads refresh on this cadence while the editor is open. */
@@ -238,6 +240,15 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     placeholderData: (previous) => previous,
     retry: false,
   });
+  // The first check is counted once the editor's cards agree on it; a render that
+  // never comes (an error, a hidden surface) is not waited on for long.
+  const checkAnswered = validation.data !== undefined;
+  const [cardsWaitOver, setCardsWaitOver] = useState(false);
+  useEffect(() => {
+    if (!checkAnswered || cardsWaitOver) return;
+    const timer = setTimeout(() => setCardsWaitOver(true), CARDS_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [checkAnswered, cardsWaitOver]);
   const render = useQuery({
     queryKey: ideKeys.render(targetKey),
     queryFn: () => pageHistoryApi.renderAtBoard(JSON.parse(targetKey) as IdeTemplateTarget),
@@ -527,7 +538,9 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     display,
     problems,
     /** Z-9: the first check has answered, so the problem count is a count (not a 0 that turns into 2). */
-    problemsChecked: validation.data !== undefined,
+    // The first check has answered and the cards agree on what it found (or a
+    // render that never comes is not waited on past CARDS_SETTLE_MS).
+    problemsChecked: validation.data !== undefined && (builder.carded?.settled !== false || cardsWaitOver),
     warnings,
     validationError: validation.isError,
     saveDraft,

@@ -39,13 +39,35 @@ async function leftColumnTops(page: Page) {
   );
 }
 
+/**
+ * The load has settled: the hub check's line-overflow card mounts under the
+ * template card a beat after the Console, moving the Console down 40 px. The
+ * baseline is taken once the left column holds still for 400 ms.
+ */
+async function settledTops(page: Page) {
+  let previous = (await leftColumnTops(page)).join(",");
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(400);
+        const now = (await leftColumnTops(page)).join(",");
+        const still = now === previous;
+        previous = now;
+        return still;
+      },
+      { timeout: 10_000, intervals: [0] },
+    )
+    .toBe(true);
+  return leftColumnTops(page);
+}
+
 for (const width of [1440, 1024]) {
   test(`${width}px: growth in the preview column never moves the template column (UX-8-3)`, async ({ page }) => {
     await mockHub(page);
     await open(page, width);
     await expect(page.getByRole("region", { name: "Console" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
-    const before = await leftColumnTops(page);
+    const before = await settledTops(page);
     // What the formula editor, Inspect's hint or the Missing card do: grow the
     // preview column under the preview card (the workbench's right half).
     await page.locator('[data-slot="editor-preview"]').evaluate((preview) => {

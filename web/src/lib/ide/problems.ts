@@ -27,6 +27,12 @@ export interface CardedLines {
   grow?: readonly { line: number; now: number }[];
   /** Wrapped lines with variables the shown render stopped short, with what doesn't show (FABLE-2687 B). */
   stopped?: readonly { line: number; hidden: string }[];
+  /**
+   * The cards have answered for the template on screen (the hub's line check and
+   * the shown render). Until then a too-long line may still prove "fits now, can
+   * grow" (a warning), so the Console does not count it. Absent: settled.
+   */
+  settled?: boolean;
 }
 
 /**

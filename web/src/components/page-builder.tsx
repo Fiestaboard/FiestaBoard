@@ -1779,7 +1779,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // page, and re-seed later only while the editor is clean. Read through a
   // ref so the effect does not re-run on every keystroke.
   const hasUnsavedChangesRef = useRef(false);
-  const cardedLinesRef = useRef<CardedLines>({ overflow: [], pastBoard: [] });
+  const cardedLinesRef = useRef<CardedLines>({ overflow: [], pastBoard: [], settled: false });
   // Y-3: a new page's text kept in this browser holds exactly what the editor
   // shows, so a reload loses nothing; and once discarded, nothing is kept again.
   const localDraftCurrentRef = useRef(false);
@@ -4015,8 +4015,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       pastBoard: [...lineOverflow.pastBoard.map((row) => row.line), ...stopped.map((short) => short.line)],
       grow: overflowsNow.grow.map((line) => ({ line: line.line, now: line.now })),
       stopped: stopped.map((short) => ({ line: short.line, hidden: short.hidden })),
+      // The Console's flicker (38 → 104 → 38 px after every load): the hub's
+      // check counted a growable line as a problem before the render said so.
+      // Settled for the template on screen: a check of the lines as they were a
+      // beat ago (or of the empty editor before the page loaded) is not one.
+      settled:
+        lineOverflow.settled &&
+        // The render that says what each line measures today (Z-1) has landed:
+        // a pending render shows "" or the last one, which measure nothing true.
+        !previewMutation.isPending &&
+        (formulaIde.previewOverride !== null ||
+          preview !== null ||
+          !debouncedTemplateLines.some((line) => line.trim().length > 0)) &&
+        debouncedTemplateLines.length === templateLines.length &&
+        debouncedTemplateLines.every((line, index) => line === templateLines[index]),
     };
-  }, [overflowsNow, lineOverflow.pastBoard, templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports]);
+  }, [
+    debouncedTemplateLines,
+    previewMutation.isPending,
+    formulaIde.previewOverride,
+    preview,
+    overflowsNow,
+    lineOverflow.pastBoard,
+    lineOverflow.settled,
+    shownPreviewMessage,
+    templateLines,
+    lineWrapEnabled,
+    dims.rows,
+    dims.cols,
+    shownLineReports,
+  ]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);
