@@ -205,18 +205,37 @@ describe("Colors popover (X-9)", () => {
     expect(inserted).toEqual([]);
   });
 
-  // FABLE-2681 M1: after a swatch click the caret is back in the template;
-  // "3 PM" typed there is text, not a yellow tile.
-  it("leaves digits typed in the template to the template while it is open", async () => {
+  // FABLE-WALK-4 Y-10 overrules FABLE-2681 M1: the hint says "1–8 pick" while
+  // it is open, so after a swatch click (caret back in the template) a 3 is a
+  // yellow tile, not a 3 on the board.
+  it("picks with a digit typed in the template after a swatch click", async () => {
     const template = document.body.appendChild(document.createElement("textarea"));
-    const user = await openColors(template);
-    await user.click(screen.getByRole("option", { name: /Blue/ }));
-    template.focus();
-    await user.keyboard("3 PM");
-    expect(inserted).toEqual(["{{blue}}"]);
-    expect(template.value).toBe("3 PM");
-    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
-    template.remove();
+    try {
+      const user = await openColors(template);
+      await user.click(screen.getByRole("option", { name: /Blue/ }));
+      template.focus();
+      await user.keyboard("3");
+      expect(inserted).toEqual(["{{blue}}", "{{yellow}}"]);
+      expect(template.value).toBe("");
+      expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+    } finally {
+      template.remove();
+    }
+  });
+
+  // Y-10: any other printable key ends the colour run and is typed.
+  it("closes when a letter is typed in the template, and the letter is typed", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    try {
+      const user = await openColors(template);
+      template.focus();
+      await user.keyboard("P");
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+      expect(template.value).toBe("P");
+      expect(inserted).toEqual([]);
+    } finally {
+      template.remove();
+    }
   });
 
   it("puts focus back on Color after a digit pick, so a run of digits keeps picking", async () => {

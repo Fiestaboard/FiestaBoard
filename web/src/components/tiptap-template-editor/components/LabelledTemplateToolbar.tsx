@@ -173,6 +173,17 @@ function useRovingTabStop(ref: React.RefObject<HTMLElement | null>) {
   };
 }
 
+/** Hands a panel's close function to its owner while the panel is open (Y-10). */
+function CloseHandle({ close, into }: { close: () => void; into: { current: (() => void) | null } }) {
+  useEffect(() => {
+    into.current = close;
+    return () => {
+      into.current = null;
+    };
+  }, [close, into]);
+  return null;
+}
+
 /**
  * The Colors popover as one row (FABLE-2681 S3): eight swatches carrying the
  * digit that picks them, then the board's code-62 glyph (degree or heart), and
@@ -326,29 +337,39 @@ export function LabelledTemplateToolbar({
     return () => cancelAnimationFrame(frame);
   }, [pendingEntity, insert]);
 
-  // X-9: while Colors is open, 1–8 pick a colour (the order of the swatches) —
-  // only while focus is in Colors itself. A digit typed in the template is
-  // text (FABLE-2681 M1). After a digit pick focus goes back to the Color
-  // button, so a run of digits keeps picking.
+  // X-9: while Colors is open, 1–8 pick a colour (the order of the swatches),
+  // in Colors and in the template alike: the hint says so for as long as it
+  // shows (FABLE-WALK-4 Y-10, overruling FABLE-2681 M1). Any other printable
+  // key typed in the template closes it and is typed. A digit pressed in
+  // Colors hands focus back to the Color button, so a run keeps picking (R2).
+  const closeColorsRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!colorsOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || !/^[1-8]$/.test(event.key)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
       const colors = colorsRef.current;
-      if (!colors || !colors.contains(event.target as Node)) return;
+      const target = event.target as Node;
+      const inColors = !!colors?.contains(target);
+      const inTemplate = !!editorDom()?.contains(target);
+      if (!inColors && !inTemplate) return;
+      if (!/^[1-8]$/.test(event.key)) {
+        if (inTemplate) closeColorsRef.current?.();
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       insert(`{{${AVAILABLE_COLORS[Number(event.key) - 1]}}}`);
+      if (!inColors) return;
       // The editor's own focus lands a frame after the insert (TipTap focuses
       // in a rAF), so Color takes focus back after that, or the next digit
-      // would be typed into the template (FABLE-2681 R2).
-      const color = colors.querySelector<HTMLElement>("[aria-haspopup]");
+      // would go to the template (FABLE-2681 R2).
+      const color = colors?.querySelector<HTMLElement>("[aria-haspopup]");
       color?.focus();
       requestAnimationFrame(() => requestAnimationFrame(() => color?.focus()));
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [colorsOpen, insert]);
+  }, [colorsOpen, insert, editorDom]);
 
   const cut = async () => {
     if (!editor || !hasSelection) return;
@@ -594,13 +615,18 @@ export function LabelledTemplateToolbar({
                 >
                   {/* X-9: picking keeps it open, as the phone sheet does. S3: one
                       numbered row, so it covers only the card's header line. */}
-                  <ColorStrip
-                    onInsert={insert}
-                    deviceType={deviceType}
-                    code62Glyph={code62Glyph}
-                    labels={colorPickerLabels}
-                    hint={strings.colorsHint}
-                  />
+                  {(close) => (
+                    <>
+                      <CloseHandle close={close} into={closeColorsRef} />
+                      <ColorStrip
+                        onInsert={insert}
+                        deviceType={deviceType}
+                        code62Glyph={code62Glyph}
+                        labels={colorPickerLabels}
+                        hint={strings.colorsHint}
+                      />
+                    </>
+                  )}
                 </ToolbarDropdown>
               </Box>
             )}
