@@ -31,6 +31,7 @@ import {
   deriveRowBands,
   GUTTER_GAP,
   GUTTER_NUMBERS,
+  measuredNowWidth,
   type MeasuredWidth,
   templateGrid,
   type TemplateRowsState,
@@ -1787,8 +1788,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const boardRowsOf = (i: number) => (collapsedRows.has(i + 1) ? (wrapLayout.rows[i] ?? 1) : 1);
     const softWraps = (i: number) => (lineHeights[i] ?? 24) >= boardRowsOf(i) * 24 + 16;
     const wrappedRows = lineHeights.flatMap((_, i) => (i < totalRows && softWraps(i) ? [i] : []));
+    // Z-1: a line with variables is "longer" only when it measures past the
+    // board today (the preview's row), not at a guessed 10 per chip.
+    const nowWidth = measuredNowWidth(templateLines, previewRows, null, boardWidth);
+    const boardCuts = (i: number) => {
+      const today = (templateLines[i] ?? "").includes("{{") && previewRows ? nowWidth(i + 1) : undefined;
+      return today !== undefined ? today > boardWidth : (rowTiles[i] ?? 0) > boardWidth;
+    };
     const wrapNote = (i: number) =>
-      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth, line: i + 1 });
+      tCard(boardCuts(i) ? "wrapsLonger" : "wrapsFits", { cols: boardWidth, line: i + 1 });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,

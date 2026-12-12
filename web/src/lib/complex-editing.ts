@@ -241,6 +241,113 @@ export function lineOverflows(response: TemplateValidationAtResponse | undefined
 }
 
 /**
+ * A line the hub measured past the board's width only at its variables'
+ * longest (`max_length`), while today it fits (FABLE-WALK-5 Z-1, 07c
+ * 459:75918): an amber "Fits now · can grow" row, never the red card.
+ */
+export interface GrowingLine {
+  /** One-based template line. */
+  line: number;
+  /** Columns the line measures today, in the preview mode in use. */
+  now: number;
+  maxColumns: number;
+  /** Columns it can run to with its variables at their longest. */
+  longest: number;
+  /** Columns the board would cut at that longest. */
+  cut: number;
+}
+
+/** H5's line report, as much as the overflow split reads (`LineDiagnostic`). */
+export interface MeasuredLine {
+  line: number;
+  /** The widest row the line showed, in drawn tiles, before the board cut it. */
+  widest: number;
+}
+
+/** The text after a line's last `{{…}}` part: what the board draws at its end. */
+function literalTail(text: string): string {
+  const close = text.lastIndexOf("}}");
+  return close < 0 ? text : text.slice(close + 2);
+}
+
+/**
+ * The columns each template line measures today (Z-1): H5's `widest` where
+ * the render reported the line; else the preview row's drawn width while it
+ * ends short of the board's last column and with the line's own last words.
+ * Undefined when only the hub's longest is known (a full row may be cut).
+ */
+export function measuredNowWidth(
+  lines: readonly string[],
+  previewRows: readonly string[] | null | undefined,
+  lineReports: readonly MeasuredLine[] | null | undefined,
+  cols: number,
+): (line: number) => number | undefined {
+  const reported = new Map((lineReports ?? []).map((report) => [report.line, report.widest] as const));
+  return (line) => {
+    const widest = reported.get(line);
+    if (widest !== undefined) return widest;
+    const row = previewRows?.[line - 1];
+    if (row === undefined) return undefined;
+    const drawn = textTiles(row.trim());
+    if (drawn.length >= cols) return undefined;
+    // A row cut where the board's last column is a space would end short too:
+    // it fits only if it ends with the line's own last words.
+    const tail = lineTiles(literalTail(lines[line - 1] ?? ""))
+      .join("")
+      .trim()
+      .toUpperCase();
+    if (tail && !drawn.join("").toUpperCase().endsWith(tail)) return undefined;
+    return drawn.length;
+  };
+}
+
+/**
+ * The hub's `line_too_long` verdicts split by what the line measures today
+ * (Z-1): cut now (the red card, the cut marker and its badge), or fits now and
+ * can grow (the amber row). A line measured today keeps the measured numbers.
+ */
+export function splitOverflows(
+  overflows: readonly LineOverflow[],
+  now: (line: number) => number | undefined,
+): { cut: LineOverflow[]; grow: GrowingLine[] } {
+  const cut: LineOverflow[] = [];
+  const grow: GrowingLine[] = [];
+  for (const overflow of overflows) {
+    const width = now(overflow.line);
+    if (width === undefined) cut.push(overflow);
+    else if (width <= overflow.maxColumns)
+      grow.push({
+        line: overflow.line,
+        now: width,
+        maxColumns: overflow.maxColumns,
+        longest: overflow.columns,
+        cut: overflow.cut,
+      });
+    else cut.push({ ...overflow, columns: width, cut: width - overflow.maxColumns });
+  }
+  return { cut, grow };
+}
+
+/**
+ * The variable on a line that can run longest (Z-1's "Event name can run to
+ * 22 characters"): its field as words and its `max_length`; null when no
+ * variable on the line has one.
+ */
+export function longestVariable(
+  text: string,
+  maxLengths: Readonly<Record<string, number>> | null | undefined,
+): { name: string; maxLength: number } | null {
+  let found: { name: string; maxLength: number } | null = null;
+  for (const match of text.matchAll(/\{\{\s*([a-z_][a-z0-9_]*)(?::[\w-]+)?\.([a-z0-9_]+)/g)) {
+    const maxLength = maxLengths?.[`${match[1]}.${match[2]}`];
+    if (typeof maxLength !== "number" || (found && found.maxLength >= maxLength)) continue;
+    const words = match[2].replace(/_/g, " ").trim();
+    found = { name: words.charAt(0).toUpperCase() + words.slice(1), maxLength };
+  }
+  return found;
+}
+
+/**
  * A line the hub says loses rows on the board, in the hub's words: past the last
  * row (`beyond_board`, W-1), or a wrap a line below stops short (`wrap_stopped`,
  * FABLE-2659).
@@ -484,7 +591,13 @@ interface PlannedRows {
  * overflow card's "32 of 22 columns"), by the line's text; undefined when it
  * has none (FABLE-WALK-4 Y-7).
  */
-export type MeasuredWidth = (text: string) => number | undefined;
+export type MeasuredWidth = ((text: string) => number | undefined) & {
+  /**
+   * Wrap ahead of growth (Z-1, "Wrap in case it grows"): the width is today's,
+   * so nothing moves now, and the toast says the line will wrap when it grows.
+   */
+  ahead?: boolean;
+};
 
 /** Rows a line takes when it wraps: its text's, or for data parts the measured width's. */
 function rowsWhenWrapped(text: string, cols: number, measure?: MeasuredWidth): number | null {

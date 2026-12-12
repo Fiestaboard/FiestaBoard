@@ -1,17 +1,24 @@
 "use client";
 
-import { Badge, Box, EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
-import { useId } from "react";
+import { Alert, Badge, Box, Button, EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
+import { QueryClientContext } from "@tanstack/react-query";
+import { useContext, useId } from "react";
 
 import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import type { LineAlignment } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 import { useTranslations } from "@/i18n/translations";
+import type { TemplateVariables } from "@/lib/api/templates";
 import {
   applyWrapPlans,
+  type GrowingLine,
   type LineOverflow,
+  longestVariable,
+  type MeasuredLine,
+  measuredNowWidth,
   type MeasuredWidth,
   overflowCutText,
   type RowsPastBoard,
+  splitOverflows,
   usedLineCount,
   type WrapPlan,
   wrapPlan,
@@ -40,7 +47,7 @@ export interface HostRows {
  * Problems console titles them.
  */
 export function LineOverflowWarnings({
-  overflows,
+  overflows: allOverflows,
   pastBoard = [],
   lines,
   rows,
@@ -51,7 +58,11 @@ export function LineOverflowWarnings({
   onWrap,
   onWrapLines,
   hostRows,
+  previewRows,
+  lineReports,
+  maxLengths,
 }: {
+  /** The hub's `line_too_long` verdicts: measured with variables at their longest. */
   overflows: readonly LineOverflow[];
   /** Lines the hub says run past the board's last row. */
   pastBoard?: readonly RowsPastBoard[];
@@ -81,11 +92,31 @@ export function LineOverflowWarnings({
    * card's caption stays true (FABLE-2680 M2).
    */
   hostRows?: HostRows;
+  /**
+   * The rows the preview shows (Z-1): a line the hub measured past the width
+   * only at its longest, while its row today ends short, gets the amber "Fits
+   * now · can grow" row instead of the red card.
+   */
+  previewRows?: readonly string[] | null;
+  /** H5's line report (`widest`), when the render sent one: today's width, measured. */
+  lineReports?: readonly MeasuredLine[] | null;
+  /** Variables' longest values by `plugin.field`; else the variable catalog already fetched. */
+  maxLengths?: Readonly<Record<string, number>> | null;
 }) {
   const t = useTranslations("complexEditing");
   const tIde = useTranslations("creatorIde");
   const reasonId = useId();
-  const cols = overflows[0]?.maxColumns ?? 0;
+  const queryClient = useContext(QueryClientContext);
+  const longestValues =
+    maxLengths ?? queryClient?.getQueryData<TemplateVariables>(["template-variables"])?.max_lengths ?? null;
+  const cols = allOverflows[0]?.maxColumns ?? 0;
+  // Z-1 (459:75918): the red card speaks only about what the line measures
+  // today; a line that fits now and can grow gets one quiet amber row.
+  const { cut: overflowsNow, grow } = splitOverflows(
+    allOverflows,
+    measuredNowWidth(lines, previewRows, lineReports, cols),
+  );
+  const overflows = overflowsNow;
   // Y-7: the width the hub measured each listed line at, by its text, so a line
   // with variables plans its wrap from it ("32 of 22 columns").
   const widths = new Map(overflows.map((overflow) => [lines[overflow.line - 1] ?? "", overflow.columns]));
@@ -108,7 +139,7 @@ export function LineOverflowWarnings({
   // template's words; a wrap that runs past it or is stopped keeps the hub's.
   const pastLines = pastBoard.filter((past) => past.kind === "beyond_board" && past.line > rows);
   const [firstPast, ...morePast] = pastBoard.filter((past) => !pastLines.includes(past));
-  if (!first && !firstPast && pastLines.length === 0) return null;
+  if (!first && !firstPast && pastLines.length === 0 && grow.length === 0) return null;
   const pageLines = usedLineCount(lines);
   const time = checkedAt?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   // W-11 (M2): who checked it and when is the card's tooltip, not a caption in it.
@@ -123,13 +154,13 @@ export function LineOverflowWarnings({
   };
   const numbers = (overflow: LineOverflow) =>
     t("overflowTitle", { columns: overflow.columns, maxColumns: overflow.maxColumns, cut: overflow.cut });
-  const wrap = (targets: number[]) => {
+  const wrap = (targets: number[], plan: MeasuredWidth = measure) => {
     // The template editor wraps with the plan, as one undo step (X-1); without
     // one, the same plan on the host's rows; set wrap only as a last resort.
-    if (onWrapLines?.(targets, measure)) {
+    if (onWrapLines?.(targets, plan)) {
       // taken
     } else if (hostRows) {
-      wrapHostRows(targets, measure);
+      wrapHostRows(targets, plan);
     } else {
       targets.forEach((line) => onWrap(line));
     }
@@ -181,6 +212,33 @@ export function LineOverflowWarnings({
     return plan.moved ? moves(plan.moved) : null;
   })();
   const captionId = `${reasonId}-caption`;
+
+  // Z-1: "Wrap in case it grows" sets wrap at today's width, so nothing moves
+  // until the value does; it is off when the board has no row to grow into.
+  const growRows = grow
+    .filter((line) => !wrapped[line.line - 1])
+    .map((line) => {
+      const text = lines[line.line - 1] ?? "";
+      const longest: MeasuredWidth = (candidate) => (candidate === text ? line.longest : undefined);
+      return { line, text, plan: wrapPlan(lines, wrapped, line.line, rows, cols, longest) };
+    });
+  const growMeta = ({ line, text }: { line: GrowingLine; text: string }) => {
+    const variable = longestVariable(text, longestValues);
+    const counts = { now: line.now, maxColumns: line.maxColumns, cut: line.cut };
+    return variable
+      ? t("overflowGrowMeta", { ...counts, name: variable.name, maxLength: variable.maxLength })
+      : t("overflowGrowMetaNoName", { ...counts, longest: line.longest });
+  };
+  const growFull = (line: number, plan: WrapPlan) =>
+    boardName
+      ? t("overflowGrowFull", { board: boardName, rows, line, count: plan.needsRows })
+      : t("overflowGrowFullNoBoard", { rows, line, count: plan.needsRows });
+  const wrapAhead = (line: GrowingLine, text: string) => {
+    const today: MeasuredWidth = Object.assign((candidate: string) => (candidate === text ? line.now : undefined), {
+      ahead: true,
+    });
+    wrap([line.line], today);
+  };
 
   return (
     <Stack gap="2" data-slot="line-overflow-warnings">
@@ -244,6 +302,45 @@ export function LineOverflowWarnings({
           </EditorWarning>
         </Box>
       )}
+      {growRows.map(({ line, text, plan: growPlan }) => {
+        const growCaptionId = `${reasonId}-grow-${line.line}`;
+        return (
+          <Alert
+            key={line.line}
+            variant="warning"
+            data-slot="line-overflow-grow"
+            className={touch ? "flex flex-col gap-1.5 rounded-lg p-3" : "flex flex-col gap-2 rounded-lg p-3.5"}
+          >
+            <Text as="span" className="flex flex-wrap items-center gap-2">
+              <Badge variant="formula">{t("overflowLine", { line: line.line })}</Badge>
+              <Text as="span" size="sm" weight="semibold">
+                {t("overflowGrowTitle")}
+              </Text>
+            </Text>
+            <Text as="span" size="xs" tone="muted" className="block">
+              {growMeta({ line, text })}
+            </Text>
+            <Text
+              as="span"
+              className={touch ? "flex flex-col items-stretch gap-2" : "inline-flex flex-wrap items-center gap-2"}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size={touch ? "touch" : "sm"}
+                disabled={!growPlan.fits}
+                aria-describedby={growCaptionId}
+                onClick={() => wrapAhead(line, text)}
+              >
+                {t("overflowGrowWrap")}
+              </Button>
+              <Text as="span" id={growCaptionId} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
+                {growPlan.fits ? t("overflowGrowCaption") : growFull(line.line, growPlan)}
+              </Text>
+            </Text>
+          </Alert>
+        );
+      })}
       {pastLines.length > 0 && (
         <EditorWarning
           kind="line-overflow"

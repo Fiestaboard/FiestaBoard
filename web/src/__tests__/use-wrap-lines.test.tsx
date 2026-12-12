@@ -138,3 +138,21 @@ describe("useWrapLines (X-1)", () => {
     expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
   });
 });
+
+describe("useWrapLines ahead of growth (Z-1)", () => {
+  const LAUNCH = ["NOW {{countdown.event_name}} {{date_time.year}}", "", "", "", "", ""];
+
+  it("sets wrap without moving a row and says the line will wrap when it grows", () => {
+    const { wrap, replaceRows, applyRows } = setup(LAUNCH);
+    const today = Object.assign((text: string) => (text === LAUNCH[0] ? 15 : undefined), { ahead: true });
+    wrap([1], today);
+    expect(replaceRows).not.toHaveBeenCalled();
+    expect(applyRows).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lines: LAUNCH, wraps: [true, ...Array(5).fill(false)] }),
+    );
+    expect(toast).toHaveBeenCalledWith(
+      "Line 1 will wrap when it grows",
+      expect.objectContaining({ action: expect.anything() }),
+    );
+  });
+});

@@ -88,7 +88,11 @@ export function useWrapLines<A>({
     });
     if (!changesBoard) return;
     toastRef.current = toast(
-      at.length === 1 ? t("overflowWrapped", { line: at[0] }) : t("overflowWrappedMany", { count: at.length }),
+      measure?.ahead && at.length === 1
+        ? t("overflowWrapAhead", { line: at[0] })
+        : at.length === 1
+          ? t("overflowWrapped", { line: at[0] })
+          : t("overflowWrappedMany", { count: at.length }),
       { action: { label: t("undo"), onClick: revert } },
     );
   };

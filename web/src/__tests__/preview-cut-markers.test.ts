@@ -14,3 +14,13 @@ describe("cutCells (BB-E-10)", () => {
     expect(cutCells([overflow(2), overflow(7)], 6, 22, [false, true])).toEqual([]);
   });
 });
+
+describe("cutCells · measured today (Z-1)", () => {
+  const longest = { line: 1, columns: 31, maxColumns: 22, cut: 9 };
+  it("marks nothing on a line that fits today", () => {
+    expect(cutCells([longest], 6, 22, [], () => 15)).toEqual([]);
+  });
+  it("counts what is cut today on a line cut today", () => {
+    expect(cutCells([longest], 6, 22, [], () => 26)).toEqual([{ line: 1, cut: 4, row: 0, col: 21 }]);
+  });
+});

@@ -10,11 +10,14 @@ import {
   duplicateBand,
   isBigBoard,
   lineOverflows,
+  longestVariable,
+  measuredNowWidth,
   moveBand,
   noteSeamMarks,
   overflowCutText,
   rowsPastBoard,
   seamStraddles,
+  splitOverflows,
   templateGrid,
   usedLineCount,
   wrapPlan,
@@ -538,5 +541,64 @@ describe("wrapPlan with a measured width (Y-7)", () => {
     expect(wrapped).toEqual([3]);
     expect(after.lines).toEqual(["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""]);
     expect(after.wraps[2]).toBe(true);
+  });
+});
+
+describe("measuredNowWidth (Z-1)", () => {
+  const LINE = ["NOW {{countdown.event_name}} {{date_time.year}}"];
+
+  it("reads a preview row that ends short of the board as what the line measures today", () => {
+    const now = measuredNowWidth(LINE, ["NOW LAUNCH 2026       "], null, 22);
+    expect(now(1)).toBe(15);
+  });
+
+  it("knows nothing from a row the board fills to its last column", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("does not trust a short row that lost the line's own last words to the cut", () => {
+    const lines = ["{{countdown.event_name}} TONIGHT"];
+    // Cut where column 22 is a space: the row ends short, but "TONIGHT" is gone.
+    const now = measuredNowWidth(lines, ["SUMMER STREET FESTIV  "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("takes the render's own measured width over the preview row", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], [{ line: 1, widest: 31 }], 22);
+    expect(now(1)).toBe(31);
+  });
+});
+
+describe("splitOverflows (Z-1)", () => {
+  const overflow = { line: 1, columns: 31, maxColumns: 22, cut: 9 };
+
+  it("puts a line that fits today in the can-grow list with both widths", () => {
+    expect(splitOverflows([overflow], () => 15)).toEqual({
+      cut: [],
+      grow: [{ line: 1, now: 15, maxColumns: 22, longest: 31, cut: 9 }],
+    });
+  });
+
+  it("keeps a line whose width today is unknown as cut", () => {
+    expect(splitOverflows([overflow], () => undefined)).toEqual({ cut: [overflow], grow: [] });
+  });
+
+  it("says the measured numbers for a line cut today", () => {
+    expect(splitOverflows([overflow], () => 26).cut).toEqual([{ line: 1, columns: 26, maxColumns: 22, cut: 4 }]);
+  });
+});
+
+describe("longestVariable (Z-1)", () => {
+  it("names the variable on the line that can run longest, as words", () => {
+    const text = "NOW {{countdown.event_name}} {{date_time.year}}";
+    expect(longestVariable(text, { "countdown.event_name": 22, "date_time.year": 4 })).toEqual({
+      name: "Event name",
+      maxLength: 22,
+    });
+  });
+
+  it("is null when no variable on the line has a known longest value", () => {
+    expect(longestVariable("NOW {{countdown.event_name}}", {})).toBeNull();
   });
 });
