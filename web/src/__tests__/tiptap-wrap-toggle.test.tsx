@@ -60,7 +60,8 @@ async function editorWithCaretOnLine1(): Promise<Editor> {
   return editor!;
 }
 
-const toggle = () => screen.findByRole("button", { name: /toggle wrap/i });
+// The labelled toolbar (W5-B2) names it "Wrap this line onto the rows below".
+const toggle = () => screen.findByRole("button", { name: /wrap this line onto the rows below/i });
 
 /** The wrap state the editor last reported for one row. */
 function lastWrap(spy: ReturnType<typeof vi.fn>, row: number): boolean | undefined {
