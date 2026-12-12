@@ -152,14 +152,14 @@ describe("the overflow card's wrap request (X-1)", () => {
 describe("the cut text in the template (X-1)", () => {
   const cut = () => [...document.querySelectorAll('[data-slot="overflow-cut"]')].map((el) => el.textContent).join("");
 
-  it("underlines the characters past the board's width", async () => {
-    renderEditor(KITCHEN);
+  it("underlines the characters past the board's width on a line the card lists", async () => {
+    renderEditor(KITCHEN, { cutLines: [1] });
     await waitFor(() => expect(cut()).toBe("LONG FOR THE KITCHEN"));
   });
 
   // FABLE-2680 should-fix: the cut text soft-wraps with the rest of the row.
   it("lets the underlined text wrap with the row", async () => {
-    renderEditor(KITCHEN);
+    renderEditor(KITCHEN, { cutLines: [1] });
     await waitFor(() => expect(document.querySelector('[data-slot="overflow-cut"]')).not.toBeNull());
     expect(document.querySelector('[data-slot="overflow-cut"]')?.getAttribute("style")).toContain(
       "white-space: inherit",
@@ -167,8 +167,25 @@ describe("the cut text in the template (X-1)", () => {
   });
 
   it("underlines nothing on a line that wraps", async () => {
-    renderEditor(KITCHEN, { lineWrapEnabled: [true, ...Array(5).fill(false)] });
+    renderEditor(KITCHEN, { lineWrapEnabled: [true, ...Array(5).fill(false)], cutLines: [1] });
     await editorWithCaretOnLine1();
+    expect(cut()).toBe("");
+  });
+
+  // FABLE-WALK-4 Y-1: the mark follows the card's measure, never raw characters.
+  it("underlines nothing on a line the card does not list", async () => {
+    renderEditor(KITCHEN);
+    await editorWithCaretOnLine1();
+    expect(cut()).toBe("");
+  });
+
+  it("underlines nothing in typed syntax the board shows whole (Y-1)", async () => {
+    renderEditor(["", "", "", "", "", ""], { cutLines: [1] });
+    const editor = await editorWithCaretOnLine1();
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("YEAR {{date_time.year}} OK", 1));
+    });
+    expect(editor.getText()).toContain("{{date_time.year}}");
     expect(cut()).toBe("");
   });
 });

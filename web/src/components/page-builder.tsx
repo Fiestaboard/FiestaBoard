@@ -4130,6 +4130,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onDrawBrushChange={setDrawBrush}
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
                                 boardName={previewBoard?.name}
+                                cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
