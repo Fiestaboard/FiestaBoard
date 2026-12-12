@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { measureLineBoxes } from "@/lib/complex-editing-dom";
+import { measureLineBoxes, WRAP_TEMPLATE_LINES_EVENT } from "@/lib/complex-editing-dom";
 
 vi.mock("@/lib/complex-editing-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/complex-editing-dom")>();
@@ -262,25 +262,76 @@ describe("NoteSeamSummary", () => {
 
 describe("LineOverflowWarnings", () => {
   const overflow = { line: 4, columns: 24, maxColumns: 22, cut: 2 };
+  const KITCHEN = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN", "LUNCH AT NOON", "", "BACK BY 2", "", ""];
+  const kitchenOverflow = { line: 1, columns: 42, maxColumns: 22, cut: 20 };
 
-  it("disables Wrap with the reason when the rows below are full (W-1)", async () => {
+  function renderCard(props: Partial<Parameters<typeof LineOverflowWarnings>[0]> = {}) {
     const onWrap = vi.fn();
-    render(
+    const view = render(
       <LineOverflowWarnings
-        overflows={[{ line: 5, columns: 46, maxColumns: 22, cut: 24 }]}
-        lines={["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""]}
+        overflows={[kitchenOverflow]}
+        lines={KITCHEN}
         rows={6}
         boardName="Kitchen"
         checkedAt={null}
         touch={false}
         wrapped={[]}
         onWrap={onWrap}
+        {...props}
       />,
     );
-    const wrap = screen.getByRole("button", { name: "Wrap line 5" });
+    return { onWrap, ...view };
+  }
+
+  // X-1: the title quotes the words the board cuts; the numbers are said once.
+  it("quotes the cut text in the title and says the numbers once", () => {
+    const { container } = renderCard();
+    const card = container.querySelector('[data-slot="editor-warning"]') as HTMLElement;
+    expect(within(card).getByText("“…LONG FOR THE KITCHEN” won’t show")).toBeInTheDocument();
+    expect(within(card).getAllByText(/42 of 22 columns · 20 cut off/)).toHaveLength(1);
+    expect(card).not.toHaveTextContent(/shows the first|\+20/);
+  });
+
+  it("names the cut columns when the line's text is the hub's to render", () => {
+    renderCard({ lines: ["", "", "", "{{news.headline}} TODAY"], overflows: [overflow] });
+    expect(screen.getByText("The last 2 columns won’t show")).toBeInTheDocument();
+  });
+
+  // X-1: Wrap pushes the lines below down when the board has blank rows anywhere.
+  it("offers Wrap line N above a line of text, saying what moves", async () => {
+    const { onWrap } = renderCard();
+    const wrap = screen.getByRole("button", { name: "Wrap line 1" });
+    expect(wrap).toBeEnabled();
+    expect(screen.getByText("Moves lines 2–4 down one row")).toBeVisible();
+    const asked = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener(WRAP_TEMPLATE_LINES_EVENT, asked);
+    await userEvent.click(wrap);
+    window.removeEventListener(WRAP_TEMPLATE_LINES_EVENT, asked);
+    // The template editor takes the plan; the host's set-wrap fallback is not used.
+    expect((asked.mock.calls[0][0] as CustomEvent).detail).toEqual({ lines: [1] });
+    expect(onWrap).not.toHaveBeenCalled();
+  });
+
+  it("falls back to setting wrap when no template editor takes the plan", async () => {
+    const { onWrap } = renderCard();
+    await userEvent.click(screen.getByRole("button", { name: "Wrap line 1" }));
+    expect(onWrap).toHaveBeenCalledWith(1);
+  });
+
+  it("says which lines move up when the blank rows are above them", () => {
+    renderCard({
+      lines: ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", ""],
+      overflows: [{ line: 5, columns: 46, maxColumns: 22, cut: 24 }],
+    });
+    expect(screen.getByRole("button", { name: "Wrap line 5" })).toBeEnabled();
+    expect(screen.getByText("Moves lines 4–5 up one row")).toBeVisible();
+  });
+
+  it("disables Wrap only when the board is full, with the reason (X-1)", () => {
+    renderCard({ lines: [KITCHEN[0], "B", "C", "D", "E", "F"] });
+    const wrap = screen.getByRole("button", { name: "Wrap line 1" });
     expect(wrap).toBeDisabled();
-    expect(wrap).toHaveAccessibleDescription("Needs 1 more row");
-    expect(screen.getByText("Needs 1 more row")).toBeVisible();
+    expect(wrap).toHaveAccessibleDescription("Kitchen has 6 rows · this needs 7");
   });
 
   it("names a row past the board as the Problems console does (W-1)", () => {
@@ -323,70 +374,30 @@ describe("LineOverflowWarnings", () => {
     expect(card).toHaveTextContent(message);
   });
 
-  it("shows the hub's verdict and offers to wrap the line", async () => {
-    const onWrap = vi.fn();
-    render(
-      <LineOverflowWarnings
-        lines={[]}
-        rows={6}
-        overflows={[overflow]}
-        boardName="Kitchen board"
-        checkedAt={new Date(2026, 10, 17, 18, 5)}
-        touch={false}
-        wrapped={[]}
-        onWrap={onWrap}
-      />,
-    );
-    expect(screen.getByText("Line 4")).toBeInTheDocument();
-    expect(screen.getByText("24 of 22 columns · 2 cut off")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Wrap line 4" }));
-    expect(onWrap).toHaveBeenCalledWith(4);
-  });
-
   // W-11 (M2): who checked it and when is the card's tooltip, not a visible caption.
   it("names the hub check in the card's title, not as visible text", () => {
-    const { container } = render(
-      <LineOverflowWarnings
-        lines={[]}
-        rows={6}
-        overflows={[overflow]}
-        boardName="Kitchen board"
-        checkedAt={new Date(2026, 10, 17, 18, 5)}
-        touch={false}
-        wrapped={[]}
-        onWrap={vi.fn()}
-      />,
-    );
+    const { container } = renderCard({ boardName: "Kitchen board", checkedAt: new Date(2026, 10, 17, 18, 5) });
     const card = container.querySelector('[data-slot="line-overflow-warnings"] [title]');
     expect(card?.getAttribute("title")).toMatch(/^Checked by the hub at Kitchen board's real width · /);
     expect(card).toContainElement(container.querySelector('[data-slot="editor-warning"]') as HTMLElement);
     expect(screen.queryByText(/Checked by the hub/)).not.toBeInTheDocument();
   });
 
-  it("reports several cut lines in one card, not one card per line (BB-E-10)", async () => {
-    const onWrap = vi.fn();
-    const { container } = render(
-      <LineOverflowWarnings
-        lines={[]}
-        rows={6}
-        overflows={[
-          { line: 1, columns: 63, maxColumns: 22, cut: 41 },
-          { line: 2, columns: 34, maxColumns: 22, cut: 12 },
-          { line: 3, columns: 51, maxColumns: 22, cut: 29 },
-        ]}
-        boardName="Kitchen"
-        checkedAt={new Date(2026, 10, 17, 18, 5)}
-        touch={false}
-        wrapped={[false, true, false]}
-        onWrap={onWrap}
-      />,
-    );
+  // X-1 / BB-E-10: one card, one row per line, the first line's Wrap plus Wrap all that fit.
+  it("lists several cut lines in one card and wraps all that fit", async () => {
+    const lines = [KITCHEN[0], "LUNCH AT NOON", "", "SEE YOU ALL AT SIX PM IN THE DINING ROOM", "", ""];
+    const { onWrap, container } = renderCard({
+      lines,
+      overflows: [kitchenOverflow, { line: 4, columns: 40, maxColumns: 22, cut: 18 }],
+    });
     expect(container.querySelectorAll('[data-slot="editor-warning"]')).toHaveLength(1);
-    expect(screen.getByText("63 of 22 columns · 41 cut off")).toBeInTheDocument();
-    expect(screen.getByText("Also cut off: Line 2, Line 3")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Wrap line 2" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Wrap line 3" }));
-    expect(onWrap).toHaveBeenCalledWith(3);
+    expect(screen.getByText("“…IN THE DINING ROOM” won’t show")).toBeInTheDocument();
+    expect(screen.getByText("40 of 22 columns · 18 cut off")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wrap line 1" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Wrap line 4" })).toBeNull();
+    expect(screen.getByText("Both fit · 1 row moves down")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Wrap all that fit" }));
+    expect(onWrap.mock.calls).toEqual([[1], [4]]);
   });
 
   it("drops the wrap action once the line wraps, and renders nothing without overflow", () => {
@@ -441,14 +452,16 @@ describe("RowBandGutter", () => {
     const list = await screen.findByRole("list", { name: "Row bands" });
     expect(within(list).getByText("weather")).toBeInTheDocument();
     expect(within(list).getByText("red")).toBeInTheDocument();
-    expect(within(list).getByText("Rows 3–4")).toBeInTheDocument();
+    // X-5: the red band is the row its part is on, not the run with TONIGHT.
+    expect(within(list).getByText("Row 4")).toBeInTheDocument();
+    expect(within(list).queryByText("Rows 3–4")).toBeNull();
     // A plain-text row gets no band: it would only repeat the row beside it.
     expect(within(list).getAllByTestId("row-band")).toHaveLength(2);
     expect(within(list).queryByText(/PLAIN|TONIGHT|HI/)).toBeNull();
     fireEvent.contextMenu(within(list).getByText("weather"));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ lines: ["TONIGHT", "{{red}} OPEN MIC", "", header, "", "PLAIN TEXT", "", ""] }),
+      expect.objectContaining({ lines: ["{{red}} OPEN MIC", "", "TONIGHT", header, "", "PLAIN TEXT", "", ""] }),
     );
     vi.restoreAllMocks();
   });
@@ -472,7 +485,7 @@ describe("RowBandGutter", () => {
     vi.restoreAllMocks();
   });
 
-  it("stops a band's bracket at the next row with text, not at the next band (W-10)", () => {
+  it("ends a band's bracket at its part's last row (X-5)", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       cb(0);
       return 0;
@@ -483,8 +496,8 @@ describe("RowBandGutter", () => {
     );
     setup(["{{a.b}}", "", "PLAIN HEADLINE", "", "", "{{c.d}}"]);
     const [first] = within(screen.getByRole("list", { name: "Row bands" })).getAllByTestId("row-band");
-    // Rows 1–2 (the band and its blank row), stopping 4 px above row 3's text.
-    expect(first.style.height).toBe("44px");
+    // Row 1 only: the blank row under it is not the band's.
+    expect(first.style.height).toBe("24px");
     vi.mocked(measureLineBoxes).mockImplementation(actual);
     vi.restoreAllMocks();
   });

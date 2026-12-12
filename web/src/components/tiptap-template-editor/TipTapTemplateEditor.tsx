@@ -25,7 +25,8 @@ import {
 } from "react";
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
-import { usedLineCount } from "@/lib/complex-editing";
+import { type TemplateRowsState, usedLineCount } from "@/lib/complex-editing";
+import { WRAP_TEMPLATE_LINES_EVENT, type WrapTemplateLinesDetail } from "@/lib/complex-editing-dom";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
 import { LineNavigation } from "./extensions/line-navigation";
+import { OverflowCut, setOverflowCut } from "./extensions/overflow-cut";
 import { SingleParagraphDoc } from "./extensions/single-paragraph-doc";
 import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
@@ -46,6 +48,7 @@ import { enterTransaction, isEmptyTemplateDoc } from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
 import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
 
+import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
@@ -83,6 +86,13 @@ export interface TipTapTemplateEditorHandle {
 export interface DrawHistoryEvent {
   action: "undo" | "redo";
   stroke: boolean;
+}
+
+/** A Wrap that moved rows (X-1): its history event's depth and the host's row metadata around it. */
+interface WrapStep {
+  depth: number;
+  before: TemplateRowsState<LineAlignment>;
+  after: TemplateRowsState<LineAlignment>;
 }
 
 /** Inline atom node types that this editor renders as click-targets. Excludes
@@ -355,6 +365,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         WrappedTextNode,
         LineNavigation,
         TrailingNewline,
+        OverflowCut,
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -980,6 +991,132 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       };
     }, [editor]);
 
+    // X-1: Wrap line N, Wrap all that fit and the toolbar's wrap toggle share
+    // one plan (wrapPlan): a wrap that needs rows inserts blank rows under the
+    // line and drops as many lower down, as ONE history event. Its row
+    // metadata (alignment, wrap) lives with the host, so the editor keeps the
+    // before/after per event and sets it back through onLineAlignmentChange /
+    // onLineWrapChange when an undo or redo crosses it.
+    const rowMetaHandlersRef = useRef({ onLineAlignmentChange, onLineWrapChange });
+    useEffect(() => {
+      rowMetaHandlersRef.current = { onLineAlignmentChange, onLineWrapChange };
+    }, [onLineAlignmentChange, onLineWrapChange]);
+    const setRowMeta = useCallback((meta: TemplateRowsState<LineAlignment>) => {
+      // After the host's own change callback, whose row splicing would win otherwise.
+      queueMicrotask(() => {
+        const { onLineAlignmentChange: align, onLineWrapChange: wrap } = rowMetaHandlersRef.current;
+        meta.alignments.forEach((alignment, i) => align?.(i, alignment));
+        meta.wraps.forEach((on, i) => wrap?.(i, on));
+      });
+    }, []);
+    const wrapStepsRef = useRef<{ done: WrapStep[]; undone: WrapStep[] }>({ done: [], undone: [] });
+    const pendingWrapRef = useRef<Omit<WrapStep, "depth"> | null>(null);
+
+    useEffect(() => {
+      if (!editor) return;
+      const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+        if (!transaction.docChanged) return;
+        const steps = wrapStepsRef.current;
+        const meta = transaction.getMeta("history$") as { redo?: unknown } | undefined;
+        const depthAfter = undoDepth(editor.state);
+        if (meta && typeof meta === "object" && typeof meta.redo === "boolean") {
+          if (meta.redo) {
+            while (steps.undone.length > 0 && steps.undone[steps.undone.length - 1].depth > depthAfter) {
+              steps.undone.pop();
+            }
+            const step = steps.undone[steps.undone.length - 1];
+            if (step?.depth === depthAfter) {
+              steps.done.push(steps.undone.pop()!);
+              setRowMeta(step.after);
+            }
+          } else {
+            const depthBefore = depthAfter + 1;
+            while (steps.done.length > 0 && steps.done[steps.done.length - 1].depth > depthBefore) steps.done.pop();
+            const step = steps.done[steps.done.length - 1];
+            if (step?.depth === depthBefore) {
+              steps.undone.push(steps.done.pop()!);
+              setRowMeta(step.before);
+            }
+          }
+        } else {
+          steps.undone.length = 0;
+          while (steps.done.length > 0 && steps.done[steps.done.length - 1].depth >= depthAfter) steps.done.pop();
+          const pending = pendingWrapRef.current;
+          if (pending) {
+            pendingWrapRef.current = null;
+            steps.done.push({ ...pending, depth: depthAfter });
+          }
+        }
+      };
+      editor.on("transaction", onTransaction);
+      return () => {
+        editor.off("transaction", onTransaction);
+      };
+    }, [editor, setRowMeta]);
+
+    const readRows = (): TemplateRowsState<LineAlignment> => {
+      const ed = editorRef.current;
+      const lines =
+        ed && !ed.isDestroyed
+          ? serializeTemplateSimple(ed.getJSON(), boardLines).split("\n")
+          : (value ?? "").split("\n");
+      return { lines, alignments: [...effectiveAlignments], wraps: [...effectiveWrapEnabled] };
+    };
+    const wrapLines = useWrapLines<LineAlignment>({
+      rows: boardLines,
+      cols: boardWidth,
+      read: readRows,
+      blankAlignment: "left",
+      replaceRows: (after) => {
+        const ed = editorRef.current;
+        if (!ed || ed.isDestroyed) return false;
+        pendingWrapRef.current = { before: readRows(), after };
+        // Its own history event on both sides, as Import from board does.
+        ed.chain()
+          .command(({ tr }) => {
+            closeHistory(tr);
+            return true;
+          })
+          .setContent(parseTemplateSimple(after.lines.join("\n"), boardLines), {
+            emitUpdate: true,
+            parseOptions: { preserveWhitespace: true },
+          })
+          .run();
+        ed.view.dispatch(closeHistory(ed.view.state.tr));
+        pendingWrapRef.current = null;
+        setRowMeta(after);
+        return true;
+      },
+      applyRows: setRowMeta,
+      undo: () => {
+        const ed = editorRef.current;
+        if (ed && !ed.isDestroyed) ed.chain().undo().run();
+      },
+    });
+    const wrapLinesRef = useRef(wrapLines);
+    useEffect(() => {
+      wrapLinesRef.current = wrapLines;
+    });
+    // The overflow card's Wrap buttons (requestTemplateWrap).
+    useEffect(() => {
+      const onRequest = (event: Event) => {
+        const { lines } = (event as CustomEvent<WrapTemplateLinesDetail>).detail ?? { lines: [] };
+        if (!editorRef.current || editorRef.current.isDestroyed || lines.length === 0) return;
+        event.preventDefault();
+        wrapLinesRef.current(lines);
+      };
+      window.addEventListener(WRAP_TEMPLATE_LINES_EVENT, onRequest);
+      return () => window.removeEventListener(WRAP_TEMPLATE_LINES_EVENT, onRequest);
+    }, []);
+
+    // X-1: the cut text is underlined where it is typed, on lines that do not wrap.
+    const wrapsKey = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      const wraps = Array.from(wrapsKey, (on) => on === "1");
+      editor.view.dispatch(setOverflowCut(editor.state.tr, { width: boardWidth, wraps }));
+    }, [editor, boardWidth, wrapsKey]);
+
     // Imperative paint API used by draw mode. Each stroke is applied as a
     // single row-scoped ProseMirror transaction (see buildStrokeTransaction)
     // so it lands as ONE undo step regardless of how many cells the stroke
@@ -1376,8 +1513,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       const currentWrap = effectiveWrapEnabled[lineIndex] || false;
       const newWrap = !currentWrap;
 
-      // Notify parent of wrap change (parent handles state)
-      if (onLineWrapChange) {
+      // Turning wrap on goes through the wrap plan (X-1), the same plan and
+      // gate as the overflow card's Wrap line N: it never covers the text below.
+      if (newWrap && onLineWrapChange) {
+        const caretAt = editor.state.selection.from;
+        wrapLinesRef.current([lineIndex + 1]);
+        // The wrapped line keeps its place: rows are only inserted under it.
+        const size = editor.state.doc.content.size;
+        if (editor.state.selection.from !== caretAt) editor.commands.setTextSelection(Math.min(caretAt, size - 1));
+      } else if (onLineWrapChange) {
         onLineWrapChange(lineIndex, newWrap);
       }
       // Depend on the actual values read above (boardLines for the bounds
