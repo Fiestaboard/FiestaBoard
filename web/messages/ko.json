@@ -1674,8 +1674,7 @@
     "toastPaused": "저장했습니다. {board}을(를) 재개하면 {page}이(가) 표시됩니다.",
     "toastNotSent": "저장했지만 {board}(으)로 보내지 못했습니다.",
     "toastError": "페이지를 변경하지 못했습니다",
-    "showPageTitle": "{board}에 {page} 표시",
-    "showPageDescription": "얼마 동안?"
+    "showPageTitle": "{board}에 {page} 표시"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "앱에 연결할 수 없습니다. 네트워크 또는 FiestaBoard 실행 여부를 확인하세요.",
@@ -1752,7 +1751,6 @@
     "wrapBudgetWarning": "{lineNumber}행은 줄바꿈이 활성화되어 있지만 한 행에만 맞습니다. 아래 행에서 줄바꿈을 활성화하거나 비워두어 텍스트가 흐르게 하세요.",
     "charsetIssue": "{line}행 {column}열: 이 보드는 “{written}”을(를) 표시할 수 없어 대신 “{shown}”을(를) 표시합니다.",
     "charsetIssuesMore": "…외 {count}개의 칸이 이 보드에서 다르게 표시됩니다.",
-    "drawModeHint": "그리기 모드가 켜져 있습니다 — 미리보기를 클릭하거나 드래그하여 타일을 칠하세요. Esc로 종료합니다.",
     "warningLabel": "경고:",
     "previewLabel": "미리보기",
     "boardColorLabel": "보드 색상",
@@ -1811,7 +1809,9 @@
     "discardChangesDisplaysKeep": "디스플레이에는 저장된 버전이 계속 표시됩니다.",
     "discardChangedLabel": "변경됨",
     "discardChangedLine": "{line}번째 줄 ({text})",
-    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)"
+    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
+    "drawingCaption": "보드에 그리는 중 · Esc로 마치기",
+    "drawPaintHint": "클릭하거나 드래그해서 칠하기"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",
@@ -2401,7 +2401,8 @@
     "wrapPrefix": "줄바꿈 접두사: {wrap}",
     "templateSyntaxIntro": "템플릿 구문 사용:",
     "alignmentPrefixesIntro": "정렬 접두사:",
-    "wrapPrefixIntro": "줄바꿈 접두사:"
+    "wrapPrefixIntro": "줄바꿈 접두사:",
+    "syntaxTitle": "Plain 구문"
   },
   "outputTarget": {
     "title": "출력 대상",
@@ -2929,7 +2930,11 @@
     "wrapLine": "이 줄 줄바꿈",
     "clipboard": "클립보드",
     "colorsHint": "색상을 탭하면 커서 위치에 타일이 삽입됩니다. 여러 개를 추가할 수 있도록 패널이 열린 상태로 유지됩니다. 아래로 스와이프하거나 ✕를 탭하거나 Esc를 눌러 닫으세요.",
-    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다."
+    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다.",
+    "worksInRich": "{tool}은(는) Rich에서 사용할 수 있습니다",
+    "finishDrawingToUse": "{tool}을(를) 사용하려면 그리기를 마치세요",
+    "draw": "그리기",
+    "wrap": "줄 바꿈"
   },
   "variablePicker": {
     "noVariablesAvailable": "사용 가능한 변수가 없습니다",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "이 허브에서는 전송 기록을 사용할 수 없습니다.",
     "sendFailed": "표시 안 됨 · 전송 실패",
     "sendSilenced": "표시 안 됨 · 무음 모드가 켜져 있었음",
-    "timelineLabel": "타임라인 · 이번 주 {page} · {board}",
     "weekLabel": "이 페이지의 이번 주 일정",
     "notThisWeek": "이번 주에는 예약되지 않았습니다.",
     "overlap": "다른 항목과 겹칩니다",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "초안을 저장할 수 없음 · 다시 시도 중"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "다음 {when}",
     "consoleClear": "문제 없음",
     "consoleWarnings": "{count, plural, other {경고 #개}}",
     "consoleSent": "{time}에 {board}(으)로 보냄",
     "weekLine": "{days} {window}",
     "weekMore": "외 {count}개",
-    "notThisWeek": "이번 주 예약 없음",
     "addToSchedule": "일정에 추가",
     "fallbackHint": "설정하려면 수식에 대체 값을 추가하세요",
     "displayGroup": "디스플레이",

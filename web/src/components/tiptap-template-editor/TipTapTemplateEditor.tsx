@@ -199,7 +199,7 @@ interface TipTapTemplateEditorProps {
   code62Glyph?: Code62Glyph; // Which flap the target board's code-62 slot carries (issue #1657)
   onSyncFromBoard?: () => void; // Callback to populate template from current board display
   syncFromBoardPending?: boolean; // True while the sync mutation is in flight
-  drawMode?: boolean; // True while draw mode is active (collapses the editor, keeps toolbar)
+  drawMode?: boolean; // True while draw mode is active (dims the card and makes it read-only, X-6)
   onDrawModeToggle?: () => void; // Toggle draw mode on/off
   drawBrush?: DrawBrush; // Currently selected draw brush (color, eraser, or stamp character)
   onDrawBrushChange?: (brush: DrawBrush) => void; // Change the draw brush
@@ -1056,10 +1056,6 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // even when a line's content wraps to multiple visual rows.
     const measureLineHeights = useCallback(() => {
       if (!editor || editor.isDestroyed) return;
-      // In draw mode the editor container is display:none (still connected),
-      // so coordsAtPos would measure a hidden node and produce garbage.
-      // Skip; a measure is scheduled when draw mode exits.
-      if (drawMode) return;
       try {
         const { state, view } = editor;
         if (!view.dom.isConnected) return;
@@ -1104,7 +1100,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       } catch {
         // ignore transient measurement errors
       }
-    }, [editor, boardLines, drawMode]);
+    }, [editor, boardLines]);
 
     const scheduleMeasure = useCallback(() => {
       if (measureScheduledRef.current) return;
@@ -1120,10 +1116,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       scheduleMeasureRef.current = scheduleMeasure;
     }, [scheduleMeasure]);
 
-    // Measurement is skipped while draw mode hides the editor, so schedule a
-    // fresh measure as soon as draw mode exits (and the editor is visible).
+    // Strokes rewrite rows while drawing; measure again on the way in and out.
     useEffect(() => {
-      if (!drawMode) scheduleMeasure();
+      scheduleMeasure();
     }, [drawMode, scheduleMeasure]);
 
     // Re-measure when the editor container is resized (e.g. window resize)
@@ -1495,11 +1490,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           />
         )}
 
-        {/* Editor container - styled like a single textarea. Hidden (but kept
-          mounted) while draw mode is active so applyStroke can keep
-          operating on the live ProseMirror doc without the user seeing the
-          rich-text view underneath the drawing canvas. */}
-        <Box className={drawMode ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+        {/* Editor container - styled like a single textarea. While drawing it
+          keeps its rect (X-6, Figma 437:72076), dimmed and inert: the board is
+          where you paint, strokes still land in the live ProseMirror doc, and
+          nothing in the workspace moves on the way in or out. */}
+        <Box
+          data-slot="template-card-frame"
+          inert={drawMode}
+          className={cn("flex min-h-0 flex-1 flex-col", drawMode && "opacity-50")}
+        >
           <Box
             data-slot="template-card"
             className={cn(

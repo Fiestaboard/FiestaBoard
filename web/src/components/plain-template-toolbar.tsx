@@ -21,7 +21,24 @@ import {
   Text,
   ToolbarDropdown,
 } from "@fiestaboard/ui";
-import { Ellipsis, Palette, Redo2, Sigma, Type, Undo2, Variable } from "lucide-react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ClipboardPaste,
+  Code,
+  Copy,
+  Ellipsis,
+  Palette,
+  Pencil,
+  Redo2,
+  Scissors,
+  Sigma,
+  Type,
+  Undo2,
+  Variable,
+  WrapText,
+} from "lucide-react";
 import { lazy, type ReactElement, type ReactNode, Suspense, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -111,6 +128,11 @@ export function PlainTemplateToolbar({
   canRedo = false,
   onUndo,
   onRedo,
+  variant = "baseline",
+  container,
+  onCut,
+  onCopy,
+  onPaste,
 }: {
   onInsert: (text: string) => void;
   moreContent: ReactNode;
@@ -118,6 +140,18 @@ export function PlainTemplateToolbar({
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  /**
+   * `baseline`: a display of unknown type, whose tools depend on it (H3).
+   * `plain`: the Plain editor (X-6, Figma 437:72279), on a fine pointer: the
+   * rich toolbar's box keeps its tools, the ones that insert syntax live and
+   * the rest disabled with "<Tool> works in Rich".
+   */
+  variant?: "baseline" | "plain";
+  /** Where the `plain` toolbar goes: the rich toolbar's box in the toolbar row. */
+  container?: Element | null;
+  onCut?: () => void;
+  onCopy?: () => void;
+  onPaste?: () => void;
 }) {
   const t = useTranslations("templateEditor");
   const tCard = useTranslations("templateCard");
@@ -144,6 +178,101 @@ export function PlainTemplateToolbar({
         {label}
       </Button>
     );
+  const formulaDialog = (
+    <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
+      <DialogContent
+        finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}
+        className="max-h-[90dvh] overflow-y-auto"
+      >
+        <DialogHeader>
+          <DialogTitle>{t("formula")}</DialogTitle>
+        </DialogHeader>
+        <Stack gap="2">
+          <Suspense fallback={<Box />}>
+            <FormulaEditorPanel
+              mode="create"
+              onConfirm={(expression) => {
+                insertedFormula.current = true;
+                setFormulaOpen(false);
+                onInsert(`{{= ${expression} }}`);
+              }}
+            />
+          </Suspense>
+        </Stack>
+      </DialogContent>
+    </Dialog>
+  );
+  if (variant === "plain") {
+    const icon = (label: string, glyph: ReactNode, onClick?: () => void, disabled = !onClick) => (
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+        // A disabled tool still takes the hover that says why (DisabledToolReasons).
+        className="disabled:pointer-events-auto disabled:cursor-not-allowed"
+      >
+        {glyph}
+      </Button>
+    );
+    const rich = (tool: string) => t("worksInRich", { tool });
+    const plainToolbar = (
+      <Flex
+        role="group"
+        aria-label={tTouch("editorTools")}
+        align="center"
+        gap="0.5"
+        wrap
+        data-slot="editor-toolbar"
+        data-capabilities="plain-text"
+        className="w-full rounded-t-md border bg-background p-2"
+      >
+        {icon(t("drawMode"), <Pencil />)}
+        {icon(t("undoAriaLabel"), <Undo2 />, onUndo, !canUndo)}
+        {icon(t("redoAriaLabel"), <Redo2 />, onRedo, !canRedo)}
+        {icon(t("cutAriaLabel"), <Scissors />, onCut)}
+        {icon(t("copyAriaLabel"), <Copy />, onCopy)}
+        {icon(t("pasteAriaLabel"), <ClipboardPaste />, onPaste)}
+        <PlainTemplateVariablePicker
+          trigger={
+            <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
+              <Code />
+            </Button>
+          }
+          onInsert={onInsert}
+        />
+        {icon(t("colors"), <Palette />)}
+        {icon(tCard("spacing"), <Type />)}
+        <Button ref={formulaTriggerRef} size="icon-sm" variant="ghost" aria-label={t("formula")} onClick={openFormula}>
+          <Sigma />
+        </Button>
+        {icon(t("toggleWrap"), <WrapText />)}
+        {icon(t("alignLeft"), <AlignLeft />)}
+        {icon(t("alignCenter"), <AlignCenter />)}
+        {icon(t("alignRight"), <AlignRight />)}
+      </Flex>
+    );
+    return (
+      <>
+        {container && createPortal(plainToolbar, container)}
+        <DisabledToolReasons
+          reasons={{
+            [t("undoAriaLabel")]: t("nothingToUndo"),
+            [t("redoAriaLabel")]: t("nothingToRedo"),
+            [t("drawMode")]: rich(t("draw")),
+            [t("colors")]: rich(t("colors")),
+            [tCard("spacing")]: rich(tCard("spacing")),
+            [t("toggleWrap")]: rich(t("wrap")),
+            [t("alignLeft")]: rich(t("align")),
+            [t("alignCenter")]: rich(t("align")),
+            [t("alignRight")]: rich(t("align")),
+          }}
+        />
+        {formulaDialog}
+      </>
+    );
+  }
   const toolbar = (
     <Flex
       role="group"
@@ -211,28 +340,7 @@ export function PlainTemplateToolbar({
           reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
         />
       )}
-      <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
-        <DialogContent
-          finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}
-          className="max-h-[90dvh] overflow-y-auto"
-        >
-          <DialogHeader>
-            <DialogTitle>{t("formula")}</DialogTitle>
-          </DialogHeader>
-          <Stack gap="2">
-            <Suspense fallback={<Box />}>
-              <FormulaEditorPanel
-                mode="create"
-                onConfirm={(expression) => {
-                  insertedFormula.current = true;
-                  setFormulaOpen(false);
-                  onInsert(`{{= ${expression} }}`);
-                }}
-              />
-            </Suspense>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      {formulaDialog}
     </>
   );
 }

@@ -422,9 +422,8 @@ export function ChangePageDialog({
                   )}
                   <Stack gap="1" className="min-w-0 text-start">
                     <SheetTitle>{scopedTitle ?? selected?.name}</SheetTitle>
-                    <SheetDescription>
-                      {pageScoped ? t("showPageDescription") : t("stepTwo", { board: displayName })}
-                    </SheetDescription>
+                    {/* X-11: from the editor the duration step asks "How long…?"; no subtitle repeats it. */}
+                    {!pageScoped && <SheetDescription>{t("stepTwo", { board: displayName })}</SheetDescription>}
                   </Stack>
                 </Flex>
               </SheetHeader>
@@ -447,9 +446,8 @@ export function ChangePageDialog({
       <DialogContent variant="wide" className="max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>{scopedTitle ?? t("title")}</DialogTitle>
-          <DialogDescription>
-            {pageScoped ? t("showPageDescription") : t("description", { board: displayName })}
-          </DialogDescription>
+          {/* X-11: from the editor the duration step asks "How long…?"; no subtitle repeats it. */}
+          {!pageScoped && <DialogDescription>{t("description", { board: displayName })}</DialogDescription>}
         </DialogHeader>
         <Stack gap="4" className="min-h-0 overflow-y-auto">
           <HomeConnectionNotice />
@@ -512,6 +510,8 @@ function PreviewRow({
             message={data?.message ?? null}
             isLoading={!data}
             size="sm"
+            // X-11: the whole board it is about to show, not 21 of 22 columns and "swipe".
+            fit
           />
         </Flex>
       )}

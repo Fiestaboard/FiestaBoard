@@ -311,7 +311,8 @@ function mockHub({ draft = null as unknown, restoreConflict = false, live = true
 
 function setDesktop(desktop: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: desktop && query.includes("min-width: 1024px"),
+    // Desktop is a 1440 px window: the 1024 px IDE and the 1280 px Explorer column (X-4 a).
+    matches: desktop && (query.includes("min-width: 1024px") || query.includes("min-width: 1280px")),
     media: query,
     onchange: null,
     addListener: vi.fn(),
@@ -537,6 +538,25 @@ describe("Creator IDE at 1024 px and wider", () => {
     for (const list of lists) for (const child of Array.from(list.children)) expect(child.tagName).toBe("LI");
   });
 
+  it("makes each Parts row a button that puts the caret on that part's row (X-4 b)", async () => {
+    mockHub();
+    const plain = document.createElement("textarea");
+    plain.id = "page-template-plain";
+    plain.value = snapshot.template.join("\n");
+    document.body.append(plain);
+    try {
+      const { slot } = renderIde();
+      const nav = await within(slot).findByRole("navigation", { name: "Explorer" });
+      const parts = within(nav).getByRole("group", { name: "Parts" });
+      const muni = await within(parts).findByRole("button", { name: /^muni/ });
+      fireEvent.click(muni);
+      expect(plain).toHaveFocus();
+      expect(plain.selectionStart).toBe(snapshot.template[0].length + 1);
+    } finally {
+      plain.remove();
+    }
+  });
+
   it('says when it was last sent the way the header says saves: "3 min ago" (UX-1-3, FABLE-2650)', async () => {
     mockHub();
     const at = new Date(Date.now() - 3 * 60_000 - 5_000).toISOString();
@@ -585,11 +605,11 @@ describe("the page's own display, with another board current in the sidebar", ()
     sidebar.currentBoardId = "hall";
   });
 
-  it("names the page's display on the timeline", async () => {
+  it("names the page's display on the status line", async () => {
     setDesktop(true);
     mockHub();
     renderIde();
-    expect(await screen.findByText("Timeline · Commute this week · Den TV")).toBeInTheDocument();
+    expect(await screen.findByText(/Showing on Den TV/)).toBeInTheDocument();
     expect(screen.queryByText(/Hall board/)).not.toBeInTheDocument();
   });
 
@@ -1650,7 +1670,7 @@ describe("truthful, quiet IDE (FP-2)", () => {
       ),
     );
 
-  it("says when and where a scheduled page shows next, in words the pill doesn't repeat (UX-6-2)", async () => {
+  it("carries the schedule on the status line, in words the pill and header don't repeat (X-13)", async () => {
     mockHub({ live: false });
     renderIde();
     const status = await waitFor(() => {
@@ -1658,11 +1678,56 @@ describe("truthful, quiet IDE (FP-2)", () => {
       expect(row).toHaveAttribute("data-display", "scheduled");
       return row!;
     });
-    await waitFor(() =>
-      expect(within(status).getByText(/^Weekdays 7:30.*8:30.* on Den TV · next Mon 7:30/)).toBeInTheDocument(),
-    );
-    expect(status).not.toHaveTextContent(/Scheduled on/);
+    await waitFor(() => expect(status).toHaveTextContent(/Weekdays 7:30.*8:30 AM/));
+    // The board is the header's ("Scheduled on Den TV"); "next" was the Timeline's third copy.
+    expect(status).not.toHaveTextContent(/on Den TV|next/);
     expect(await within(status).findByRole("button", { name: "1 problem" })).toBeInTheDocument();
+  });
+
+  it("ends the scheduled status line with +N more, which opens Shows on (X-13)", async () => {
+    mockHub({ live: false });
+    server.use(
+      http.get("/api/v1/schedules", () =>
+        HttpResponse.json({
+          schedules: ["den", "hall"].map((board_id) => ({
+            id: `s-${board_id}`,
+            page_id: PAGE,
+            board_id,
+            start_time: "07:30",
+            end_time: "08:30",
+            day_pattern: "weekdays",
+            enabled: true,
+            created_at: "",
+          })),
+          total: 2,
+          default_page_id: null,
+          enabled: null,
+        }),
+      ),
+    );
+    renderIde();
+    const status = await waitFor(() => {
+      const row = document.querySelector<HTMLElement>('[data-slot="preview-status"]');
+      expect(row).toHaveAttribute("data-display", "scheduled");
+      return row!;
+    });
+    fireEvent.click(await within(status).findByRole("button", { name: "+1 more" }));
+    expect(await screen.findByRole("tab", { name: "Shows on", selected: true })).toBeInTheDocument();
+  });
+
+  it("offers Add to schedule on the status line of an unscheduled page (X-13)", async () => {
+    mockHub({ live: false });
+    noSchedules();
+    renderIde();
+    const status = await waitFor(() => {
+      const row = document.querySelector<HTMLElement>('[data-slot="preview-status"]');
+      expect(row).toHaveAttribute("data-display", "not-scheduled");
+      return row!;
+    });
+    expect(within(status).getByRole("link", { name: "Add to schedule" })).toHaveAttribute(
+      "href",
+      `/schedule?prefill_page_id=${PAGE}`,
+    );
   });
 
   it("shows a zero-problem console as one line that opens on click (M1)", async () => {
@@ -1687,33 +1752,16 @@ describe("truthful, quiet IDE (FP-2)", () => {
     expect(within(consoleRegion).queryByRole("button", { name: /^No problems/ })).toBeNull();
   });
 
-  it("draws the week as one line, not a calendar (UX-6-3 app side)", async () => {
+  it("draws no Timeline card until the kit's WeekStrip lands: the status line carries the week (X-13)", async () => {
     setDesktop(true);
     mockHub({ live: false });
     renderIde();
-    const timeline = await waitFor(() => {
-      const card = document.querySelector<HTMLElement>('[data-slot="ide-timeline"]');
-      expect(card).not.toBeNull();
-      return card!;
-    });
-    await waitFor(() => expect(timeline).toHaveTextContent(/Weekdays 7:30.*8:30.* · next Mon$/));
-    expect(timeline.querySelector('[data-slot="ide-week"]')).toBeNull();
-  });
-
-  it("offers Add to schedule on the one-line week of an unscheduled page", async () => {
-    setDesktop(true);
-    mockHub({ live: false });
-    noSchedules();
-    renderIde();
-    const timeline = await waitFor(() => {
-      const card = document.querySelector<HTMLElement>('[data-slot="ide-timeline"]');
-      expect(card).toHaveTextContent("Not scheduled this week");
-      return card!;
-    });
-    expect(within(timeline).getByRole("link", { name: "Add to schedule" })).toHaveAttribute(
-      "href",
-      `/schedule?prefill_page_id=${PAGE}`,
+    await screen.findByRole("region", { name: "Console" });
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="preview-status"]')).toHaveTextContent(/Weekdays 7:30/),
     );
+    expect(document.querySelector('[data-slot="ide-timeline"]')).toBeNull();
+    expect(screen.queryByText(/^Timeline/)).toBeNull();
   });
 
   it("stages Page duration from an inline menu on its row: no modal, no save (UX-7-1)", async () => {

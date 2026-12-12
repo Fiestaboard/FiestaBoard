@@ -61,11 +61,6 @@ export function nextShowing(
   return best;
 }
 
-/** "Mon 7:30 AM" for the next start, in the reader's locale. */
-export function formatNext(at: Date, locale: string): string {
-  return at.toLocaleString(locale, { weekday: "short", hour: "numeric", minute: "2-digit" });
-}
-
 /** This week's blocks for the page's entries (direct and through collections), as WeekCalendar entries. */
 export function useWeekEntries(ide: CreatorIdeState): { entries: WeekCalendarEntry[]; weekStart: Date } {
   return useMemo(() => {
@@ -141,52 +136,5 @@ export function IdeWeek({ ide }: { ide: CreatorIdeState }) {
         ))}
       </List>
     </Stack>
-  );
-}
-
-/**
- * The Timeline slot until the kit's 80 px WeekStrip ships (UX-6-3, M1): one
- * line, "Weekdays 7:30 AM–8:30 AM · next Mon", or "Not scheduled this week ·
- * Add to schedule".
- */
-export function IdeWeekLine({ ide, pageId }: { ide: CreatorIdeState; pageId: string }) {
-  const t = useTranslations("creatorIde");
-  const tq = useTranslations("ideQuiet");
-  const locale = useLocale();
-  const { entries } = useWeekEntries(ide);
-  // Recomputed with the hub refresh (showsOn), so "next …" does not go stale for long.
-  const next = nextShowing(ide.showsOn.entries, ide.pages, ide.collections);
-  const first = next?.entry ?? ide.showsOn.entries.find((entry) => entry.schedule.enabled);
-  if (!first || (!entries.length && !next)) {
-    return (
-      <Flex align="center" gap="1" data-slot="ide-week-line" className="min-w-0 flex-nowrap whitespace-nowrap">
-        <Text as="span" size="sm" tone="muted" className="truncate">
-          {tq("notThisWeek")} ·
-        </Text>
-        <Button asChild variant="link" size="sm" className="h-auto shrink-0 p-0">
-          <Link to={`/schedule?prefill_page_id=${encodeURIComponent(pageId)}`}>{tq("addToSchedule")}</Link>
-        </Button>
-      </Flex>
-    );
-  }
-  const more = ide.showsOn.entries.filter((entry) => entry.schedule.enabled).length - 1;
-  // One line that truncates: "+N more" goes last, so it is the first thing cut, never "next …".
-  const parts = [
-    tq("weekLine", { days: formatDays(first.schedule, t, locale), window: formatWindow(first.schedule, locale) }),
-    next
-      ? tq("nextAt", {
-          // Later today reads as a time, so "next Fri" on a Friday never means a week out.
-          when:
-            next.at.toDateString() === new Date().toDateString()
-              ? next.at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
-              : next.at.toLocaleDateString(locale, { weekday: "short" }),
-        })
-      : null,
-    more > 0 ? tq("weekMore", { count: more }) : null,
-  ];
-  return (
-    <Text as="p" size="sm" tone="muted" data-slot="ide-week-line" className="truncate">
-      {parts.filter(Boolean).join(" · ")}
-    </Text>
   );
 }

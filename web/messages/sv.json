@@ -1674,8 +1674,7 @@
     "toastPaused": "Sparat. {page} visas när du återupptar {board}.",
     "toastNotSent": "Sparat, men det gick inte att skicka till {board}.",
     "toastError": "Det gick inte att byta sida",
-    "showPageTitle": "Visa {page} på {board}",
-    "showPageDescription": "Hur länge?"
+    "showPageTitle": "Visa {page} på {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan inte nå appen. Kontrollera nätverket eller att FiestaBoard körs.",
@@ -1752,7 +1751,6 @@
     "wrapBudgetWarning": "Rad {lineNumber} har radbrytning aktiverad men ryms bara på en rad. Aktivera radbrytning på raden nedan eller lämna den tom så att text kan flöda.",
     "charsetIssue": "Rad {line}, kolumn {column}: den här tavlan kan inte visa ”{written}” och visar ”{shown}” i stället.",
     "charsetIssuesMore": "…och {count} rutor till som den här tavlan visar annorlunda.",
-    "drawModeHint": "Ritläget är på — klicka eller dra i förhandsvisningen för att måla rutor. Esc för att avsluta.",
     "warningLabel": "Varning:",
     "previewLabel": "Förhandsvisning",
     "boardColorLabel": "Tavlans färg",
@@ -1811,7 +1809,9 @@
     "discardChangesDisplaysKeep": "Skärmarna fortsätter visa den sparade versionen.",
     "discardChangedLabel": "Ändrat",
     "discardChangedLine": "Rad {line} ({text})",
-    "discardChangedLineEmpty": "Rad {line} (tom)"
+    "discardChangedLineEmpty": "Rad {line} (tom)",
+    "drawingCaption": "Ritar på tavlan · Esc för att avsluta",
+    "drawPaintHint": "Klicka eller dra för att måla"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",
@@ -2401,7 +2401,8 @@
     "wrapPrefix": "Radbrytningsprefix: {wrap}",
     "templateSyntaxIntro": "Använd mall-syntax:",
     "alignmentPrefixesIntro": "Justeringsprefix:",
-    "wrapPrefixIntro": "Radbrytningsprefix:"
+    "wrapPrefixIntro": "Radbrytningsprefix:",
+    "syntaxTitle": "Plain-syntax"
   },
   "outputTarget": {
     "title": "Utmatningsmål",
@@ -2929,7 +2930,11 @@
     "wrapLine": "Radbryt den här raden",
     "clipboard": "Urklipp",
     "colorsHint": "Tryck på en färg för att infoga en ruta vid markören. Panelen förblir öppen så att du kan lägga till flera; svep nedåt, tryck på ✕ eller på Esc för att stänga.",
-    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören."
+    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören.",
+    "worksInRich": "{tool} fungerar i Rich",
+    "finishDrawingToUse": "Sluta rita för att använda {tool}",
+    "draw": "Rita",
+    "wrap": "Radbrytning"
   },
   "variablePicker": {
     "noVariablesAvailable": "Inga variabler tillgängliga",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "Sändningshistorik är inte tillgänglig på den här hubben.",
     "sendFailed": "Inte visad · sändningen misslyckades",
     "sendSilenced": "Inte visad · Tystnad var på",
-    "timelineLabel": "Tidslinje · {page} den här veckan · {board}",
     "weekLabel": "Den här sidans schema för veckan",
     "notThisWeek": "Inte schemalagd den här veckan.",
     "overlap": "Överlappar en annan post",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "Kunde inte spara utkastet · försöker igen"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} på {board}",
-    "nextAt": "nästa {when}",
     "consoleClear": "Inga problem",
     "consoleWarnings": "{count, plural, one {# varning} other {# varningar}}",
     "consoleSent": "Skickad {time} till {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} till",
-    "notThisWeek": "Inte schemalagd den här veckan",
     "addToSchedule": "Lägg till i schemat",
     "fallbackHint": "Lägg till ett reservvärde i en formel för att ställa in detta",
     "displayGroup": "Skärm",

@@ -1674,8 +1674,7 @@
     "toastPaused": "Salvato. {page} compare quando riprendi {board}.",
     "toastNotSent": "Salvato, ma l’invio a {board} non è riuscito.",
     "toastError": "Impossibile cambiare la pagina",
-    "showPageTitle": "Mostra {page} su {board}",
-    "showPageDescription": "Per quanto tempo?"
+    "showPageTitle": "Mostra {page} su {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Impossibile raggiungere l'app. Controlla la rete o che FiestaBoard sia in esecuzione.",
@@ -1752,7 +1751,6 @@
     "wrapBudgetWarning": "La riga {lineNumber} ha l'a capo attivo ma sta solo su una riga. Attiva l'a capo nella riga sotto o lasciala vuota per far scorrere il testo.",
     "charsetIssue": "Riga {line}, colonna {column}: questa bacheca non può mostrare «{written}» e mostra «{shown}» al suo posto.",
     "charsetIssuesMore": "…e altre {count} celle che questa bacheca mostra in modo diverso.",
-    "drawModeHint": "La modalità disegno è attiva — clicca o trascina sull'anteprima per colorare i riquadri. Esc per uscire.",
     "warningLabel": "Attenzione:",
     "previewLabel": "Anteprima",
     "boardColorLabel": "Colore della bacheca",
@@ -1811,7 +1809,9 @@
     "discardChangesDisplaysKeep": "I display continuano a mostrare la versione salvata.",
     "discardChangedLabel": "Modificato",
     "discardChangedLine": "Riga {line} ({text})",
-    "discardChangedLineEmpty": "Riga {line} (vuota)"
+    "discardChangedLineEmpty": "Riga {line} (vuota)",
+    "drawingCaption": "Disegno sulla bacheca · Esc per finire",
+    "drawPaintHint": "Fai clic o trascina per dipingere"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",
@@ -2401,7 +2401,8 @@
     "wrapPrefix": "Prefisso a capo: {wrap}",
     "templateSyntaxIntro": "Usa la sintassi dei modelli:",
     "alignmentPrefixesIntro": "Prefissi di allineamento:",
-    "wrapPrefixIntro": "Prefisso a capo:"
+    "wrapPrefixIntro": "Prefisso a capo:",
+    "syntaxTitle": "Sintassi Plain"
   },
   "outputTarget": {
     "title": "Destinazione output",
@@ -2929,7 +2930,11 @@
     "wrapLine": "A capo su questa riga",
     "clipboard": "Appunti",
     "colorsHint": "Tocca un colore per inserire una tessera al cursore. Il pannello rimane aperto per aggiungerne altre; scorri verso il basso, tocca ✕ o premi Esc per chiuderlo.",
-    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore."
+    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore.",
+    "worksInRich": "{tool} funziona in Rich",
+    "finishDrawingToUse": "Termina il disegno per usare {tool}",
+    "draw": "Disegna",
+    "wrap": "A capo"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nessuna variabile disponibile",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "La cronologia degli invii non è disponibile su questo hub.",
     "sendFailed": "Non mostrata · invio non riuscito",
     "sendSilenced": "Non mostrata · Silenzio era attivo",
-    "timelineLabel": "Cronologia · {page} questa settimana · {board}",
     "weekLabel": "Programmazione di questa pagina per questa settimana",
     "notThisWeek": "Non programmata questa settimana.",
     "overlap": "Si sovrappone a un’altra voce",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "Impossibile salvare la bozza · nuovo tentativo"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} su {board}",
-    "nextAt": "prossima {when}",
     "consoleClear": "Nessun problema",
     "consoleWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
     "consoleSent": "Inviata {time} a {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} altri",
-    "notThisWeek": "Non programmata questa settimana",
     "addToSchedule": "Aggiungi alla programmazione",
     "fallbackHint": "Aggiungi un valore di riserva a una formula per impostarlo",
     "displayGroup": "Display",

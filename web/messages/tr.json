@@ -1674,8 +1674,7 @@
     "toastPaused": "Kaydedildi. {board} devam ettirildiğinde {page} gösterilir.",
     "toastNotSent": "Kaydedildi ama {board} cihazına gönderilemedi.",
     "toastError": "Sayfa değiştirilemedi",
-    "showPageTitle": "{page} sayfasını {board} üzerinde göster",
-    "showPageDescription": "Ne kadar süre?"
+    "showPageTitle": "{page} sayfasını {board} üzerinde göster"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Uygulamaya ulaşılamıyor. Ağınızı veya FiestaBoard'un çalışıp çalışmadığını kontrol edin.",
@@ -1752,7 +1751,6 @@
     "wrapBudgetWarning": "{lineNumber}. satırda kaydırma etkin ancak yalnızca tek satıra sığıyor. Aşağıdaki satırda kaydırmayı etkinleştirin veya metnin akabilmesi için boş bırakın.",
     "charsetIssue": "Satır {line}, sütun {column}: bu pano “{written}” karakterini gösteremez, yerine “{shown}” gösterir.",
     "charsetIssuesMore": "…ve bu panonun farklı gösterdiği {count} hücre daha.",
-    "drawModeHint": "Çizim modu açık — kareleri boyamak için önizlemeye tıklayın veya sürükleyin. Çıkmak için Esc.",
     "warningLabel": "Uyarı:",
     "previewLabel": "Önizleme",
     "boardColorLabel": "Pano rengi",
@@ -1811,7 +1809,9 @@
     "discardChangesDisplaysKeep": "Ekranlar kayıtlı sürümü göstermeye devam eder.",
     "discardChangedLabel": "Değişti",
     "discardChangedLine": "Satır {line} ({text})",
-    "discardChangedLineEmpty": "Satır {line} (boş)"
+    "discardChangedLineEmpty": "Satır {line} (boş)",
+    "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
+    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",
@@ -2401,7 +2401,8 @@
     "wrapPrefix": "Kaydırma öneki: {wrap}",
     "templateSyntaxIntro": "Şablon sözdizimini kullanın:",
     "alignmentPrefixesIntro": "Hizalama önekleri:",
-    "wrapPrefixIntro": "Kaydırma öneki:"
+    "wrapPrefixIntro": "Kaydırma öneki:",
+    "syntaxTitle": "Plain söz dizimi"
   },
   "outputTarget": {
     "title": "Çıktı Hedefi",
@@ -2929,7 +2930,11 @@
     "wrapLine": "Bu satırı kaydır",
     "clipboard": "Pano",
     "colorsHint": "İmlece bir karo eklemek için bir renge dokunun. Birden fazla ekleyebilmeniz için panel açık kalır; kapatmak için aşağı kaydırın, ✕ simgesine dokunun veya Esc tuşuna basın.",
-    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır."
+    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır.",
+    "worksInRich": "{tool} Rich modunda çalışır",
+    "finishDrawingToUse": "{tool} kullanmak için çizimi bitirin",
+    "draw": "Çiz",
+    "wrap": "Kaydırma"
   },
   "variablePicker": {
     "noVariablesAvailable": "Kullanılabilir değişken yok",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "Gönderim geçmişi bu hub’da kullanılamıyor.",
     "sendFailed": "Gösterilmedi · gönderim başarısız oldu",
     "sendSilenced": "Gösterilmedi · Sessiz mod açıktı",
-    "timelineLabel": "Zaman çizelgesi · bu hafta {page} · {board}",
     "weekLabel": "Bu sayfanın bu haftaki takvimi",
     "notThisWeek": "Bu hafta zamanlanmadı.",
     "overlap": "Başka bir girişle çakışıyor",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "Taslak kaydedilemedi · yeniden deneniyor"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "sonraki {when}",
     "consoleClear": "Sorun yok",
     "consoleWarnings": "{count, plural, one {# uyarı} other {# uyarı}}",
     "consoleSent": "{time} {board} ekranına gönderildi",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} daha",
-    "notThisWeek": "Bu hafta planlanmadı",
     "addToSchedule": "Programa ekle",
     "fallbackHint": "Bunu ayarlamak için bir formüle yedek değer ekleyin",
     "displayGroup": "Ekran",

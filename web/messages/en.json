@@ -1663,7 +1663,6 @@
     "wrapBudgetWarning": "Line {lineNumber} has wrap enabled but only fits one row. Enable wrap on the line below or leave it empty so text can flow.",
     "charsetIssue": "Line {line}, column {column}: this board can't show “{written}” and draws “{shown}” instead.",
     "charsetIssuesMore": "…and {count} more cells this board draws differently.",
-    "drawModeHint": "Drawing mode is on — click or drag on the preview to paint tiles. Esc to exit.",
     "warningLabel": "Warning:",
     "previewLabel": "Preview",
     "boardColorLabel": "Board color",
@@ -1722,7 +1721,9 @@
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
     "discardChangedLine": "Line {line} ({text})",
-    "discardChangedLineEmpty": "Line {line} (blank)"
+    "discardChangedLineEmpty": "Line {line} (blank)",
+    "drawingCaption": "Drawing on the board · Esc to finish",
+    "drawPaintHint": "Click or drag to paint"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2312,7 +2313,8 @@
     "wrapPrefix": "Wrap prefix: {wrap}",
     "templateSyntaxIntro": "Use template syntax:",
     "alignmentPrefixesIntro": "Alignment prefixes:",
-    "wrapPrefixIntro": "Wrap prefix:"
+    "wrapPrefixIntro": "Wrap prefix:",
+    "syntaxTitle": "Plain syntax"
   },
   "outputTarget": {
     "title": "Output Target",
@@ -2840,7 +2842,11 @@
     "wrapLine": "Wrap this line",
     "clipboard": "Clipboard",
     "colorsHint": "Tap a color to insert a tile at the cursor. The sheet stays open so you can add several; swipe down, tap ✕ or press Esc to close.",
-    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor."
+    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor.",
+    "worksInRich": "{tool} works in Rich",
+    "finishDrawingToUse": "Finish drawing to use {tool}",
+    "draw": "Draw",
+    "wrap": "Wrap"
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",
@@ -3868,8 +3874,7 @@
     "toastPaused": "Saved. {page} shows when you resume {board}.",
     "toastNotSent": "Saved, but sending to {board} failed.",
     "toastError": "Couldn’t change the page",
-    "showPageTitle": "Show {page} on {board}",
-    "showPageDescription": "How long?"
+    "showPageTitle": "Show {page} on {board}"
   },
   "editorHeaderPhone": {
     "draftSaved": "Draft saved",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "Send history isn’t available on this hub.",
     "sendFailed": "Not shown · the send failed",
     "sendSilenced": "Not shown · Silence was on",
-    "timelineLabel": "Timeline · {page} this week · {board}",
     "weekLabel": "This week’s schedule for this page",
     "notThisWeek": "Not scheduled this week.",
     "overlap": "Overlaps another entry",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "Couldn't save draft · retrying"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} on {board}",
-    "nextAt": "next {when}",
     "consoleClear": "No problems",
     "consoleWarnings": "{count, plural, one {# warning} other {# warnings}}",
     "consoleSent": "Sent {time} to {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} more",
-    "notThisWeek": "Not scheduled this week",
     "addToSchedule": "Add to schedule",
     "fallbackHint": "Add a fallback to a formula to set this",
     "displayGroup": "Display",

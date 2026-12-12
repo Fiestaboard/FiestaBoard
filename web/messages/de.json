@@ -1674,8 +1674,7 @@
     "toastPaused": "Gespeichert. {page} erscheint, sobald {board} fortgesetzt wird.",
     "toastNotSent": "Gespeichert, aber das Senden an {board} ist fehlgeschlagen.",
     "toastError": "Seite konnte nicht gewechselt werden",
-    "showPageTitle": "{page} auf {board} zeigen",
-    "showPageDescription": "Wie lange?"
+    "showPageTitle": "{page} auf {board} zeigen"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "App nicht erreichbar. Netzwerk prüfen oder prüfen, ob FiestaBoard läuft.",
@@ -1752,7 +1751,6 @@
     "wrapBudgetWarning": "Zeile {lineNumber} hat Umbruch aktiviert, passt aber nur in eine Zeile. Aktiviere Umbruch in der Zeile darunter oder lasse sie leer, damit der Text fließen kann.",
     "charsetIssue": "Zeile {line}, Spalte {column}: Dieses Board kann „{written}“ nicht anzeigen und zeigt stattdessen „{shown}“.",
     "charsetIssuesMore": "…und {count} weitere Felder, die dieses Board anders darstellt.",
-    "drawModeHint": "Der Zeichenmodus ist aktiv — in der Vorschau klicken oder ziehen, um Kacheln zu bemalen. Esc zum Beenden.",
     "warningLabel": "Warnung:",
     "previewLabel": "Vorschau",
     "boardColorLabel": "Boardfarbe",
@@ -1811,7 +1809,9 @@
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
     "discardChangedLine": "Zeile {line} ({text})",
-    "discardChangedLineEmpty": "Zeile {line} (leer)"
+    "discardChangedLineEmpty": "Zeile {line} (leer)",
+    "drawingCaption": "Auf der Tafel zeichnen · Esc zum Beenden",
+    "drawPaintHint": "Klicken oder ziehen zum Malen"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2401,7 +2401,8 @@
     "wrapPrefix": "Umbruchpräfix: {wrap}",
     "templateSyntaxIntro": "Vorlagen-Syntax:",
     "alignmentPrefixesIntro": "Ausrichtungs-Präfixe:",
-    "wrapPrefixIntro": "Umbruch-Präfix:"
+    "wrapPrefixIntro": "Umbruch-Präfix:",
+    "syntaxTitle": "Plain-Syntax"
   },
   "outputTarget": {
     "title": "Ausgabeziel",
@@ -2929,7 +2930,11 @@
     "wrapLine": "Diese Zeile umbrechen",
     "clipboard": "Zwischenablage",
     "colorsHint": "Tippe auf eine Farbe, um am Cursor eine Kachel einzufügen. Das Fenster bleibt für weitere Kacheln geöffnet. Zum Schließen nach unten wischen, auf ✕ tippen oder Esc drücken.",
-    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition."
+    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition.",
+    "worksInRich": "{tool} funktioniert in Rich",
+    "finishDrawingToUse": "Zeichnen beenden, um {tool} zu verwenden",
+    "draw": "Zeichnen",
+    "wrap": "Umbruch"
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",
@@ -4232,7 +4237,6 @@
     "sentUnavailable": "Der Sendeverlauf ist auf diesem Hub nicht verfügbar.",
     "sendFailed": "Nicht angezeigt · Senden fehlgeschlagen",
     "sendSilenced": "Nicht angezeigt · Ruhezeiten waren aktiv",
-    "timelineLabel": "Zeitleiste · {page} diese Woche · {board}",
     "weekLabel": "Zeitplan dieser Seite für diese Woche",
     "notThisWeek": "Diese Woche nicht geplant.",
     "overlap": "Überschneidet sich mit einem anderen Eintrag",
@@ -4348,14 +4352,11 @@
     "autosaveFailed": "Entwurf nicht gespeichert · neuer Versuch"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} auf {board}",
-    "nextAt": "nächste {when}",
     "consoleClear": "Keine Probleme",
     "consoleWarnings": "{count, plural, one {# Warnung} other {# Warnungen}}",
     "consoleSent": "Gesendet {time} an {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} weitere",
-    "notThisWeek": "Diese Woche nicht geplant",
     "addToSchedule": "Zum Zeitplan hinzufügen",
     "fallbackHint": "Füge einer Formel einen Ersatzwert hinzu, um dies festzulegen",
     "displayGroup": "Anzeige",
