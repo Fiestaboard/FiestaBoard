@@ -133,6 +133,21 @@ describe("PageGridSelector", () => {
     });
   });
 
+  it("offers a retry instead of showing an empty library when the initial page load fails", async () => {
+    vi.mocked(api.getPages)
+      .mockRejectedValueOnce(new Error("Pages unavailable"))
+      .mockRejectedValueOnce(new Error("Pages still unavailable"));
+
+    render(<PageGridSelector activePageId={null} onSelectPage={vi.fn()} />, { wrapper: TestWrapper });
+
+    const retry = await screen.findByRole("button", { name: /try again/i }, { timeout: 4000 });
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load pages.");
+    expect(screen.queryByRole("link", { name: /create.*page/i })).not.toBeInTheDocument();
+
+    await userEvent.click(retry);
+    expect(await screen.findByText("Page 1")).toBeInTheDocument();
+  });
+
   it("calls previewPagesBatch with all page IDs", async () => {
     render(<PageGridSelector activePageId={null} onSelectPage={vi.fn()} />, { wrapper: TestWrapper });
 

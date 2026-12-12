@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# 页} other {# 页}}"
   },
   "pageGridSelector": {
+    "loadFailed": "无法加载页面。",
     "selectPageLabel": "选择页面",
     "loadingPreviewAriaLabel": "正在加载预览",
     "loadingPreviewsAriaLabel": "正在加载预览",

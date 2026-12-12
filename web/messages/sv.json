@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# sida} other {# sidor}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Det gick inte att läsa in sidorna.",
     "selectPageLabel": "VÄLJ SIDA",
     "loadingPreviewAriaLabel": "Laddar förhandsvisning",
     "loadingPreviewsAriaLabel": "Laddar förhandsvisningar",

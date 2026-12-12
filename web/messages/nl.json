@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# pagina} other {# pagina's}}"
   },
   "pageGridSelector": {
+    "loadFailed": "De pagina’s konden niet worden geladen.",
     "selectPageLabel": "PAGINA SELECTEREN",
     "loadingPreviewAriaLabel": "Voorbeeld laden",
     "loadingPreviewsAriaLabel": "Voorbeelden laden",

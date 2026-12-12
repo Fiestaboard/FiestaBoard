@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# Seite} other {# Seiten}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Die Seiten konnten nicht geladen werden.",
     "selectPageLabel": "SEITE AUSWÄHLEN",
     "loadingPreviewAriaLabel": "Vorschau wird geladen",
     "loadingPreviewsAriaLabel": "Vorschauen werden geladen",

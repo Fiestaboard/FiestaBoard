@@ -644,8 +644,9 @@ export function PageGridSelector({
 }: PageGridSelectorProps) {
   const t = useTranslations("pageGridSelector");
   const effectiveLabel = label === undefined ? t("selectPageLabel") : label;
-  // Fetch all pages
-  const { data: pagesData, isLoading: isLoadingPages } = usePages();
+  const tOffline = useTranslations("offline");
+  // Fetch all pages. A failed initial request is not an empty library.
+  const { data: pagesData, isLoading: isLoadingPages, isError: isPagesError, refetch: refetchPages } = usePages();
 
   // Fetch collections
   const { data: collectionsData } = useCollections();
@@ -845,6 +846,23 @@ export function PageGridSelector({
           </Grid>
         )}
       </Box>
+    );
+  }
+
+  if (isPagesError && !pagesData) {
+    return (
+      <Card>
+        <CardContent className="py-6">
+          <Stack align="center" gap="3">
+            <Text role="alert" size="sm">
+              {t("loadFailed")}
+            </Text>
+            <Button variant="outline" size="sm" onClick={() => void refetchPages()}>
+              {tOffline("tryAgain")}
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
     );
   }
 
