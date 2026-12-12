@@ -123,6 +123,104 @@ describe("ActivePageDisplay - temporary override UX", () => {
     await waitFor(() => expect(screen.getByText(/override:/i)).toBeInTheDocument());
   });
 
+  it("links to the override page instead of the scheduled page until the override is cleared", async () => {
+    let override: ReturnType<typeof activeOverride> | null = { ...activeOverride(), page_id: "page-2" };
+    server.use(
+      http.get(`${API_BASE}/schedules/active/page`, () =>
+        HttpResponse.json(
+          activeScheduleResponse({
+            source: "schedule",
+            schedule_enabled: true,
+            resolved_page_id: "page-1",
+            temporary_override: override,
+          }),
+        ),
+      ),
+      http.delete(`${API_BASE}/settings/temporary-override`, () => {
+        override = null;
+        return HttpResponse.json({ revert_mode: "schedule" });
+      }),
+      http.post(`${API_BASE}/force-refresh`, () => HttpResponse.json({ message: "Refreshed", sent: true })),
+    );
+
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    const link = await screen.findByRole("link", { name: /edit page.*custom template/i });
+    expect(link).toHaveAttribute("href", "/pages/edit/page-2");
+    expect(screen.queryByRole("link", { name: /edit page.*weather page/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /cancel override/i }));
+    expect(await screen.findByRole("link", { name: /edit page.*weather page/i })).toHaveAttribute(
+      "href",
+      "/pages/edit/page-1",
+    );
+  });
+
+  it("links to an override collection without linking its schedule's member", async () => {
+    server.use(
+      http.get(`${API_BASE}/v1/collections`, () =>
+        HttpResponse.json({ collections: [{ id: "collection:override", name: "Evening rotation" }], total: 1 }),
+      ),
+      http.get(`${API_BASE}/schedules/active/page`, () =>
+        HttpResponse.json(
+          activeScheduleResponse({
+            source: "schedule",
+            schedule_enabled: true,
+            resolved_page_id: "page-1",
+            temporary_override: { ...activeOverride(), page_id: "collection:override" },
+          }),
+        ),
+      ),
+    );
+
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    expect(await screen.findByRole("link", { name: /edit collection.*evening rotation/i })).toHaveAttribute(
+      "href",
+      "/collections/collection%3Aoverride",
+    );
+    expect(screen.queryByRole("link", { name: /edit page.*weather page/i })).not.toBeInTheDocument();
+  });
+
+  it("does not link the scheduled page during a one-off override with no saved page", async () => {
+    server.use(
+      http.get(`${API_BASE}/schedules/active/page`, () =>
+        HttpResponse.json(
+          activeScheduleResponse({
+            source: "schedule",
+            schedule_enabled: true,
+            temporary_override: { ...activeOverride(), page_id: null },
+          }),
+        ),
+      ),
+    );
+
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    expect(await screen.findByRole("button", { name: /cancel override/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /edit page.*weather page/i })).not.toBeInTheDocument();
+  });
+
+  it("links the explicit override rather than the silence page on the primary board", async () => {
+    server.use(
+      http.get(`${API_BASE}/silence-status`, () =>
+        HttpResponse.json({ active: true, mode: "page", page_id: "page-1" }),
+      ),
+      http.get(`${API_BASE}/schedules/active/page`, () =>
+        HttpResponse.json(
+          activeScheduleResponse({
+            schedule_enabled: true,
+            temporary_override: { ...activeOverride(), page_id: "page-2" },
+          }),
+        ),
+      ),
+    );
+
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    expect(await screen.findByRole("link", { name: /edit page.*custom template/i })).toHaveAttribute(
+      "href",
+      "/pages/edit/page-2",
+    );
+    expect(screen.queryByRole("link", { name: /edit page.*weather page/i })).not.toBeInTheDocument();
+  });
+
   it("shows <1m label when remaining_seconds < 60", async () => {
     server.use(
       http.get(`${API_BASE}/schedules/active/page`, () =>
