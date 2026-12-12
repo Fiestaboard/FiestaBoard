@@ -191,3 +191,16 @@ describe("Undo on an untouched page (BB-E-24)", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 });
+
+// Opus should-fix on #2660: the prompt a screen reader hears follows the
+// board, not the one the editor mounted with.
+describe("the empty template's prompt for screen readers (W4-A)", () => {
+  it("follows a placeholder that changes after mount", async () => {
+    const { rerender } = renderEditor({ placeholder: "Type what the Kitchen should say…" });
+    await editorOf();
+    const textbox = screen.getByRole("textbox", { name: "Template editor" });
+    expect(textbox).toHaveAttribute("aria-placeholder", "Type what the Kitchen should say…");
+    rerender({ placeholder: "Type what the Den TV should say…" });
+    await waitFor(() => expect(textbox).toHaveAttribute("aria-placeholder", "Type what the Den TV should say…"));
+  });
+});
