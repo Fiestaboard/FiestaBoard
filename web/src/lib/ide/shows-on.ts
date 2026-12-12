@@ -27,6 +27,12 @@ export interface ShowingNow {
    * its ISO end, null when it runs until cancelled (W-2).
    */
   override?: { expiresAt: string | null };
+  /**
+   * Manual Mode holds this page on the board ("Until I cancel" from Show now,
+   * or Home's pick): it stays until another page is chosen. Clearing the pin
+   * would not take it off the board, so there is no Stop for it.
+   */
+  pinned?: true;
 }
 
 export interface ShowsOnModel {
@@ -141,7 +147,13 @@ export function showsOnModel({
         ? window.schedule.resolved_end_time
         : window.schedule.end_time
       : null;
-    showingNow.push({ boardId, boardName: boardName(boardId), until: end ?? null });
+    showingNow.push({
+      boardId,
+      boardName: boardName(boardId),
+      until: end ?? null,
+      // A pinned collection that happens to resolve to this page is not a pin of this page.
+      ...(answer.source === "manual" && answer.page_id === pageId ? { pinned: true as const } : {}),
+    });
   }
 
   return {

@@ -639,7 +639,7 @@ export function FormulaEditorPanel({
               onInsert={handleVariableInsert}
               maxHeight="320px"
               autoFocusSearch={false}
-              className="min-w-0"
+              className="w-full min-w-0"
             />
           </Suspense>
         ) : (
@@ -807,7 +807,7 @@ export function FormulaEditorPanel({
                   onInsert={handleVariableInsert}
                   maxHeight="400px"
                   autoFocusSearch={false}
-                  className="sm:min-w-0"
+                  className="sm:w-full sm:min-w-0"
                 />
               </Suspense>
             </TabsContent>

@@ -5,8 +5,9 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { kitchenMorning, mockHub } from "./creator-ide-hub";
 
-// FABLE-WALK-2 W-1: a Wrap the board has no rows for is disabled with the
-// reason, and a wrap that runs off the last row is a Problem in the H4 family:
+// FABLE-WALK-2 W-1 / FABLE-WALK-3 X-1: Wrap pushes the lines below down and
+// is disabled only on a full board, and a wrap that runs off the last row is a
+// Problem in the H4 family:
 // the card, the Console and the state line's count say the same thing.
 // W-3: the first save's "Saved to Pages" toast follows the editor's
 // bottom-right toast rule (UX-8-2), clear of Export · Save · Show now.
@@ -59,16 +60,160 @@ async function openLunchPage(page: Page, { wrapped }: { wrapped: boolean }) {
 
 const card = (page: Page) => page.locator('[data-slot="line-overflow-warnings"] [data-slot="editor-warning"]');
 
-test("Wrap is disabled with the reason when the rows below are full (W-1)", async ({ page }, testInfo) => {
-  await openLunchPage(page, { wrapped: false });
-  await expect(card(page)).toContainText("46 of 22 columns · 24 cut off");
-  const wrap = card(page).getByRole("button", { name: "Wrap line 5" });
-  await expect(wrap).toBeDisabled();
-  await expect(wrap).toHaveAccessibleDescription("Needs 1 more row");
-  await expect(card(page).getByText("Needs 1 more row")).toBeVisible();
+const KITCHEN_LONG = "THIS LINE IS MUCH TOO LONG FOR THE KITCHEN"; // 42 columns: 2 rows at 22
+
+interface ValidateBody {
+  template: string[];
+  line_metadata?: { wrap?: boolean }[];
+}
+
+/**
+ * The saved page holds these rows; the hub answers validate as the engine
+ * measures plain text: a line past 22 columns that does not wrap is cut.
+ * Returns every validate body the editor sent, newest last.
+ */
+async function openPage(page: Page, template: string[]): Promise<ValidateBody[]> {
+  await mockHub(page, { notScheduled: true });
+  const saved = {
+    ...kitchenMorning,
+    template,
+    line_metadata: template.map(() => ({ alignment: "left", wrap: false })),
+  };
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) => route.fulfill({ json: saved }),
+  );
+  const bodies: ValidateBody[] = [];
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) => {
+      const body = route.request().postDataJSON() as ValidateBody;
+      bodies.push(body);
+      const errors = body.template.flatMap((line, i) =>
+        line.length > 22 && !body.line_metadata?.[i]?.wrap
+          ? [{ line: i + 1, column: 22, code: "line_too_long", message: "Line too long", max_length: line.length }]
+          : [],
+      );
+      route.fulfill({ json: { valid: errors.length === 0, rows: 6, cols: 22, errors } });
+    },
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+  return bodies;
+}
+
+// FABLE-WALK-3 X-1: Wrap pushes, as in Docs. Wrapping line 1 above a line of
+// text inserts a blank row under it and drops a trailing one, as one undo step.
+test("Wrap line 1 pushes the lines below down, loses no text, and one undo restores (X-1)", async ({
+  page,
+}, testInfo) => {
+  const template = [KITCHEN_LONG, "LUNCH AT NOON", "", "BACK BY 2", "", ""];
+  const bodies = await openPage(page, template);
+  await expect(card(page)).toContainText("“…LONG FOR THE KITCHEN” won’t show");
+  await expect(card(page)).toContainText("42 of 22 columns · 20 cut off");
+  await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
+  // The cut text is underlined where it is typed.
+  await expect(page.locator('[data-slot="overflow-cut"]')).toHaveText("LONG FOR THE KITCHEN");
+  // FABLE-2680: it soft-wraps with its row, never nowrap.
+  const [cutSpace, rowSpace] = await Promise.all([
+    page.locator('[data-slot="overflow-cut"]').evaluate((el) => getComputedStyle(el).whiteSpace),
+    page
+      .locator(".ProseMirror p")
+      .first()
+      .evaluate((el) => getComputedStyle(el).whiteSpace),
+  ]);
+  expect(cutSpace).toBe(rowSpace);
+  expect(cutSpace).not.toBe("nowrap");
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
-  await page.screenshot({ path: path.join(shots, "wrap-disabled-1440.png") });
+  await page.screenshot({ path: path.join(shots, "x1-wrap-before-1440.png") });
+
+  await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Line 1 wrapped" })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  const wrapped = [KITCHEN_LONG, "", "LUNCH AT NOON", "", "BACK BY 2", ""];
+  await expect.poll(() => bodies.at(-1)?.template).toEqual(wrapped);
+  expect(bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
+  await expect(page.locator('[data-slot="overflow-cut"]')).toHaveCount(0);
+  await page.screenshot({ path: path.join(shots, "x1-wrap-after-1440.png") });
+
+  // One undo step: the rows and the wrap come back together.
+  await page.locator(".ProseMirror").first().focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
+  await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(false);
+  await expect(card(page)).toContainText("“…LONG FOR THE KITCHEN” won’t show");
+});
+
+test("Wrap is disabled only when the board is full, with the reason (X-1)", async ({ page }, testInfo) => {
+  await openPage(page, [KITCHEN_LONG, "B", "C", "D", "E", "F"]);
+  const wrap = card(page).getByRole("button", { name: "Wrap line 1" });
+  await expect(wrap).toBeDisabled();
+  await expect(wrap).toHaveAccessibleDescription("Kitchen board has 6 rows · this needs 7");
+  const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
+  await mkdir(shots, { recursive: true });
+  await page.screenshot({ path: path.join(shots, "x1-wrap-full-1440.png") });
+});
+
+// FABLE-2680 M1: Wrap all never gives a second line the row the first wrap takes.
+test("Wrap all that fit counts the row the first wrap takes (FABLE-2680 M1)", async ({ page }) => {
+  const dinner = "DINNER IS AT SIX IN THE DINING ROOM";
+  const bodies = await openPage(page, [KITCHEN_LONG, "LUNCH AT NOON", dinner, "D", "E", ""]);
+  await expect(card(page).getByText("1 of 2 fit · 1 row moves down")).toBeVisible();
+  await card(page).getByRole("button", { name: "Wrap all that fit" }).click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([KITCHEN_LONG, "", "LUNCH AT NOON", dinner, "D", "E"]);
+  // Line 1 keeps its second row; the line that no longer fits says why.
+  await expect(card(page).getByRole("button", { name: "Wrap line 4" })).toBeDisabled();
+  await expect(card(page).getByRole("button", { name: "Wrap line 4" })).toHaveAccessibleDescription(
+    "Kitchen board has 6 rows · this needs 7",
+  );
+});
+
+// FABLE-2680 M2: Plain mode has no rich editor; the host's rows take the same plan.
+test("in Plain, Wrap line 1 pushes the lines below down as the card says (FABLE-2680 M2)", async ({ page }) => {
+  const bodies = await openPage(page, [KITCHEN_LONG, "LUNCH AT NOON", "", "BACK BY 2", "", ""]);
+  await page
+    .getByRole("radio", { name: "Plain" })
+    .or(page.getByRole("button", { name: "Plain" }))
+    .first()
+    .click();
+  await expect(page.locator(".ProseMirror")).toHaveCount(0);
+  await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
+  await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([KITCHEN_LONG, "", "LUNCH AT NOON", "", "BACK BY 2", ""]);
+  expect(bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
+  await expect(card(page)).toHaveCount(0);
+});
+
+// FABLE-2680 M3: a line with variables cannot push the text under it.
+test("Wrap on a line with variables over text is disabled with the line in the way (FABLE-2680 M3)", async ({
+  page,
+}) => {
+  await openPage(page, [
+    "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE",
+    "LUNCH AT NOON",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  const wrap = card(page).getByRole("button", { name: "Wrap line 1" });
+  await expect(wrap).toBeDisabled();
+  await expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+});
+
+// FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.
+test("typed syntax the board shows whole gets no cut mark (Y-1)", async ({ page }) => {
+  await openPage(page, ["", "", "", "", "", ""]);
+  const editor = page.locator(".ProseMirror").first();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.type("YEAR {{date_time.year}} OK");
+  await expect(editor).toContainText("YEAR");
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.locator('[data-slot="overflow-cut"]')).toHaveCount(0);
 });
 
 test("a wrap past the last row is one problem, in the same words everywhere (W-1)", async ({ page }, testInfo) => {
@@ -85,11 +230,63 @@ test("a wrap past the last row is one problem, in the same words everywhere (W-1
   await expect(consoleRegion).not.toContainText("No problems");
   await status.getByRole("button", { name: "1 problem" }).click();
   await expect(consoleRegion.getByRole("tab", { name: "Problems 1" })).toBeVisible();
-  await expect(consoleRegion.getByRole("listitem")).toContainText(["Past the last row · Row 5"]);
-  await expect(consoleRegion.getByRole("listitem")).toContainText([PAST]);
+  // Y-8 (FABLE-WALK-4, Figma 452:73710): the card owns it; the Console points up
+  // to it instead of listing it again in its own words.
+  await expect(consoleRegion.getByRole("button", { name: "1 problem above" })).toBeVisible();
+  await expect(consoleRegion.getByRole("listitem")).toHaveCount(0);
   const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "wrap-past-board-1440.png") });
+});
+
+// FABLE-2659 / OPUS-2662 S1: a wrap a line below stops short is the same one
+// problem as a wrap past the board, named for what happened (wrap_stopped).
+test("a wrap cut short by the line below is one problem, in the same words everywhere", async ({ page }, testInfo) => {
+  const STOPPED = "Line 5 wraps into line 6 · 2 rows won't show";
+  await openLunchPage(page, { wrapped: true });
+  // FOOTER on row 6 stops LUNCH's wrap after one row; the hub says so.
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ...kitchenMorning,
+          template: ["", "", "", "HELLO WORLD", LUNCH, "FOOTER"],
+          line_metadata: Array.from({ length: 6 }, (_, index) => ({ alignment: "left", wrap: index === 4 })),
+        },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) =>
+      route.fulfill({
+        json: {
+          valid: false,
+          rows: 6,
+          cols: 22,
+          errors: [{ line: 5, column: 0, code: "wrap_stopped", message: STOPPED, max_length: null }],
+        },
+      }),
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+
+  await expect(card(page)).toHaveCount(1);
+  await expect(card(page)).toContainText("Wrap cut short");
+  await expect(card(page)).not.toContainText("Past the last row");
+  await expect(card(page)).toContainText(STOPPED);
+  const status = page.locator('[data-slot="preview-status"]');
+  await expect(status.getByRole("button", { name: "1 problem" })).toBeVisible();
+  await status.getByRole("button", { name: "1 problem" }).click();
+  const consoleRegion = page.getByRole("region", { name: "Console" });
+  await expect(consoleRegion.getByRole("tab", { name: "Problems 1" })).toBeVisible();
+  // Y-8 (FABLE-WALK-4, Figma 452:73710): the card owns it; the Console points up
+  // to it instead of listing it again in its own words.
+  await expect(consoleRegion.getByRole("button", { name: "1 problem above" })).toBeVisible();
+  await expect(consoleRegion.getByRole("listitem")).toHaveCount(0);
+  const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
+  await mkdir(shots, { recursive: true });
+  await page.screenshot({ path: path.join(shots, "wrap-stopped-1440.png") });
 });
 
 for (const width of [1440, 1024, 390]) {

@@ -14,6 +14,20 @@ export interface CreatorIdeHubOptions {
   panelBoard?: boolean;
   /** The hub finds nothing wrong with the template (FP-2 M1: the quiet console). */
   noProblems?: boolean;
+  /**
+   * The hub keeps drafts (H9a): autosave writes them, Discard deletes them. The
+   * returned store says what the hub holds and every draft write it took.
+   */
+  drafts?: boolean;
+  /** The page's stored template, as the hub returns it (Y-2: `{red}`, not `{{red}}`). */
+  template?: string[];
+}
+
+export interface DraftStore {
+  draft: { revision: string; saved_at: string; content: Record<string, unknown> } | null;
+  puts: number;
+  /** Every PUT of the page itself (a Save, or a rename's name-only save). */
+  pagePuts: Record<string, unknown>[];
 }
 
 export const board = {
@@ -57,12 +71,16 @@ const revisions = [
   },
 ];
 
-export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}) {
+export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): Promise<DraftStore> {
+  const store: DraftStore = { draft: null, puts: 0, pagePuts: [] };
   const deviceType = options.deviceType ?? kitchenMorning.device_type;
   const opened = {
     ...kitchenMorning,
     device_type: deviceType,
     ...(deviceType === "panel" && { grid_rows: 14, grid_cols: 34 }),
+    // A page with drafts has a published version, saved at a known time ("Saved …").
+    ...(options.drafts && { updated_at: revisions[0].saved_at }),
+    ...(options.template && { template: options.template }),
   };
   let created: Record<string, unknown> | undefined;
   const shownBoard = options.panelBoard ? { ...board, device_type: "panel", grid_rows: 14, grid_cols: 34 } : board;
@@ -96,6 +114,11 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}) {
         created = { ...opened, ...body, id: opened.id };
         response = created;
         status = 201;
+      } else if (options.drafts && pathname === `/v1/pages/${kitchenMorning.id}` && request.method() === "PUT") {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        store.pagePuts.push(body);
+        created = { ...(created ?? opened), ...body, revision: `r-${store.pagePuts.length}` };
+        response = { page: created, incompatible_references: [] };
       } else if (pathname === `/v1/pages/${kitchenMorning.id}`) {
         response = created ?? opened;
       } else if (pathname === "/v1/pages" || pathname === "/pages") {
@@ -105,7 +128,10 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}) {
           variables: { weather: ["temperature", "alert"] },
           max_lengths: { "weather.temperature": 3, "weather.alert": 10 },
           colors: { red: 63, orange: 64, yellow: 65, green: 66, blue: 67, violet: 68, white: 69, black: 70 },
-          formatting: {},
+          // As the hub serves it: Fill space is always offered, so Spacing is on the toolbar (X-7).
+          formatting: {
+            fill_space: { syntax: "{{fill_space}}", description: "Expands to fill the rest of the line." },
+          },
         };
       } else if (pathname === "/v1/functions") {
         response = { functions: {} };
@@ -138,9 +164,29 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}) {
                 { line: 3, column: 22, code: "line_too_long", message: "Needs 25 of 22 columns", max_length: 25 },
               ],
             };
+      } else if (options.drafts && pathname === "/pages/drafts") {
+        response = {
+          drafts: store.draft ? [{ page_id: opened.id, saved_at: store.draft.saved_at, stale: false }] : [],
+        };
+      } else if (options.drafts && pathname === `/pages/${kitchenMorning.id}/draft` && request.method() === "PUT") {
+        store.puts += 1;
+        const body = request.postDataJSON() as Record<string, unknown>;
+        store.draft = {
+          revision: `d${store.puts}`,
+          saved_at: new Date().toISOString(),
+          content: { ...opened, ...body },
+        };
+        response = { page_id: opened.id, stale: false, ...store.draft };
+      } else if (options.drafts && pathname === `/pages/${kitchenMorning.id}/draft` && request.method() === "DELETE") {
+        store.draft = null;
+        response = { page_id: opened.id, discarded: true };
       } else if (pathname === `/pages/${kitchenMorning.id}/draft`) {
-        status = 404;
-        response = { detail: "No draft" };
+        if (options.drafts && store.draft) {
+          response = { page_id: opened.id, stale: false, ...store.draft };
+        } else {
+          status = 404;
+          response = { detail: "No draft" };
+        }
       } else if (pathname === `/pages/${kitchenMorning.id}/revisions`) {
         response = { page_id: kitchenMorning.id, revisions, total: revisions.length };
       } else if (pathname.startsWith(`/pages/${kitchenMorning.id}/revisions/`)) {
@@ -225,4 +271,5 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}) {
       await route.fulfill({ status, json: response });
     },
   );
+  return store;
 }

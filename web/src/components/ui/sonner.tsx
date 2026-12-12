@@ -44,14 +44,15 @@ const EDITOR_PHONE_OFFSET = { bottom: "calc(64px + env(safe-area-inset-bottom))"
 
 /** The page editor (a new page, or one being edited). */
 const EDITOR_ROUTE = /\/pages\/(new|edit)(\/|$)/;
+/** The Pages area: the library and its editor. */
+const PAGES_ROUTE = /\/pages(\/|$)/;
 
 /**
- * Whether the page editor is on screen. Read from the router's context
- * without `useLocation`, which throws outside a router (Storybook, tests).
+ * The current path. Read from the router's context without `useLocation`,
+ * which throws outside a router (Storybook, tests).
  */
-function useOnEditorRoute(): boolean {
-  const pathname = useContext(UNSAFE_LocationContext)?.location?.pathname ?? "";
-  return EDITOR_ROUTE.test(pathname);
+function usePathname(): string {
+  return useContext(UNSAFE_LocationContext)?.location?.pathname ?? "";
 }
 
 /** Public kit props, plus the existing app live-region label alias.
@@ -107,12 +108,16 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
   // UX-8-2 (306:30304): in the page editor a toast is a bottom-right card, clear
   // of Export · Save · Show now in the header, and under the modal layer so it
   // never sits on a dialog's scrim.
-  const onEditor = useOnEditorRoute();
+  const pathname = usePathname();
+  const onEditor = EDITOR_ROUTE.test(pathname);
+  // X-18: the whole Pages area shares the editor's corner, so a toast raised as
+  // the editor closes ("Page deleted") lands where every editor toast does.
+  const onPages = PAGES_ROUTE.test(pathname);
   const position: ToasterProps["position"] =
     props.position ??
     (walkthroughOnScreen || aiPanel?.isMinimized || (drawerOpen && !isDesktop)
       ? "top-center"
-      : belowRail || onEditor
+      : belowRail || onPages
         ? "bottom-right"
         : "top-right");
   // The drawer's live width plus its inset and a gap of the same size.
@@ -120,7 +125,7 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
     props.offset ??
     (drawerOpen && isDesktop && !walkthroughOnScreen
       ? { right: "calc(var(--ai-drawer-width, 384px) + 1.5rem)" }
-      : onEditor && !belowRail && position === "bottom-right"
+      : onPages && !belowRail && position === "bottom-right"
         ? 24
         : onEditor && belowRail && position === "bottom-right"
           ? EDITOR_PHONE_OFFSET

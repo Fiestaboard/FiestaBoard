@@ -26,10 +26,9 @@ for (const width of [1440, 1024]) {
     await expect(line).toBeVisible();
     const consoleCard = page.locator('[data-slot="card"]').filter({ has: consoleRegion }).last();
     expect(height(await consoleCard.boundingBox())).toBeLessThanOrEqual(40);
-    const timeline = page.locator('[data-slot="ide-timeline"]');
-    await expect(timeline.locator('[data-slot="ide-week-line"]')).toContainText(/Weekdays .* · next \w+/);
-    expect(height(await timeline.boundingBox())).toBeLessThanOrEqual(80);
-    expect(height(await page.locator('[data-slot="ide-template-regions"]').boundingBox())).toBeLessThanOrEqual(160);
+    // X-13: no Timeline card until the kit's WeekStrip; the row under the template is the Console line.
+    await expect(page.locator('[data-slot="ide-timeline"]')).toHaveCount(0);
+    expect(height(await page.locator('[data-slot="ide-template-regions"]').boundingBox())).toBeLessThanOrEqual(40);
 
     // The status line: the pill states the state, the sentence adds where and until when.
     const status = page.locator('[data-slot="preview-status"]');
@@ -69,14 +68,18 @@ for (const width of [1440, 1024]) {
   });
 }
 
-test("1024px: the one-line week truncates instead of wrapping on an unscheduled page", async ({ page }) => {
+test("1024px: an unscheduled page's status line is one line with Add to schedule (X-13)", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockHub(page, { notScheduled: true });
   await page.goto("/tests/layout/creator-ide.html?theme=light");
-  const line = page.locator('[data-slot="ide-week-line"]');
-  await expect(line).toContainText("Not scheduled this week");
-  await expect(line.getByRole("link", { name: "Add to schedule" })).toBeVisible();
-  expect(height(await line.boundingBox())).toBeLessThanOrEqual(24);
-  expect(height(await page.locator('[data-slot="ide-timeline"]').boundingBox())).toBeLessThanOrEqual(80);
+  const status = page.locator('[data-slot="preview-status"]');
+  await expect(status).toContainText("Not scheduled");
+  await expect(status.getByRole("link", { name: "Add to schedule" })).toBeVisible();
+  await expect(page.locator('[data-slot="ide-timeline"]')).toHaveCount(0);
+  // One line: the pill, the link and the problems count share a row.
+  const pill = await status.locator('[data-slot="preview-status-display"]').boundingBox();
+  const problems = await status.locator('[data-slot="preview-status-problems"]').boundingBox();
+  expect(Math.abs(pill!.y + pill!.height / 2 - (problems!.y + problems!.height / 2))).toBeLessThanOrEqual(2);
+  expect(height(await status.boundingBox())).toBeLessThanOrEqual(44);
 });
