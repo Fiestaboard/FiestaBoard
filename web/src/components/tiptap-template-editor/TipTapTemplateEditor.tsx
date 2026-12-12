@@ -1670,7 +1670,11 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
       editor.view.dispatch(setBoardWrap(editor.state.tr, { cols: boardWidth, layout: wrapLayout }));
-    }, [editor, boardWidth, wrapLayout]);
+      // The decorations move rows without changing the doc or the editor's
+      // height (a wrap into blank rows already there): measure again, or the
+      // gutter keeps the old rows (FABLE-2685 M1).
+      scheduleMeasure();
+    }, [editor, boardWidth, wrapLayout, scheduleMeasure]);
     const continuationRows = new Set(wrapLayout.continuation);
     const collapsedRows = new Set(wrapLayout.collapsed);
     // The rows a collapsed line fills are drawn by the line above: no height of their own.

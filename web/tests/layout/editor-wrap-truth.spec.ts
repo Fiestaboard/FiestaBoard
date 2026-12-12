@@ -358,3 +358,34 @@ for (const width of [1440, 1024, 390]) {
     await page.screenshot({ path: path.join(shots, `saved-toast-${width}.png`) });
   });
 }
+
+// FABLE-2685 must-fix 1: a wrap that fills blank rows already there moves no
+// text, so nothing re-measured the rows and the gutter read 1, 4, 5, 6 on
+// rows 1–4. Each number sits on its own line's row, with one tie.
+for (const via of ["card", "toggle"] as const) {
+  test(`a wrap that moves nothing keeps each number on its row (FABLE-2685 M1, ${via})`, async ({ page }) => {
+    const HELLO = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE";
+    await openPage(page, [HELLO, "", "", "NEXT", "", ""]);
+    if (via === "card") {
+      await card(page).getByRole("button", { name: "Wrap line 1" }).click();
+    } else {
+      await page.locator(".ProseMirror").first().click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: /wrap/i }).first().click();
+    }
+    await expect(page.locator('[data-slot="board-break"]')).toHaveCount(2);
+    await expect(page.locator('[data-slot="template-row-tie"]')).toHaveCount(1);
+    const rows = await page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
+      const top = gutter.getBoundingClientRect().top;
+      return [...gutter.children]
+        .map((row) => ({ n: (row.firstChild?.textContent ?? "").trim(), y: row.getBoundingClientRect().top - top }))
+        .filter((row) => row.n);
+    });
+    expect(rows.map((row) => [row.n, Math.round(row.y / 24)])).toEqual([
+      ["1", 0],
+      ["4", 3],
+      ["5", 4],
+      ["6", 5],
+    ]);
+  });
+}
