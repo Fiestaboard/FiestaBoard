@@ -5,7 +5,7 @@
  * to the last line with content, and the rows kept when an edit joins lines.
  */
 import type { Node as PMNode } from "@tiptap/pm/model";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { type EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 
 const CARET_ANCHOR = /\u200B/g;
 const OBJECT = "\ufffc";
@@ -120,29 +120,57 @@ export function enterIntent(
   if (!atEnd) return { kind: "break" };
   const next = spans[index + 1];
   if (next && visible(state.doc, next.from, next.to) === "") return { kind: "move", to: lineStart(state.doc, next) };
-  if (!next && index + 1 >= boardLines) return { kind: "lastRow", row: index + 1 };
+  // At the end of the board's last row, or of a line past it, Enter adds nothing
+  // and the hint names the board's last row (FABLE-2689 Must-fix 3).
+  if (!next && index + 1 >= boardLines) return { kind: "lastRow", row: boardLines };
   return { kind: "break" };
 }
 
 /**
- * A board template always holds the board's rows (F6-3): when an edit leaves
- * fewer lines (Backspace joining two, a cut), blank rows go back at the
- * bottom so the count stays. Null when the template already has them.
+ * A board template always holds the board's rows (F6-3), and no blank rows
+ * past them: after an edit, fewer lines than the board get blank rows back at
+ * the bottom (Backspace joining two, a select-all delete), and blank rows after
+ * `max(board rows, last line with content)` come off (a paste that pushed the
+ * padding down; FABLE-2689 Must-fix 4). The caret stays where the edit left it
+ * (Must-fix 1). Null when the template already is its rows.
  */
 export function padToBoardRows(state: EditorState, boardLines: number): Transaction | null {
   const hardBreak = state.schema.nodes.hardBreak;
   const paragraph = state.doc.firstChild;
   if (!hardBreak || !paragraph) return null;
-  let lines = 1;
-  paragraph.forEach((child) => {
-    if (child.type === hardBreak) lines++;
-  });
-  if (lines >= boardLines) return null;
+  const spans = templateLineSpans(state.doc);
+  let lastContent = -1;
+  for (let i = spans.length - 1; i >= 0; i--) {
+    if (visible(state.doc, spans[i].from, spans[i].to) !== "") {
+      lastContent = i;
+      break;
+    }
+  }
+  const keep = Math.max(boardLines, lastContent + 1);
+  const { anchor, head } = state.selection;
+  if (spans.length > keep) {
+    // From the end of the last kept line: its break and every blank row after it.
+    const tr = state.tr.delete(spans[keep - 1].to, 1 + paragraph.content.size);
+    return tr;
+  }
+  if (spans.length >= boardLines) return null;
   const tr = state.tr;
   let at = 1 + paragraph.content.size;
-  for (let i = lines; i < boardLines; i++) {
-    tr.insert(at, [hardBreak.create(), state.schema.text("​​")]);
+  for (let i = spans.length; i < boardLines; i++) {
+    tr.insert(at, [hardBreak.create(), state.schema.text("\u200B\u200B")]);
     at += 3;
   }
-  return tr;
+  // The rows go in after the caret, never in front of it.
+  return state.selection instanceof TextSelection ? tr.setSelection(TextSelection.create(tr.doc, anchor, head)) : tr;
+}
+
+/**
+ * `Delete lines 7–8` (F6-3, FABLE-2689 Must-fix 2): everything after the
+ * board's last row, as one transaction. Null when nothing is past it.
+ */
+export function deletePastBoardTransaction(state: EditorState, boardLines: number): Transaction | null {
+  const paragraph = state.doc.firstChild;
+  const spans = templateLineSpans(state.doc);
+  if (!paragraph || spans.length <= boardLines) return null;
+  return state.tr.delete(spans[boardLines - 1].to, 1 + paragraph.content.size).scrollIntoView();
 }

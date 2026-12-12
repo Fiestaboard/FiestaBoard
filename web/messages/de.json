@@ -3918,7 +3918,7 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "applyFormula": "Formel übernehmen (Formeleditor)",
-    "openChip": "Chip am Cursor öffnen",
+    "openChip": "Formel am Cursor öffnen",
     "closePicker": "Auswahl schließen",
     "exitDrawMode": "Zeichenmodus verlassen",
     "showShortcuts": "Tastenkürzel anzeigen",

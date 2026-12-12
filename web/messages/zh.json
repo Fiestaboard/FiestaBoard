@@ -3918,7 +3918,7 @@
     "undo": "撤销",
     "redo": "重做",
     "applyFormula": "应用公式（公式编辑器）",
-    "openChip": "打开光标处的标签",
+    "openChip": "打开光标处的公式",
     "closePicker": "关闭选择器",
     "exitDrawMode": "退出绘制模式",
     "showShortcuts": "显示键盘快捷键",

@@ -3918,7 +3918,7 @@
     "undo": "실행 취소",
     "redo": "다시 실행",
     "applyFormula": "수식 적용(수식 편집기)",
-    "openChip": "커서 위치의 칩 열기",
+    "openChip": "커서 위치의 수식 열기",
     "closePicker": "선택기 닫기",
     "exitDrawMode": "그리기 모드 종료",
     "showShortcuts": "키보드 단축키 보기",

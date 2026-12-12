@@ -33,9 +33,20 @@ export const TOUCHED_OUTLINE =
 /** A blank variable in Missing data prints this. */
 export const MISSING_VALUE = "???";
 
-export function ChipValue({ kind, text, testId }: { kind: "variable" | "formula"; text: string; testId: string }) {
-  const colour = valueColour(text);
-  const missing = text === MISSING_VALUE;
+export function ChipValue({
+  kind,
+  text,
+  testId,
+  error = false,
+}: {
+  kind: "variable" | "formula";
+  text: string;
+  testId: string;
+  /** The board prints an error here (`#REF`): drawn red, as `???`. */
+  error?: boolean;
+}) {
+  const colour = error ? null : valueColour(text);
+  const missing = error || text === MISSING_VALUE;
   return (
     <Text
       as="span"
@@ -46,7 +57,8 @@ export function ChipValue({ kind, text, testId }: { kind: "variable" | "formula"
         VALUE_CHIP,
         "items-center rounded-[2px] uppercase",
         missing
-          ? "bg-destructive/15 text-destructive outline-destructive"
+          ? // Red tiles, as the board draws an error; the kit pair passes AA contrast.
+            "bg-destructive text-destructive-foreground outline-foreground"
           : kind === "variable"
             ? "bg-tag-variable/15 outline-tag-variable"
             : "bg-tag-formula/15 outline-tag-formula",

@@ -48,7 +48,7 @@ export const EDITOR_SHORTCUTS = {
    * convention, Alt+F10 (TipTapTemplateEditor and LabelledTemplateToolbar).
    */
   focusToolbar: { id: "focusToolbar", labelKey: "focusToolbar", keys: ["Alt", "F10"] },
-  /** Opens the chip the caret touches, as a double-click does (F6-1, 470:78167). */
+  /** Opens the formula the caret touches, as a double-click does (F6-1, 470:78167); always consumed. */
   openChip: { id: "openChip", labelKey: "openChip", keys: ["Mod", "Enter"] },
   /** Inserts a formula at the caret (the template editor; Docs' ⌘E-style chord). */
   insertFormula: { id: "insertFormula", labelKey: "insertFormula", keys: ["Mod", "E"] },

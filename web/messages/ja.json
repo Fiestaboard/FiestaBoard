@@ -3918,7 +3918,7 @@
     "undo": "元に戻す",
     "redo": "やり直す",
     "applyFormula": "数式を適用（数式エディター）",
-    "openChip": "カーソル位置のチップを開く",
+    "openChip": "カーソル位置の数式を開く",
     "closePicker": "ピッカーを閉じる",
     "exitDrawMode": "描画モードを終了",
     "showShortcuts": "キーボードショートカットを表示",

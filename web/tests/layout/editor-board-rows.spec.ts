@@ -121,3 +121,76 @@ test("lines past the board sit under End of Kitchen, one card, and Delete takes 
   await expect(card).toHaveCount(0);
   expect(await lines(page)).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT"]);
 });
+
+// FABLE-2689 review follow-up.
+for (const width of [1440, 1024]) {
+  test(`${width}: the last-row hint is drawn whole inside the card (Must-fix 3)`, async ({ page }) => {
+    await openKitchen(page, ["GOOD MORNING", "72 NICE OUT", "N JUDAH 4 MIN", "", "TRASH DAY", "BACK AT 6"]);
+    await page.setViewportSize({ width, height: width >= 1440 ? 900 : 768 });
+    await template(page).click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("Enter");
+    const hint = page.getByTestId("template-last-row-hint");
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText("Row 6 is the last row on Kitchen board");
+    const fits = await hint.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    expect(fits).toBe(true);
+    const box = (await hint.boundingBox())!;
+    const card = (await page.locator('[data-slot="template-card"]').boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+  });
+}
+
+test("select all, delete, type: the text goes on row 1 (Must-fix 1)", async ({ page }) => {
+  await openNew(page);
+  await template(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.type("ONE");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("TWO");
+  for (const clear of ["Backspace", "ControlOrMeta+x"]) {
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press(clear);
+    await expect(caret(page)).toHaveText("Ln 1, Col 1");
+    await page.keyboard.type("A");
+    await expect(caret(page)).toHaveText("Ln 1, Col 2");
+    expect((await lines(page))[0]).toBe("A");
+  }
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("ZY");
+  expect(await lines(page)).toEqual(["ZY", "", "", "", "", ""]);
+});
+
+test("a paste keeps the board's rows and adds no blank rows past it (Must-fix 4)", async ({ page }) => {
+  await openNew(page);
+  await template(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  const paste = (text: string) =>
+    template(page).evaluate((el, value) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", value);
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, text);
+  await paste("A\nB\nC");
+  await expect(page.locator('[data-slot="template-line-numbers"] > *')).toHaveCount(6);
+  await expect(page.getByTestId("template-rows-past-board")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+a");
+  await paste("1\n2\n3\n4\n5\n6\n7\n8");
+  await expect(page.locator('[data-slot="template-line-numbers"] > *')).toHaveCount(8);
+});
+
+test("coarse 900: Delete lines 7–8 by tap leaves six lines, and Undo brings them back (Must-fix 2)", async ({
+  page,
+}) => {
+  await openKitchen(page, ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "MON AGAIN"]);
+  await template(page).click();
+  const card = page.locator('[data-slot="line-overflow-warnings"] [data-problem="beyond_board"]');
+  const button = card.getByRole("button", { name: "Delete lines 7–8" });
+  // A tap does not move focus off the template, as a mouse click does.
+  await button.dispatchEvent("click");
+  await expect(page.getByTestId("template-end-of-board")).toHaveCount(0);
+  expect(await lines(page)).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT"]);
+  await template(page).focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => lines(page)).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "MON AGAIN"]);
+});

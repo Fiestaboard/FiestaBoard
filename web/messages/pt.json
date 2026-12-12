@@ -3918,7 +3918,7 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "applyFormula": "Aplicar uma fórmula (editor de fórmulas)",
-    "openChip": "Abrir o chip no cursor",
+    "openChip": "Abrir a fórmula no cursor",
     "closePicker": "Fechar um seletor",
     "exitDrawMode": "Sair do modo de desenho",
     "showShortcuts": "Mostrar atalhos de teclado",

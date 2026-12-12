@@ -142,6 +142,17 @@ describe("a formula chip at value width", () => {
     expect(chip).not.toHaveTextContent("{66}");
   });
 
+  // FABLE-2689 should-fix: in Missing a formula with a blank input prints #REF.
+  it("draws #REF as the board prints it, in red, not a red name box", () => {
+    renderFormula(
+      bridge({ hint: () => ({ line: 1, start: 0, value: { kind: "error", tag: "#REF" }, state: "error" }) }),
+      '"LUNCH: " & random.choice',
+    );
+    const chip = screen.getByTestId("formula-value-chip");
+    expect(chip).toHaveTextContent(/^#REF$/);
+    expect(chip).toHaveAttribute("data-missing");
+  });
+
   it("draws a text result as the board prints it", () => {
     renderFormula(bridge({ hint: () => value("Launch") }), "UPPER(countdown.event_name)");
     expect(screen.getByTestId("formula-value-chip")).toHaveTextContent(/^Launch$/);
@@ -289,6 +300,38 @@ describe("the chip the caret touches", () => {
     });
     const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
     await waitFor(() => expect(readout).toHaveTextContent("date_time.day_of_week = ??? · blank in Missing data"));
+  });
+
+  // FABLE-2689 Must-fix 3: the last-row hint is drawn in the card's last row,
+  // which has the room at every width.
+  it("says Row 6 is the last row in the card's last row", async () => {
+    const editor = await renderEditor("A\nB\nC\nD\nE\nF", bridge());
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+    const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
+    await waitFor(() => expect(readout).toHaveTextContent("Row 6 is the last row on the board"));
+  });
+
+  // FABLE-2689 Must-fix 7: name and value are one size, and the name gives way.
+  it("sets the name at the row's size and keeps the value whole", async () => {
+    const editor = await renderEditor(
+      "{{date_time.day_of_week}}\n\n\n\n\n",
+      bridge({ variableHint: () => value("Saturday") }),
+    );
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(1);
+    });
+    const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
+    await waitFor(() => expect(readout).toHaveTextContent("= SATURDAY"));
+    const name = readout.querySelector('[data-slot="chip-readout-name"]') as HTMLElement;
+    const val = readout.querySelector('[data-slot="chip-readout-value"]') as HTMLElement;
+    expect(name.className).toMatch(/text-\[11px\]/);
+    expect(name.className).toMatch(/\btruncate\b/);
+    expect(val.className).toMatch(/\bshrink-0\b/);
   });
 
   // binding: openChip

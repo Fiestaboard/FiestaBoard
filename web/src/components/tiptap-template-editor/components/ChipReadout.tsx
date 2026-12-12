@@ -13,6 +13,7 @@ import { Braces, Sigma } from "lucide-react";
 
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
+import { cn } from "@/lib/utils";
 import { BOARD_COLORS, COLOR_CODE_MAP, getBoardColor } from "@/lib/board-colors";
 
 import { MISSING_VALUE, valueColour } from "../node-views/ChipValue";
@@ -41,11 +42,11 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
     return (
       <>
         {" = "}
-        <Text as="span" className="text-destructive">
+        <Text as="span" className="text-[11px] text-destructive">
           {MISSING_VALUE}
         </Text>
         {missing && (
-          <Text as="span" className="text-muted-foreground">
+          <Text as="span" className="text-[11px] text-muted-foreground">
             {` · ${t("readoutBlankInMissing")}`}
           </Text>
         )}
@@ -73,25 +74,44 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
   return <>{` = ${hint.value.text.toUpperCase()}`}</>;
 }
 
-export function ChipReadout({ chip }: { chip: TouchedChipInfo | null }) {
+export function ChipReadout({ chip, hint = null }: { chip: TouchedChipInfo | null; hint?: string | null }) {
   return (
     <Text
       as="p"
       size="xs"
       data-slot="chip-readout"
-      className="h-6 shrink-0 truncate border-t bg-muted/40 px-3 font-mono text-[11px] leading-6 text-foreground"
+      className="flex h-6 shrink-0 items-center gap-0 overflow-hidden whitespace-pre border-t bg-muted/40 px-3 font-mono text-[11px] leading-6 text-foreground"
     >
-      {chip && (
+      {/* F6-3's last-row hint has the room here at every width (FABLE-2689 Must-fix 3). */}
+      <Text
+        as="span"
+        aria-live="polite"
+        data-testid="template-last-row-hint"
+        className={cn("truncate font-sans text-[11px] font-medium text-warning", !hint && "hidden")}
+      >
+        {hint}
+      </Text>
+      {chip && !hint && (
         <>
           {chip.kind === "variable" ? (
-            <Braces aria-hidden className="mr-1 inline size-3 align-[-2px] text-tag-variable" />
+            <Braces aria-hidden className="mr-1 size-3 shrink-0 text-tag-variable" />
           ) : (
-            <Sigma aria-hidden className="mr-1 inline size-3 align-[-2px] text-tag-formula" />
+            <Sigma aria-hidden className="mr-1 size-3 shrink-0 text-tag-formula" />
           )}
-          <Text as="span" className={chip.kind === "variable" ? "text-tag-variable" : "text-tag-formula"}>
+          {/* One size with the value; the name gives way, the value stays whole (Must-fix 7). */}
+          <Text
+            as="span"
+            data-slot="chip-readout-name"
+            className={cn(
+              "min-w-0 truncate font-mono text-[11px] leading-6",
+              chip.kind === "variable" ? "text-tag-variable" : "text-tag-formula",
+            )}
+          >
             {chip.source}
           </Text>
-          <ReadoutValue chip={chip} />
+          <Text as="span" data-slot="chip-readout-value" className="shrink-0 font-mono text-[11px] leading-6">
+            <ReadoutValue chip={chip} />
+          </Text>
         </>
       )}
     </Text>

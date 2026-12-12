@@ -3918,7 +3918,7 @@
     "undo": "Annuler",
     "redo": "Rétablir",
     "applyFormula": "Appliquer une formule (éditeur de formules)",
-    "openChip": "Ouvrir la puce au curseur",
+    "openChip": "Ouvrir la formule au curseur",
     "closePicker": "Fermer un sélecteur",
     "exitDrawMode": "Quitter le mode dessin",
     "showShortcuts": "Afficher les raccourcis clavier",

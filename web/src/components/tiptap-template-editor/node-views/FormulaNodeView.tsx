@@ -96,8 +96,13 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
   // Z-2: off the caret's line a formula draws what the board prints (a colour
   // result as its tile, never "= {66}"); Names draws its source, no value box.
   const show = useChipsShow();
-  const valueText = hint?.value.kind === "value" && hint.value.text !== '""' ? hint.value.text : null;
-  const drawValue = show === "values" && valueText !== null && hint?.state !== "error";
+  // FABLE-2689: a formula the board prints as an error (`#REF` in Missing data)
+  // is drawn as that error at value width, in red, as a blank variable's `???`.
+  const boardError = hint?.value.kind === "error" && hint.value.tag.startsWith("#") ? hint.value.tag : null;
+  const valueText =
+    boardError ??
+    (hint?.value.kind === "value" && hint.value.text !== '""' && hint.state !== "error" ? hint.value.text : null);
+  const drawValue = show === "values" && valueText !== null;
   const colour = valueText !== null ? valueColour(valueText) : null;
   const longPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({
     timer: null,
@@ -342,7 +347,14 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
                     !drawValue && cn("mr-0.5 outline-tag-formula", TOUCHED_OUTLINE),
                   )}
                 >
-                  {drawValue && <ChipValue kind="formula" text={valueText} testId="formula-value-chip" />}
+                  {drawValue && (
+                    <ChipValue
+                      kind="formula"
+                      text={valueText}
+                      error={boardError !== null}
+                      testId="formula-value-chip"
+                    />
+                  )}
                   <FormulaAtom
                     kind="formula"
                     source={expression}

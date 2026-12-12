@@ -61,6 +61,7 @@ export function LineOverflowWarnings({
   wrapped,
   onWrap,
   onWrapLines,
+  onDeletePastLines,
   hostRows,
   previewRows,
   lineReports,
@@ -91,6 +92,11 @@ export function LineOverflowWarnings({
    * line with variables the width this card prints, so it can push (Y-7).
    */
   onWrapLines?: (lines: number[], measure: MeasuredWidth) => boolean;
+  /**
+   * The template editor deletes every line past the board as one undo step
+   * (FABLE-2689 Must-fix 2); true when an editor took it. Else hostRows.
+   */
+  onDeletePastLines?: () => boolean;
   /**
    * The host's rows and a way to set them: when no template editor takes the
    * plan (Plain, LED), the same plan is applied to them as one change, so the
@@ -170,6 +176,10 @@ export function LineOverflowWarnings({
   const pastLast = pastLines.reduce((last, past) => Math.max(last, past.line), pastFirst);
   // Everything after the board's last row goes, as one change; the board keeps its rows.
   const deletePastLines = () => {
+    if (onDeletePastLines?.()) {
+      jumpToTemplateLine(rows);
+      return;
+    }
     if (!hostRows) return;
     hostRows.apply({
       lines: hostRows.lines.slice(0, rows),
@@ -472,7 +482,7 @@ export function LineOverflowWarnings({
             lineOverflow: () => (pastFirst === pastLast ? t("pastBoardTitle") : t("pastBoardTitleMany")),
           }}
           actions={
-            hostRows ? (
+            hostRows || onDeletePastLines ? (
               <EditorWarningAction onClick={deletePastLines}>
                 {pastFirst === pastLast
                   ? t("pastBoardDeleteOne", { line: pastFirst })

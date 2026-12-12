@@ -4729,6 +4729,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
+                        onDeletePastLines={() => tipTapRef.current?.deletePastLines() ?? false}
                         previewRows={renderedRows}
                         lineReports={shownLineReports}
                         cols={dims.cols}

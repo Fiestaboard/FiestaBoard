@@ -62,6 +62,7 @@ import { brushToCell } from "./utils/draw-mode";
 import { parsePastedText, parseTemplateSimple, serializeTemplateSimple } from "./utils/serialization";
 import { buildStrokeTransaction } from "./utils/stroke-transaction";
 import {
+  deletePastBoardTransaction,
   enterIntent,
   enterTransaction,
   isEmptyTemplateDoc,
@@ -106,6 +107,12 @@ export interface TipTapTemplateEditorHandle {
    * there is no editor.
    */
   wrapLines(lines: number[], measure?: MeasuredWidth): boolean;
+  /**
+   * Deletes every line after the board's last row as one undo step (F6-3's
+   * `Delete lines 7–8`, FABLE-2689 Must-fix 2). False when there is no editor
+   * or nothing past the board.
+   */
+  deletePastLines(): boolean;
 }
 
 /**
@@ -424,10 +431,23 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // F6-3: Enter at the end of the last row adds nothing and says so for 4 s.
     const [lastRowHint, setLastRowHint] = useState<number | null>(null);
     const lastRowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastRowRef = useRef<number | null>(null);
     const showLastRow = useCallback((row: number) => {
       if (lastRowTimer.current) clearTimeout(lastRowTimer.current);
+      lastRowRef.current = row;
       setLastRowHint(row);
-      lastRowTimer.current = setTimeout(() => setLastRowHint(null), 4000);
+      lastRowTimer.current = setTimeout(() => {
+        lastRowRef.current = null;
+        setLastRowHint(null);
+      }, 4000);
+    }, []);
+    // The next edit or caret move clears it (FABLE-2689 Must-fix 3); a ref guard,
+    // so a keystroke with no hint showing sets no state (#185).
+    const clearLastRow = useCallback(() => {
+      if (lastRowRef.current === null) return;
+      lastRowRef.current = null;
+      if (lastRowTimer.current) clearTimeout(lastRowTimer.current);
+      setLastRowHint(null);
     }, []);
     useEffect(() => () => void (lastRowTimer.current && clearTimeout(lastRowTimer.current)), []);
     // F6-1: the chip the caret touches, read in the card's last row. Set only
@@ -587,8 +607,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             const chip = view.state.selection.empty ? touchedChipAt(view.state.doc, view.state.selection.head) : null;
             const dom = chip ? view.nodeDOM(chip.pos) : null;
             const opener = dom instanceof HTMLElement ? dom.querySelector(`[${CHIP_OPENER}]`) : null;
-            if (!opener) return false;
+            // Always consumed (FABLE-2689 Must-fix 5): with no formula to open it
+            // does nothing, never the line break Enter would make.
             event.preventDefault();
+            if (!opener) return true;
             opener.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, button: 0 }));
             return true;
           }
@@ -1064,6 +1086,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onSelectionUpdate: ({ editor }) => {
         setCaret(caretPosition(editor.state));
         reportTouched(editor.state, editor.view.hasFocus());
+        clearLastRow();
         // Toggle .selected-inline on atom node DOM elements that are inside the
         // current range selection so color tiles etc. get a visible highlight.
         const container = editor.view.dom;
@@ -1099,6 +1122,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         }
         setCaret(caretPosition(editor.state));
         reportTouched(editor.state, editor.view.hasFocus());
+        clearLastRow();
         const doc = editor.getJSON();
         const templateString = serializeTemplateSimple(doc, boardLines);
         const lineCount = templateString.split("\n").length;
@@ -1419,6 +1443,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           const ed = editorRef.current;
           if (!ed || ed.isDestroyed) return;
           ed.chain().redo().run();
+        },
+        deletePastLines(): boolean {
+          const ed = editorRef.current;
+          if (!ed || ed.isDestroyed) return false;
+          const tr = deletePastBoardTransaction(ed.state, boardLinesRef.current);
+          if (!tr) return false;
+          ed.view.dispatch(closeHistory(tr));
+          ed.view.dispatch(closeHistory(ed.state.tr));
+          return true;
         },
         wrapLines(lines: number[], measure?: MeasuredWidth): boolean {
           const ed = editorRef.current;
@@ -1876,13 +1909,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       () => (showBands ? deriveRowBands(templateLines, boardLines) : []),
       [showBands, templateLines, boardLines],
     );
-    const longestBandLabel = useMemo(
-      () =>
-        bands
-          .map((band) => bandLabel(band, tComplex))
-          .reduce((longest, label) => (label.length > longest.length ? label : longest), ""),
-      [bands, tComplex],
-    );
+    // Every label, measured (FABLE-2689 Must-fix 6): two names of one length can
+    // differ in width (`date_time` 46 px, `countdown` 51 px).
+    const bandLabels = useMemo(() => [...new Set(bands.map((band) => bandLabel(band, tComplex)))], [bands, tComplex]);
+    const lastRowHintText =
+      lastRowHint === null
+        ? null
+        : boardName
+          ? tCard("lastRow", { row: lastRowHint, board: boardName })
+          : tCard("lastRowNoBoard", { row: lastRowHint });
     const grid = templateGrid({
       width: Math.floor(areaMetrics.width),
       cols: boardWidth,
@@ -2083,29 +2118,29 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               >
                 {/* Separators trail the part before the caret, so a dropped part takes its
                     own; phones have no caret, so there the rows-past part leads with one. */}
-                {/* F6-3: Enter at the end of the last row says so here for 4 s, politely. */}
-                <Text
-                  as="span"
-                  size="xs"
-                  aria-live="polite"
-                  data-testid="template-last-row-hint"
-                  className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
-                >
-                  {lastRowHint !== null &&
-                    (boardName
-                      ? tCard("lastRow", { row: lastRowHint, board: boardName })
-                      : tCard("lastRowNoBoard", { row: lastRowHint }))}
-                  {lastRowHint !== null && (
-                    <Text as="span" size="xs" className="max-md:hidden">
-                      {" · "}
-                    </Text>
-                  )}
-                </Text>
+                {/* F6-3: Enter at the end of the last row says so for 4 s, politely: in the
+                    card's last row when it has one (FABLE-2689 Must-fix 3), else here. */}
+                {!ideBridge && (
+                  <Text
+                    as="span"
+                    size="xs"
+                    aria-live="polite"
+                    data-testid="template-last-row-hint"
+                    className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
+                  >
+                    {lastRowHintText}
+                    {lastRowHint !== null && (
+                      <Text as="span" size="xs" className="max-md:hidden">
+                        {" · "}
+                      </Text>
+                    )}
+                  </Text>
+                )}
                 <Text
                   as="span"
                   size="xs"
                   data-testid="template-line-count"
-                  className={cn("order-3", lastRowHint !== null && "hidden")}
+                  className={cn("order-3", lastRowHint !== null && !ideBridge && "hidden")}
                 >
                   <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
                     {/* Y-7: with wrapped lines the count says lines and the board rows they take. */}
@@ -2243,18 +2278,23 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
                 {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
                 <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
-                  {/* The longest band label in the lane's type, measured (F6-8). */}
+                  {/* Every band label in the lane's type, one per line: the probe is as
+                      wide as the widest (F6-8, FABLE-2689 Must-fix 6). */}
                   <Text
                     as="span"
                     ref={bandLabelProbeRef}
                     aria-hidden="true"
                     data-slot="band-label-probe"
                     className={cn(
-                      "pointer-events-none invisible absolute left-0 top-0 whitespace-pre",
+                      "pointer-events-none invisible absolute left-0 top-0 flex flex-col whitespace-pre",
                       BAND_LABEL_FONT,
                     )}
                   >
-                    {longestBandLabel}
+                    {bandLabels.map((label) => (
+                      <Text as="span" key={label} className={BAND_LABEL_FONT}>
+                        {label}
+                      </Text>
+                    ))}
                   </Text>
                   <Box
                     data-slot="template-line-numbers"
@@ -2462,7 +2502,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               </Box>
             )}
             {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
-            {ideBridge && <ChipReadout chip={touched} />}
+            {ideBridge && <ChipReadout chip={touched} hint={lastRowHintText} />}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

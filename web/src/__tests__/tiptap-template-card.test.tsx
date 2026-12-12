@@ -9,10 +9,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Editor } from "@tiptap/react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { TipTapTemplateEditor } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
+import {
+  TipTapTemplateEditor,
+  type TipTapTemplateEditorHandle,
+} from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const mod = (await importOriginal()) as Record<string, unknown>;
@@ -485,5 +488,122 @@ describe("A board template is always its rows (F6-3)", () => {
     await editorOf();
     const end = await screen.findByTestId("template-end-of-board");
     expect(end).toHaveTextContent("End of Kitchen · 6 rows");
+  });
+});
+
+// FABLE-2689 review follow-up (F6-3, F6-1).
+describe("Board rows, review follow-up (FABLE-2689)", () => {
+  const plain = (editor: Editor) =>
+    editor
+      .getText({ blockSeparator: "\n" })
+      .replace(/\u200B/g, "")
+      .split("\n");
+  const lineCount = (editor: Editor) => {
+    let lines = 1;
+    editor.state.doc.firstChild?.forEach((child) => {
+      if (child.type.name === "hardBreak") lines++;
+    });
+    return lines;
+  };
+  const linesContent = (texts: string[]) =>
+    texts.flatMap((text, i) => [
+      ...(text ? [{ type: "text", text }] : []),
+      ...(i < texts.length - 1 ? [{ type: "hardBreak" }] : []),
+    ]);
+
+  it("Must-fix 1: select all and delete leaves the caret on row 1, and typing goes there", async () => {
+    renderEditor({ value: "ONE\nTWO\n\n\n\n" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+      editor.commands.selectAll();
+      editor.commands.deleteSelection();
+    });
+    expect(lineCount(editor)).toBe(6);
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 1, Col 1"));
+    act(() => {
+      editor.commands.insertContent("A");
+    });
+    expect(plain(editor)[0]).toBe("A");
+  });
+
+  it("Must-fix 4: a paste of 3 lines keeps 6 rows; of 8 lines keeps 8, no blank rows past them", async () => {
+    renderEditor({ value: "\n\n\n\n\n" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(1);
+      editor.commands.insertContent(linesContent(["A", "B", "C"]));
+    });
+    expect(lineCount(editor)).toBe(6);
+    expect(plain(editor).slice(0, 3)).toEqual(["A", "B", "C"]);
+    act(() => {
+      editor.commands.setTextSelection(1);
+      editor.commands.insertContent(linesContent(["1", "2", "3", "4", "5", "6", "7", "8"]));
+    });
+    expect(lineCount(editor)).toBe(10);
+    expect(plain(editor).at(-1)).toBe("C");
+  });
+
+  it("Must-fix 2: Delete lines past the board is one editor transaction; Undo brings them back", async () => {
+    const ref = createRef<TipTapTemplateEditorHandle>();
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <TipTapTemplateEditor
+          ref={ref}
+          value={"A\nB\nC\nD\nE\nF\nG\nH"}
+          onChange={vi.fn()}
+          showToolbar={false}
+          boardLines={6}
+        />
+      </QueryClientProvider>,
+    );
+    const editor = await editorOf();
+    let taken = false;
+    act(() => {
+      taken = ref.current!.deletePastLines();
+    });
+    expect(taken).toBe(true);
+    expect(plain(editor)).toEqual(["A", "B", "C", "D", "E", "F"]);
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(plain(editor)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H"]);
+  });
+
+  it("Must-fix 5: Ctrl+Enter with no chip to open is consumed and breaks no line", async () => {
+    renderEditor({ value: "{{weather.temp}}\nB\nC\nD\nE\nF" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(1);
+    });
+    const handled = !fireEvent.keyDown(editor.view.dom, { key: "Enter", ctrlKey: true });
+    expect(handled).toBe(true);
+    expect(lineCount(editor)).toBe(6);
+    act(() => {
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    });
+    expect(!fireEvent.keyDown(editor.view.dom, { key: "Enter", metaKey: true })).toBe(true);
+    expect(lineCount(editor)).toBe(6);
+  });
+
+  it("Must-fix 3: past the board, Enter at the end names the board's last row, and the hint clears on a caret move", async () => {
+    renderEditor({ value: "A\nB\nC\nD\nE\nF\nG\nH", boardName: "Kitchen" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "End", ctrlKey: true });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 8, Col 2"));
+    fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+    expect(lineCount(editor)).toBe(8);
+    const hint = await screen.findByTestId("template-last-row-hint");
+    expect(hint).toHaveTextContent("Row 6 is the last row on Kitchen");
+    act(() => {
+      editor.commands.setTextSelection(1);
+    });
+    await waitFor(() => expect(screen.getByTestId("template-last-row-hint")).toHaveTextContent(/^$/));
   });
 });

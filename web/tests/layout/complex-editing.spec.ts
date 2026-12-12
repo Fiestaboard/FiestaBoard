@@ -104,7 +104,8 @@ const pages = {
     // 14 rows: a big board, so the template card draws its bands (Den TV, 29 × 14).
     grid_rows: 14,
     grid_cols: 29,
-    template: ["{{countdown.event_name}}", "", "{{date_time.day_of_week}}", ...blank(11)],
+    // date_time first, as on Den TV: both names are nine characters (FABLE-2689 Must-fix 6).
+    template: ["{{date_time.day_of_week}}", "", "{{countdown.event_name}}", ...blank(11)],
     line_metadata: meta(14),
   },
 } as const;
@@ -368,7 +369,7 @@ for (const theme of ["light", "dark"] as const) {
         .getByTestId("row-band")
         .locator('[data-slot="row-band-label"]');
       await expect(labels).toHaveCount(2);
-      await expect(labels.first()).toHaveText("countdown");
+      await expect(labels.nth(1)).toHaveText("countdown");
       const cut = await labels.evaluateAll((els) =>
         els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
       );

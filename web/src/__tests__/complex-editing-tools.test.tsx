@@ -443,6 +443,31 @@ describe("LineOverflowWarnings", () => {
     });
   });
 
+  // FABLE-2689 Must-fix 2: the editor deletes them, as one undo step; the host
+  // rows are only the fallback when no editor takes it.
+  it("deletes through the template editor when one takes it", async () => {
+    const apply = vi.fn();
+    const onDeletePastLines = vi.fn(() => true);
+    render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={pastLines}
+        lines={EIGHT}
+        rows={6}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch
+        wrapped={[]}
+        onWrap={vi.fn()}
+        onDeletePastLines={onDeletePastLines}
+        hostRows={{ lines: EIGHT, alignments: EIGHT.map(() => "left"), wraps: EIGHT.map(() => false), apply }}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete lines 7–8" }));
+    expect(onDeletePastLines).toHaveBeenCalledTimes(1);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   it("says Line 7 · it won’t show for one line", () => {
     const { container } = render(
       <LineOverflowWarnings
