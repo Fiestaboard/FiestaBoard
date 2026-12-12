@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { measureBoardViewport } from "@/hooks/use-board-viewport-scroll";
-import { focusTemplateCell, measureLineBoxes } from "@/lib/complex-editing-dom";
+import { focusTemplateCell } from "@/lib/complex-editing-dom";
 
 function rect(left: number, top: number, width: number, height: number): DOMRect {
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) };
@@ -68,41 +68,6 @@ describe("focusTemplateCell", () => {
     expect(focusTemplateCell(root, 3, 40)).toBe(true);
     expect(textarea.selectionStart).toBe(9);
     expect(focusTemplateCell(root, 9, 1)).toBe(false);
-  });
-});
-
-describe("measureLineBoxes", () => {
-  it("falls back to even rows when there is no layout", () => {
-    const { root } = richEditor(["A", "B", "C"]);
-    const none = () => rect(0, 0, 0, 0);
-    vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(none);
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(none);
-    const boxes = measureLineBoxes(root, root, 3);
-    expect(boxes.map((b) => b.top)).toEqual([0, 24, 48]);
-  });
-
-  it("uses the measured range of each line", () => {
-    const { root } = richEditor(["A", "B"]);
-    vi.spyOn(root, "getBoundingClientRect").mockReturnValue(rect(0, 100, 300, 60));
-    const tops = [110, 140];
-    let call = 0;
-    vi.spyOn(document, "createRange").mockImplementation(() => {
-      const range = new Range();
-      const top = tops[call++ % 2];
-      range.getBoundingClientRect = () => rect(0, top, 10, 20);
-      return range;
-    });
-    expect(measureLineBoxes(root, root, 2)).toEqual([
-      { top: 10, height: 20 },
-      { top: 40, height: 20 },
-    ]);
-  });
-
-  it("has a fixed row grid without an editor", () => {
-    expect(measureLineBoxes(document.createElement("div"), document.body, 2)).toEqual([
-      { top: 0, height: 24 },
-      { top: 24, height: 24 },
-    ]);
   });
 });
 

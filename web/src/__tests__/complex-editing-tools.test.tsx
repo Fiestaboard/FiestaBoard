@@ -3,23 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { measureLineBoxes } from "@/lib/complex-editing-dom";
-
-vi.mock("@/lib/complex-editing-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/complex-editing-dom")>();
-  return { ...actual, measureLineBoxes: vi.fn(actual.measureLineBoxes) };
-});
-
 import {
   ComplexPreviewOverview,
   ComplexPreviewRuler,
   ComplexPreviewSeams,
 } from "@/components/complex-editing/complex-preview-tools";
-import {
-  ComplexTemplateHeader,
-  NoteSeamSummary,
-  RowBandGutter,
-} from "@/components/complex-editing/complex-template-tools";
+import { ComplexTemplateHeader, NoteSeamSummary } from "@/components/complex-editing/complex-template-tools";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { type ComplexEditing, useComplexEditing } from "@/components/complex-editing/use-complex-editing";
 
@@ -467,147 +456,5 @@ describe("LineOverflowWarnings", () => {
       <LineOverflowWarnings overflows={[]} lines={[]} rows={6} checkedAt={null} touch wrapped={[]} onWrap={vi.fn()} />,
     );
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe("RowBandGutter", () => {
-  function setup(lines: string[], enabled = true) {
-    const editorRootRef = createRef<HTMLDivElement>();
-    const onChange = vi.fn();
-    const state = { lines, alignments: lines.map(() => "left"), wraps: lines.map(() => false) };
-    const view = render(
-      <div ref={editorRootRef}>
-        <RowBandGutter
-          enabled={enabled}
-          state={state}
-          rows={lines.length}
-          editorRootRef={editorRootRef}
-          onChange={onChange}
-        />
-        <div contentEditable="true" suppressContentEditableWarning>
-          <p>{lines.join("")}</p>
-        </div>
-      </div>,
-    );
-    return { onChange, ...view };
-  }
-
-  it("names each data band for its part and moves it down from its menu (W-10)", async () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    const header = "HI {{weather.temp}}";
-    const { onChange } = setup([header, "", "TONIGHT", "{{red}} OPEN MIC", "", "PLAIN TEXT", "", ""]);
-    const list = await screen.findByRole("list", { name: "Row bands" });
-    expect(within(list).getByText("weather")).toBeInTheDocument();
-    expect(within(list).getByText("red")).toBeInTheDocument();
-    // X-5: the red band is the row its part is on, not the run with TONIGHT.
-    expect(within(list).getByText("Row 4")).toBeInTheDocument();
-    expect(within(list).queryByText("Rows 3–4")).toBeNull();
-    // A plain-text row gets no band: it would only repeat the row beside it.
-    expect(within(list).getAllByTestId("row-band")).toHaveLength(2);
-    expect(within(list).queryByText(/PLAIN|TONIGHT|HI/)).toBeNull();
-    fireEvent.contextMenu(within(list).getByText("weather"));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ lines: ["{{red}} OPEN MIC", "", "TONIGHT", header, "", "PLAIN TEXT", "", ""] }),
-    );
-    vi.restoreAllMocks();
-  });
-
-  it("names an unnamed band by its rows once, and keeps every label to one clamped line (UX-3-1)", () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    setup(["A REALLY LONG ROW {{a_really_long_integration.field}}", "", "", "", "", "{63}", "", "x"]);
-    const list = screen.getByRole("list", { name: "Row bands" });
-    const bands = within(list).getAllByTestId("row-band");
-    // Row 6 holds only a character code, so it has no name: "Row 6", never "Rows 6–6" over "Row 6".
-    expect(within(list).queryByText("Rows 6–6")).toBeNull();
-    expect(within(list).getAllByText("Row 6")).toHaveLength(1);
-    for (const band of bands) {
-      expect(band).toHaveClass("min-h-0", "overflow-hidden", "[&_[data-slot=row-band-label]]:truncate");
-      expect(band.getAttribute("title")).toBeTruthy();
-    }
-    expect(bands[0].getAttribute("title")).toBe("a_really_long_integration · Row 1");
-    vi.restoreAllMocks();
-  });
-
-  it("ends a band's bracket at its part's last row (X-5)", () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return 0;
-    });
-    const actual = vi.mocked(measureLineBoxes).getMockImplementation()!;
-    vi.mocked(measureLineBoxes).mockImplementation((_root, _gutter, count) =>
-      Array.from({ length: count }, (_, i) => ({ top: i * 24, height: 24 })),
-    );
-    setup(["{{a.b}}", "", "PLAIN HEADLINE", "", "", "{{c.d}}"]);
-    const [first] = within(screen.getByRole("list", { name: "Row bands" })).getAllByTestId("row-band");
-    // Row 1 only: the blank row under it is not the band's.
-    expect(first.style.height).toBe("24px");
-    vi.mocked(measureLineBoxes).mockImplementation(actual);
-    vi.restoreAllMocks();
-  });
-
-  it("re-measures for template edits only, and not while the editor is hidden (BB-E-31)", async () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      frames.push(cb);
-      return frames.length;
-    });
-    const flush = () => frames.splice(0).forEach((cb) => cb(0));
-    const measure = vi.mocked(measureLineBoxes);
-    measure.mockClear();
-    setup(["HEADER", "", "TONIGHT", ""]);
-    flush();
-    expect(measure).toHaveBeenCalledTimes(1);
-    const root = document.querySelector('[contenteditable="true"]')!.parentElement!;
-
-    // A sibling of the template (a placeholder, the host's own chrome) changing.
-    const sibling = document.createElement("span");
-    root.appendChild(sibling);
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(1);
-
-    // The template text changing.
-    document.querySelector('[contenteditable="true"] p')!.appendChild(document.createTextNode("!"));
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(2);
-
-    // Hidden under draw mode: no measurement at all.
-    const editable = document.querySelector('[contenteditable="true"]') as HTMLElement & {
-      checkVisibility?: () => boolean;
-    };
-    editable.checkVisibility = () => false;
-    editable.querySelector("p")!.appendChild(document.createTextNode("?"));
-    await new Promise((r) => setTimeout(r, 0));
-    flush();
-    expect(measure).toHaveBeenCalledTimes(2);
-    vi.restoreAllMocks();
-  });
-
-  it("watches the editable's own size, so it re-measures when draw mode shows it again (BB-E-31)", () => {
-    const observed: Element[] = [];
-    const Original = window.ResizeObserver;
-    window.ResizeObserver = class {
-      observe(el: Element) {
-        observed.push(el);
-      }
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof ResizeObserver;
-    setup(["HEADER", ""]);
-    expect(observed).toContain(document.querySelector('[contenteditable="true"]'));
-    window.ResizeObserver = Original;
-  });
-
-  it("renders no gutter when off", () => {
-    setup(["HEADER"], false);
-    expect(screen.queryByRole("list", { name: "Row bands" })).toBeNull();
   });
 });

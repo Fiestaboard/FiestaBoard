@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "Punkty: {count}",
     "layerMetaText": "Czcionka {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} uciętych"
+    "cutMarker": "+{count} uciętych",
+    "bandLine": "wiersz {line}",
+    "bandLines": "wiersze {start}–{end}"
   },
   "creatorIde": {
     "regionLabel": "IDE twórcy",

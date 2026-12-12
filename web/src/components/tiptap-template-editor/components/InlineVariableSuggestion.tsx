@@ -80,7 +80,8 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
   // Every value the list can insert, by its token: a token typed out in full
   // and closed with `}}` becomes the same chip (FABLE-WALK-4 Y-1, X-8).
   const known = useMemo(
-    () => new Map(
+    () =>
+      new Map(
         [...groups, ...markup].flatMap((group) =>
           group.rows.flatMap((row) => (typeof row.value === "string" ? [[row.value.toLowerCase(), row] as const] : [])),
         ),

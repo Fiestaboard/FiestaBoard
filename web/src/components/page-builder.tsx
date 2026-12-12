@@ -273,7 +273,6 @@ const ComplexPreviewSeams = chunkComponent(previewTools, () => loadedTools.previ
 const ComplexPreviewOverview = chunkComponent(previewTools, () => loadedTools.preview?.ComplexPreviewOverview);
 const ComplexTemplateHeader = chunkComponent(templateTools, () => loadedTools.template?.ComplexTemplateHeader);
 const NoteSeamSummary = chunkComponent(templateTools, () => loadedTools.template?.NoteSeamSummary);
-const RowBandGutter = chunkComponent(templateTools, () => loadedTools.template?.RowBandGutter);
 const complexTools = () => Promise.all([previewTools(), templateTools()]);
 
 interface PageBuilderProps {
@@ -2852,7 +2851,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // previews through DevicePreview (draw mode always paints flaps).
     boardViewport: previewBindsBoardViewportKeys({ ledPreview: !drawMode && isLedModel(previewModel) }),
   };
-  const isXlUp = useMediaQuery("(min-width: 1280px)");
   // The toolbar row: the rich tools (fine pointer), the Explorer toggle's place
   // and "? All shortcuts" (≥ 1024 px, any pointer). Where it shows, its hint is
   // the list's one entry, so `?` opens the list from there (D5, UX-1-6).
@@ -3703,9 +3701,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     () => (complexEditing.noteArray ? seamStraddles(renderedRows, notesWide) : []),
     [complexEditing.noteArray, renderedRows, notesWide],
   );
-  // Not `bigBoard`, which drawing pauses: the gutter stays while drawing, inert
-  // and dimmed like the card, so the text neither moves nor re-wraps (FABLE-2682).
-  const rowBandsEnabled = complexEditing.ownsZoom && isXlUp;
+  // Not `bigBoard`, which drawing pauses: the bands stay while drawing, inert
+  // and dimmed with the card, so the text neither moves nor re-wraps (FABLE-2682).
+  // They live in the card's gutter, which decides labels or a rail (FABLE-WALK-4 Y-4).
+  const rowBandsEnabled = complexEditing.ownsZoom;
   const applyTemplateRows = (next: { lines: string[]; alignments: LineAlignment[]; wraps: boolean[] }) => {
     setTemplateInputStarted(true);
     setTemplateLines(next.lines);
@@ -4197,36 +4196,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {...anchorProps("page-editor.template")}
                           className={cn(
                             "relative",
-                            rowBandsEnabled && "pl-38",
                             // W-9: as tall as the preview card when side by side, drawing or not (X-6).
                             splitWorkspace && "flex min-h-(--preview-card-h) flex-col",
                           )}
                         >
-                          {/* The card's header row, right of the band gutter: the shortcut list's anchor. */}
+                          {/* The card's header row: the shortcut list's anchor. */}
                           <Box
                             ref={templateCardAnchorRef}
                             aria-hidden
-                            className={cn(
-                              "pointer-events-none absolute right-0 top-0 h-10",
-                              rowBandsEnabled ? "left-38" : "left-0",
-                            )}
+                            className="pointer-events-none absolute left-0 right-0 top-0 h-10"
                           />
-                          {rowBandsEnabled && (
-                            // Not positioned: the gutter still places itself against the card.
-                            <Box inert={drawMode} className={cn(drawMode && "opacity-50")}>
-                              <Suspense fallback={null}>
-                                <RowBandGutter
-                                  enabled
-                                  state={{ lines: templateLines, alignments: lineAlignments, wraps: lineWrapEnabled }}
-                                  rows={numLines}
-                                  editorRootRef={richTemplateContainerRef}
-                                  onChange={(next) =>
-                                    applyTemplateRows(next as Parameters<typeof applyTemplateRows>[0])
-                                  }
-                                />
-                              </Suspense>
-                            </Box>
-                          )}
                           {/* Template editor with device-specific dimensions */}
                           <Suspense
                             fallback={
@@ -4321,6 +4300,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
                                 boardName={previewBoard?.name}
                                 cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
+                                rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
@@ -4337,10 +4317,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               size="xs"
                               tone="muted"
                               data-slot="page-editor-drawing-caption"
-                              className={cn(
-                                "pointer-events-none absolute bottom-2 right-3 truncate",
-                                rowBandsEnabled ? "left-41" : "left-3",
-                              )}
+                              className="pointer-events-none absolute bottom-2 left-3 right-3 truncate"
                             >
                               {t("drawingCaption")}
                             </Text>

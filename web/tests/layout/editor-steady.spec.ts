@@ -488,3 +488,60 @@ test("1440px: a chip click opens the workbench in the Inspector's rect; nothing 
   await expect(workbench).toHaveCount(0);
   await expect(inspector).toBeVisible();
 });
+
+// FABLE-WALK-4 Y-4 (07c 445:69216 at 1440, 445:72720 at 1024): a panel page's
+// template reads like the board. Den TV Frame Art: a 34-column row of tiles
+// fits without the ↪ soft-wrap (under columns × 10 px the card scrolls
+// sideways instead); each tile fills one cell of the board's pitch; the ruler
+// reads 1 · 10 · 20 · 30 · 34; the gutter is inside the card.
+const FRAME_EDGE = "{{blue}}".repeat(34);
+const FRAME_SIDE = `{{blue}}${" ".repeat(32)}{{blue}}`;
+const FRAME_ART = [
+  FRAME_EDGE,
+  ...Array.from({ length: 6 }, () => FRAME_SIDE),
+  `{{blue}}       WELCOME TO THE DEN       {{blue}}`,
+  ...Array.from({ length: 5 }, () => FRAME_SIDE),
+  FRAME_EDGE,
+];
+for (const width of [1440, 1024]) {
+  test(`${width}px: Frame Art's 34-column rows fit the card cell for cell, no ↪ (Y-4)`, async ({ page }) => {
+    await mockHub(page, { deviceType: "panel", template: FRAME_ART });
+    await open(page, width);
+    const card = page.locator('[data-slot="template-card"]');
+    await expect(card.locator('[aria-label$="color tile"]').first()).toBeVisible();
+    await expect(card.getByTestId("template-row-wraps")).toHaveCount(0);
+    await expect(card.getByTestId("template-ruler")).toHaveText(/^1\s*10\s*20\s*30\s*34$/);
+    // Row 1's 34 tiles: one pitch apart, inside the board-edge hairline.
+    const lefts = await card.evaluate((el) => {
+      const firstRowTop = el.querySelector('[aria-label$="color tile"]')!.getBoundingClientRect().top;
+      return [...el.querySelectorAll('[aria-label$="color tile"]')]
+        .map((tile) => tile.getBoundingClientRect())
+        .filter((rect) => Math.abs(rect.top - firstRowTop) < 2)
+        .map((rect) => rect.left);
+    });
+    expect(lefts).toHaveLength(34);
+    const pitch = lefts[1] - lefts[0];
+    expect(pitch).toBeGreaterThanOrEqual(10);
+    for (let i = 1; i < lefts.length; i++) expect(lefts[i] - lefts[i - 1]).toBeCloseTo(pitch, 0);
+    // Text sits on the board's columns too: line 8's W is column 9 (a tile, then 7 spaces).
+    const w = await card.evaluate((el) => {
+      const walker = document.createTreeWalker(el.querySelector(".ProseMirror")!, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const at = node.textContent!.indexOf("WELCOME");
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        return range.getBoundingClientRect().left;
+      }
+      return null;
+    });
+    expect(w).not.toBeNull();
+    expect(Math.abs(w! - (lefts[0] - 1 + 8 * pitch))).toBeLessThan(pitch / 2);
+    const edge = await box(card.getByTestId("template-board-edge"));
+    expect(lefts[33] + pitch).toBeLessThanOrEqual(edge.x + 1);
+    // The gutter is inside the card.
+    const gutter = await box(card.locator('[data-slot="template-gutter"]'));
+    expect(gutter.x).toBeGreaterThan((await box(card)).x);
+  });
+}

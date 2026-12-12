@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "{count} nokta",
     "layerMetaText": "Yazı tipi {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} kesildi"
+    "cutMarker": "+{count} kesildi",
+    "bandLine": "{line}. satır",
+    "bandLines": "{start}–{end}. satırlar"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",

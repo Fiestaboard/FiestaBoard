@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "점 {count}개",
     "layerMetaText": "글꼴 {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} 잘림"
+    "cutMarker": "+{count} 잘림",
+    "bandLine": "{line}번째 줄",
+    "bandLines": "{start}–{end}번째 줄"
   },
   "creatorIde": {
     "regionLabel": "크리에이터 IDE",

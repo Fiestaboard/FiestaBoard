@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "{count} punten",
     "layerMetaText": "Lettertype {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} afgekapt"
+    "cutMarker": "+{count} afgekapt",
+    "bandLine": "regel {line}",
+    "bandLines": "regels {start}–{end}"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

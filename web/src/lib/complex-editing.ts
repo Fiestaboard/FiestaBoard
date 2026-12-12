@@ -44,9 +44,8 @@ const TEMPLATE_PART = /\{\{\s*(=)?([\s\S]*?)\}\}|\{([^{}]*)\}/g;
 /**
  * The name of one `{{…}}` / `{…}` part when it is a data part (W-10): a
  * variable's integration (`weather`), a formula's first integration or else
- * its first function (`FOREACH`), a colour tile's colour (`red`). A `{63}`
- * tile is a part without a name (""); spacing and wrapped text are not data
- * parts (null).
+ * its first function (`FOREACH`, or "" for a formula with neither). Colour
+ * tiles, character codes, spacing and wrapped text are not data parts (null).
  */
 function partName(formula: boolean, body: string): string | null {
   const text = body.trim();
@@ -60,10 +59,53 @@ function partName(formula: boolean, body: string): string | null {
   // A variable keeps its name through any filter (`{{news.headline|wrap}}`).
   const root = /^([a-z_][a-z0-9_]*)(?::[\w-]+)?\./.exec(text);
   if (root) return root[1];
-  // `{{SOME TEXT|wrap}}` is wrapped text, not data.
-  if (text.includes("|")) return null;
-  if (/^[a-z]+$/.test(text)) return text;
-  return /^\d+$/.test(text) ? "" : null;
+  // `{{SOME TEXT|wrap}}` is wrapped text, not data; a colour tile or a
+  // character code is what the row shows, not data either (FABLE-WALK-4 Y-4:
+  // Frame Art's border got a "blue · Rows 1–14" band).
+  return null;
+}
+
+/** Line numbers in the template card's gutter (07c 445:69216). */
+export const GUTTER_NUMBERS = 20;
+/** Line numbers plus a band rail and its label, while the text column has room. */
+export const GUTTER_WIDE = 96;
+/** Line numbers plus a 12 px band rail whose label shows on hover. */
+export const GUTTER_RAIL = GUTTER_NUMBERS + 12;
+/** The space between the gutter and the text. */
+export const GUTTER_GAP = 8;
+/** The narrowest cell a template character gets. */
+export const MIN_CELL_PITCH = 10;
+const MAX_CELL_PITCH = 22;
+/** Up to a Flagship's width the template keeps the text's own spacing. */
+const GRID_MIN_COLUMNS = 23;
+
+export interface TemplateGrid {
+  /** One template character's cell, px; null keeps the text's own spacing. */
+  pitch: number | null;
+  /** A colour tile's width, px (pitch − 2); null when there is no grid. */
+  tile: number | null;
+  /** How the data bands sit in the gutter: labelled, a rail, or none. */
+  lane: "wide" | "rail" | "none";
+  /** The gutter's width, px, before the gap to the text. */
+  gutter: number;
+}
+
+/**
+ * How the template card lays a board out (FABLE-WALK-4 Y-4, 07c 445:69216 at
+ * 1440, 445:72720 at 1024): on a board wider than 22 columns every character
+ * takes one cell, pitch = floor(text column ÷ columns) clamped to 10–22 px and
+ * a tile pitch − 2, so column 34 in the template is column 34 on the board and
+ * a row of tiles never soft-wraps. The gutter lives inside the card: 20 px of
+ * line numbers, 96 px with band labels while the text column still holds
+ * columns × 10 px, otherwise a 12 px rail.
+ */
+export function templateGrid({ width, cols, bands }: { width: number; cols: number; bands: boolean }): TemplateGrid {
+  const text = (gutter: number) => width - gutter - GUTTER_GAP;
+  const lane = !bands ? "none" : width > 0 && text(GUTTER_WIDE) >= cols * MIN_CELL_PITCH ? "wide" : "rail";
+  const gutter = lane === "wide" ? GUTTER_WIDE : lane === "rail" ? GUTTER_RAIL : GUTTER_NUMBERS;
+  if (width <= 0 || cols < GRID_MIN_COLUMNS) return { pitch: null, tile: null, lane, gutter };
+  const pitch = Math.min(MAX_CELL_PITCH, Math.max(MIN_CELL_PITCH, Math.floor(text(gutter) / cols)));
+  return { pitch, tile: pitch - 2, lane, gutter };
 }
 
 /** The first data part's name in these rows: "" for an unnamed one, null when they hold none. */
@@ -81,7 +123,7 @@ export function bandPartName(lines: readonly string[]): string | null {
 
 /**
  * Bands come from the runs of non-blank rows the board shows; blank rows
- * separate them. Only runs with a data part (a variable, a formula or a colour) get a
+ * separate them. Only runs with a data part (a variable or a formula) get a
  * band, named for that part (W-10, 184:159319 draws data bands): a band over
  * plain text only repeated the row beside it.
  */

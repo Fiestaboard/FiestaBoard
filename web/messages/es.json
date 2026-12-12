@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "{count} puntos",
     "layerMetaText": "Fuente {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} cortados"
+    "cutMarker": "+{count} cortados",
+    "bandLine": "línea {line}",
+    "bandLines": "líneas {start}–{end}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creador",

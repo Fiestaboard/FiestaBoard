@@ -282,3 +282,24 @@ describe("the empty template, more (W-4)", () => {
     expect(editor.getJSON()).toEqual(before);
   });
 });
+
+// FABLE-WALK-4 Y-4 (07c 445:69216, 445:72720): the data bands live in the
+// card's gutter, beside the line numbers, not in a 144 px column outside it.
+describe("Template card bands (Y-4)", () => {
+  const value = "DEN TV\n\n{{blue}}{{blue}}{{blue}}\n\n{{date_time.day_of_week}}\n\n\n\n\n\n\n\n\n";
+
+  it("draws a data band inside the card, named for its integration and line", async () => {
+    renderEditor({ value, boardLines: 14, boardWidth: 34, rowBands: { onChange: vi.fn() } });
+    await editorOf();
+    const card = document.querySelector('[data-slot="template-card"]')!;
+    const bands = card.querySelectorAll('[data-testid="row-band"]');
+    expect(bands).toHaveLength(1);
+    expect(bands[0]).toHaveAttribute("title", "date_time · line 5");
+  });
+
+  it("draws no band without the host's say-so", async () => {
+    renderEditor({ value, boardLines: 14, boardWidth: 34 });
+    await editorOf();
+    expect(document.querySelectorAll('[data-testid="row-band"]')).toHaveLength(0);
+  });
+});

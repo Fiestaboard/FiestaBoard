@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "{count} 点",
     "layerMetaText": "フォント {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} 切り捨て"
+    "cutMarker": "+{count} 切り捨て",
+    "bandLine": "{line} 行目",
+    "bandLines": "{start}–{end} 行目"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",

@@ -19,13 +19,21 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
-import { type TemplateRowsState, usedLineCount } from "@/lib/complex-editing";
+import {
+  deriveRowBands,
+  GUTTER_GAP,
+  GUTTER_NUMBERS,
+  templateGrid,
+  type TemplateRowsState,
+  usedLineCount,
+} from "@/lib/complex-editing";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +59,7 @@ import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
+import { TemplateBandLane } from "./components/TemplateBandLane";
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
 import { rowTileCounts } from "./utils/length-calculator";
@@ -241,6 +250,20 @@ interface TipTapTemplateEditorProps {
   reserveCaptionLine?: boolean;
   /** One-based lines the hub measured past the board's width (the overflow card's): only these get the cut mark (Y-1). */
   cutLines?: readonly number[];
+  /**
+   * Draw the data bands (a variable's or formula's rows) in the card's gutter,
+   * with Move up / Move down / Duplicate (C37; FABLE-WALK-4 Y-4, 445:69216).
+   * The host applies a move to its rows.
+   */
+  rowBands?: { onChange: (next: TemplateRowsState<LineAlignment>) => void };
+}
+
+/** Columns the card's ruler names: 1, every tenth, and the board's last (07c 445:69216). */
+export function rulerColumns(cols: number): number[] {
+  const ticks = [1];
+  for (let c = 10; c < cols; c += 10) ticks.push(c);
+  if (cols > 1) ticks.push(cols);
+  return ticks;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -309,11 +332,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       boardName,
       reserveCaptionLine = false,
       cutLines,
+      rowBands,
     },
     ref,
   ) {
     const t = useTranslations("templateEditor");
     const tCard = useTranslations("templateCard");
+    const tComplex = useTranslations("complexEditing");
+    // The rows area's content width and the template font's advance, for the
+    // cell grid a board wider than 22 columns gets (Y-4).
+    const rowsAreaRef = useRef<HTMLDivElement | null>(null);
+    const advanceProbeRef = useRef<HTMLSpanElement | null>(null);
+    const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0 });
     // The caret readout in the card header (UX-3-2): it follows the selection.
     const [caret, setCaretState] = useState<CaretPosition>({ line: 1, column: 1 });
     // Every selection change reports; only a moved caret re-renders the editor.
@@ -1578,6 +1608,38 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [editor, editor?.state?.selection?.$from?.pos]);
 
+    // Y-4: the rows area's width decides the cell pitch and the gutter; the
+    // probe gives the template font's own advance, so letter spacing tops it up
+    // to exactly one cell per character.
+    useLayoutEffect(() => {
+      const area = rowsAreaRef.current;
+      if (!editor || !area) return;
+      const measure = () => {
+        const style = getComputedStyle(area);
+        const width = area.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
+        const advance = (advanceProbeRef.current?.getBoundingClientRect().width ?? 0) / 10;
+        setAreaMetrics((current) =>
+          current.width === width && current.advance === advance ? current : { width, advance },
+        );
+      };
+      measure();
+      if (typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(area);
+      return () => observer.disconnect();
+    }, [editor]);
+
+    const templateLines = useMemo(() => (value || "").split("\n"), [value]);
+    const showBands = !!rowBands;
+    const bands = useMemo(
+      () => (showBands ? deriveRowBands(templateLines, boardLines) : []),
+      [showBands, templateLines, boardLines],
+    );
+    const grid = templateGrid({ width: Math.floor(areaMetrics.width), cols: boardWidth, bands: bands.length > 0 });
+    // A grid needs the font's advance; before it is measured the text keeps its own spacing.
+    const pitch = grid.pitch !== null && areaMetrics.advance > 0 ? grid.pitch : null;
+    const rulerHeight = pitch !== null ? 16 : 0;
+
     const currentAlignment =
       currentLineIndex !== null && currentLineIndex >= 0 && currentLineIndex < boardLines
         ? effectiveAlignments[currentLineIndex] || "left"
@@ -1722,6 +1784,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               </Text>
             </Flex>
             <Box
+              ref={rowsAreaRef}
               data-slot="template-rows-area"
               // With a footer the quiet area is the footer's, right under the rows (W-9).
               className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
@@ -1730,7 +1793,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 paddingTop: "0.5rem",
                 // The caption sits 0.5rem up from the card's edge and is 1rem tall.
                 paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
-                minHeight: `${boardLines * 1.5 + 1.25}rem`,
+                minHeight: `calc(${boardLines * 1.5 + 1.25}rem + ${rulerHeight}px)`,
               }}
               // An empty template is one blank page: a click anywhere in it starts on
               // row 1, so the first line is row 1 (W-4, 306:28127).
@@ -1768,7 +1831,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     isOverLineLimit ? "bg-tint-warning" : "bg-muted",
                   )}
                   style={{
-                    top: `calc(0.5rem + ${pastBoardTop}px)`,
+                    top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`,
                     height: `${pastBoardHeight}px`,
                   }}
                 />
@@ -1779,55 +1842,99 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                   data-testid="template-active-line"
                   className="pointer-events-none absolute inset-x-1.5 rounded-sm bg-tint-selected"
                   style={{
-                    top: `calc(0.5rem + ${activeLineTop}px)`,
+                    top: `calc(0.5rem + ${rulerHeight + activeLineTop}px)`,
                     height: `${lineHeights[activeLine - 1] ?? 24}px`,
                   }}
                 />
               )}
-              {/* Positioned, so it paints over the active-line band. */}
-              <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
-                {/* Line numbers gutter */}
+              {/* Y-4: a board wider than 22 columns gets a ruler over its cells,
+                  1 · 10 · 20 · 30 · 34 (07c 445:69216). */}
+              {pitch !== null && (
                 <Box
-                  className="select-none shrink-0 text-right"
-                  style={{
-                    fontSize: "0.75rem",
-                    lineHeight: "1.5rem",
-                    minWidth: "1.25rem",
-                  }}
                   aria-hidden="true"
+                  data-testid="template-ruler"
+                  className="relative h-4 select-none font-mono text-[10px] leading-4 tabular-nums text-muted-foreground"
+                  style={{ marginLeft: grid.gutter + GUTTER_GAP }}
                 >
-                  {Array.from({ length: totalRows }, (_, i) => (
-                    <Box
-                      key={i}
-                      data-past-board={i >= boardLines || undefined}
-                      style={{
-                        height: `${lineHeights[i] ?? 24}px`,
-                        lineHeight: "1.5rem",
-                        // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
-                        color:
-                          i >= boardLines && isOverLineLimit
-                            ? "var(--warning)"
-                            : i === currentLineIndex
-                              ? "var(--foreground)"
-                              : "var(--muted-foreground)",
-                      }}
+                  {rulerColumns(boardWidth).map((column) => (
+                    <Text
+                      as="span"
+                      key={column}
+                      className="absolute -translate-x-1/2 text-[10px] text-muted-foreground"
+                      style={{ left: (column - 0.5) * pitch }}
                     >
-                      {i + 1}
-                      {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
-                      {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
-                      {(lineHeights[i] ?? 24) >= 40 && (
-                        // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
-                        <Box
-                          data-testid="template-row-wraps"
-                          title={wrapNote(i)}
-                          className="cursor-help text-muted-foreground"
-                        >
-                          ↪
-                        </Box>
-                      )}
-                    </Box>
+                      {column}
+                    </Text>
                   ))}
                 </Box>
+              )}
+              {/* Positioned, so it paints over the active-line band. */}
+              <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
+                {/* The board's right edge, a hairline under the ruler's last column (Y-4). */}
+                {pitch !== null && (
+                  <Box
+                    aria-hidden="true"
+                    data-testid="template-board-edge"
+                    className="pointer-events-none absolute inset-y-0 w-px bg-border"
+                    style={{ left: grid.gutter + GUTTER_GAP + boardWidth * pitch }}
+                  />
+                )}
+                {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
+                <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
+                  <Box
+                    data-slot="template-line-numbers"
+                    className="select-none shrink-0 text-right"
+                    style={{
+                      fontSize: "0.75rem",
+                      lineHeight: "1.5rem",
+                      width: GUTTER_NUMBERS,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {Array.from({ length: totalRows }, (_, i) => (
+                      <Box
+                        key={i}
+                        data-past-board={i >= boardLines || undefined}
+                        style={{
+                          height: `${lineHeights[i] ?? 24}px`,
+                          lineHeight: "1.5rem",
+                          // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
+                          color:
+                            i >= boardLines && isOverLineLimit
+                              ? "var(--warning)"
+                              : i === currentLineIndex
+                                ? "var(--foreground)"
+                                : "var(--muted-foreground)",
+                        }}
+                      >
+                        {i + 1}
+                        {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
+                        {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
+                        {(lineHeights[i] ?? 24) >= 40 && (
+                          // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                          <Box
+                            data-testid="template-row-wraps"
+                            title={wrapNote(i)}
+                            className="cursor-help text-muted-foreground"
+                          >
+                            ↪
+                          </Box>
+                        )}
+                      </Box>
+                    ))}
+                  </Box>
+                  {grid.lane !== "none" && (
+                    <TemplateBandLane
+                      bands={bands}
+                      lane={grid.lane}
+                      lineHeights={lineHeights}
+                      state={{ lines: templateLines, alignments: effectiveAlignments, wraps: effectiveWrapEnabled }}
+                      rows={boardLines}
+                      onChange={(next) => rowBands?.onChange(next)}
+                      label={tComplex}
+                    />
+                  )}
+                </Flex>
 
                 {/* Editor content */}
                 {/* A long row soft-wraps at the card's width (W-6, Docs), so the other
@@ -1835,8 +1942,36 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     than the card. Nothing runs under the preview (BB-E-8). */}
                 <Box
                   data-slot="template-rows"
+                  data-cell-grid={pitch !== null || undefined}
                   className="relative -m-[3px] min-w-0 flex-1 overflow-x-auto overflow-y-hidden p-[3px]"
+                  style={
+                    pitch !== null
+                      ? ({
+                          "--template-pitch": `${pitch}px`,
+                          "--template-tile": `${pitch - 2}px`,
+                          "--template-tile-h": `${Math.min(pitch - 2, 16)}px`,
+                          "--template-letter-spacing": `${pitch - areaMetrics.advance}px`,
+                          // A row that fits the board never soft-wraps: under columns × 10 px
+                          // the card scrolls sideways instead (445:72720).
+                          "--template-board-width": `${boardWidth * pitch + 1}px`,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
                 >
+                  {/* The template font's advance, measured: ten characters at its size (Y-4). */}
+                  <Text
+                    as="span"
+                    ref={advanceProbeRef}
+                    aria-hidden="true"
+                    className="pointer-events-none invisible absolute left-0 top-0 whitespace-pre"
+                    style={{
+                      fontFamily: '"Courier New", "Courier", monospace',
+                      fontSize: "0.875rem",
+                      letterSpacing: 0,
+                    }}
+                  >
+                    MMMMMMMMMM
+                  </Text>
                   {/* The empty template's prompt, on row 1 inside the grid (W-4, 306:28127). */}
                   {empty && (
                     <Text
@@ -1982,6 +2117,20 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             white-space: break-spaces;
             overflow-wrap: anywhere;
             display: block;
+          }
+
+          /* Y-4: on a board wider than 22 columns each character takes one
+             cell of the board's pitch, and a colour tile fills its cell less
+             a pixel each side, so column 34 here is column 34 on the board. */
+          [data-cell-grid] .ProseMirror {
+            min-width: var(--template-board-width);
+          }
+          [data-cell-grid] .ProseMirror > p {
+            letter-spacing: var(--template-letter-spacing);
+          }
+          /* A chip keeps its own text spacing. */
+          [data-cell-grid] .ProseMirror .react-renderer {
+            letter-spacing: normal;
           }
 
           /* Hard breaks create line breaks naturally */

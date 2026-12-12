@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "Точек: {count}",
     "layerMetaText": "Шрифт {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} обрезано"
+    "cutMarker": "+{count} обрезано",
+    "bandLine": "строка {line}",
+    "bandLines": "строки {start}–{end}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",

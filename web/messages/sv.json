@@ -4182,7 +4182,9 @@
     "layerMetaPolygon": "{count} punkter",
     "layerMetaText": "Typsnitt {font} · x {x}, y {y}",
     "layerMetaGradient": "{from} → {to}",
-    "cutMarker": "+{count} avklippta"
+    "cutMarker": "+{count} avklippta",
+    "bandLine": "rad {line}",
+    "bandLines": "rader {start}–{end}"
   },
   "creatorIde": {
     "regionLabel": "Skaparens IDE",
