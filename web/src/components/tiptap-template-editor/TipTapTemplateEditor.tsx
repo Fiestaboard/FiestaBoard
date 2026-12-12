@@ -2045,6 +2045,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       0,
     );
 
+    // Y-7: with wrapped lines the count says lines and the board rows they take.
+    const lineCountText =
+      continuationRows.size > 0
+        ? tCard("linesRows", {
+            lines: usedLines - wrapLayout.continuation.filter((row) => row < usedLines).length,
+            rows: usedLines,
+            max: boardLines,
+          })
+        : tCard("lines", { used: usedLines, max: boardLines });
+
     return (
       // A flex column: when the host gives the editor a height (the card filling
       // its column down to the IDE row, UX-3-1), the card stretches to it.
@@ -2136,26 +2146,22 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     )}
                   </Text>
                 )}
-                <Text
-                  as="span"
-                  size="xs"
-                  data-testid="template-line-count"
-                  className={cn("order-3", lastRowHint !== null && !ideBridge && "hidden")}
-                >
-                  <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
-                    {/* Y-7: with wrapped lines the count says lines and the board rows they take. */}
-                    {continuationRows.size > 0
-                      ? tCard("linesRows", {
-                          lines: usedLines - wrapLayout.continuation.filter((row) => row < usedLines).length,
-                          rows: usedLines,
-                          max: boardLines,
-                        })
-                      : tCard("lines", { used: usedLines, max: boardLines })}
+                {/* F7-3: with the card's last row (the page editor) the count is there. */}
+                {!ideBridge && (
+                  <Text
+                    as="span"
+                    size="xs"
+                    data-testid="template-line-count"
+                    className={cn("order-3", lastRowHint !== null && "hidden")}
+                  >
+                    <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
+                      {lineCountText}
+                    </Text>
+                    <Text as="span" size="xs" className={rowsPastBoard > 0 ? undefined : "max-md:hidden"}>
+                      {" · "}
+                    </Text>
                   </Text>
-                  <Text as="span" size="xs" className={rowsPastBoard > 0 ? undefined : "max-md:hidden"}>
-                    {" · "}
-                  </Text>
-                </Text>
+                )}
                 {rowsPastBoard > 0 && (
                   <Text as="span" size="xs" className="order-2">
                     <Text
@@ -2502,7 +2508,22 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               </Box>
             )}
             {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
-            {ideBridge && <ChipReadout chip={touched} hint={lastRowHintText} />}
+            {ideBridge && (
+              <ChipReadout
+                chip={touched}
+                hint={lastRowHintText}
+                count={
+                  <Text
+                    as="span"
+                    tone="muted"
+                    data-testid="template-line-count"
+                    className={cn("text-[11px]", isOverLineLimit && "text-warning font-medium")}
+                  >
+                    {lineCountText}
+                  </Text>
+                }
+              />
+            )}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

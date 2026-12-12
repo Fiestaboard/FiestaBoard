@@ -146,6 +146,11 @@ function useZoomKeys(zoom: PreviewZoom | null, enabled: boolean) {
 const NARROW_HEADER = 410;
 const NARROW_HEADER_WITH_CHIP = 540;
 
+/** The preview header width (px) that holds `Live | Sample | Missing` (and the At chip when it shows). */
+export function previewHeaderHoldsModes(width: number, chip: boolean): boolean {
+  return width > 0 && width >= (chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER);
+}
+
 /** Whether the preview card's header is too narrow for the modes; measured before paint. */
 function useNarrowHeader(enabled: boolean, chip: boolean) {
   const ref = useRef<HTMLDivElement>(null);
@@ -155,8 +160,7 @@ function useNarrowHeader(enabled: boolean, chip: boolean) {
     if (!enabled || !header) return;
     // FABLE-2691: a new page's picker drops its model (then cuts its name) before
     // the modes leave the header, as a saved page's meta does: one floor for both.
-    const floor = chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER;
-    const measure = () => setNarrow(header.clientWidth > 0 && header.clientWidth < floor);
+    const measure = () => setNarrow(header.clientWidth > 0 && !previewHeaderHoldsModes(header.clientWidth, chip));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);

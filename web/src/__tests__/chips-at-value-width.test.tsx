@@ -256,9 +256,10 @@ describe("the chip the caret touches", () => {
       bridge({ variableHint: () => value("Saturday") }),
     );
     const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
-    // Reserved from the first paint, empty while the caret touches no chip.
+    // Reserved from the first paint; while the caret touches no chip it holds the
+    // line count alone (F7-3: the count moved here from the Template header).
     expect(readout).toBeInTheDocument();
-    expect(readout).toHaveTextContent(/^$/);
+    expect(readout).toHaveTextContent(/^1 \/ 6 lines$/);
     act(() => {
       editor.view.focus();
       editor.commands.setTextSelection(1);

@@ -135,6 +135,7 @@ test("1280px, Den TV, Explorer open: both switches in View (F7-3)", async ({ pag
   await page.waitForTimeout(300);
   expect(await homes(page)).toEqual({ chips: "view", data: "view" });
   await preview(page).getByTestId("preview-view-menu").click();
+  await expect(page.getByRole("menu").getByRole("menuitemradio", { name: /^Names/ })).toBeVisible();
   const items = await page.getByRole("menu").getByRole("menuitemradio").allInnerTexts();
   expect(items.map((text) => text.trim().split(/\s/)[0]).slice(0, 5)).toEqual([
     "Live",

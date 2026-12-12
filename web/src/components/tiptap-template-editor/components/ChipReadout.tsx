@@ -10,6 +10,7 @@
  */
 import { Text } from "@fiestaboard/ui";
 import { Braces, Sigma } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
@@ -74,7 +75,20 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
   return <>{` = ${hint.value.text.toUpperCase()}`}</>;
 }
 
-export function ChipReadout({ chip, hint = null }: { chip: TouchedChipInfo | null; hint?: string | null }) {
+export function ChipReadout({
+  chip,
+  hint = null,
+  count = null,
+}: {
+  chip: TouchedChipInfo | null;
+  hint?: string | null;
+  /**
+   * F7-3 (07c 481:79121): the line count, at the row's left, before the readout
+   * (`10 / 14 lines  {} date_time.day_of_week = SATURDAY`). Never dropped, at
+   * any width; the Template header keeps its room for the switches and `Ln, Col`.
+   */
+  count?: ReactNode;
+}) {
   return (
     <Text
       as="p"
@@ -82,6 +96,11 @@ export function ChipReadout({ chip, hint = null }: { chip: TouchedChipInfo | nul
       data-slot="chip-readout"
       className="flex h-6 shrink-0 items-center gap-0 overflow-hidden whitespace-pre border-t bg-muted/40 px-3 font-mono text-[11px] leading-6 text-foreground"
     >
+      {count && (
+        <Text as="span" className="mr-3 shrink-0 font-mono text-[11px] leading-6 tabular-nums">
+          {count}
+        </Text>
+      )}
       {/* F6-3's last-row hint has the room here at every width (FABLE-2689 Must-fix 3). */}
       <Text
         as="span"

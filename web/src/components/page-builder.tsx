@@ -119,6 +119,7 @@ import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
 import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
 import {
   PreviewDataControls,
+  previewHeaderHoldsModes,
   PreviewHeaderControls,
   type PreviewZoom,
 } from "@/components/formula-ide/preview-data-controls";
@@ -512,8 +513,11 @@ const NOTE_AXIS_OPTIONS = Array.from({ length: MAX_NOTES_PER_AXIS }, (_, i) => i
 
 const EDITOR_MODE_KEY = "fiestaboard_editor_mode";
 
-/** The Template card header width that holds Names | Values (ChipsShowSwitch's `@min-[420px]/card-header`). */
-const CHIPS_HEADER_MIN = 420;
+/**
+ * The Template card header width that holds Template, Rich | Plain, Names |
+ * Values and `Ln 14, Col 69` (F7-3: the line count is in the card's last row).
+ */
+const CHIPS_HEADER_MIN = 400;
 
 function getStoredEditorMode(): "rich" | "plain" {
   if (typeof window === "undefined") return "rich";
@@ -667,8 +671,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // F6-6 (Figma 473:78197): one home per width for Live | Sample | Missing and
   // Names | Values. From 1280 each in its header; 480–1279 both in the preview's
   // View menu; under 480 the View group at the top of More.
-  const switchesInHeader = useMediaQuery("(min-width: 1280px)");
-  const switchesInMenu = !switchesInHeader && !chipsInMore;
+  const switchesFromWidth = useMediaQuery("(min-width: 1280px)");
   // Names | Values: its header from 1280 when that header holds it; else View (480 up) or More.
   const chipsShow = useChipsShow();
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
@@ -2999,6 +3002,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     observer.observe(header);
     return () => observer.disconnect();
   }, [templateTitleEl]);
+  // F7-3 (481:79121): one test decides both switches. From 1280 each is in its
+  // header only if BOTH headers hold theirs; if either cannot, neither does and
+  // View has both groups (Preview data, then Chips show).
+  const [previewHeaderFits, setPreviewHeaderFits] = useState(false);
+  const switchesInHeader = switchesFromWidth && chipsHeaderFits && previewHeaderFits;
+  const switchesInMenu = !switchesInHeader && !chipsInMore;
   const templateCardAnchorRef = useRef<HTMLDivElement>(null);
   const shortcutListProps = {
     state: shortcutList,
@@ -3099,11 +3108,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       </Flex>
       {/* F6-6: in the Template header from 1280 only, as the segments; the "{}"
           toggle the switch draws in a narrow header is gone (its home is View). */}
-      {!baselineDisplay && switchesInHeader && chipsHeaderFits && (
-        <Flex className="contents [&_[data-slot=chips-show-compact]]:hidden">
-          <ChipsShowSwitch plain={editorMode === "plain"} />
-        </Flex>
-      )}
+      {!baselineDisplay && switchesInHeader && <ChipsShowSwitch plain={editorMode === "plain"} placed />}
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
         after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
       {plainCard && (
@@ -3960,6 +3965,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Web 2.9 (04b): complex-editing lenses for big boards and note arrays on
   // the desktop pane, and the hub's real-width overflow check (H4) everywhere.
   const [previewStage, setPreviewStage] = useState<HTMLElement | null>(null);
+  // F7-3: the preview header's half of the one test (the Template header's is chipsHeaderFits).
+  const previewChip = !!formulaIde.view?.atTime;
+  useLayoutEffect(() => {
+    const header = previewStage
+      ?.closest('[data-slot="editor-preview"]')
+      ?.querySelector<HTMLElement>('[data-slot="editor-preview-header"]');
+    if (!header) {
+      setPreviewHeaderFits(false);
+      return;
+    }
+    const measure = () => setPreviewHeaderFits(previewHeaderHoldsModes(header.clientWidth, previewChip));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [previewStage, previewChip]);
   // One stage element serves 2.9's lenses and 2.10's Inspect. The ref must be
   // stable: an inline callback runs again on every commit, and its
   // setPreviewStage(null) / (el) pair kept the whole editor re-committing.
@@ -5155,7 +5177,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               size={dockedPreview ? "touch" : "default"}
                               switchesInMenu={switchesInMenu}
                               chips={
-                                baselineDisplay || chipsInMore || (switchesInHeader && chipsHeaderFits)
+                                baselineDisplay || chipsInMore || switchesInHeader
                                   ? null
                                   : { value: chipsShow, onChange: setChipsShow, disabled: editorMode === "plain" }
                               }
