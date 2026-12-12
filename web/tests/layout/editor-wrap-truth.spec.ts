@@ -204,6 +204,18 @@ test("Wrap on a line with variables over text is disabled with the line in the w
   await expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
 });
 
+// FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.
+test("typed syntax the board shows whole gets no cut mark (Y-1)", async ({ page }) => {
+  await openPage(page, ["", "", "", "", "", ""]);
+  const editor = page.locator(".ProseMirror").first();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.type("YEAR {{date_time.year}} OK");
+  await expect(editor).toContainText("YEAR");
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.locator('[data-slot="overflow-cut"]')).toHaveCount(0);
+});
+
 test("a wrap past the last row is one problem, in the same words everywhere (W-1)", async ({ page }, testInfo) => {
   await openLunchPage(page, { wrapped: true });
   // The H4 card: the Console's kind as its badge, the hub's words as its title.
