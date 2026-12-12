@@ -10,13 +10,19 @@ import {
   duplicateBand,
   isBigBoard,
   lineOverflows,
+  longestVariable,
+  measuredNowWidth,
   moveBand,
   noteSeamMarks,
   overflowCutText,
   rowsPastBoard,
   seamStraddles,
+  splitOverflows,
+  stoppedDataWraps,
   templateGrid,
   usedLineCount,
+  wrapAgain,
+  wrapCutShort,
   wrapPlan,
   wrapRowCount,
 } from "@/lib/complex-editing";
@@ -538,5 +544,186 @@ describe("wrapPlan with a measured width (Y-7)", () => {
     expect(wrapped).toEqual([3]);
     expect(after.lines).toEqual(["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""]);
     expect(after.wraps[2]).toBe(true);
+  });
+});
+
+describe("measuredNowWidth (Z-1)", () => {
+  const LINE = ["NOW {{countdown.event_name}} {{date_time.year}}"];
+
+  it("reads a preview row that ends short of the board, with the line's last words, as today's width", () => {
+    const now = measuredNowWidth(["NOW {{countdown.event_name}} TODAY"], ["NOW LAUNCH TODAY      "], null, 22);
+    expect(now(1)).toBe(16);
+  });
+
+  it("knows nothing from a row the board fills to its last column", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("does not trust a short row that lost the line's own last words to the cut", () => {
+    const lines = ["{{countdown.event_name}} TONIGHT"];
+    // Cut where column 22 is a space: the row ends short, but "TONIGHT" is gone.
+    const now = measuredNowWidth(lines, ["SUMMER STREET FESTIV  "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+
+  it("takes the render's own measured width over the preview row", () => {
+    const now = measuredNowWidth(LINE, ["NOW SUMMER STREET FEST"], [{ line: 1, widest: 31 }], 22);
+    expect(now(1)).toBe(31);
+  });
+});
+
+describe("splitOverflows (Z-1)", () => {
+  const overflow = { line: 1, columns: 31, maxColumns: 22, cut: 9 };
+
+  it("puts a line that fits today in the can-grow list with both widths", () => {
+    expect(splitOverflows([overflow], () => 15)).toEqual({
+      cut: [],
+      grow: [{ line: 1, now: 15, maxColumns: 22, longest: 31, cut: 9 }],
+    });
+  });
+
+  it("keeps a line whose width today is unknown as cut", () => {
+    expect(splitOverflows([overflow], () => undefined)).toEqual({ cut: [overflow], grow: [] });
+  });
+
+  it("says the measured numbers for a line cut today", () => {
+    expect(splitOverflows([overflow], () => 26).cut).toEqual([{ line: 1, columns: 26, maxColumns: 22, cut: 4 }]);
+  });
+});
+
+describe("longestVariable (Z-1)", () => {
+  it("names the variable on the line that can run longest, as words", () => {
+    const text = "NOW {{countdown.event_name}} {{date_time.year}}";
+    expect(longestVariable(text, { "countdown.event_name": 22, "date_time.year": 4 })).toEqual({
+      name: "Event name",
+      maxLength: 22,
+    });
+  });
+
+  it("is null when no variable on the line has a known longest value", () => {
+    expect(longestVariable("NOW {{countdown.event_name}}", {})).toBeNull();
+  });
+});
+
+describe("wrapCutShort (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const wraps = [true, false, false, false, false, false];
+
+  it("says what a wrap stopped short does not show, and the rows it needs and has", () => {
+    expect(wrapCutShort(FULL, wraps, 1, 6, 22)).toEqual({
+      line: 1,
+      needs: 4,
+      has: 3,
+      hidden: "WAREHOUSE",
+      pageNeeds: 7,
+    });
+  });
+
+  it("is null when the line has every row it needs", () => {
+    const lines = ["HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE", "", "", "LUNCH AT NOON", "", ""];
+    expect(wrapCutShort(lines, wraps, 1, 6, 22)).toBeNull();
+  });
+});
+
+describe("wrapAgain (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const state = { lines: FULL, alignments: FULL.map(() => "left"), wraps: [true, false, false, false, false, false] };
+
+  it("gives the line its rows and pushes the last line past the board", () => {
+    const result = wrapAgain(state, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "CALL GRANDMA", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([6]);
+  });
+
+  it("takes a blank row lower down before pushing anything off the board", () => {
+    const lines = [FULL[0], "", "", "LUNCH AT NOON", "", "BACK BY 2"];
+    const result = wrapAgain({ ...state, lines }, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([]);
+  });
+});
+
+describe("wrapCutShort's quote (Z-5)", () => {
+  it("quotes whole words when the hidden text is longer than the quote", () => {
+    const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", "FOOTER"];
+    const short = wrapCutShort(lines, [false, false, false, false, true, false], 5, 6, 22);
+    expect(short).toMatchObject({ needs: 3, has: 1, hidden: "EVERYONE IN THE OFFICE", pageNeeds: 8 });
+  });
+});
+
+describe("measuredNowWidth · a line that ends in a value (FABLE-2687 M1)", () => {
+  it("does not call a short row 'fits now' when the line's last part is a value", () => {
+    const lines = ["AAAAAAAAAAAAAAAAAAAAA {{date_time.year}}"];
+    // The year was cut at the space after column 21: the row ends short.
+    const now = measuredNowWidth(lines, ["AAAAAAAAAAAAAAAAAAAAA "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+});
+
+describe("boardWrapRows · a break at a value's edge (FABLE-2687 M4)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const values: Record<string, string> = { "countdown.event_name": "Last day of school", "date_time.year": "2026" };
+  const valueOf = (body: string) => values[body];
+
+  it("breaks the line before the chip the board moved, once, with no read-only row", () => {
+    const layout = boardWrapRows(
+      [LINE, "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW LAST DAY OF SCHOOL", "2026", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toEqual([1]);
+    expect(layout.collapsed).toEqual([1]);
+    expect(layout.values).toEqual({});
+  });
+
+  it("keeps the read-only rest when the break falls inside a value", () => {
+    const layout = boardWrapRows(
+      ["NOW IT IS {{countdown.event_name}}", "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW IT IS LAST DAY OF", "SCHOOL", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toBeUndefined();
+    expect(layout.values).toEqual({ 1: "SCHOOL" });
+  });
+});
+
+describe("a wrapped value that grew past its rows (FABLE-2687 B)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const lines = [LINE, "OK", "", "", "", ""];
+  const wraps = [true, false, false, false, false, false];
+  const report = { line: 1, widest: 22, rows_wanted: 2, rows_shown: 1, hidden: ["2026"] };
+
+  it("is cut short when the shown render could not land its rows", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [report])).toEqual([
+      { line: 1, needs: 2, has: 1, hidden: "2026", pageNeeds: 3 },
+    ]);
+  });
+
+  it("is not cut short when every row landed", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [{ ...report, rows_shown: 2, hidden: [] }])).toEqual([]);
+  });
+
+  it("wraps again by pushing the line below down", () => {
+    const state = { lines, alignments: lines.map(() => "left"), wraps };
+    expect(wrapAgain(state, 1, 6, 22, "left", report)?.state.lines).toEqual([LINE, "", "OK", "", "", ""]);
   });
 });

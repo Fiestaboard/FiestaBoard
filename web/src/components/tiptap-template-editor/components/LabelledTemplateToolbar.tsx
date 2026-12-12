@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { ToolbarDropdown } from "./ToolbarDropdown";
@@ -509,6 +510,20 @@ export function LabelledTemplateToolbar({
         role="toolbar"
         aria-label={labels.tools}
         aria-orientation="horizontal"
+        onKeyDownCapture={(event) => {
+          // Z-5: Esc from a tool goes back to the template (Alt+F10 came here),
+          // before the tool's tooltip takes the key.
+          if (
+            matchesShortcut(event.nativeEvent, EDITOR_SHORTCUTS.closePicker) &&
+            (event.target as HTMLElement).hasAttribute("data-toolbar-item") &&
+            editor &&
+            !editor.isDestroyed
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            editor.view.focus();
+          }
+        }}
         onKeyDown={roving.onKeyDown}
         onFocus={roving.onFocus}
         className={cn("flex flex-wrap items-center gap-1 rounded-t-md border bg-background p-2", className)}

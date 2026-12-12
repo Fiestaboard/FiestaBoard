@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import {
   formulaDebugApi,
   type FormulaDebugRenderResponse,
+  type LineDiagnostic,
   type RenderDiagnostics,
   type RenderTarget,
 } from "@/lib/api/formula-debug";
@@ -119,6 +120,8 @@ export interface FormulaIde {
   bridge: FormulaIdeBridge;
   /** The board text to show instead of the ordinary preview (Sample, Missing, or another time). */
   previewOverride: string | null;
+  /** H5's line report of the render behind previewOverride (Z-1 widths in Sample, Missing, At). */
+  overrideLineReports: LineDiagnostic[] | null;
   dotStatus?: StatusDotProps["status"];
   /** Mirror-to-board is off while the preview is not live data at the real time. */
   mirrorLocked: boolean;
@@ -554,6 +557,8 @@ export function useFormulaIde({
   return {
     bridge,
     previewOverride,
+    /** H5's line report of the render behind previewOverride (Z-1 widths in Sample, Missing, At). */
+    overrideLineReports: previewOverride !== null ? (own?.diagnostics?.lines ?? null) : null,
     dotStatus: !inert && mode === "sample" ? "neutral" : undefined,
     mirrorLocked: !inert && previewContext !== null,
     renderFailed,

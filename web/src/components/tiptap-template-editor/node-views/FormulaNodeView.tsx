@@ -39,6 +39,10 @@ import { FormulaResult } from "@/components/formula-ide/formula-result";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useTranslations } from "@/i18n/translations";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
+import { cn } from "@/lib/utils";
+
+import { useChipsShow } from "../chips-show";
+import { ChipValue, NAME_ATOM_BESIDE_VALUE, valueColour } from "./ChipValue";
 
 /** Long-press before a touch on a chip opens Inspect (07c 307:45424). */
 const LONG_PRESS_MS = 500;
@@ -88,6 +92,12 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
   // supplies H5 value hints, the docked desktop editor and Inspect.
   const ide = useFormulaIdeBridge();
   const hint = ide && expression ? ide.hint(expression) : undefined;
+  // Z-2: off the caret's line a formula draws what the board prints (a colour
+  // result as its tile, never "= {66}"); Names draws its source, no value box.
+  const show = useChipsShow();
+  const valueText = hint?.value.kind === "value" && hint.value.text !== '""' ? hint.value.text : null;
+  const drawValue = show === "values" && valueText !== null && hint?.state !== "error";
+  const colour = valueText !== null ? valueColour(valueText) : null;
   const longPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({
     timer: null,
     fired: false,
@@ -309,12 +319,18 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
                 <span
                   {...triggerProps}
                   data-testid="formula-atom-chip"
-                  className="mr-0.5 inline-flex cursor-pointer rounded-sm normal-case focus-visible:outline-2 focus-visible:outline-ring"
+                  className={cn(
+                    "inline-flex cursor-pointer rounded-sm normal-case focus-visible:outline-2 focus-visible:outline-ring",
+                    drawValue ? "[[data-caret-line]_&]:mr-0.5" : "mr-0.5",
+                  )}
                 >
+                  {drawValue && <ChipValue kind="formula" text={valueText} testId="formula-value-chip" />}
                   <FormulaAtom
                     kind="formula"
                     source={expression}
-                    value={atomValueText(hint.value, tIde)}
+                    className={cn(drawValue && NAME_ATOM_BESIDE_VALUE)}
+                    value={show === "values" ? atomValueText(hint.value, tIde) : undefined}
+                    valueColor={show === "values" && colour ? colour : undefined}
                     state={hint.state}
                   />
                 </span>

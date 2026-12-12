@@ -241,6 +241,119 @@ export function lineOverflows(response: TemplateValidationAtResponse | undefined
 }
 
 /**
+ * A line the hub measured past the board's width only at its variables'
+ * longest (`max_length`), while today it fits (FABLE-WALK-5 Z-1, 07c
+ * 459:75918): an amber "Fits now · can grow" row, never the red card.
+ */
+export interface GrowingLine {
+  /** One-based template line. */
+  line: number;
+  /** Columns the line measures today, in the preview mode in use. */
+  now: number;
+  maxColumns: number;
+  /** Columns it can run to with its variables at their longest. */
+  longest: number;
+  /** Columns the board would cut at that longest. */
+  cut: number;
+}
+
+/** H5's line report, as much as the overflow split reads (`LineDiagnostic`). */
+export interface MeasuredLine {
+  line: number;
+  /** The widest row the line showed, in drawn tiles, before the board cut it. */
+  widest: number;
+  /** Rows the line wanted and the rows the board showed (a wrap stopped short shows fewer). */
+  rows_wanted?: number;
+  rows_shown?: number;
+  /** What the rows that did not land would show. */
+  hidden?: readonly string[];
+}
+
+/** The text after a line's last `{{…}}` part: what the board draws at its end. */
+function literalTail(text: string): string {
+  const close = text.lastIndexOf("}}");
+  return close < 0 ? text : text.slice(close + 2);
+}
+
+/**
+ * The columns each template line measures today (Z-1): H5's `widest` where
+ * the render reported the line; else the preview row's drawn width while it
+ * ends short of the board's last column and with the line's own last words.
+ * Undefined when only the hub's longest is known (a full row may be cut).
+ */
+export function measuredNowWidth(
+  lines: readonly string[],
+  previewRows: readonly string[] | null | undefined,
+  lineReports: readonly MeasuredLine[] | null | undefined,
+  cols: number,
+): (line: number) => number | undefined {
+  const reported = new Map((lineReports ?? []).map((report) => [report.line, report.widest] as const));
+  return (line) => {
+    const widest = reported.get(line);
+    if (widest !== undefined) return widest;
+    const row = previewRows?.[line - 1];
+    if (row === undefined) return undefined;
+    const drawn = textTiles(row.trim());
+    if (drawn.length >= cols) return undefined;
+    // A row cut where the board's last column is a space would end short too:
+    // it fits only if it ends with the line's own last words. A line that ends
+    // in a value has no words of its own to check: only H5 can say (FABLE-2687 M1).
+    const tail = lineTiles(literalTail(lines[line - 1] ?? ""))
+      .join("")
+      .trim()
+      .toUpperCase();
+    if (!tail || !drawn.join("").toUpperCase().endsWith(tail)) return undefined;
+    return drawn.length;
+  };
+}
+
+/**
+ * The hub's `line_too_long` verdicts split by what the line measures today
+ * (Z-1): cut now (the red card, the cut marker and its badge), or fits now and
+ * can grow (the amber row). A line measured today keeps the measured numbers.
+ */
+export function splitOverflows(
+  overflows: readonly LineOverflow[],
+  now: (line: number) => number | undefined,
+): { cut: LineOverflow[]; grow: GrowingLine[] } {
+  const cut: LineOverflow[] = [];
+  const grow: GrowingLine[] = [];
+  for (const overflow of overflows) {
+    const width = now(overflow.line);
+    if (width === undefined) cut.push(overflow);
+    else if (width <= overflow.maxColumns)
+      grow.push({
+        line: overflow.line,
+        now: width,
+        maxColumns: overflow.maxColumns,
+        longest: overflow.columns,
+        cut: overflow.cut,
+      });
+    else cut.push({ ...overflow, columns: width, cut: width - overflow.maxColumns });
+  }
+  return { cut, grow };
+}
+
+/**
+ * The variable on a line that can run longest (Z-1's "Event name can run to
+ * 22 characters"): its field as words and its `max_length`; null when no
+ * variable on the line has one.
+ */
+export function longestVariable(
+  text: string,
+  maxLengths: Readonly<Record<string, number>> | null | undefined,
+): { name: string; maxLength: number } | null {
+  let found: { name: string; maxLength: number } | null = null;
+  for (const match of text.matchAll(/\{\{\s*([a-z_][a-z0-9_]*)(?::[\w-]+)?\.([a-z0-9_]+)/g)) {
+    const maxLength = maxLengths?.[`${match[1]}.${match[2]}`];
+    if (typeof maxLength !== "number" || (found && found.maxLength >= maxLength)) continue;
+    const words = match[2].replace(/_/g, " ").trim();
+    found = { name: words.charAt(0).toUpperCase() + words.slice(1), maxLength };
+  }
+  return found;
+}
+
+/**
  * A line the hub says loses rows on the board, in the hub's words: past the last
  * row (`beyond_board`, W-1), or a wrap a line below stops short (`wrap_stopped`,
  * FABLE-2659).
@@ -390,11 +503,79 @@ function sourceBreaks(text: string, rows: readonly string[]): number[] | null {
  * formula draws the preview's text in those blank rows, when the preview has
  * rendered them; without a preview it is drawn as it is.
  */
+/**
+ * The value a `{{…}}` part shows today (its body, as written between the
+ * braces), or undefined when the editor has not seen it rendered.
+ */
+export type PartValue = (body: string) => string | undefined;
+
+interface LineCell {
+  /** What the board draws for it, upper-cased; null when unknown (a part with no value, a tile code). */
+  text: string | null;
+  space: boolean;
+  part: boolean;
+}
+
+/** A line as the editor's cells: a character or tile each, a `{{…}}` part as one cell with its value. */
+function lineCells(text: string, valueOf: PartValue): LineCell[] {
+  const cells: LineCell[] = [];
+  const literal = (segment: string) => {
+    for (const tile of textTiles(segment)) {
+      cells.push({ text: tile.startsWith("{") ? null : tile.toUpperCase(), space: tile === " ", part: false });
+    }
+  };
+  let at = 0;
+  for (const match of text.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+    literal(text.slice(at, match.index));
+    const value = valueOf(match[1]);
+    cells.push({ text: value === undefined ? null : value.toUpperCase(), space: false, part: true });
+    at = (match.index ?? 0) + match[0].length;
+  }
+  literal(text.slice(at));
+  return cells;
+}
+
+/**
+ * Where each continuation row starts when the board breaks a variable line at
+ * a part's edge or before it (FABLE-2687 M4: `NOW LAST DAY OF SCHOOL` /
+ * `2026`): matched from the end against the parts' values, in cells from the
+ * line's end (a part is one cell, as the editor counts it). Null when a row
+ * does not start at a cell edge after a space or a part, or a value is unknown.
+ */
+function partBreaks(text: string, rows: readonly string[], valueOf: PartValue): number[] | null {
+  const cells = lineCells(text, valueOf);
+  let end = cells.length;
+  while (end > 0 && cells[end - 1].space) end--;
+  const starts: number[] = [];
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const row = rows[k].toUpperCase();
+    let drawn = "";
+    let start = -1;
+    for (let s = end - 1; s > 0; s--) {
+      const cell = cells[s];
+      if (cell.text === null) return null;
+      drawn = cell.text + drawn;
+      if (drawn.length > row.length) break;
+      const edge = cells[s - 1].space || cells[s - 1].part || cell.part;
+      if (drawn === row && edge) {
+        start = s;
+        break;
+      }
+    }
+    if (start < 0) return null;
+    starts.unshift(cells.length - start);
+    end = start;
+    while (end > 0 && cells[end - 1].space) end--;
+  }
+  return starts;
+}
+
 export function boardWrapRows(
   lines: readonly string[],
   wraps: readonly boolean[],
   cols: number,
   preview?: readonly string[] | null,
+  valueOf?: PartValue,
 ): WrapRows {
   const result: WrapRows = { rows: {}, continuation: [], collapsed: [], values: {}, breaks: {} };
   for (let i = 0; i < lines.length; i++) {
@@ -412,7 +593,8 @@ export function boardWrapRows(
         count++;
       }
       // The board broke in the line's own text: break the source there, once.
-      const breaks = count > 0 ? sourceBreaks(text, rest) : null;
+      const breaks =
+        count > 0 ? (sourceBreaks(text, rest) ?? (valueOf ? partBreaks(text, rest, valueOf) : null)) : null;
       if (breaks) {
         result.breaks[i] = breaks;
         for (let k = 1; k <= count; k++) result.collapsed.push(i + k);
@@ -484,7 +666,20 @@ interface PlannedRows {
  * overflow card's "32 of 22 columns"), by the line's text; undefined when it
  * has none (FABLE-WALK-4 Y-7).
  */
-export type MeasuredWidth = (text: string) => number | undefined;
+export type MeasuredWidth = ((text: string) => number | undefined) & {
+  /**
+   * Wrap ahead of growth (Z-1, "Wrap in case it grows"): the width is today's,
+   * so nothing moves now, and the toast says the line will wrap when it grows.
+   */
+  ahead?: boolean;
+  /**
+   * `Wrap line N again` (Z-5): the board is full, so the wrap takes its rows
+   * anyway and pushes the lines below past the last row (wrapAgain).
+   */
+  again?: boolean;
+  /** With `again` on a line with variables: the shown render's report of it. */
+  report?: MeasuredLine | null;
+};
 
 /** Rows a line takes when it wraps: its text's, or for data parts the measured width's. */
 function rowsWhenWrapped(text: string, cols: number, measure?: MeasuredWidth): number | null {
@@ -636,6 +831,121 @@ export function applyWrapPlans<A>(
 }
 
 /**
+ * A plain-text wrap the rows under it stop short (Z-5, 464:75980): typed
+ * longer on a full board, its last words have no row. What the card says.
+ */
+export interface WrapCutShort {
+  /** One-based template line. */
+  line: number;
+  /** Rows the line needs, and the rows it has (itself and the blank rows under it). */
+  needs: number;
+  has: number;
+  /** The words the board does not show. */
+  hidden: string;
+  /** Rows the page needs for the whole wrap. */
+  pageNeeds: number;
+}
+
+/**
+ * Null when the line wraps whole into its rows. A line with variables or a
+ * formula is measured by the shown render's line report (FABLE-2687 B: a
+ * value that grew past the rows a wrap has); without one, null.
+ */
+export function wrapCutShort(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+  report?: MeasuredLine | null,
+): WrapCutShort | null {
+  const index = line - 1;
+  const text = lines[index] ?? "";
+  if (!wraps[index] || isBlank(text)) return null;
+  const data = hasDataParts(text);
+  if (data && (!report?.rows_wanted || report.rows_shown === undefined || report.rows_shown >= report.rows_wanted))
+    return null;
+  const tiles = lineTiles(text);
+  const breaks = data ? [] : boardBreaks(tiles, cols);
+  const needs = data ? (report?.rows_wanted ?? 1) : breaks.length + 1;
+  const taken = takenRows(lines, wraps, Math.max(rows, lines.length), cols, index);
+  let free = 0;
+  while (index + 1 + free < rows && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
+  const has = data ? Math.min(needs, report?.rows_shown ?? 1) : Math.min(needs, 1 + free);
+  if (has >= needs) return null;
+  const hidden = data
+    ? (report?.hidden ?? []).join(" ").replace(/\s+/g, " ").trim()
+    : tiles
+        .slice(breaks[has - 1])
+        .join("")
+        .trim();
+  return {
+    line,
+    needs,
+    has,
+    // The last words that fit the quote, never a word cut in half.
+    hidden: hidden.length > CUT_QUOTE_MAX ? hidden.slice(-CUT_QUOTE_MAX).replace(/^\S*\s+/, "") : hidden,
+    pageNeeds: usedLineCount(lines) + needs - has,
+  };
+}
+
+/**
+ * `Wrap line N again` on a full board (Z-5): the line gets every row it
+ * needs, taking the blank rows lower down first and then pushing the lines
+ * below past the board's last row (the "past the last row" card follows).
+ * `pastBoard` lists the one-based lines, as they stood, that leave the board.
+ */
+export function wrapAgain<A>(
+  state: TemplateRowsState<A>,
+  line: number,
+  rows: number,
+  cols: number,
+  blankAlignment: A,
+  report?: MeasuredLine | null,
+): {
+  state: TemplateRowsState<A>;
+  at: number;
+  pastBoard: number[];
+  /** Lines with text, one-based as they stood, pushed down but still on the board, and by how many rows. */
+  movedDown: { lines: number[]; rows: number };
+} | null {
+  const short = wrapCutShort(state.lines, state.wraps, line, rows, cols, report);
+  if (!short) return null;
+  const index = line - 1;
+  const n = Math.max(rows, state.lines.length);
+  const lines = Array.from({ length: n }, (_, i) => state.lines[i] ?? "");
+  const insert = short.needs - short.has;
+  const taken = takenRows(lines, state.wraps, n, cols, index);
+  const removable: number[] = [];
+  for (let i = rows - 1; i > index + short.has - 1; i--) if (isBlank(lines[i]) && !taken.has(i)) removable.push(i);
+  const dropped = new Set(removable.slice(0, insert));
+  const order: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!dropped.has(i)) order.push(i);
+    if (i === index + short.has - 1) for (let k = 0; k < insert; k++) order.push(-1);
+  }
+  const pastBoard = order.flatMap((from, to) =>
+    from >= 0 && from < rows && to >= rows && !isBlank(lines[from]) ? [from + 1] : [],
+  );
+  const movedDown = { lines: [] as number[], rows: 0 };
+  order.forEach((from, to) => {
+    if (from < 0 || to <= from || to >= rows || isBlank(lines[from])) return;
+    movedDown.lines.push(from + 1);
+    movedDown.rows = Math.max(movedDown.rows, to - from);
+  });
+  return {
+    state: {
+      lines: order.map((from) => (from < 0 ? "" : lines[from])),
+      alignments: order.map((from) => (from < 0 ? blankAlignment : (state.alignments[from] ?? blankAlignment))),
+      wraps: order.map((from, to) => (to === index ? true : from < 0 ? false : (state.wraps[from] ?? false))),
+    },
+    at: line,
+    pastBoard,
+    movedDown,
+  };
+}
+
+/**
  * Template rows the board will draw something on: up to the last row with
  * content. Blank rows after it (a smaller board's padding) are not lines the
  * board limit applies to (BB-E-18), as the hub's `beyond_board` check counts.
@@ -682,4 +992,23 @@ export function seamStraddles(rendered: readonly string[], notesWide: number): S
     }
   });
   return found;
+}
+
+/**
+ * Wrapped lines with variables or a formula that the shown render stopped
+ * short (FABLE-2687 B): the hub's validate cannot see a value grow, so the
+ * editor says it from the render's line report.
+ */
+export function stoppedDataWraps(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  rows: number,
+  cols: number,
+  reports: readonly MeasuredLine[] | null | undefined,
+): WrapCutShort[] {
+  return (reports ?? []).flatMap((report) => {
+    if (!hasDataParts(lines[report.line - 1] ?? "")) return [];
+    const short = wrapCutShort(lines, wraps, report.line, rows, cols, report);
+    return short ? [short] : [];
+  });
 }

@@ -261,7 +261,10 @@ test("a wrap past the last row is one problem, in the same words everywhere (W-1
 
 // FABLE-2659 / OPUS-2662 S1: a wrap a line below stops short is the same one
 // problem as a wrap past the board, named for what happened (wrap_stopped).
-test("a wrap cut short by the line below is one problem, in the same words everywhere", async ({ page }, testInfo) => {
+// FABLE-WALK-5 Z-5 (464:75980) changed the card's words: it now says what the
+// board does not show and offers the wrap again; the Console still counts it
+// as the one problem the card owns.
+test("a wrap cut short by the line below is one problem, carded with what won't show", async ({ page }, testInfo) => {
   const STOPPED = "Line 5 wraps into line 6 · 2 rows won't show";
   await openLunchPage(page, { wrapped: true });
   // FOOTER on row 6 stops LUNCH's wrap after one row; the hub says so.
@@ -292,9 +295,10 @@ test("a wrap cut short by the line below is one problem, in the same words every
   await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
 
   await expect(card(page)).toHaveCount(1);
-  await expect(card(page)).toContainText("Wrap cut short");
+  await expect(card(page)).toContainText("Wrap cut short · “EVERYONE IN THE OFFICE” won’t show");
+  await expect(card(page)).toContainText("Line 5 needs 3 rows and has 1");
   await expect(card(page)).not.toContainText("Past the last row");
-  await expect(card(page)).toContainText(STOPPED);
+  await expect(card(page).getByRole("button", { name: "Wrap line 5 again" })).toBeVisible();
   const status = page.locator('[data-slot="preview-status"]');
   await expect(status.getByRole("button", { name: "1 problem" })).toBeVisible();
   await status.getByRole("button", { name: "1 problem" }).click();

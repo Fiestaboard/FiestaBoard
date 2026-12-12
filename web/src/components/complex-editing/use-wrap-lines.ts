@@ -8,6 +8,7 @@ import {
   applyWrapPlans,
   type MeasuredWidth,
   type TemplateRowsState,
+  wrapAgain,
   wrapPlan,
   wrapRowCount,
 } from "@/lib/complex-editing";
@@ -60,6 +61,17 @@ export function useWrapLines<A>({
   const wrap = (lineNumbers: number[], measure?: MeasuredWidth) => {
     if (lineNumbers.length === 0) return;
     const before = read();
+    if (measure?.again) {
+      // Z-5: a full board; the wrap takes its rows and pushes lines past the last row.
+      const pushed = wrapAgain(before, lineNumbers[0], rows, cols, blankAlignment, measure.report);
+      if (!pushed) return;
+      const revertAgain = replaceRows(pushed.state) ? undo : () => applyRows(before);
+      if (revertAgain !== undo) applyRows(pushed.state);
+      toastRef.current = toast(t("wrappedAgain", { line: pushed.at }), {
+        action: { label: t("undo"), onClick: revertAgain },
+      });
+      return;
+    }
     const { state: after, wrapped, at } = applyWrapPlans(before, lineNumbers, rows, cols, blankAlignment, measure);
     if (wrapped.length === 0) {
       const plan = wrapPlan(before.lines, before.wraps, lineNumbers[0], rows, cols, measure);
@@ -88,7 +100,11 @@ export function useWrapLines<A>({
     });
     if (!changesBoard) return;
     toastRef.current = toast(
-      at.length === 1 ? t("overflowWrapped", { line: at[0] }) : t("overflowWrappedMany", { count: at.length }),
+      measure?.ahead && at.length === 1
+        ? t("overflowWrapAhead", { line: at[0] })
+        : at.length === 1
+          ? t("overflowWrapped", { line: at[0] })
+          : t("overflowWrappedMany", { count: at.length }),
       { action: { label: t("undo"), onClick: revert } },
     );
   };

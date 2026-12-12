@@ -518,3 +518,177 @@ describe("LineOverflowWarnings", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("LineOverflowWarnings · fits now, can grow (Z-1)", () => {
+  const LAUNCH = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const longest = { line: 1, columns: 31, maxColumns: 22, cut: 9 };
+  const maxLengths = { "countdown.event_name": 22, "date_time.year": 4 };
+
+  function renderGrow(props: Partial<Parameters<typeof LineOverflowWarnings>[0]> = {}) {
+    const onWrapLines = vi.fn(() => true);
+    const view = render(
+      <LineOverflowWarnings
+        overflows={[longest]}
+        lines={[LAUNCH, "", "", "", "", ""]}
+        rows={6}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+        onWrapLines={onWrapLines}
+        previewRows={["NOW LAUNCH 2026", "", "", "", "", ""]}
+        lineReports={[{ line: 1, widest: 15 }]}
+        maxLengths={maxLengths}
+        {...props}
+      />,
+    );
+    return { onWrapLines, ...view };
+  }
+
+  it("shows no red card for a line that fits today", () => {
+    const { container } = renderGrow();
+    expect(container.querySelector('[data-slot="editor-warning"]')).toBeNull();
+    expect(container).not.toHaveTextContent(/won’t show|cut off/);
+  });
+
+  it("names the value that can grow in one amber row", () => {
+    const { container } = renderGrow();
+    const row = container.querySelector('[data-slot="line-overflow-grow"]') as HTMLElement;
+    expect(within(row).getByText("Line 1")).toBeInTheDocument();
+    expect(within(row).getByText("Fits now · can grow")).toBeInTheDocument();
+    expect(
+      within(row).getByText("15 of 22 columns now · Event name can run to 22 characters, then the last 9 are cut"),
+    ).toBeInTheDocument();
+    expect(within(row).getByText("Nothing moves until it does")).toBeInTheDocument();
+  });
+
+  it("wraps ahead of growth at today's width", async () => {
+    const { onWrapLines } = renderGrow();
+    await userEvent.click(screen.getByRole("button", { name: "Wrap in case it grows" }));
+    const [lines, measure] = onWrapLines.mock.calls[0] as unknown as [
+      number[],
+      ((text: string) => number | undefined) & { ahead?: boolean },
+    ];
+    expect(lines).toEqual([1]);
+    expect(measure(LAUNCH)).toBe(15);
+    expect(measure.ahead).toBe(true);
+  });
+
+  it("turns Wrap off on a full board and says how many rows a grown line needs", () => {
+    renderGrow({ lines: [LAUNCH, "LUNCH AT NOON", "BACK BY 2", "TRASH NIGHT", "CALL GRANDMA", "FEED THE CAT"] });
+    const button = screen.getByRole("button", { name: "Wrap in case it grows" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Kitchen has 6 rows · a wrapped line 1 would need 7");
+  });
+
+  it("keeps the red card for a line whose row the board fills today", () => {
+    const { container } = renderGrow({
+      previewRows: ["NOW SUMMER STREET FEST", "", "", "", "", ""],
+      lineReports: [{ line: 1, widest: 27 }],
+    });
+    expect(container.querySelector('[data-slot="editor-warning"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="line-overflow-grow"]')).toBeNull();
+  });
+});
+
+describe("LineOverflowWarnings · wrap cut short (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const stopped = { line: 1, kind: "wrap_stopped" as const, message: "Line 1 wraps into line 4 · 1 row won't show" };
+
+  function renderShort() {
+    const onWrapLines = vi.fn(() => true);
+    render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={[stopped]}
+        lines={FULL}
+        rows={6}
+        cols={22}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[true, false, false, false, false, false]}
+        onWrap={vi.fn()}
+        onWrapLines={onWrapLines}
+      />,
+    );
+    return { onWrapLines };
+  }
+
+  it("quotes the words the stopped wrap cannot show and the rows it needs", () => {
+    renderShort();
+    expect(screen.getByText("Wrap cut short · “WAREHOUSE” won’t show")).toBeInTheDocument();
+    expect(
+      screen.getByText("Line 1 needs 4 rows and has 3 · Kitchen has 6 rows · this page needs 7"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Wrap line 1 again, saying which line leaves the board", async () => {
+    const { onWrapLines } = renderShort();
+    const again = screen.getByRole("button", { name: "Wrap line 1 again" });
+    expect(again).toHaveAccessibleDescription("Moves line 6 past the last row");
+    await userEvent.click(again);
+    const [lines, measure] = onWrapLines.mock.calls[0] as unknown as [number[], { again?: boolean }];
+    expect(lines).toEqual([1]);
+    expect(measure.again).toBe(true);
+  });
+});
+
+describe("LineOverflowWarnings · a wrapped value that grew past its rows (FABLE-2687 B)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const report = { line: 1, widest: 22, rows_wanted: 2, rows_shown: 1, hidden: ["2026"] };
+
+  it("says the grown value won't show, with Wrap line 1 again and what it moves", async () => {
+    const onWrapLines = vi.fn(() => true);
+    render(
+      <LineOverflowWarnings
+        overflows={[]}
+        lines={[LINE, "OK", "", "", "", ""]}
+        rows={6}
+        cols={22}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[true, false, false, false, false, false]}
+        onWrap={vi.fn()}
+        onWrapLines={onWrapLines}
+        lineReports={[report]}
+      />,
+    );
+    expect(screen.getByText("Wrap cut short · “2026” won’t show")).toBeInTheDocument();
+    const again = screen.getByRole("button", { name: "Wrap line 1 again" });
+    expect(again).toHaveAccessibleDescription("Moves line 2 down one row");
+    await userEvent.click(again);
+    const [, measure] = onWrapLines.mock.calls[0] as unknown as [number[], { again?: boolean; report?: unknown }];
+    expect(measure.again).toBe(true);
+    expect(measure.report).toEqual(report);
+  });
+
+  it("says a used row under a can-grow line will hide it, instead of 'Nothing moves'", () => {
+    render(
+      <LineOverflowWarnings
+        overflows={[{ line: 1, columns: 31, maxColumns: 22, cut: 9 }]}
+        lines={[LINE, "OK", "", "", "", ""]}
+        rows={6}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+        lineReports={[{ line: 1, widest: 15 }]}
+        previewRows={["NOW LAUNCH 2026", "OK", "", "", "", ""]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Wrap in case it grows" })).toHaveAccessibleDescription(
+      "Line 2 is in the way · it won’t show if this grows",
+    );
+  });
+});

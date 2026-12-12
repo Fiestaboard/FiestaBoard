@@ -27,19 +27,24 @@ import {
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
 import {
+  applyWrapPlans,
   boardWrapRows,
   deriveRowBands,
   GUTTER_GAP,
   GUTTER_NUMBERS,
+  type MeasuredLine,
+  measuredNowWidth,
   type MeasuredWidth,
   templateGrid,
   type TemplateRowsState,
   usedLineCount,
+  wrapPlan,
 } from "@/lib/complex-editing";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { BoardWrap, boardWrapSettings, sameBoardWrap, setBoardWrap } from "./extensions/board-wrap";
+import { ChipCaretLine } from "./extensions/chip-caret-line";
 import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
@@ -266,7 +271,12 @@ interface TipTapTemplateEditorProps {
    * of its value from them, read-only, in the rows it flows into (Y-7).
    */
   previewRows?: readonly string[] | null;
+  /** The shown render's H5 line report: what a line with variables measures today (FABLE-2687 A). */
+  previewLineReports?: readonly MeasuredLine[] | null;
 }
+
+/** Marks the row push an edit's wrap plan made, so it does not plan again (Z-5). */
+const WRAP_RERUN = "templateWrapRerun";
 
 /** A 16 px fade on each side the text column clips (FABLE-2685 M3). */
 function clipMask({ left, right }: { left: boolean; right: boolean }): string | undefined {
@@ -350,6 +360,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       cutLines,
       rowBands,
       previewRows,
+      previewLineReports,
     },
     ref,
   ) {
@@ -391,6 +402,11 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
     // Store editor ref for use in handlers
     const editorRef = useRef<ReturnType<typeof useEditor> | null>(null);
+    // Where the toolbar is portalled, for Alt+F10 (read by the mount-time key handler).
+    const toolbarContainerRef = useRef<Element | null>(toolbarContainer ?? null);
+    useEffect(() => {
+      toolbarContainerRef.current = toolbarContainer ?? null;
+    }, [toolbarContainer]);
     // Track drag state to handle moves properly
     const dragStateRef = useRef<{ from: number; to: number } | null>(null);
     // An empty template shows its prompt on row 1 and takes every click there (W-4).
@@ -427,7 +443,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
     const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
-    const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
+    const ideBridge = useFormulaIdeBridge();
+    const activeLine = ideBridge?.activeLine ?? null;
     const measureScheduledRef = useRef(false);
     // The lines a wrap above collapses, for measureLineHeights (FABLE-2685 M1).
     const collapsedRowsRef = useRef<ReadonlySet<number>>(new Set());
@@ -463,6 +480,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         TrailingNewline,
         OverflowCut,
         BoardWrap,
+        ChipCaretLine,
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -485,6 +503,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           "aria-multiline": "true",
         },
         handleKeyDown: (view, event) => {
+          // Z-5: Alt+F10 goes to the toolbar (Docs / Word); Esc there comes back.
+          if (matchesShortcut(event, EDITOR_SHORTCUTS.focusToolbar)) {
+            const scope = toolbarContainerRef.current ?? view.dom.closest<HTMLElement>('[data-slot="template-editor"]');
+            const bar = scope?.querySelector<HTMLElement>('[role="toolbar"]');
+            const tool =
+              bar?.querySelector<HTMLElement>("[data-toolbar-item][data-roving-stop]:not(:disabled)") ??
+              bar?.querySelector<HTMLElement>("[data-toolbar-item]:not(:disabled), button:not(:disabled)");
+            if (!tool) return false;
+            event.preventDefault();
+            tool.focus();
+            return true;
+          }
           // ⌘E inserts a formula at the caret, as the toolbar's Formula does (UX-9-1).
           if (matchesShortcut(event, EDITOR_SHORTCUTS.insertFormula)) {
             event.preventDefault();
@@ -961,10 +991,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           });
         }
       },
-      onUpdate: ({ editor }) => {
+      onUpdate: ({ editor, transaction }) => {
         // Skip onChange if we're manually updating wrap (to prevent state overwrite)
         if (isUpdatingWrap.current) {
           return;
+        }
+        // Z-5: an edit in a wrapped line runs the wrap plan again, after this
+        // update has reached the host. It only reads unless a row is needed.
+        if (transaction && !transaction.getMeta("history$") && !transaction.getMeta(WRAP_RERUN)) {
+          const rerun = rerunWrapRef.current;
+          if (rerun) queueMicrotask(() => rerun(transaction));
         }
         // Safety check
         if (!editor || !editor.state) {
@@ -1190,6 +1226,48 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         const ed = editorRef.current;
         if (ed && !ed.isDestroyed) ed.chain().undo().run();
       },
+    });
+    // Z-5 (464:75980): typing that makes a wrapped plain-text line need another
+    // row runs the same plan as Wrap: a blank row under it, the lines below
+    // pushed down, merged into the typing's undo step. A full board changes
+    // nothing here (the "Wrap cut short" card offers the wrap).
+    const rerunWrapRef = useRef<((edit: Transaction) => void) | null>(null);
+    useEffect(() => {
+      rerunWrapRef.current = (edit) => {
+        const ed = editorRef.current;
+        if (!ed || ed.isDestroyed) return;
+        const rows = readRows();
+        const line = caretPosition(ed.state).line;
+        const text = rows.lines[line - 1] ?? "";
+        if (!rows.wraps[line - 1] || text.includes("{{") || !text.trim()) return;
+        const plan = wrapPlan(rows.lines, rows.wraps, line, boardLines, boardWidth);
+        if (plan.insert === 0 || !plan.fits) return;
+        const { state: after } = applyWrapPlans(rows, [line], boardLines, boardWidth, "left" as LineAlignment);
+        const paragraph = ed.state.doc.firstChild;
+        const next = ed.schema.nodeFromJSON(parseTemplateSimple(after.lines.join("\n"), boardLines)).firstChild;
+        if (!paragraph || !next) return;
+        // Everything from the end of the caret's line on is replaced; the text
+        // before it (and the caret) stays where it is.
+        const lineEnd = (node: PMNode) => {
+          let at = -1;
+          let k = 0;
+          node.forEach((child, offset) => {
+            if (at < 0 && child.type.name === "hardBreak" && ++k === line) at = offset;
+          });
+          return at;
+        };
+        const from = lineEnd(paragraph);
+        const to = lineEnd(next);
+        if (from < 0 || to < 0) return;
+        const tr = ed.state.tr
+          .replaceWith(1 + from, 1 + paragraph.content.size, next.content.cut(to))
+          .setMeta(WRAP_RERUN, true)
+          .setMeta("appendedTransaction", edit);
+        pendingWrapRef.current = { before: rows, after };
+        ed.view.dispatch(tr);
+        pendingWrapRef.current = null;
+        setRowMeta(after);
+      };
     });
     const wrapLinesRef = useRef(wrapLines);
     useEffect(() => {
@@ -1711,17 +1789,37 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // a line with variables shows the preview's rest in the rows it flows into.
     const wrapsKeyForRows = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
     const previewKey = (previewRows ?? []).join("\n");
+    // FABLE-2687 M4: the values the chips show today, so a break at a chip's
+    // edge breaks the source there instead of printing the value twice.
+    const partValuesKey = JSON.stringify(
+      Object.fromEntries(
+        templateLines.flatMap((line) =>
+          [...line.matchAll(/\{\{([\s\S]*?)\}\}/g)].flatMap(([, body]) => {
+            const formula = body.trim().startsWith("=");
+            const hint = formula
+              ? ideBridge?.hint(body.trim().slice(1).trim())
+              : body.includes("|")
+                ? undefined
+                : ideBridge?.variableHint?.(body.trim());
+            return hint?.value.kind === "value" ? [[body, hint.value.text]] : [];
+          }),
+        ),
+      ),
+    );
     const wrapLayout = useMemo(
-      () =>
-        boardWrapRows(
+      () => {
+        const values = JSON.parse(partValuesKey) as Record<string, string>;
+        return boardWrapRows(
           templateLines,
           Array.from(wrapsKeyForRows, (on) => on === "1"),
           boardWidth,
           previewRows ? previewKey.split("\n") : null,
-        ),
-      // previewKey stands for previewRows' contents.
+          (body) => values[body],
+        );
+      },
+      // previewKey and partValuesKey stand for previewRows' and the values' contents.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [templateLines, wrapsKeyForRows, boardWidth, previewKey, !!previewRows],
+      [templateLines, wrapsKeyForRows, boardWidth, previewKey, !!previewRows, partValuesKey],
     );
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
@@ -1787,8 +1885,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const boardRowsOf = (i: number) => (collapsedRows.has(i + 1) ? (wrapLayout.rows[i] ?? 1) : 1);
     const softWraps = (i: number) => (lineHeights[i] ?? 24) >= boardRowsOf(i) * 24 + 16;
     const wrappedRows = lineHeights.flatMap((_, i) => (i < totalRows && softWraps(i) ? [i] : []));
+    // Z-1: a line with variables is "longer" only when it measures past the
+    // board today (the preview's row), not at a guessed 10 per chip.
+    const nowWidth = measuredNowWidth(templateLines, previewRows, previewLineReports, boardWidth);
+    const boardCuts = (i: number) => {
+      const today =
+        (templateLines[i] ?? "").includes("{{") && (previewRows || previewLineReports) ? nowWidth(i + 1) : undefined;
+      return today !== undefined ? today > boardWidth : (rowTiles[i] ?? 0) > boardWidth;
+    };
     const wrapNote = (i: number) =>
-      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth, line: i + 1 });
+      tCard(boardCuts(i) ? "wrapsLonger" : "wrapsFits", { cols: boardWidth, line: i + 1 });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,
@@ -1852,7 +1958,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               align="center"
               justify={cardTitle ? "between" : "end"}
               gap="3"
-              className="min-h-8 px-3 pt-2"
+              // A size container: the card's Names | Values steps aside on a squeezed card (Z-2).
+              className="@container/card-header min-h-8 px-3 pt-2"
             >
               {cardTitle}
               {/* A drop order, not an ellipsis (W-7): squeezed, the line count goes

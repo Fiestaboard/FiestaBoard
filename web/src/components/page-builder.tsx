@@ -128,6 +128,7 @@ import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/
 import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
@@ -190,7 +191,14 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { isBigBoard, seamStraddles, usedLineCount } from "@/lib/complex-editing";
+import {
+  isBigBoard,
+  measuredNowWidth,
+  seamStraddles,
+  splitOverflows,
+  stoppedDataWraps,
+  usedLineCount,
+} from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -640,6 +648,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const useTouchToolbar = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   // Under 390px Save is its icon, so the page name keeps two readable lines (BB-B-3).
   const narrowHeader = useMediaQuery("(max-width: 389px)");
+  // Z-2: under 480 px Names | Values is a More row, not a header switch.
+  const chipsInMore = useMediaQuery("(max-width: 479px)");
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
   // at 1024–1279 Save / Save draft and Export are icon + tooltip, "‹ Pages" is
   // the chevron and an open Explorer overlays the template. The primary keeps
@@ -2478,7 +2488,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Web 2.10: a page with formulas asks this render for their values (H5),
       // so the formula chips cost no second render per edit. Other pages'
       // requests are exactly what they always were.
-      const hasFormula = templateHasFormula(cleanedLines);
+      // Z-1 (FABLE-2687 M1): any data part asks for H5's line report too, so a
+      // line's width today is measured, not guessed from the preview row.
+      const hasFormula = templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{"));
       if (hasFormula) {
         return api.renderTemplate(
           cleanedLines,
@@ -2728,7 +2740,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             canvases,
             // Web 2.10: a page with formulas takes their values from this
             // render, the only one per edit while mirroring (FABLE-2541 M2).
-            diagnostics: templateHasFormula(cleanedLines),
+            diagnostics: templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{")),
           },
         ]);
 
@@ -3028,6 +3040,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           {t("plainEditor")}
         </Button>
       </Flex>
+      {!baselineDisplay && !chipsInMore && <ChipsShowSwitch plain={editorMode === "plain"} />}
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
         after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
       {plainCard && (
@@ -3471,6 +3484,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         </MoreSection>
       )}
       <MoreSection label={tTouch("moreGroupPreview")}>
+        {!baselineDisplay && chipsInMore && <ChipsShowMoreRow plain={editorMode === "plain"} />}
         {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
         {formulaIde.moreControls}
         {/* A saved page's board colour (D3: no target icon in the dock). */}
@@ -3922,13 +3936,28 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
   ]);
   const lineOverflow = useLineOverflow(overflowTarget, dims.cols, !baselineDisplay && !newPageEmpty);
+  // FABLE-2687 M1: the line report of the render that is shown (Sample, Missing, At: the IDE's own).
+  const shownLineReports =
+    !drawMode && formulaIde.previewOverride !== null ? formulaIde.overrideLineReports : previewDiagnostics?.lines;
+  // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
+  const overflowsNow = useMemo(
+    () =>
+      splitOverflows(
+        lineOverflow.overflows,
+        measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
+      ),
+    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols],
+  );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
+    const stopped = stoppedDataWraps(templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports);
     cardedLinesRef.current = {
-      overflow: lineOverflow.overflows.map((overflow) => overflow.line),
-      pastBoard: lineOverflow.pastBoard.map((row) => row.line),
+      overflow: overflowsNow.cut.map((overflow) => overflow.line),
+      pastBoard: [...lineOverflow.pastBoard.map((row) => row.line), ...stopped.map((short) => short.line)],
+      grow: overflowsNow.grow.map((line) => ({ line: line.line, now: line.now })),
+      stopped: stopped.map((short) => ({ line: short.line, hidden: short.hidden })),
     };
-  }, [lineOverflow.overflows, lineOverflow.pastBoard]);
+  }, [overflowsNow, lineOverflow.pastBoard, templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);
@@ -4574,6 +4603,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
                                 rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
                                 previewRows={renderedRows}
+                                previewLineReports={shownLineReports}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
@@ -4722,6 +4752,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
+                        previewRows={renderedRows}
+                        lineReports={shownLineReports}
+                        cols={dims.cols}
                         hostRows={{
                           lines: templateLines,
                           alignments: lineAlignments,
@@ -4960,6 +4993,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 rows={dims.rows}
                                 cols={dims.cols}
                                 wrapped={lineWrapEnabled}
+                                lines={templateLines}
+                                previewRows={renderedRows}
+                                lineReports={shownLineReports}
                               />
                             )}
                             {baselineDisplay ? (
