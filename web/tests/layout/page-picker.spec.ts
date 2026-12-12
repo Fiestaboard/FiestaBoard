@@ -34,3 +34,21 @@ test("preview controls are independent and the thumbnail still selects its page"
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(card).toHaveAttribute("aria-pressed", "true");
 });
+
+test("clicking a scrolled actual-size preview still selects its page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tests/layout/page-picker.html");
+
+  const card = page.getByRole("button", { name: /Panel page/i });
+  const actual = page.getByRole("button", { name: "Actual size", exact: true });
+  await actual.click();
+
+  const scroll = page.getByTestId("actual-size-scroll");
+  await scroll.hover();
+  await page.mouse.wheel(200, 0);
+  await expect.poll(() => scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(card).toHaveAttribute("aria-pressed", "false");
+
+  await scroll.click({ position: { x: 25, y: 30 } });
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+});

@@ -287,6 +287,23 @@ const PageButton = memo(
       [page.id, isPending, onSelect],
     );
 
+    const handlePreviewClick = useCallback(
+      (e: React.MouseEvent<HTMLDivElement>) => {
+        // Actual-size previews receive pointer events so they can scroll. Only a
+        // click on the scrollable preview itself should select the page.
+        const target = e.target;
+        if (
+          !isPending &&
+          target instanceof Element &&
+          target.closest('[data-testid="actual-size-scroll"]') &&
+          !target.closest('button, a, input, select, textarea, [role="button"]')
+        ) {
+          onSelect(page.id);
+        }
+      },
+      [isPending, onSelect, page.id],
+    );
+
     return (
       <Box className={cardClassName}>
         {/* The stretched selection button leaves preview controls as keyboard- and
@@ -325,7 +342,11 @@ const PageButton = memo(
           />
         </button>
 
-        <Box className="pointer-events-none relative z-10 hover-stable [&_button]:pointer-events-auto [&_[data-testid=actual-size-scroll]]:pointer-events-auto">
+        <Box
+          role="presentation"
+          onClick={handlePreviewClick}
+          className="pointer-events-none relative z-10 hover-stable [&_button]:pointer-events-auto [&_[data-testid=actual-size-scroll]]:pointer-events-auto"
+        >
           <PageButtonPreview
             preview={preview}
             isLoading={isLoadingPreview}
