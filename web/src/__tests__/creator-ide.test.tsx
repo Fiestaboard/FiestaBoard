@@ -311,7 +311,8 @@ function mockHub({ draft = null as unknown, restoreConflict = false, live = true
 
 function setDesktop(desktop: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: desktop && query.includes("min-width: 1024px"),
+    // Desktop is a 1440 px window: the 1024 px IDE and the 1280 px Explorer column (X-4 a).
+    matches: desktop && (query.includes("min-width: 1024px") || query.includes("min-width: 1280px")),
     media: query,
     onchange: null,
     addListener: vi.fn(),
@@ -533,6 +534,25 @@ describe("Creator IDE at 1024 px and wider", () => {
     const lists = nav.querySelectorAll("ul");
     expect(lists.length).toBeGreaterThan(0);
     for (const list of lists) for (const child of Array.from(list.children)) expect(child.tagName).toBe("LI");
+  });
+
+  it("makes each Parts row a button that puts the caret on that part's row (X-4 b)", async () => {
+    mockHub();
+    const plain = document.createElement("textarea");
+    plain.id = "page-template-plain";
+    plain.value = snapshot.template.join("\n");
+    document.body.append(plain);
+    try {
+      const { slot } = renderIde();
+      const nav = await within(slot).findByRole("navigation", { name: "Explorer" });
+      const parts = within(nav).getByRole("group", { name: "Parts" });
+      const muni = await within(parts).findByRole("button", { name: /^muni/ });
+      fireEvent.click(muni);
+      expect(plain).toHaveFocus();
+      expect(plain.selectionStart).toBe(snapshot.template[0].length + 1);
+    } finally {
+      plain.remove();
+    }
   });
 
   it('says when it was last sent the way the header says saves: "3 min ago" (UX-1-3, FABLE-2650)', async () => {

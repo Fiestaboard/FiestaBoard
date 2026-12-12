@@ -27,6 +27,7 @@ import { useRouter } from "@/hooks/use-router";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { DeviceType } from "@/lib/api";
 import { offersDraft } from "@/lib/ide/edit-state";
+import { explorerFitsBeside } from "@/lib/ide/explorer-pref";
 import { IDE_DESKTOP_QUERY, type IdeTabId, inspectorTabIds, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
 import { OPEN_PROBLEMS_EVENT } from "@/lib/ide/open-problems";
 import { templateReferences } from "@/lib/ide/references";
@@ -372,7 +373,16 @@ export default function CreatorIde({
       {explorerSlot &&
         desktop &&
         explorer.open &&
-        createPortal(<IdeExplorer ide={ide} pageId={pageId} references={references} />, explorerSlot)}
+        createPortal(
+          <IdeExplorer
+            ide={ide}
+            pageId={pageId}
+            references={references}
+            // Below 1280 the Explorer lies over the template: it closes once the caret is there.
+            onJump={() => !explorerFitsBeside() && explorer.dismiss(false)}
+          />,
+          explorerSlot,
+        )}
       {desktop && inSlot(templateSlot, consoleRegions)}
       {inSlot(previewSlot, previewRegions)}
       {statusSlot && createPortal(status, statusSlot)}
