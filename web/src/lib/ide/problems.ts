@@ -17,6 +17,35 @@ export interface IdeProblem {
   overflow?: { columns: number; maxColumns: number };
 }
 
+/** The template lines the editor shows a card for (H4 overflow, past the last row). */
+export interface CardedLines {
+  overflow: readonly number[];
+  pastBoard: readonly number[];
+}
+
+/**
+ * Y-8 (Figma 452:73710): the cards own the problems they show. A too-long line
+ * with an overflow card, or a line past the board with its card, is "above";
+ * the Console lists only the rest (formula errors, substitutions, …).
+ */
+export function splitCarded(
+  problems: readonly IdeProblem[],
+  carded: CardedLines | null | undefined,
+): { carded: IdeProblem[]; rest: IdeProblem[] } {
+  const above: IdeProblem[] = [];
+  const rest: IdeProblem[] = [];
+  for (const problem of problems) {
+    const shown =
+      !!carded &&
+      problem.line !== null &&
+      ((problem.kind === "line_too_long" && carded.overflow.includes(problem.line)) ||
+        ((problem.kind === "beyond_board" || problem.kind === "wrap_stopped") &&
+          carded.pastBoard.includes(problem.line)));
+    (shown ? above : rest).push(problem);
+  }
+  return { carded: above, rest };
+}
+
 /** Every H4 board-width validation error is an error: the board would show the page wrong. */
 export function problemsFromValidation(errors: readonly BoardValidationError[]): IdeProblem[] {
   return errors.map((error, index) => ({

@@ -77,7 +77,9 @@ import {
   Save,
   Send,
   Sparkles,
+  Square,
   Trash2,
+  Undo2,
   Upload,
   Variable,
   Zap,
@@ -198,6 +200,7 @@ import {
   previewBindsBoardViewportKeys,
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
+import type { CardedLines } from "@/lib/ide/problems";
 import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
@@ -346,6 +349,15 @@ export interface PageBuilderWorkspaceSlots {
 /** What the header meta says about the hub draft ("Draft restored · Discard", "Draft saved 7:44 AM"). */
 export interface PageBuilderDraftState {
   label?: string;
+  /**
+   * Y-9 (Figma 453:74799): the phone header's second line. `lead` is where the
+   * page stands ("Live on Kitchen", "Scheduled", "Not scheduled"); `detail` is
+   * when ("until 4:00 PM", "12:00 PM–1:30 PM"), shown while there is no save
+   * state to say instead.
+   */
+  phoneLine?: { lead: string; live: boolean; detail?: string };
+  /** Y-9: end this page's timed hold on the display that shows it (More's NOW group). */
+  stopShowing?: { board: string; until?: string; stop: () => void };
   /** Where the page is live ("Live on Kitchen"), which is why Save reads Save draft / Save & update board. */
   live?: string;
   /** The display it is live on, by name (the leave guard says it keeps the saved version). */
@@ -432,6 +444,8 @@ export interface PageBuilderHandle {
   setPageSettings: (settings: { duration_seconds?: number; transition_strategy?: string | null }) => void;
   /** Preview and mirror on another display of the page's size (D3: Inspector › Shows on). */
   setPreviewBoard: (boardId: string) => void;
+  /** The lines shown as problem cards above the Console (Y-8), so it doesn't list them twice. */
+  getCardedLines?: () => CardedLines;
 }
 
 interface PageSnapshot {
@@ -1252,6 +1266,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         if (settings.transition_strategy !== undefined) setTransitionStrategy(settings.transition_strategy);
       },
       setPreviewBoard: (boardId) => setChosenLiveBoardId(boardId),
+      getCardedLines: () => cardedLinesRef.current,
       discardContent: () => {
         if (savedPageRef.current) applyContent(savedPageRef.current as unknown as PageContent);
       },
@@ -1718,6 +1733,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // page, and re-seed later only while the editor is clean. Read through a
   // ref so the effect does not re-run on every keystroke.
   const hasUnsavedChangesRef = useRef(false);
+  const cardedLinesRef = useRef<CardedLines>({ overflow: [], pastBoard: [] });
   // Y-3: a new page's text kept in this browser holds exactly what the editor
   // shows, so a reload loses nothing; and once discarded, nothing is kept again.
   const localDraftCurrentRef = useRef(false);
@@ -3222,7 +3238,33 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const headerStateTitle = !draftState?.label && stateAt ? editTimeTitle(stateAt, locale) : undefined;
   // Under the name on a phone: no time, which never fits; the timed state and the
   // full timestamp are its title and the first line of the dock's More.
-  const phoneState = draftState?.label ?? saveStateText(false);
+  const phoneSaveState = draftState?.label ?? saveStateText(false);
+  // Y-9 (Figma 453:74799): "Live on Kitchen · until 4:00 PM", "Scheduled · Draft saved",
+  // "Not scheduled · Saved". The tail is the save state whenever there is one to say
+  // beyond Saved; otherwise when the page shows (the until, the schedule's window).
+  const plainSaved =
+    !draftState?.label && !!pageId && !hasUnsavedChanges && !stateIsBusy() && !draftState?.draftSavedAt;
+  function stateIsBusy() {
+    return saveMutation.isPending || !!draftState?.savingDraft;
+  }
+  const phoneLine = pageId ? draftState?.phoneLine : undefined;
+  const phoneTail = phoneLine && plainSaved ? (phoneLine.detail ?? phoneSaveState) : phoneSaveState;
+  const phoneState = phoneLine ? (
+    <>
+      <Text
+        as="span"
+        size="xs"
+        weight="semibold"
+        data-testid="page-editor-state-lead"
+        className={cn("font-sans", phoneLine.live ? "text-success" : "text-foreground")}
+      >
+        {phoneLine.lead}
+      </Text>
+      {phoneTail ? ` · ${phoneTail}` : ""}
+    </>
+  ) : (
+    phoneSaveState
+  );
   const phoneStateTitle = draftState?.label
     ? undefined
     : [saveStateLabel, headerStateTitle].filter(Boolean).join(" · ") || undefined;
@@ -3321,6 +3363,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         <Text size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
           {draftState?.label ?? saveStateLabel}
         </Text>
+      )}
+      {/* Y-9 (453:74799): what ends the page's state, one tap away, as rows. */}
+      {dockedPreview && (draftState?.stopShowing || draftState?.onDiscard) && (
+        <MoreSection label={tPhone("moreGroupNow")} data-testid="editor-more-now">
+          {draftState?.stopShowing && (
+            <ListRow
+              render={<button type="button" />}
+              leading={<Square aria-hidden className="size-4" />}
+              title={tPhone("stopShowingOn", { board: draftState.stopShowing.board })}
+              description={
+                draftState.stopShowing.until
+                  ? tPhone("stopShowingWhy", {
+                      time: draftState.stopShowing.until,
+                      board: draftState.stopShowing.board,
+                    })
+                  : tPhone("stopShowingWhyNoEnd", { board: draftState.stopShowing.board })
+              }
+              onClick={(event) => closeMoreThen(event, () => draftState.stopShowing?.stop())}
+            />
+          )}
+          {draftState?.onDiscard && (
+            <ListRow
+              render={<button type="button" />}
+              leading={<Undo2 aria-hidden className="size-4" />}
+              title={tTouch("discardDraft")}
+              description={tPhone("discardDraftWhy")}
+              onClick={(event) => closeMoreThen(event, () => void draftState.onDiscard?.())}
+            />
+          )}
+        </MoreSection>
       )}
       <MoreSection label={tTouch("moreGroupPreview")}>
         {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
@@ -3720,6 +3792,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
   ]);
   const lineOverflow = useLineOverflow(overflowTarget, dims.cols, !baselineDisplay && !newPageEmpty);
+  // Y-8: what the cards below the template show, read by the Console through the handle.
+  useEffect(() => {
+    cardedLinesRef.current = {
+      overflow: lineOverflow.overflows.map((overflow) => overflow.line),
+      pastBoard: lineOverflow.pastBoard.map((row) => row.line),
+    };
+  }, [lineOverflow.overflows, lineOverflow.pastBoard]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);

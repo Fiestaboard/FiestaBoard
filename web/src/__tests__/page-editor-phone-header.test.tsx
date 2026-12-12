@@ -171,3 +171,53 @@ describe("Phone live-page header (DD-W166)", () => {
     expect(await within(bar).findByTestId("page-editor-save-state")).toHaveTextContent(/^Saved$/);
   });
 });
+
+// FABLE-WALK-4 Y-9 (Figma 453:74799): the second line says where the page stands,
+// then the save state, or when it shows while there is no save state to say.
+describe("Phone state line and More's NOW group (Y-9)", () => {
+  const line = { lead: "Live on Kitchen", live: true, detail: "until 4:00 PM" };
+
+  it("says Live on Kitchen · until 4:00 PM on a saved live page", async () => {
+    renderBuilder({ draftState: { ...live(), draftSavedAt: undefined, phoneLine: line } });
+    const state = await within(await waitFor(header)).findByTestId("page-editor-save-state");
+    await waitFor(() => expect(state).toHaveTextContent(/^Live on Kitchen · until 4:00 PM$/));
+  });
+
+  it("says the draft instead of the time while the hub holds one", async () => {
+    renderBuilder({ draftState: { ...live(), phoneLine: line } });
+    const state = await within(await waitFor(header)).findByTestId("page-editor-save-state");
+    expect(state).toHaveTextContent(/^Live on Kitchen · Draft saved$/);
+  });
+
+  it("says Not scheduled · Saved on a page nothing shows", async () => {
+    renderBuilder({ draftState: { phoneLine: { lead: "Not scheduled", live: false } } });
+    const state = await within(await waitFor(header)).findByTestId("page-editor-save-state");
+    await waitFor(() => expect(state).toHaveTextContent(/^Not scheduled · Saved$/));
+  });
+
+  it("offers Stop showing on Kitchen and Discard draft as rows in More", async () => {
+    const stop = vi.fn();
+    const onDiscard = vi.fn();
+    const user = userEvent.setup();
+    renderBuilder({
+      draftState: { ...live(), phoneLine: line, onDiscard, stopShowing: { board: "Kitchen", until: "4:00 PM", stop } },
+    });
+    await waitFor(header);
+    const more = await screen.findAllByRole("button", { name: "More" });
+    await user.click(more[more.length - 1]);
+    const now = await screen.findByTestId("editor-more-now");
+    expect(within(now).getByText("Live until 4:00 PM · Kitchen goes back to its schedule")).toBeInTheDocument();
+    await user.click(within(now).getByRole("button", { name: /Stop showing on Kitchen/ }));
+    await waitFor(() => expect(stop).toHaveBeenCalledOnce());
+  });
+
+  it("has no NOW group when nothing is live and there is no draft", async () => {
+    const user = userEvent.setup();
+    renderBuilder({ draftState: { phoneLine: { lead: "Not scheduled", live: false } } });
+    await waitFor(header);
+    const more = await screen.findAllByRole("button", { name: "More" });
+    await user.click(more[more.length - 1]);
+    await screen.findByTestId("editor-more");
+    expect(screen.queryByTestId("editor-more-now")).toBeNull();
+  });
+});

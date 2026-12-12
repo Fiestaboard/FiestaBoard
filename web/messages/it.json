@@ -1674,7 +1674,12 @@
     "toastPaused": "Salvato. {page} compare quando riprendi {board}.",
     "toastNotSent": "Salvato, ma l’invio a {board} non è riuscito.",
     "toastError": "Impossibile cambiare la pagina",
-    "showPageTitle": "Mostra {page} su {board}"
+    "showPageTitle": "Mostra {page} su {board}",
+    "toastShownUntil": "Ora su {board} · fino alle {time}",
+    "toastShownNow": "Ora su {board}",
+    "toastStop": "Interrompi",
+    "toastStopped": "Interrotto su {board}",
+    "toastStopFailed": "Impossibile interromperlo su {board}. È ancora visibile lì."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Impossibile raggiungere l'app. Controlla la rete o che FiestaBoard sia in esecuzione.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Bozza salvata",
     "saved": "Salvato",
-    "saveDraftNow": "Salva bozza ora"
+    "saveDraftNow": "Salva bozza ora",
+    "moreGroupNow": "Ora",
+    "stopShowingOn": "Smetti di mostrare su {board}",
+    "stopShowingWhy": "In onda fino alle {time} · {board} torna alla sua programmazione",
+    "stopShowingWhyNoEnd": "{board} torna alla sua programmazione",
+    "discardDraftWhy": "Ripristina la pagina salvata · Annulla nella notifica"
   },
   "editorShortcuts": {
     "title": "Scorciatoie da tastiera",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "La rimuove da tutte le programmazioni e raccolte",
     "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia",
     "statePublished": "Pubblicata",
-    "autosaveFailed": "Impossibile salvare la bozza · nuovo tentativo"
+    "autosaveFailed": "Impossibile salvare la bozza · nuovo tentativo",
+    "problemsAbove": "{count, plural, one {# problema sopra} other {# problemi sopra}}",
+    "problemsAboveHint": "nelle schede, con le relative soluzioni",
+    "phoneUntil": "fino alle {time}",
+    "phoneUntilChange": "finché non lo cambi",
+    "stoppedOn": "Interrotto su {board}",
+    "stopFailedOn": "Impossibile interromperlo su {board}. È ancora visibile lì."
   },
   "ideQuiet": {
     "consoleClear": "Nessun problema",

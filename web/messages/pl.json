@@ -1674,7 +1674,12 @@
     "toastPaused": "Zapisano. {page} pojawi się po wznowieniu {board}.",
     "toastNotSent": "Zapisano, ale wysyłanie na {board} się nie powiodło.",
     "toastError": "Nie udało się zmienić strony",
-    "showPageTitle": "Pokaż {page} na {board}"
+    "showPageTitle": "Pokaż {page} na {board}",
+    "toastShownUntil": "Teraz na {board} · do {time}",
+    "toastShownNow": "Teraz na {board}",
+    "toastStop": "Zatrzymaj",
+    "toastStopped": "Zatrzymano na {board}",
+    "toastStopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlane."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Nie można połączyć się z aplikacją. Sprawdź sieć lub czy FiestaBoard jest uruchomiony.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Szkic zapisany",
     "saved": "Zapisano",
-    "saveDraftNow": "Zapisz szkic teraz"
+    "saveDraftNow": "Zapisz szkic teraz",
+    "moreGroupNow": "Teraz",
+    "stopShowingOn": "Przestań pokazywać na {board}",
+    "stopShowingWhy": "Na żywo do {time} · {board} wraca do harmonogramu",
+    "stopShowingWhyNoEnd": "{board} wraca do harmonogramu",
+    "discardDraftWhy": "Przywraca zapisaną stronę · Cofnij w powiadomieniu"
   },
   "editorShortcuts": {
     "title": "Skróty klawiszowe",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Usuwa ją ze wszystkich harmonogramów i kolekcji",
     "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii",
     "statePublished": "Opublikowana",
-    "autosaveFailed": "Nie zapisano wersji roboczej · ponawianie"
+    "autosaveFailed": "Nie zapisano wersji roboczej · ponawianie",
+    "problemsAbove": "{count, plural, one {# problem powyżej} few {# problemy powyżej} many {# problemów powyżej} other {# problemu powyżej}}",
+    "problemsAboveHint": "na kartach, z poprawkami",
+    "phoneUntil": "do {time}",
+    "phoneUntilChange": "dopóki tego nie zmienisz",
+    "stoppedOn": "Zatrzymano na {board}",
+    "stopFailedOn": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlane."
   },
   "ideQuiet": {
     "consoleClear": "Brak problemów",

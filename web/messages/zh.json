@@ -1674,7 +1674,12 @@
     "toastPaused": "已保存。继续 {board} 后将显示 {page}。",
     "toastNotSent": "已保存，但发送到 {board} 失败。",
     "toastError": "无法更换页面",
-    "showPageTitle": "在 {board} 上显示 {page}"
+    "showPageTitle": "在 {board} 上显示 {page}",
+    "toastShownUntil": "正在 {board} 上显示 · 至 {time}",
+    "toastShownNow": "正在 {board} 上显示",
+    "toastStop": "停止",
+    "toastStopped": "已在 {board} 上停止",
+    "toastStopFailed": "无法在 {board} 上停止，它仍在显示。"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "无法连接应用。请检查网络或 FiestaBoard 是否在运行。",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "草稿已保存",
     "saved": "已保存",
-    "saveDraftNow": "立即保存草稿"
+    "saveDraftNow": "立即保存草稿",
+    "moreGroupNow": "现在",
+    "stopShowingOn": "停止在 {board} 上显示",
+    "stopShowingWhy": "显示至 {time} · {board} 将恢复其日程",
+    "stopShowingWhyNoEnd": "{board} 将恢复其日程",
+    "discardDraftWhy": "恢复已保存的页面 · 可在提示中撤销"
   },
   "editorShortcuts": {
     "title": "键盘快捷键",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "将其从所有日程和合集中移除",
     "autosavePaused": "未保存 · 来自别处的草稿在历史记录中等待",
     "statePublished": "已发布",
-    "autosaveFailed": "无法保存草稿 · 正在重试"
+    "autosaveFailed": "无法保存草稿 · 正在重试",
+    "problemsAbove": "{count, plural, other {上方有 # 个问题}}",
+    "problemsAboveHint": "显示在卡片中，附带修复方法",
+    "phoneUntil": "至 {time}",
+    "phoneUntilChange": "直到你更改",
+    "stoppedOn": "已在 {board} 上停止",
+    "stopFailedOn": "无法在 {board} 上停止，它仍在显示。"
   },
   "ideQuiet": {
     "consoleClear": "没有问题",

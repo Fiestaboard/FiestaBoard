@@ -1674,7 +1674,12 @@
     "toastPaused": "Kaydedildi. {board} devam ettirildiğinde {page} gösterilir.",
     "toastNotSent": "Kaydedildi ama {board} cihazına gönderilemedi.",
     "toastError": "Sayfa değiştirilemedi",
-    "showPageTitle": "{page} sayfasını {board} üzerinde göster"
+    "showPageTitle": "{page} sayfasını {board} üzerinde göster",
+    "toastShownUntil": "Şimdi {board} üzerinde · {time} saatine kadar",
+    "toastShownNow": "Şimdi {board} üzerinde",
+    "toastStop": "Durdur",
+    "toastStopped": "{board} üzerinde durduruldu",
+    "toastStopFailed": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Uygulamaya ulaşılamıyor. Ağınızı veya FiestaBoard'un çalışıp çalışmadığını kontrol edin.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Taslak kaydedildi",
     "saved": "Kaydedildi",
-    "saveDraftNow": "Taslağı şimdi kaydet"
+    "saveDraftNow": "Taslağı şimdi kaydet",
+    "moreGroupNow": "Şimdi",
+    "stopShowingOn": "{board} üzerinde göstermeyi durdur",
+    "stopShowingWhy": "{time} saatine kadar yayında · {board} programına döner",
+    "stopShowingWhyNoEnd": "{board} programına döner",
+    "discardDraftWhy": "Kayıtlı sayfayı geri getirir · Bildirimde geri al"
   },
   "editorShortcuts": {
     "title": "Klavye kısayolları",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Tüm programlardan ve koleksiyonlardan kaldırır",
     "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor",
     "statePublished": "Yayımlandı",
-    "autosaveFailed": "Taslak kaydedilemedi · yeniden deneniyor"
+    "autosaveFailed": "Taslak kaydedilemedi · yeniden deneniyor",
+    "problemsAbove": "{count, plural, other {Yukarıda # sorun}}",
+    "problemsAboveHint": "kartlarda, düzeltmeleriyle",
+    "phoneUntil": "{time} saatine kadar",
+    "phoneUntilChange": "siz değiştirene kadar",
+    "stoppedOn": "{board} üzerinde durduruldu",
+    "stopFailedOn": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor."
   },
   "ideQuiet": {
     "consoleClear": "Sorun yok",

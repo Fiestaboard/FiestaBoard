@@ -3890,12 +3890,22 @@
     "toastPaused": "Saved. {page} shows when you resume {board}.",
     "toastNotSent": "Saved, but sending to {board} failed.",
     "toastError": "Couldn’t change the page",
-    "showPageTitle": "Show {page} on {board}"
+    "showPageTitle": "Show {page} on {board}",
+    "toastShownUntil": "On {board} now · until {time}",
+    "toastShownNow": "On {board} now",
+    "toastStop": "Stop",
+    "toastStopped": "Stopped on {board}",
+    "toastStopFailed": "Couldn’t stop it on {board}. It’s still showing there."
   },
   "editorHeaderPhone": {
     "draftSaved": "Draft saved",
     "saved": "Saved",
-    "saveDraftNow": "Save draft now"
+    "saveDraftNow": "Save draft now",
+    "moreGroupNow": "Now",
+    "stopShowingOn": "Stop showing on {board}",
+    "stopShowingWhy": "Live until {time} · {board} goes back to its schedule",
+    "stopShowingWhyNoEnd": "{board} goes back to its schedule",
+    "discardDraftWhy": "Puts the saved page back · Undo in the toast"
   },
   "editorShortcuts": {
     "title": "Keyboard shortcuts",
@@ -4239,7 +4249,7 @@
     "sentTab": "Sent",
     "noProblems": "No problems.",
     "noWarnings": "No warnings.",
-    "problemTitle": "{kind} · Row {line}",
+    "problemTitle": "{kind} · Line {line}",
     "kind": {
       "mismatched_braces": "Unclosed tag",
       "line_too_long": "Too long",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Removes it from every schedule and collection",
     "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History",
     "statePublished": "Published",
-    "autosaveFailed": "Couldn't save draft · retrying"
+    "autosaveFailed": "Couldn't save draft · retrying",
+    "problemsAbove": "{count, plural, one {# problem above} other {# problems above}}",
+    "problemsAboveHint": "shown in the cards, with their fixes",
+    "phoneUntil": "until {time}",
+    "phoneUntilChange": "until you change it",
+    "stoppedOn": "Stopped on {board}",
+    "stopFailedOn": "Couldn’t stop it on {board}. It’s still showing there."
   },
   "ideQuiet": {
     "consoleClear": "No problems",

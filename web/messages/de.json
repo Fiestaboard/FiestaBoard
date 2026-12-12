@@ -1674,7 +1674,12 @@
     "toastPaused": "Gespeichert. {page} erscheint, sobald {board} fortgesetzt wird.",
     "toastNotSent": "Gespeichert, aber das Senden an {board} ist fehlgeschlagen.",
     "toastError": "Seite konnte nicht gewechselt werden",
-    "showPageTitle": "{page} auf {board} zeigen"
+    "showPageTitle": "{page} auf {board} zeigen",
+    "toastShownUntil": "Jetzt auf {board} · bis {time}",
+    "toastShownNow": "Jetzt auf {board}",
+    "toastStop": "Beenden",
+    "toastStopped": "Auf {board} beendet",
+    "toastStopFailed": "Konnte auf {board} nicht beendet werden. Es wird dort noch gezeigt."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "App nicht erreichbar. Netzwerk prüfen oder prüfen, ob FiestaBoard läuft.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Entwurf gespeichert",
     "saved": "Gespeichert",
-    "saveDraftNow": "Entwurf jetzt speichern"
+    "saveDraftNow": "Entwurf jetzt speichern",
+    "moreGroupNow": "Jetzt",
+    "stopShowingOn": "Auf {board} nicht mehr zeigen",
+    "stopShowingWhy": "Live bis {time} · {board} kehrt zu seinem Zeitplan zurück",
+    "stopShowingWhyNoEnd": "{board} kehrt zu seinem Zeitplan zurück",
+    "discardDraftWhy": "Stellt die gespeicherte Seite wieder her · Rückgängig in der Meldung"
   },
   "editorShortcuts": {
     "title": "Tastenkürzel",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Entfernt sie aus allen Zeitplänen und Sammlungen",
     "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf",
     "statePublished": "Veröffentlicht",
-    "autosaveFailed": "Entwurf nicht gespeichert · neuer Versuch"
+    "autosaveFailed": "Entwurf nicht gespeichert · neuer Versuch",
+    "problemsAbove": "{count, plural, one {# Problem oben} other {# Probleme oben}}",
+    "problemsAboveHint": "in den Karten, mit ihren Lösungen",
+    "phoneUntil": "bis {time}",
+    "phoneUntilChange": "bis du es änderst",
+    "stoppedOn": "Auf {board} beendet",
+    "stopFailedOn": "Konnte auf {board} nicht beendet werden. Es wird dort noch gezeigt."
   },
   "ideQuiet": {
     "consoleClear": "Keine Probleme",

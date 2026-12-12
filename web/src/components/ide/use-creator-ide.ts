@@ -12,7 +12,7 @@ import type { CurrentPageSnapshot } from "@/lib/ai-chat-types";
 import { api, ApiError, type PageUpdate } from "@/lib/api";
 import { type IdeTemplateTarget, type PageContent, type PageDraft, pageHistoryApi } from "@/lib/api/page-history";
 import { deriveEditState, derivePreviewDisplay } from "@/lib/ide/edit-state";
-import { problemsFromValidation, warningsFromCharset } from "@/lib/ide/problems";
+import { type CardedLines, problemsFromValidation, warningsFromCharset } from "@/lib/ide/problems";
 import { pageDisplayIds, showsOnModel } from "@/lib/ide/shows-on";
 
 export const ideKeys = {
@@ -44,6 +44,8 @@ interface BuilderState {
   snapshot: CurrentPageSnapshot | null;
   /** The display the editor previews the page as: the page's own display (UX-6-1). */
   previewBoardId: string | null;
+  /** The lines the editor shows a problem card for (Y-8): the Console doesn't list them again. */
+  carded: CardedLines | null;
 }
 
 /** The content a draft and the editor are compared on. */
@@ -133,6 +135,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     mirroring: false,
     snapshot: null,
     previewBoardId: null,
+    carded: null,
   });
 
   useEffect(() => {
@@ -144,11 +147,13 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
         mirroring: handle.isMirroring(),
         snapshot: handle.getCurrentPage() ?? null,
         previewBoardId: handle.getPreviewBoardId(),
+        carded: handle.getCardedLines?.() ?? null,
       };
       setBuilder((previous) =>
         previous.unsaved === next.unsaved &&
         previous.mirroring === next.mirroring &&
         previous.previewBoardId === next.previewBoardId &&
+        JSON.stringify(previous.carded) === JSON.stringify(next.carded) &&
         JSON.stringify(previous.snapshot) === JSON.stringify(next.snapshot)
           ? previous
           : next,

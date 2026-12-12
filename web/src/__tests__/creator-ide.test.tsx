@@ -435,8 +435,58 @@ describe("Creator IDE at 1024 px and wider", () => {
     expect(await within(console).findByRole("tab", { name: "Problems 1" })).toBeInTheDocument();
     expect(await within(console).findByRole("tab", { name: "Warnings 1" })).toBeInTheDocument();
     expect(within(console).getByRole("tab", { name: "Sent" })).toBeInTheDocument();
-    expect(await within(console).findByText("#REF · Row 2")).toBeInTheDocument();
+    expect(await within(console).findByText("#REF · Line 2")).toBeInTheDocument();
     expect(await within(console).findByText(/Sent: .* to Den TV · 1 substitution \(é → E\)/)).toBeInTheDocument();
+  });
+
+  // FABLE-WALK-4 Y-8 (Figma 452:73710): a problem the editor already shows as a
+  // card above is not listed again in a second vocabulary; the Console points up
+  // to the cards and lists only what has none.
+  it("lists only problems without a card, and points to the cards for the rest", async () => {
+    mockHub();
+    server.use(
+      http.post("/api/templates/validate", () =>
+        HttpResponse.json({
+          valid: false,
+          rows: 12,
+          cols: 29,
+          errors: [
+            { line: 3, column: 29, max_length: 40, message: "Line 3 is too long", code: "line_too_long" },
+            { line: 13, column: 0, message: "Line 13 is past the board", code: "beyond_board" },
+            { line: 4, column: 0, message: "Formula #NAME?: Unknown function UPER", code: "formula" },
+          ],
+        }),
+      ),
+    );
+    const builder = fakeBuilder();
+    (builder as unknown as { getCardedLines: () => unknown }).getCardedLines = () => ({
+      overflow: [3],
+      pastBoard: [13],
+    });
+    renderIde(builder);
+    const console = screen.getByRole("region", { name: "Console" });
+    expect(await within(console).findByRole("tab", { name: "Problems 3" })).toBeInTheDocument();
+    expect(await within(console).findByRole("button", { name: /2 problems above/ })).toBeInTheDocument();
+    expect(within(console).getByText("#NAME? · Line 4")).toBeInTheDocument();
+    expect(within(console).queryByText(/Line 3|Line 13/)).not.toBeInTheDocument();
+  });
+
+  it("lists every problem when no card shows any of them", async () => {
+    mockHub();
+    server.use(
+      http.post("/api/templates/validate", () =>
+        HttpResponse.json({
+          valid: false,
+          rows: 12,
+          cols: 29,
+          errors: [{ line: 3, column: 29, max_length: 40, message: "Line 3 is too long", code: "line_too_long" }],
+        }),
+      ),
+    );
+    renderIde(fakeBuilder());
+    const console = screen.getByRole("region", { name: "Console" });
+    expect(await within(console).findByText("Too long · Line 3")).toBeInTheDocument();
+    expect(within(console).queryByRole("button", { name: /above/ })).not.toBeInTheDocument();
   });
 
   // W-11: "1 substitution (· → )" read as nothing; a blank tile is a space.

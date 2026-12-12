@@ -1674,7 +1674,12 @@
     "toastPaused": "Enregistré. {page} s’affichera à la reprise de {board}.",
     "toastNotSent": "Enregistré, mais l’envoi vers {board} a échoué.",
     "toastError": "Impossible de changer la page",
-    "showPageTitle": "Afficher {page} sur {board}"
+    "showPageTitle": "Afficher {page} sur {board}",
+    "toastShownUntil": "Sur {board} maintenant · jusqu’à {time}",
+    "toastShownNow": "Sur {board} maintenant",
+    "toastStop": "Arrêter",
+    "toastStopped": "Arrêté sur {board}",
+    "toastStopFailed": "Impossible de l’arrêter sur {board}. Elle s’y affiche toujours."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Application inaccessible. Vérifiez votre réseau ou que FiestaBoard est en cours d'exécution.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Brouillon enregistré",
     "saved": "Enregistré",
-    "saveDraftNow": "Enregistrer le brouillon"
+    "saveDraftNow": "Enregistrer le brouillon",
+    "moreGroupNow": "Maintenant",
+    "stopShowingOn": "Arrêter l’affichage sur {board}",
+    "stopShowingWhy": "En direct jusqu’à {time} · {board} reprend son planning",
+    "stopShowingWhyNoEnd": "{board} reprend son planning",
+    "discardDraftWhy": "Remet la page enregistrée · Annuler dans la notification"
   },
   "editorShortcuts": {
     "title": "Raccourcis clavier",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "La retire de tous les plannings et collections",
     "autosavePaused": "Non enregistré · un brouillon venu d’ailleurs attend dans Historique",
     "statePublished": "Publiée",
-    "autosaveFailed": "Impossible d’enregistrer le brouillon · nouvel essai"
+    "autosaveFailed": "Impossible d’enregistrer le brouillon · nouvel essai",
+    "problemsAbove": "{count, plural, one {# problème ci-dessus} other {# problèmes ci-dessus}}",
+    "problemsAboveHint": "dans les cartes, avec leurs solutions",
+    "phoneUntil": "jusqu’à {time}",
+    "phoneUntilChange": "jusqu’à ce que vous le changiez",
+    "stoppedOn": "Arrêté sur {board}",
+    "stopFailedOn": "Impossible de l’arrêter sur {board}. Elle s’y affiche toujours."
   },
   "ideQuiet": {
     "consoleClear": "Aucun problème",

@@ -1674,7 +1674,12 @@
     "toastPaused": "Opgeslagen. {page} verschijnt als je {board} hervat.",
     "toastNotSent": "Opgeslagen, maar verzenden naar {board} is mislukt.",
     "toastError": "Pagina wisselen mislukt",
-    "showPageTitle": "{page} tonen op {board}"
+    "showPageTitle": "{page} tonen op {board}",
+    "toastShownUntil": "Nu op {board} · tot {time}",
+    "toastShownNow": "Nu op {board}",
+    "toastStop": "Stoppen",
+    "toastStopped": "Gestopt op {board}",
+    "toastStopFailed": "Kon het niet stoppen op {board}. Het wordt daar nog getoond."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan de app niet bereiken. Controleer je netwerk of of FiestaBoard draait.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Concept opgeslagen",
     "saved": "Opgeslagen",
-    "saveDraftNow": "Concept nu opslaan"
+    "saveDraftNow": "Concept nu opslaan",
+    "moreGroupNow": "Nu",
+    "stopShowingOn": "Stoppen met tonen op {board}",
+    "stopShowingWhy": "Live tot {time} · {board} gaat terug naar het schema",
+    "stopShowingWhyNoEnd": "{board} gaat terug naar het schema",
+    "discardDraftWhy": "Zet de opgeslagen pagina terug · Ongedaan maken in de melding"
   },
   "editorShortcuts": {
     "title": "Sneltoetsen",
@@ -4239,7 +4249,7 @@
     "sentTab": "Verzonden",
     "noProblems": "Geen problemen.",
     "noWarnings": "Geen waarschuwingen.",
-    "problemTitle": "{kind} · Rij {line}",
+    "problemTitle": "{kind} · Regel {line}",
     "kind": {
       "mismatched_braces": "Niet gesloten tag",
       "line_too_long": "Te lang",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Haalt haar uit alle schema’s en collecties",
     "autosavePaused": "Niet opgeslagen · een concept van elders wacht in Geschiedenis",
     "statePublished": "Gepubliceerd",
-    "autosaveFailed": "Concept niet opgeslagen · opnieuw proberen"
+    "autosaveFailed": "Concept niet opgeslagen · opnieuw proberen",
+    "problemsAbove": "{count, plural, one {# probleem hierboven} other {# problemen hierboven}}",
+    "problemsAboveHint": "in de kaarten, met hun oplossingen",
+    "phoneUntil": "tot {time}",
+    "phoneUntilChange": "tot je het wijzigt",
+    "stoppedOn": "Gestopt op {board}",
+    "stopFailedOn": "Kon het niet stoppen op {board}. Het wordt daar nog getoond."
   },
   "ideQuiet": {
     "consoleClear": "Geen problemen",

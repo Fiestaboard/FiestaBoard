@@ -1674,7 +1674,12 @@
     "toastPaused": "Sparat. {page} visas när du återupptar {board}.",
     "toastNotSent": "Sparat, men det gick inte att skicka till {board}.",
     "toastError": "Det gick inte att byta sida",
-    "showPageTitle": "Visa {page} på {board}"
+    "showPageTitle": "Visa {page} på {board}",
+    "toastShownUntil": "Nu på {board} · till {time}",
+    "toastShownNow": "Nu på {board}",
+    "toastStop": "Stoppa",
+    "toastStopped": "Stoppat på {board}",
+    "toastStopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan inte nå appen. Kontrollera nätverket eller att FiestaBoard körs.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Utkast sparat",
     "saved": "Sparad",
-    "saveDraftNow": "Spara utkast nu"
+    "saveDraftNow": "Spara utkast nu",
+    "moreGroupNow": "Nu",
+    "stopShowingOn": "Sluta visa på {board}",
+    "stopShowingWhy": "Live till {time} · {board} går tillbaka till sitt schema",
+    "stopShowingWhyNoEnd": "{board} går tillbaka till sitt schema",
+    "discardDraftWhy": "Återställer den sparade sidan · Ångra i aviseringen"
   },
   "editorShortcuts": {
     "title": "Kortkommandon",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Tar bort den från alla scheman och samlingar",
     "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik",
     "statePublished": "Publicerad",
-    "autosaveFailed": "Kunde inte spara utkastet · försöker igen"
+    "autosaveFailed": "Kunde inte spara utkastet · försöker igen",
+    "problemsAbove": "{count, plural, one {# problem ovan} other {# problem ovan}}",
+    "problemsAboveHint": "i korten, med åtgärder",
+    "phoneUntil": "till {time}",
+    "phoneUntilChange": "tills du ändrar det",
+    "stoppedOn": "Stoppat på {board}",
+    "stopFailedOn": "Kunde inte stoppa på {board}. Den visas fortfarande där."
   },
   "ideQuiet": {
     "consoleClear": "Inga problem",

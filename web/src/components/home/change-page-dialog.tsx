@@ -252,9 +252,11 @@ export function ChangePageDialog({
         revert_mode: "schedule",
       };
       await api.setTemporaryOverride(request);
-      return { picked, pinned: false, paused: board?.paused === true, notSent: false };
+      const until = minutes !== undefined ? new Date(now().getTime() + minutes * 60_000) : null;
+      return { picked, pinned: false, paused: board?.paused === true, notSent: false, until };
     },
-    onSuccess: ({ picked, pinned, paused, notSent }) => {
+    onSuccess: ({ picked, pinned, paused, notSent, ...result }) => {
+      const until = "until" in result ? result.until : null;
       refresh();
       // A pin is sent by its own PUT; an override waits for the display
       // loop's next pass, so nudge that one display (any extra pass after a
@@ -262,7 +264,30 @@ export function ChangePageDialog({
       if (!pinned) nudgeDisplay(board?.id);
       if (notSent) toast.error(t("toastNotSent", { board: displayName }));
       else if (paused) toast.info(t("toastPaused", { page: picked.name, board: displayName }));
-      else toast.success(t("toastShown", { page: picked.name, board: displayName }));
+      else if (pageScoped && !pinned) {
+        // Y-9 (Figma 453:74799): the editor's Show now says until when, and Stop is one tap away.
+        const time = until
+          ? new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(until)
+          : null;
+        toast.success(
+          time ? t("toastShownUntil", { board: displayName, time }) : t("toastShownNow", { board: displayName }),
+          {
+            action: {
+              label: t("toastStop"),
+              onClick: () =>
+                void api
+                  .clearTemporaryOverride(board?.id)
+                  .then(() => {
+                    refresh();
+                    nudgeDisplay(board?.id);
+                    onShown?.();
+                    toast(t("toastStopped", { board: displayName }));
+                  })
+                  .catch(() => toast.error(t("toastStopFailed", { board: displayName }))),
+            },
+          },
+        );
+      } else toast.success(t("toastShown", { page: picked.name, board: displayName }));
       onShown?.();
       onOpenChange(false);
     },

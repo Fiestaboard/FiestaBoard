@@ -1674,7 +1674,12 @@
     "toastPaused": "Guardado. {page} se mostrará cuando reanudes {board}.",
     "toastNotSent": "Guardado, pero falló el envío a {board}.",
     "toastError": "No se pudo cambiar la página",
-    "showPageTitle": "Mostrar {page} en {board}"
+    "showPageTitle": "Mostrar {page} en {board}",
+    "toastShownUntil": "Ahora en {board} · hasta las {time}",
+    "toastShownNow": "Ahora en {board}",
+    "toastStop": "Detener",
+    "toastStopped": "Detenido en {board}",
+    "toastStopFailed": "No se pudo detener en {board}. Sigue mostrándose allí."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "No se puede conectar con la aplicación. Comprueba tu red o que FiestaBoard esté en ejecución.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Borrador guardado",
     "saved": "Guardado",
-    "saveDraftNow": "Guardar borrador ahora"
+    "saveDraftNow": "Guardar borrador ahora",
+    "moreGroupNow": "Ahora",
+    "stopShowingOn": "Dejar de mostrar en {board}",
+    "stopShowingWhy": "En vivo hasta las {time} · {board} vuelve a su horario",
+    "stopShowingWhyNoEnd": "{board} vuelve a su horario",
+    "discardDraftWhy": "Restaura la página guardada · Deshacer en el aviso"
   },
   "editorShortcuts": {
     "title": "Atajos de teclado",
@@ -4239,7 +4249,7 @@
     "sentTab": "Enviado",
     "noProblems": "Sin problemas.",
     "noWarnings": "Sin advertencias.",
-    "problemTitle": "{kind} · Fila {line}",
+    "problemTitle": "{kind} · Línea {line}",
     "kind": {
       "mismatched_braces": "Etiqueta sin cerrar",
       "line_too_long": "Demasiado larga",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "La quita de todas las programaciones y colecciones",
     "autosavePaused": "Sin guardar · un borrador de otro lugar espera en Historial",
     "statePublished": "Publicada",
-    "autosaveFailed": "No se pudo guardar el borrador · reintentando"
+    "autosaveFailed": "No se pudo guardar el borrador · reintentando",
+    "problemsAbove": "{count, plural, one {# problema arriba} other {# problemas arriba}}",
+    "problemsAboveHint": "en las tarjetas, con sus soluciones",
+    "phoneUntil": "hasta las {time}",
+    "phoneUntilChange": "hasta que lo cambies",
+    "stoppedOn": "Detenido en {board}",
+    "stopFailedOn": "No se pudo detener en {board}. Sigue mostrándose allí."
   },
   "ideQuiet": {
     "consoleClear": "Sin problemas",

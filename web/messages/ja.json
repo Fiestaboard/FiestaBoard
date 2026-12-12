@@ -1674,7 +1674,12 @@
     "toastPaused": "保存しました。{board} を再開すると {page} が表示されます。",
     "toastNotSent": "保存しましたが、{board} への送信に失敗しました。",
     "toastError": "ページを変更できませんでした",
-    "showPageTitle": "{page} を {board} に表示"
+    "showPageTitle": "{page} を {board} に表示",
+    "toastShownUntil": "{board} で表示中 · {time} まで",
+    "toastShownNow": "{board} で表示中",
+    "toastStop": "停止",
+    "toastStopped": "{board} での表示を停止しました",
+    "toastStopFailed": "{board} で停止できませんでした。まだ表示されています。"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "アプリに接続できません。ネットワークまたは FiestaBoard の起動を確認してください。",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "下書きを保存しました",
     "saved": "保存済み",
-    "saveDraftNow": "今すぐ下書きを保存"
+    "saveDraftNow": "今すぐ下書きを保存",
+    "moreGroupNow": "現在",
+    "stopShowingOn": "{board} での表示を停止",
+    "stopShowingWhy": "{time} まで表示中 · {board} はスケジュールに戻ります",
+    "stopShowingWhyNoEnd": "{board} はスケジュールに戻ります",
+    "discardDraftWhy": "保存済みのページに戻します · 通知から元に戻せます"
   },
   "editorShortcuts": {
     "title": "キーボードショートカット",
@@ -4239,7 +4249,7 @@
     "sentTab": "送信履歴",
     "noProblems": "問題はありません。",
     "noWarnings": "警告はありません。",
-    "problemTitle": "{kind} · {line}行目",
+    "problemTitle": "{kind} · 行 {line}",
     "kind": {
       "mismatched_braces": "閉じられていないタグ",
       "line_too_long": "長すぎます",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "すべてのスケジュールとコレクションから削除されます",
     "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります",
     "statePublished": "公開済み",
-    "autosaveFailed": "下書きを保存できません · 再試行中"
+    "autosaveFailed": "下書きを保存できません · 再試行中",
+    "problemsAbove": "{count, plural, other {上に # 件の問題}}",
+    "problemsAboveHint": "カードに修正方法とともに表示",
+    "phoneUntil": "{time} まで",
+    "phoneUntilChange": "変更するまで",
+    "stoppedOn": "{board} での表示を停止しました",
+    "stopFailedOn": "{board} で停止できませんでした。まだ表示されています。"
   },
   "ideQuiet": {
     "consoleClear": "問題なし",

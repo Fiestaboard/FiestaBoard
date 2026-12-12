@@ -18,15 +18,18 @@ import {
   Stack,
   Text,
 } from "@fiestaboard/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
+import { toast } from "sonner";
 
 import type { PageBuilderDraftState, PageBuilderHandle } from "@/components/page-builder";
+import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "@/hooks/use-router";
 import { useLocale, useTranslations } from "@/i18n/translations";
-import type { DeviceType } from "@/lib/api";
+import { api, type DeviceType } from "@/lib/api";
 import { offersDraft } from "@/lib/ide/edit-state";
 import { explorerFitsBeside } from "@/lib/ide/explorer-pref";
 import { IDE_DESKTOP_QUERY, type IdeTabId, inspectorTabIds, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
@@ -207,6 +210,33 @@ export default function CreatorIde({
     ? null
     : (ide.showsOn.entries.find((entry) => entry.schedule.enabled)?.boardName ?? null);
   const { discardRestored, discardOwnedDraft, draftHoldsEdits } = ide;
+  // Y-9: the phone header's state line and More's Stop.
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const refreshHome = useRefreshHomeStatus();
+  const showing = ide.showsOn.showingNow[0];
+  const showingUntil = showing && !showing.pinned ? formatWallTime(showing.until, locale) : null;
+  const scheduledEntry = showing
+    ? null
+    : (nextShowing(ide.showsOn.entries, ide.pages, ide.collections)?.entry ??
+      ide.showsOn.entries.find((entry) => entry.schedule.enabled) ??
+      null);
+  const phoneLead = showing
+    ? t("liveOn", { board: showing.boardName })
+    : scheduledEntry
+      ? t("explorerScheduled")
+      : t("explorerNotScheduled");
+  const phoneDetail = showing
+    ? showing.pinned
+      ? t("phoneUntilChange")
+      : showingUntil
+        ? t("phoneUntil", { time: showingUntil })
+        : undefined
+    : scheduledEntry
+      ? formatWindow(scheduledEntry.schedule, locale)
+      : undefined;
+  const stopBoardId = showing?.override && !showing.pinned ? showing.boardId : null;
+  const stopBoardName = showing?.boardName;
   useEffect(() => {
     if (!onDraftStateChange) return;
     const live = liveBoard
@@ -223,7 +253,21 @@ export default function CreatorIde({
         : autosavePaused
           ? t("autosavePaused")
           : undefined;
+    const stop = stopBoardId
+      ? () =>
+          void api
+            .clearTemporaryOverride(stopBoardId)
+            .then(() => {
+              nudgeDisplay(stopBoardId);
+              refreshHome();
+              void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });
+              toast(t("stoppedOn", { board: stopBoardName ?? "" }));
+            })
+            .catch(() => toast.error(t("stopFailedOn", { board: stopBoardName ?? "" })))
+      : null;
     onDraftStateChange({
+      phoneLine: { lead: phoneLead, live: !!liveBoard, detail: phoneDetail },
+      stopShowing: stop ? { board: stopBoardName ?? "", until: showingUntil ?? undefined, stop } : undefined,
       live,
       liveBoard: liveBoard ?? undefined,
       liveBoardMeta: liveBoard ?? scheduledBoard ?? undefined,
@@ -251,6 +295,13 @@ export default function CreatorIde({
     discardOwnedDraft,
     draftHoldsEdits,
     draftOffered,
+    phoneLead,
+    phoneDetail,
+    stopBoardId,
+    stopBoardName,
+    showingUntil,
+    queryClient,
+    refreshHome,
     savingDraft,
     saveDraftMutate,
     t,

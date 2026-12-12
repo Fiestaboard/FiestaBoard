@@ -225,6 +225,28 @@ describe("ChangePageDialog (desktop)", () => {
     await waitFor(() => expect(onShown).toHaveBeenCalledTimes(1));
   });
 
+  // FABLE-WALK-4 Y-9 (Figma 453:74799): the editor's Show now toast says until when and offers Stop.
+  it("from the editor, the toast says where and until when, and its Stop ends the hold", async () => {
+    captureOverride();
+    const cleared: string[] = [];
+    server.use(
+      http.delete(`${API}/settings/temporary-override`, ({ request }) => {
+        cleared.push(new URL(request.url).searchParams.get("board_id") ?? "");
+        return HttpResponse.json({ active: false });
+      }),
+    );
+    const success = vi.spyOn(toast, "success");
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    const [message, options] = success.mock.lastCall as [string, { action: { label: string; onClick: () => void } }];
+    expect(message).toMatch(/^On Kitchen board now/);
+    expect(options.action.label).toBe("Stop");
+    options.action.onClick();
+    await waitFor(() => expect(cleared).toEqual(["kitchen"]));
+  });
+
   it("previews the page at Fit with no zoom pills: the whole board it is about to show (X-11)", async () => {
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
     const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });

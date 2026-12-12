@@ -1674,7 +1674,12 @@
     "toastPaused": "Сохранено. «{page}» появится, когда вы возобновите {board}.",
     "toastNotSent": "Сохранено, но отправить на {board} не удалось.",
     "toastError": "Не удалось сменить страницу",
-    "showPageTitle": "Показать {page} на {board}"
+    "showPageTitle": "Показать {page} на {board}",
+    "toastShownUntil": "Сейчас на {board} · до {time}",
+    "toastShownNow": "Сейчас на {board}",
+    "toastStop": "Остановить",
+    "toastStopped": "Остановлено на {board}",
+    "toastStopFailed": "Не удалось остановить на {board}. Там всё ещё показывается."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Не удаётся подключиться к приложению. Проверьте сеть или запущен ли FiestaBoard.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Черновик сохранён",
     "saved": "Сохранено",
-    "saveDraftNow": "Сохранить черновик сейчас"
+    "saveDraftNow": "Сохранить черновик сейчас",
+    "moreGroupNow": "Сейчас",
+    "stopShowingOn": "Перестать показывать на {board}",
+    "stopShowingWhy": "В эфире до {time} · {board} вернётся к расписанию",
+    "stopShowingWhyNoEnd": "{board} вернётся к расписанию",
+    "discardDraftWhy": "Возвращает сохранённую страницу · Отменить в уведомлении"
   },
   "editorShortcuts": {
     "title": "Сочетания клавиш",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Удаляет её из всех расписаний и коллекций",
     "autosavePaused": "Не сохранено · черновик с другого устройства ждёт в Истории",
     "statePublished": "Опубликована",
-    "autosaveFailed": "Не удалось сохранить черновик · повтор"
+    "autosaveFailed": "Не удалось сохранить черновик · повтор",
+    "problemsAbove": "{count, plural, one {# проблема выше} few {# проблемы выше} many {# проблем выше} other {# проблемы выше}}",
+    "problemsAboveHint": "в карточках, с исправлениями",
+    "phoneUntil": "до {time}",
+    "phoneUntilChange": "пока вы не измените",
+    "stoppedOn": "Остановлено на {board}",
+    "stopFailedOn": "Не удалось остановить на {board}. Там всё ещё показывается."
   },
   "ideQuiet": {
     "consoleClear": "Проблем нет",

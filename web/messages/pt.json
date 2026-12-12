@@ -1674,7 +1674,12 @@
     "toastPaused": "Salvo. {page} aparece quando você retomar {board}.",
     "toastNotSent": "Salvo, mas o envio para {board} falhou.",
     "toastError": "Não foi possível trocar a página",
-    "showPageTitle": "Mostrar {page} em {board}"
+    "showPageTitle": "Mostrar {page} em {board}",
+    "toastShownUntil": "Agora em {board} · até {time}",
+    "toastShownNow": "Agora em {board}",
+    "toastStop": "Parar",
+    "toastStopped": "Parado em {board}",
+    "toastStopFailed": "Não foi possível parar em {board}. Ainda está sendo mostrado lá."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Não é possível alcançar o aplicativo. Verifique sua rede ou se o FiestaBoard está em execução.",
@@ -3895,7 +3900,12 @@
   "editorHeaderPhone": {
     "draftSaved": "Rascunho salvo",
     "saved": "Salvo",
-    "saveDraftNow": "Salvar rascunho agora"
+    "saveDraftNow": "Salvar rascunho agora",
+    "moreGroupNow": "Agora",
+    "stopShowingOn": "Parar de mostrar em {board}",
+    "stopShowingWhy": "Ao vivo até {time} · {board} volta à programação",
+    "stopShowingWhyNoEnd": "{board} volta à programação",
+    "discardDraftWhy": "Restaura a página salva · Desfazer no aviso"
   },
   "editorShortcuts": {
     "title": "Atalhos de teclado",
@@ -4379,7 +4389,13 @@
     "deletePageDetail": "Remove-a de todas as programações e coleções",
     "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico",
     "statePublished": "Publicada",
-    "autosaveFailed": "Não foi possível salvar o rascunho · tentando de novo"
+    "autosaveFailed": "Não foi possível salvar o rascunho · tentando de novo",
+    "problemsAbove": "{count, plural, one {# problema acima} other {# problemas acima}}",
+    "problemsAboveHint": "nos cartões, com as correções",
+    "phoneUntil": "até {time}",
+    "phoneUntilChange": "até você mudar",
+    "stoppedOn": "Parado em {board}",
+    "stopFailedOn": "Não foi possível parar em {board}. Ainda está sendo mostrado lá."
   },
   "ideQuiet": {
     "consoleClear": "Sem problemas",
