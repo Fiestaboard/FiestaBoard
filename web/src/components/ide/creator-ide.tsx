@@ -358,7 +358,9 @@ export default function CreatorIde({
 
   const problemCount = ide.problems.length;
   const [consoleOpened, setConsoleOpened] = useState(false);
-  const consoleQuiet = problemCount === 0 && !consoleOpened;
+  // Its settled state from the first paint: the one line until the first check
+  // (and the cards) have answered, so it never opens on a count that then goes.
+  const consoleQuiet = (!ide.problemsChecked || problemCount === 0) && !consoleOpened;
   /** Opens the docked console on Problems and puts keyboard focus there (the line or tabs swap under it). */
   const openConsole = () => {
     setConsoleOpened(true);
