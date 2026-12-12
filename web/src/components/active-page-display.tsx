@@ -175,6 +175,8 @@ export function ActivePageDisplay() {
 
   // Derive temporary override info from the active-schedule response (no extra API call)
   const temporaryOverride = activeScheduleData?.temporary_override ?? null;
+  // The backend applies a user override only to the primary board. Keep the
+  // header, cancel action and page-selection flow scoped the same way.
   const overrideActive = isPrimaryBoard && temporaryOverride?.active === true;
   const overrideRemainingMinutes =
     overrideActive && temporaryOverride?.remaining_seconds ? Math.floor(temporaryOverride.remaining_seconds / 60) : 0;
@@ -715,6 +717,8 @@ export function ActivePageDisplay() {
                   {displayedPage.name}
                 </Link>
               ) : !overrideActive ? (
+                // An inline or unresolved override has no saved design to link.
+                // Its status badge stays visible instead of naming another page.
                 <Text as="span" size="xs" weight="medium">
                   {activePageName}
                 </Text>
