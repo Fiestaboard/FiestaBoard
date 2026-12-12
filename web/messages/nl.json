@@ -352,7 +352,7 @@
     "cardActions": "Acties voor {name}",
     "duplicate": "Dupliceren",
     "cardEdited": "Bewerkt {when}",
-    "cardScheduled": "Schema {time}",
+    "cardDraftHint": "Niet-opgeslagen wijzigingen · open om ze te bewaren of te verwijderen",
     "deletePage": "Verwijderen…",
     "toastDuplicated": "‘{name}’ gemaakt",
     "actionFailed": "Dat lukte niet. Probeer het opnieuw.",

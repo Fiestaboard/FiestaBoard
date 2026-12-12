@@ -352,7 +352,7 @@
     "cardActions": "{name} 的操作",
     "duplicate": "复制",
     "cardEdited": "{when}编辑",
-    "cardScheduled": "日程 {time}",
+    "cardDraftHint": "未保存的编辑 · 打开以保留或放弃",
     "deletePage": "删除…",
     "toastDuplicated": "已创建“{name}”",
     "actionFailed": "操作失败，请重试。",

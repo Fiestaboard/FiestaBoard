@@ -352,7 +352,7 @@
     "cardActions": "Ações de {name}",
     "duplicate": "Duplicar",
     "cardEdited": "Editada {when}",
-    "cardScheduled": "Agenda {time}",
+    "cardDraftHint": "Edições não salvas · abra para manter ou descartar",
     "deletePage": "Excluir…",
     "toastDuplicated": "“{name}” criada",
     "actionFailed": "Não foi possível. Tente novamente.",

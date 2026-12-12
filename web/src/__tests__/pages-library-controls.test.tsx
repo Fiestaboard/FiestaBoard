@@ -629,9 +629,10 @@ describe("Pages library search and sorting", () => {
   });
 });
 
-// BB-FP-2 (Figma 297:1824 PageCard): the board full-bleed on top, then a meta
-// block with the title, "<display> · <model> <size>" and "Edited … · Schedule …",
-// a Now showing badge on the page on screen, three columns on a wide screen.
+// BB-FP-2 (Figma 297:1824 PageCard): the board on top, then a meta block with
+// the title, "<display> · <size>" and the editor's state line (Z-3, Figma
+// 466:76032; pages-library-card-state.test.tsx covers each state), three
+// columns on a wide screen.
 describe("Pages library card", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -678,26 +679,24 @@ describe("Pages library card", () => {
     const alpha = card("Alpha");
     expect(alpha.firstElementChild).toHaveAttribute("data-card-preview");
     const meta = alpha.querySelector<HTMLElement>("[data-card-meta]")!;
-    expect(meta).toHaveTextContent(/Main\s*·\s*Flagship\s*22\s*×\s*6/);
-    expect(meta).toHaveTextContent(/Edited /);
-    await waitFor(() => expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(/Schedule 7:00/));
-  });
-
-  // FABLE-2608 M1: a page never edited since it was made reads its creation
-  // time (the hub sets updated_at only on an update).
-  it("dates a never-edited page by when it was created", async () => {
-    renderLibrary();
-    await screen.findByText("Beta");
+    expect(meta).toHaveTextContent(/Main\s*·\s*22\s*×\s*6/);
+    // The hub's H8 answer puts Alpha on Main now.
+    await waitFor(() => expect(meta).toHaveTextContent(/Live on Main/));
     await waitFor(() =>
-      expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(/Edited .+ · Schedule 7:00/),
+      expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(/Scheduled\s*7:00\s*AM–9:00\s*AM/),
     );
   });
 
-  it("badges the page on screen as Now showing", async () => {
+  // FABLE-2608 M1: a page never edited since it was made reads its creation
+  // time (the hub sets updated_at only on an update). A Not scheduled card
+  // carries the date as its detail.
+  it("dates a never-edited page by when it was created", async () => {
+    server.use(http.get("/api/v1/schedules", () => HttpResponse.json({ schedules: [], total: 0 })));
     renderLibrary();
-    await screen.findByText("Alpha");
-    await waitFor(() => expect(within(card("Alpha")).getByText("Now showing")).toBeInTheDocument());
-    expect(within(card("Beta")).queryByText("Now showing")).not.toBeInTheDocument();
+    await screen.findByText("Beta");
+    await waitFor(() =>
+      expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(/Not scheduled\s*Edited .+ ago/),
+    );
   });
 
   it("lays the cards out three across on a wide screen", async () => {

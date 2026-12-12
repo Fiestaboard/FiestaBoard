@@ -352,7 +352,7 @@
     "cardActions": "Działania dla {name}",
     "duplicate": "Duplikuj",
     "cardEdited": "Edytowano {when}",
-    "cardScheduled": "Harmonogram {time}",
+    "cardDraftHint": "Niezapisane zmiany · otwórz, aby je zachować lub odrzucić",
     "deletePage": "Usuń…",
     "toastDuplicated": "Utworzono „{name}”",
     "actionFailed": "Nie udało się. Spróbuj ponownie.",

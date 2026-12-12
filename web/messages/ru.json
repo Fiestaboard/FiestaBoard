@@ -352,7 +352,7 @@
     "cardActions": "Действия для {name}",
     "duplicate": "Дублировать",
     "cardEdited": "Изменено {when}",
-    "cardScheduled": "Расписание {time}",
+    "cardDraftHint": "Несохранённые правки · откройте, чтобы сохранить или отменить",
     "deletePage": "Удалить…",
     "toastDuplicated": "Создано «{name}»",
     "actionFailed": "Не удалось. Попробуйте ещё раз.",

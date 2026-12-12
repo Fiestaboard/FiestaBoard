@@ -89,10 +89,12 @@ describe("Back to the library (X-10)", () => {
     await card("Charlie").then((el) => act(() => el.click()));
     view.rerender(<Tree inEditor />);
     const scrollIntoView = vi.fn();
-    const original = HTMLElement.prototype.getBoundingClientRect;
+    // setup.ts makes Element's getBoundingClientRect a vi.fn, which spyOn here
+    // takes over: calling "the original" would call this mock again. Other
+    // elements (the card thumbnails measure their bezel) get setup's rect.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this.dataset.sectionItem === "charlie") return { top: 2000, bottom: 2200, height: 200 } as DOMRect;
-      return original.call(this);
+      return { x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20 } as DOMRect;
     });
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     view.rerender(<Tree inEditor={false} />);

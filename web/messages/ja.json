@@ -352,7 +352,7 @@
     "cardActions": "{name} の操作",
     "duplicate": "複製",
     "cardEdited": "{when}に編集",
-    "cardScheduled": "スケジュール {time}",
+    "cardDraftHint": "未保存の編集 · 開いて保持または破棄",
     "deletePage": "削除…",
     "toastDuplicated": "「{name}」を作成しました",
     "actionFailed": "できませんでした。もう一度お試しください。",
