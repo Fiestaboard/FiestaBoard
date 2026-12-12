@@ -125,7 +125,10 @@ export async function mockHub(page: Page, options: CreatorIdeHubOptions = {}): P
           variables: { weather: ["temperature", "alert"] },
           max_lengths: { "weather.temperature": 3, "weather.alert": 10 },
           colors: { red: 63, orange: 64, yellow: 65, green: 66, blue: 67, violet: 68, white: 69, black: 70 },
-          formatting: {},
+          // As the hub serves it: Fill space is always offered, so Spacing is on the toolbar (X-7).
+          formatting: {
+            fill_space: { syntax: "{{fill_space}}", description: "Expands to fill the rest of the line." },
+          },
         };
       } else if (pathname === "/v1/functions") {
         response = { functions: {} };

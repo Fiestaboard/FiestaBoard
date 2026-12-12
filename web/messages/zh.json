@@ -1811,7 +1811,10 @@
     "discardChangedLine": "第 {line} 行（{text}）",
     "discardChangedLineEmpty": "第 {line} 行（空白）",
     "drawingCaption": "正在面板上绘制 · 按 Esc 完成",
-    "drawPaintHint": "点击或拖动以涂色"
+    "drawPaintHint": "点击或拖动以涂色",
+    "exportPageItem": "导出页面…",
+    "importFromBoard": "从展板导入…",
+    "importFromBoardHint": "用 {board} 当前显示的内容替换模板"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} 仅在 Rich 中可用",
     "finishDrawingToUse": "完成绘制后才能使用{tool}",
     "draw": "绘制",
-    "wrap": "换行"
+    "wrap": "换行",
+    "toolVariable": "变量",
+    "toolColor": "颜色",
+    "toolDraw": "绘制",
+    "wrapOntoRowsBelow": "将此行折到下面的行",
+    "colorsPopoverHint": "选择一种颜色或按 1–8，在光标处插入色块。菜单保持打开以便继续选择；按 Esc 或点击外部关闭。"
   },
   "variablePicker": {
     "noVariablesAvailable": "没有可用的变量",
@@ -2945,7 +2953,15 @@
     "indexLabel": "索引:{index}",
     "configureHint": "在设置中配置 {arrayName} 以在此查看索引变量。",
     "configureExample": "示例:",
-    "noMatchingVariables": "未找到匹配的变量。"
+    "noMatchingVariables": "未找到匹配的变量。",
+    "listLabel": "变量",
+    "hintMove": "移动",
+    "hintInsert": "插入",
+    "hintClose": "关闭",
+    "hintKeepText": "保留为文本",
+    "noVariableMatches": "没有与“{query}”匹配的变量",
+    "openIntegrations": "打开集成",
+    "noneConfigured": "（未配置）"
   },
   "login": {
     "signInTitle": "登录 FiestaBoard",

@@ -259,7 +259,7 @@ test.describe("Draw mode", () => {
       page.getByRole("button", { name: "Align center", exact: true }),
       page.getByRole("button", { name: "Align right", exact: true }),
     ];
-    const variablesTrigger = page.getByRole("button", { name: "Variables", exact: true });
+    const variablesTrigger = page.getByRole("button", { name: "Variable", exact: true });
     await expect(variablesTrigger).toBeVisible({ timeout: 10_000 });
 
     await enterDrawMode(page);

@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Rad {line} ({text})",
     "discardChangedLineEmpty": "Rad {line} (tom)",
     "drawingCaption": "Ritar på tavlan · Esc för att avsluta",
-    "drawPaintHint": "Klicka eller dra för att måla"
+    "drawPaintHint": "Klicka eller dra för att måla",
+    "exportPageItem": "Exportera sida…",
+    "importFromBoard": "Importera från tavlan…",
+    "importFromBoardHint": "Ersätter mallen med det {board} visar nu"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} fungerar i Rich",
     "finishDrawingToUse": "Sluta rita för att använda {tool}",
     "draw": "Rita",
-    "wrap": "Radbrytning"
+    "wrap": "Radbrytning",
+    "toolVariable": "Variabel",
+    "toolColor": "Färg",
+    "toolDraw": "Rita",
+    "wrapOntoRowsBelow": "Bryt den här raden till raderna nedanför",
+    "colorsPopoverHint": "Välj en färg, eller tryck 1–8, för att infoga en ruta vid markören. Den förblir öppen för nästa; Esc eller ett klick utanför stänger den."
   },
   "variablePicker": {
     "noVariablesAvailable": "Inga variabler tillgängliga",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Konfigurera {arrayName} i Inställningar för att se indexerade variabler här.",
     "configureExample": "Exempel:",
-    "noMatchingVariables": "Inga matchande variabler hittades."
+    "noMatchingVariables": "Inga matchande variabler hittades.",
+    "listLabel": "Variabler",
+    "hintMove": "flytta",
+    "hintInsert": "infoga",
+    "hintClose": "stäng",
+    "hintKeepText": "behåll som text",
+    "noVariableMatches": "Ingen variabel matchar ”{query}”",
+    "openIntegrations": "Öppna Integrationer",
+    "noneConfigured": "(Inget konfigurerat)"
   },
   "login": {
     "signInTitle": "Logga in på FiestaBoard",

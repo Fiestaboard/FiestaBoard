@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Linha {line} ({text})",
     "discardChangedLineEmpty": "Linha {line} (vazia)",
     "drawingCaption": "Desenhando no quadro · Esc para terminar",
-    "drawPaintHint": "Clique ou arraste para pintar"
+    "drawPaintHint": "Clique ou arraste para pintar",
+    "exportPageItem": "Exportar página…",
+    "importFromBoard": "Importar do quadro…",
+    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} funciona no Rich",
     "finishDrawingToUse": "Termine o desenho para usar {tool}",
     "draw": "Desenhar",
-    "wrap": "Quebra"
+    "wrap": "Quebra",
+    "toolVariable": "Variável",
+    "toolColor": "Cor",
+    "toolDraw": "Desenhar",
+    "wrapOntoRowsBelow": "Continuar esta linha nas filas abaixo",
+    "colorsPopoverHint": "Escolha uma cor, ou prima 1–8, para inserir uma peça no cursor. Fica aberto para a próxima; Esc ou um clique fora fecha-o."
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Índice: {index}",
     "configureHint": "Configure {arrayName} em Definições para ver aqui variáveis indexadas.",
     "configureExample": "Exemplo:",
-    "noMatchingVariables": "Não foram encontradas variáveis correspondentes."
+    "noMatchingVariables": "Não foram encontradas variáveis correspondentes.",
+    "listLabel": "Variáveis",
+    "hintMove": "mover",
+    "hintInsert": "inserir",
+    "hintClose": "fechar",
+    "hintKeepText": "manter como texto",
+    "noVariableMatches": "Nenhuma variável corresponde a «{query}»",
+    "openIntegrations": "Abrir Integrações",
+    "noneConfigured": "(Nada configurado)"
   },
   "login": {
     "signInTitle": "Entrar no FiestaBoard",

@@ -1811,7 +1811,10 @@
     "discardChangedLine": "{line} 行目（{text}）",
     "discardChangedLineEmpty": "{line} 行目（空白）",
     "drawingCaption": "ボードに描画中 · Esc で終了",
-    "drawPaintHint": "クリックまたはドラッグで塗る"
+    "drawPaintHint": "クリックまたはドラッグで塗る",
+    "exportPageItem": "ページをエクスポート…",
+    "importFromBoard": "ボードから取り込む…",
+    "importFromBoardHint": "テンプレートを {board} の現在の表示で置き換えます"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} は Rich で使えます",
     "finishDrawingToUse": "{tool} を使うには描画を終了してください",
     "draw": "描画",
-    "wrap": "折り返し"
+    "wrap": "折り返し",
+    "toolVariable": "変数",
+    "toolColor": "色",
+    "toolDraw": "描く",
+    "wrapOntoRowsBelow": "この行を下の行へ折り返す",
+    "colorsPopoverHint": "色を選ぶか 1–8 を押すと、カーソル位置にタイルを挿入します。続けて選べるよう開いたままです。Esc か外側のクリックで閉じます。"
   },
   "variablePicker": {
     "noVariablesAvailable": "利用可能な変数がありません",
@@ -2945,7 +2953,15 @@
     "indexLabel": "インデックス: {index}",
     "configureHint": "ここにインデックス付き変数を表示するには、設定で {arrayName} を構成してください。",
     "configureExample": "例:",
-    "noMatchingVariables": "一致する変数が見つかりません。"
+    "noMatchingVariables": "一致する変数が見つかりません。",
+    "listLabel": "変数",
+    "hintMove": "移動",
+    "hintInsert": "挿入",
+    "hintClose": "閉じる",
+    "hintKeepText": "テキストのまま残す",
+    "noVariableMatches": "「{query}」に一致する変数はありません",
+    "openIntegrations": "連携を開く",
+    "noneConfigured": "（未設定）"
   },
   "login": {
     "signInTitle": "FiestaBoard にサインイン",

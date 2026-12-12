@@ -1,0 +1,197 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TemplateEditorToolbar } from "@/components/tiptap-template-editor/components/TemplateEditorToolbar";
+
+// FABLE-WALK-3 X-7 / X-9 (07c 435:58992 at 1440, 437:60460 at 1024): the
+// desktop toolbar's order, its labels, Draw's brush, Import leaving it, one
+// tab stop, and a Colors popover that stays open.
+
+const inserted: string[] = [];
+vi.mock("@fiestaboard/ui", async (importOriginal) => {
+  const mod = (await importOriginal()) as Record<string, unknown>;
+  return { ...mod, insertTemplateContent: (_editor: unknown, text: string) => inserted.push(text) };
+});
+
+function fakeEditor() {
+  const chain = new Proxy({}, { get: (_t, key) => (key === "run" ? () => true : () => chain) });
+  return {
+    can: () => ({ undo: () => true, redo: () => true }),
+    state: { selection: { from: 0, to: 0 }, doc: { textBetween: () => "" } },
+    chain: () => chain,
+    commands: { focus: vi.fn() },
+    view: { focus: vi.fn(), dom: document.createElement("div") },
+    on: vi.fn(),
+    off: vi.fn(),
+  };
+}
+
+/** Desktop, fine pointer; `wide` decides whether the header carries Export ▾. */
+function setViewport(wide: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query === "(min-width: 1024px)" ? wide : false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+function renderToolbar(props: Record<string, unknown> = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <TemplateEditorToolbar
+        editor={fakeEditor() as never}
+        onDrawModeToggle={vi.fn()}
+        onWrapToggle={vi.fn()}
+        onAlignmentChange={vi.fn()}
+        onSyncFromBoard={vi.fn()}
+        {...props}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+const original = window.matchMedia;
+beforeEach(() => {
+  inserted.length = 0;
+  setViewport(true);
+});
+afterEach(() => {
+  window.matchMedia = original;
+});
+
+const toolbar = () => screen.getByRole("toolbar", { name: "Editor tools" });
+const names = () =>
+  within(toolbar())
+    .getAllByRole("button")
+    .map((button) => button.getAttribute("aria-label"));
+
+describe("TemplateEditorToolbar, labelled (X-7)", () => {
+  it("orders the tools undo · redo | clipboard | Variable, Color, Draw, Spacing, Formula | wrap | align", async () => {
+    renderToolbar();
+    await screen.findByRole("button", { name: "Variable" });
+    expect(names()).toEqual([
+      "Undo",
+      "Redo",
+      "Cut",
+      "Copy",
+      "Paste",
+      "Variable",
+      "Color",
+      "Draw on board",
+      "Spacing",
+      expect.stringMatching(/^Insert formula/),
+      "Wrap this line onto the rows below",
+      "Align left",
+      "Align center",
+      "Align right",
+    ]);
+  });
+
+  it("gives each insert tool a visible label that shows from 1280 px", async () => {
+    renderToolbar();
+    for (const [name, label] of [
+      ["Variable", "Variable"],
+      ["Color", "Color"],
+      ["Draw on board", "Draw"],
+      ["Spacing", "Spacing"],
+      [/^Insert formula/, "Formula"],
+    ] as const) {
+      const tool = await screen.findByRole("button", { name });
+      const text = within(tool).getByText(label);
+      expect(text).toHaveClass("hidden", "xl:inline");
+    }
+  });
+
+  it("draws Draw as a brush, not a pencil", () => {
+    renderToolbar();
+    const draw = screen.getByRole("button", { name: "Draw on board" });
+    expect(draw.querySelector("svg.lucide-brush")).not.toBeNull();
+    expect(draw.querySelector("svg.lucide-pencil")).toBeNull();
+  });
+
+  it("names the wrap toggle by what it does", () => {
+    renderToolbar({ currentWrapEnabled: true });
+    expect(screen.getByRole("button", { name: "Wrap this line onto the rows below" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("leaves Import from board to the header's Export menu from 1024 px", () => {
+    renderToolbar();
+    expect(screen.queryByRole("button", { name: /Import from board/ })).toBeNull();
+  });
+
+  it("keeps Import from board in the toolbar below 1024 px, where the header has no Export menu", () => {
+    setViewport(false);
+    renderToolbar();
+    expect(within(toolbar()).getByRole("button", { name: "Import from board…" })).toBeInTheDocument();
+  });
+
+  it("is one tab stop; the arrow keys move between tools", async () => {
+    renderToolbar();
+    await screen.findByRole("button", { name: "Variable" });
+    const stops = within(toolbar())
+      .getAllByRole("button")
+      .filter((button) => button.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    // Cut and Copy are disabled with nothing selected, so the walk skips them.
+    const paste = screen.getByRole("button", { name: "Paste" });
+    paste.focus();
+    fireEvent.keyDown(paste, { key: "ArrowRight" });
+    const variable = screen.getByRole("button", { name: "Variable" });
+    expect(variable).toHaveFocus();
+    expect(variable.tabIndex).toBe(0);
+    expect(paste.tabIndex).toBe(-1);
+    fireEvent.keyDown(variable, { key: "ArrowLeft" });
+    fireEvent.keyDown(paste, { key: "ArrowLeft" });
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveFocus();
+  });
+});
+
+describe("Colors popover (X-9)", () => {
+  async function openColors() {
+    const user = userEvent.setup();
+    renderToolbar();
+    await user.click(await screen.findByRole("button", { name: "Color" }));
+    return user;
+  }
+
+  it("stays open after a colour is picked", async () => {
+    const user = await openColors();
+    await user.click(screen.getByRole("option", { name: /Blue/ }));
+    await user.click(screen.getByRole("option", { name: /Blue/ }));
+    expect(inserted).toEqual(["{{blue}}", "{{blue}}"]);
+    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+  });
+
+  it("picks a colour with 1–8 while it is open", async () => {
+    const user = await openColors();
+    await user.keyboard("3");
+    await user.keyboard("8");
+    expect(inserted).toEqual(["{{yellow}}", "{{black}}"]);
+  });
+
+  it("closes on Esc and on an outside click", async () => {
+    const user = await openColors();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Color" }));
+    expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+    await user.click(document.body);
+    await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+  });
+
+  it("leaves digits alone once it is closed", async () => {
+    const user = await openColors();
+    await user.keyboard("{Escape}");
+    await user.keyboard("3");
+    expect(inserted).toEqual([]);
+  });
+});

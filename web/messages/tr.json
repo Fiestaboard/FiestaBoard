@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Satır {line} ({text})",
     "discardChangedLineEmpty": "Satır {line} (boş)",
     "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
-    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin"
+    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
+    "exportPageItem": "Sayfayı dışa aktar…",
+    "importFromBoard": "Panodan içe aktar…",
+    "importFromBoardHint": "Şablonu {board} panosunun şu anda gösterdiğiyle değiştirir"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} Rich modunda çalışır",
     "finishDrawingToUse": "{tool} kullanmak için çizimi bitirin",
     "draw": "Çiz",
-    "wrap": "Kaydırma"
+    "wrap": "Kaydırma",
+    "toolVariable": "Değişken",
+    "toolColor": "Renk",
+    "toolDraw": "Çiz",
+    "wrapOntoRowsBelow": "Bu satırı alttaki satırlara kaydır",
+    "colorsPopoverHint": "İmlecin olduğu yere kutucuk eklemek için bir renk seçin ya da 1–8’e basın. Sonraki için açık kalır; Esc ya da dışarıya tıklamak kapatır."
   },
   "variablePicker": {
     "noVariablesAvailable": "Kullanılabilir değişken yok",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Dizin: {index}",
     "configureHint": "Burada dizinlenmiş değişkenleri görmek için Ayarlar'da {arrayName} öğesini yapılandırın.",
     "configureExample": "Örnek:",
-    "noMatchingVariables": "Eşleşen değişken bulunamadı."
+    "noMatchingVariables": "Eşleşen değişken bulunamadı.",
+    "listLabel": "Değişkenler",
+    "hintMove": "taşı",
+    "hintInsert": "ekle",
+    "hintClose": "kapat",
+    "hintKeepText": "metin olarak bırak",
+    "noVariableMatches": "“{query}” ile eşleşen değişken yok",
+    "openIntegrations": "Entegrasyonları aç",
+    "noneConfigured": "(Yapılandırılmadı)"
   },
   "login": {
     "signInTitle": "FiestaBoard'a giriş yap",

@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Wiersz {line} ({text})",
     "discardChangedLineEmpty": "Wiersz {line} (pusty)",
     "drawingCaption": "Rysowanie na tablicy · Esc, aby zakończyć",
-    "drawPaintHint": "Kliknij lub przeciągnij, aby malować"
+    "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
+    "exportPageItem": "Eksportuj stronę…",
+    "importFromBoard": "Importuj z tablicy…",
+    "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} działa w trybie Rich",
     "finishDrawingToUse": "Zakończ rysowanie, aby użyć: {tool}",
     "draw": "Rysuj",
-    "wrap": "Zawijanie"
+    "wrap": "Zawijanie",
+    "toolVariable": "Zmienna",
+    "toolColor": "Kolor",
+    "toolDraw": "Rysuj",
+    "wrapOntoRowsBelow": "Zawiń ten wiersz do wierszy poniżej",
+    "colorsPopoverHint": "Wybierz kolor lub naciśnij 1–8, aby wstawić kafelek przy kursorze. Menu zostaje otwarte na następny; Esc lub kliknięcie obok je zamyka."
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Indeks: {index}",
     "configureHint": "Skonfiguruj {arrayName} w Ustawieniach, aby zobaczyć tu indeksowane zmienne.",
     "configureExample": "Przykład:",
-    "noMatchingVariables": "Nie znaleziono pasujących zmiennych."
+    "noMatchingVariables": "Nie znaleziono pasujących zmiennych.",
+    "listLabel": "Zmienne",
+    "hintMove": "przenieś",
+    "hintInsert": "wstaw",
+    "hintClose": "zamknij",
+    "hintKeepText": "zostaw jako tekst",
+    "noVariableMatches": "Żadna zmienna nie pasuje do „{query}”",
+    "openIntegrations": "Otwórz Integracje",
+    "noneConfigured": "(Nic nie skonfigurowano)"
   },
   "login": {
     "signInTitle": "Zaloguj się do FiestaBoard",

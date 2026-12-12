@@ -161,7 +161,7 @@ describe("Esc from a toolbar picker (BB-E-15)", () => {
       act(() => {
         editor.commands.focus(3);
       });
-      const colors = await screen.findByRole("button", { name: "Colors" });
+      const colors = await screen.findByRole("button", { name: "Color" });
       fireEvent.click(colors);
       colors.focus();
       expect(document.activeElement).toBe(colors);

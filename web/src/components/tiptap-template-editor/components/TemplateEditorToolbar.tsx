@@ -4,6 +4,7 @@ import {
   type ColorPickerLabels,
   DEFAULT_TEMPLATE_EDITOR_TOOLBAR_LABELS,
   TemplateEditorToolbar as KitToolbar,
+  type TemplateEditorToolbarLabels,
   type TemplateEditorToolbarProps,
   type ToolbarTemplateVariables,
   useKbdPlatform,
@@ -22,6 +23,8 @@ import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcut
 
 import type { DrawBrush } from "../utils/draw-mode";
 import { DisabledToolReasons } from "./disabled-tool-reasons";
+import { InlineVariableSuggestion } from "./InlineVariableSuggestion";
+import { LabelledTemplateToolbar } from "./LabelledTemplateToolbar";
 
 const VariablePickerContent = lazy(() =>
   import("./VariablePickerContent").then((m) => ({ default: m.VariablePickerContent })),
@@ -38,6 +41,8 @@ export function TemplateEditorToolbar(
   const tFormatting = useTranslations("formattingPicker");
   const touch = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   const sheets = useMediaQuery("(max-width: 639px)");
+  // From 1024 px the header's Export ▾ menu carries Import from board (X-7).
+  const headerExportMenu = useMediaQuery("(min-width: 1024px)");
   const portalHost = useEditorToolbarPortal(touch, t("tools"));
   const { data, isLoading } = useQuery({ queryKey: ["template-variables"], queryFn: api.getTemplateVariables });
   const tCard = useTranslations("templateCard");
@@ -50,12 +55,12 @@ export function TemplateEditorToolbar(
   const withKeys = (label: string, chord: readonly string[]) =>
     touch ? label : tCard("withShortcut", { label, keys: chordText(chord, platform) });
   const labels = {
-    ...Object.fromEntries(
+    ...(Object.fromEntries(
       Object.keys(DEFAULT_TEMPLATE_EDITOR_TOOLBAR_LABELS).map((key) => [
         key,
         key === "drawColors" ? t.raw(key) : t(key),
       ]),
-    ),
+    ) as unknown as TemplateEditorToolbarLabels),
     undo: withKeys(t("undoAriaLabel"), primaryChord(EDITOR_SHORTCUTS.undo)),
     redo: withKeys(t("redoAriaLabel"), primaryChord(EDITOR_SHORTCUTS.redo)),
     cut: withKeys(t("cutAriaLabel"), ["Mod", "X"]),
@@ -116,12 +121,41 @@ export function TemplateEditorToolbar(
     layout: touch ? "docked" : "row",
     pickerPresentation: sheets ? "sheet" : "popover",
   };
-  const toolbar = touch && !sheets ? <EditorTabletTools {...toolbarProps} /> : <KitToolbar {...toolbarProps} />;
+  const toolbar = !touch ? (
+    <LabelledTemplateToolbar
+      {...toolbarProps}
+      labels={labels}
+      showImport={!headerExportMenu}
+      strings={{
+        variable: t("toolVariable"),
+        color: t("toolColor"),
+        draw: t("toolDraw"),
+        spacing: tCard("spacing"),
+        formula: t("formula"),
+        wrap: t("wrapOntoRowsBelow"),
+        colorsHint: t("colorsPopoverHint"),
+      }}
+    />
+  ) : sheets ? (
+    <KitToolbar {...toolbarProps} />
+  ) : (
+    <EditorTabletTools {...toolbarProps} />
+  );
   // X-6: while drawing, a tool the palette sets aside says how to get it back.
   const finishDrawing = (tool: string) => t("finishDrawingToUse", { tool });
   const drawReasons = props.drawMode
     ? Object.fromEntries(
-        [t("cutAriaLabel"), t("copyAriaLabel"), t("pasteAriaLabel"), t("variables"), t("colors"), tCard("spacing")]
+        [
+          t("cutAriaLabel"),
+          t("copyAriaLabel"),
+          t("pasteAriaLabel"),
+          t("variables"),
+          t("colors"),
+          tCard("spacing"),
+          // The labelled desktop toolbar's names (W5-B2).
+          t("toolVariable"),
+          t("toolColor"),
+        ]
           .map((tool) => [tool, finishDrawing(tool)])
           .concat([[labels.insertFormula, finishDrawing(t("formula"))]]),
       )
@@ -140,6 +174,8 @@ export function TemplateEditorToolbar(
     <>
       {!touch && props.container ? createPortal(toolbar, props.container) : toolbar}
       {reasons}
+      {/* `{{` in the template opens the variable list at the caret (X-8). */}
+      {!props.drawMode && <InlineVariableSuggestion editor={props.editor} />}
     </>
   );
 }

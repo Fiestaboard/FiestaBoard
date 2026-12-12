@@ -1723,7 +1723,10 @@
     "discardChangedLine": "Line {line} ({text})",
     "discardChangedLineEmpty": "Line {line} (blank)",
     "drawingCaption": "Drawing on the board · Esc to finish",
-    "drawPaintHint": "Click or drag to paint"
+    "drawPaintHint": "Click or drag to paint",
+    "exportPageItem": "Export page…",
+    "importFromBoard": "Import from board…",
+    "importFromBoardHint": "Replaces the template with what {board} shows now"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2846,7 +2849,12 @@
     "worksInRich": "{tool} works in Rich",
     "finishDrawingToUse": "Finish drawing to use {tool}",
     "draw": "Draw",
-    "wrap": "Wrap"
+    "wrap": "Wrap",
+    "toolVariable": "Variable",
+    "toolColor": "Color",
+    "toolDraw": "Draw",
+    "wrapOntoRowsBelow": "Wrap this line onto the rows below",
+    "colorsPopoverHint": "Pick a color, or press 1–8, to insert a tile at the cursor. It stays open for the next one; Esc or a click outside closes it."
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",
@@ -2857,7 +2865,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Configure {arrayName} in Settings to see indexed variables here.",
     "configureExample": "Example:",
-    "noMatchingVariables": "No matching variables found."
+    "noMatchingVariables": "No matching variables found.",
+    "listLabel": "Variables",
+    "hintMove": "move",
+    "hintInsert": "insert",
+    "hintClose": "close",
+    "hintKeepText": "keep as text",
+    "noVariableMatches": "No variable matches “{query}”",
+    "openIntegrations": "Open Integrations",
+    "noneConfigured": "(None configured)"
   },
   "network": {
     "title": "Wi-Fi",

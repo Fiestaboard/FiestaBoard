@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Строка {line} ({text})",
     "discardChangedLineEmpty": "Строка {line} (пустая)",
     "drawingCaption": "Рисование на табло · Esc — завершить",
-    "drawPaintHint": "Нажмите или проведите, чтобы закрасить"
+    "drawPaintHint": "Нажмите или проведите, чтобы закрасить",
+    "exportPageItem": "Экспорт страницы…",
+    "importFromBoard": "Импорт с табло…",
+    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} работает в режиме Rich",
     "finishDrawingToUse": "Завершите рисование, чтобы использовать: {tool}",
     "draw": "Рисовать",
-    "wrap": "Перенос"
+    "wrap": "Перенос",
+    "toolVariable": "Переменная",
+    "toolColor": "Цвет",
+    "toolDraw": "Рисовать",
+    "wrapOntoRowsBelow": "Перенести эту строку на ряды ниже",
+    "colorsPopoverHint": "Выберите цвет или нажмите 1–8, чтобы вставить плитку у курсора. Меню остаётся открытым для следующей; Esc или щелчок снаружи закрывает его."
   },
   "variablePicker": {
     "noVariablesAvailable": "Нет доступных переменных",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Индекс: {index}",
     "configureHint": "Настройте {arrayName} в Настройках, чтобы видеть здесь индексированные переменные.",
     "configureExample": "Пример:",
-    "noMatchingVariables": "Подходящих переменных не найдено."
+    "noMatchingVariables": "Подходящих переменных не найдено.",
+    "listLabel": "Переменные",
+    "hintMove": "перейти",
+    "hintInsert": "вставить",
+    "hintClose": "закрыть",
+    "hintKeepText": "оставить текстом",
+    "noVariableMatches": "Нет переменной, подходящей под «{query}»",
+    "openIntegrations": "Открыть интеграции",
+    "noneConfigured": "(Не настроено)"
   },
   "login": {
     "signInTitle": "Войти в FiestaBoard",

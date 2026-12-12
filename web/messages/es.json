@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Línea {line} ({text})",
     "discardChangedLineEmpty": "Línea {line} (vacía)",
     "drawingCaption": "Dibujando en el tablero · Esc para terminar",
-    "drawPaintHint": "Haz clic o arrastra para pintar"
+    "drawPaintHint": "Haz clic o arrastra para pintar",
+    "exportPageItem": "Exportar página…",
+    "importFromBoard": "Importar del tablero…",
+    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} funciona en Rich",
     "finishDrawingToUse": "Termina de dibujar para usar {tool}",
     "draw": "Dibujar",
-    "wrap": "Ajuste"
+    "wrap": "Ajuste",
+    "toolVariable": "Variable",
+    "toolColor": "Color",
+    "toolDraw": "Dibujar",
+    "wrapOntoRowsBelow": "Continuar esta línea en las filas de abajo",
+    "colorsPopoverHint": "Elige un color, o pulsa 1–8, para insertar una casilla en el cursor. Sigue abierto para el siguiente; Esc o un clic fuera lo cierra."
   },
   "variablePicker": {
     "noVariablesAvailable": "No hay variables disponibles",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Índice: {index}",
     "configureHint": "Configura {arrayName} en Ajustes para ver aquí las variables indexadas.",
     "configureExample": "Ejemplo:",
-    "noMatchingVariables": "No se encontraron variables coincidentes."
+    "noMatchingVariables": "No se encontraron variables coincidentes.",
+    "listLabel": "Variables",
+    "hintMove": "mover",
+    "hintInsert": "insertar",
+    "hintClose": "cerrar",
+    "hintKeepText": "dejar como texto",
+    "noVariableMatches": "Ninguna variable coincide con «{query}»",
+    "openIntegrations": "Abrir Integraciones",
+    "noneConfigured": "(Sin configurar)"
   },
   "login": {
     "signInTitle": "Iniciar sesión en FiestaBoard",

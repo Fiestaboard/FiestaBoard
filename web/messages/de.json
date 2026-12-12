@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Zeile {line} ({text})",
     "discardChangedLineEmpty": "Zeile {line} (leer)",
     "drawingCaption": "Auf der Tafel zeichnen · Esc zum Beenden",
-    "drawPaintHint": "Klicken oder ziehen zum Malen"
+    "drawPaintHint": "Klicken oder ziehen zum Malen",
+    "exportPageItem": "Seite exportieren…",
+    "importFromBoard": "Vom Board importieren…",
+    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} funktioniert in Rich",
     "finishDrawingToUse": "Zeichnen beenden, um {tool} zu verwenden",
     "draw": "Zeichnen",
-    "wrap": "Umbruch"
+    "wrap": "Umbruch",
+    "toolVariable": "Variable",
+    "toolColor": "Farbe",
+    "toolDraw": "Zeichnen",
+    "wrapOntoRowsBelow": "Diese Zeile in die Zeilen darunter umbrechen",
+    "colorsPopoverHint": "Wähle eine Farbe oder drücke 1–8, um an der Cursorposition eine Kachel einzufügen. Das Menü bleibt für die nächste offen; Esc oder ein Klick daneben schließt es."
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Konfiguriere {arrayName} in den Einstellungen, um indizierte Variablen hier zu sehen.",
     "configureExample": "Beispiel:",
-    "noMatchingVariables": "Keine passenden Variablen gefunden."
+    "noMatchingVariables": "Keine passenden Variablen gefunden.",
+    "listLabel": "Variablen",
+    "hintMove": "bewegen",
+    "hintInsert": "einfügen",
+    "hintClose": "schließen",
+    "hintKeepText": "als Text behalten",
+    "noVariableMatches": "Keine Variable passt zu „{query}“",
+    "openIntegrations": "Integrationen öffnen",
+    "noneConfigured": "(Nichts eingerichtet)"
   },
   "login": {
     "signInTitle": "Bei FiestaBoard anmelden",

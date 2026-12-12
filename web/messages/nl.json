@@ -1811,7 +1811,10 @@
     "discardChangedLine": "Regel {line} ({text})",
     "discardChangedLineEmpty": "Regel {line} (leeg)",
     "drawingCaption": "Tekenen op het bord · Esc om te stoppen",
-    "drawPaintHint": "Klik of sleep om te schilderen"
+    "drawPaintHint": "Klik of sleep om te schilderen",
+    "exportPageItem": "Pagina exporteren…",
+    "importFromBoard": "Importeren van bord…",
+    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",
@@ -2934,7 +2937,12 @@
     "worksInRich": "{tool} werkt in Rich",
     "finishDrawingToUse": "Stop met tekenen om {tool} te gebruiken",
     "draw": "Tekenen",
-    "wrap": "Terugloop"
+    "wrap": "Terugloop",
+    "toolVariable": "Variabele",
+    "toolColor": "Kleur",
+    "toolDraw": "Tekenen",
+    "wrapOntoRowsBelow": "Deze regel doorlopen op de rijen eronder",
+    "colorsPopoverHint": "Kies een kleur, of druk op 1–8, om een tegel bij de cursor in te voegen. Het blijft open voor de volgende; Esc of een klik ernaast sluit het."
   },
   "variablePicker": {
     "noVariablesAvailable": "Geen variabelen beschikbaar",
@@ -2945,7 +2953,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Configureer {arrayName} in Instellingen om geïndexeerde variabelen hier te zien.",
     "configureExample": "Voorbeeld:",
-    "noMatchingVariables": "Geen overeenkomende variabelen gevonden."
+    "noMatchingVariables": "Geen overeenkomende variabelen gevonden.",
+    "listLabel": "Variabelen",
+    "hintMove": "verplaatsen",
+    "hintInsert": "invoegen",
+    "hintClose": "sluiten",
+    "hintKeepText": "als tekst houden",
+    "noVariableMatches": "Geen variabele komt overeen met ‘{query}’",
+    "openIntegrations": "Integraties openen",
+    "noneConfigured": "(Niets ingesteld)"
   },
   "login": {
     "signInTitle": "Inloggen bij FiestaBoard",
