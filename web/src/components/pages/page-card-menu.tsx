@@ -250,28 +250,35 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
   // Show now… shows this page on the current display, so it is offered only
   // for a page drawn for that display's size (FABLE-2603 M1).
   const fitsCurrent = !!currentBoard && pagesCompatibleWithBoard(page, currentBoard);
+  // Z-3 (Figma 466:76032): a finger gets 44 px rows in the popover, 48 px on a
+  // phone; a fine pointer keeps the dense 32 px rows.
+  const row = coarse ? "min-h-11 max-sm:min-h-12" : undefined;
   const items = (
     <>
       {!coarse && (
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{page.name}</DropdownMenuLabel>
       )}
       {/* The letters are drawn for sight; aria-keyshortcuts announces them. */}
-      <DropdownMenuItem onClick={edit} aria-keyshortcuts={coarse ? undefined : "E"}>
+      <DropdownMenuItem className={row} onClick={edit} aria-keyshortcuts={coarse ? undefined : "E"}>
         <Pencil aria-hidden="true" />
         {t("openPage")}
         {!coarse && <DropdownMenuShortcut aria-hidden="true">E</DropdownMenuShortcut>}
       </DropdownMenuItem>
       {fitsCurrent && (
-        <DropdownMenuItem onClick={() => openDialog(() => setShowNowOpen(true))}>
+        <DropdownMenuItem className={row} onClick={() => openDialog(() => setShowNowOpen(true))}>
           <LayoutGrid aria-hidden="true" />
           {t("showNowMenu")}
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onClick={() => push(`/schedule?prefill_page_id=${encodeURIComponent(page.id)}`)}>
+      <DropdownMenuItem
+        className={row}
+        onClick={() => push(`/schedule?prefill_page_id=${encodeURIComponent(page.id)}`)}
+      >
         <CalendarPlus aria-hidden="true" />
         {tTouch("addToSchedule")}
       </DropdownMenuItem>
       <DropdownMenuItem
+        className={row}
         disabled={duplicate.isPending}
         onClick={() => duplicate.mutate()}
         aria-keyshortcuts={coarse ? undefined : platform === "apple" ? "Meta+D" : "Control+D"}
@@ -282,16 +289,20 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
           <DropdownMenuShortcut aria-hidden="true">{platform === "apple" ? "⌘D" : "Ctrl+D"}</DropdownMenuShortcut>
         )}
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => openDialog(() => setRenameTo(page.name))}>
+      <DropdownMenuItem className={row} onClick={() => openDialog(() => setRenameTo(page.name))}>
         <TextCursorInput aria-hidden="true" />
         {t("renameMenu")}
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={exportShare.isPending} onClick={() => openDialog(() => exportShare.mutate())}>
+      <DropdownMenuItem
+        className={row}
+        disabled={exportShare.isPending}
+        onClick={() => openDialog(() => exportShare.mutate())}
+      >
         <FileText aria-hidden="true" />
         {t("exportMenu")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onClick={() => openDialog(() => setConfirmDelete(true))}>
+      <DropdownMenuItem className={row} variant="destructive" onClick={() => openDialog(() => setConfirmDelete(true))}>
         <Trash2 aria-hidden="true" />
         {t("deletePage")}
       </DropdownMenuItem>

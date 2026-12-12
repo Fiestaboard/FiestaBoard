@@ -113,3 +113,108 @@ test("a renamed card that re-sorts off screen is brought into view and focused",
   await expect(renamed).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Actions for Zz last page" })).toBeFocused();
 });
+
+// Z-3 (FABLE-WALK-5, Figma 466:76032): the card says what the editor says,
+// draws every board whole with its bezel, and its menu rows are touch-sized.
+const denPanel = {
+  ...kitchenMorning,
+  id: "den-family",
+  name: "Den TV Family Board",
+  device_type: "panel",
+  grid_rows: 14,
+  grid_cols: 34,
+};
+
+async function openStates(page: Page, width: number) {
+  // Kitchen morning: scheduled 7:30–8:30 and on the board at 7:41 (live), with a hub draft.
+  await mockHub(page);
+  await page.route(
+    (url) => url.pathname === "/api/v1/pages",
+    (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { pages: [kitchenMorning, denPanel], total: 2 } })
+        : route.fallback(),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/pages/drafts",
+    (route) =>
+      route.fulfill({
+        json: { drafts: [{ page_id: kitchenMorning.id, saved_at: "2026-11-18T09:00:00Z", stale: false }] },
+      }),
+  );
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tests/layout/pages-library.html");
+  await expect(card(page).locator("[data-card-state-chip]")).toBeVisible();
+}
+
+for (const width of [1440, 390]) {
+  test(`at ${width} the card reads Live on its board, its window end and Draft, inside the card (Z-3)`, async ({
+    page,
+  }) => {
+    await openStates(page, width);
+    const meta = card(page).locator("[data-card-meta]");
+    await expect(meta.locator("[data-card-line-one]")).toHaveText("Kitchen board · 22 × 6");
+    await expect(meta.locator("[data-card-state-chip]")).toHaveText("Live on Kitchen board");
+    await expect(meta.locator("[data-card-state-detail]")).toHaveText("until 8:30 AM");
+    await expect(meta.locator("[data-card-draft-chip]")).toHaveText("Draft");
+    const cardBox = (await card(page).boundingBox())!;
+    for (const chip of ["[data-card-state-chip]", "[data-card-draft-chip]"]) {
+      const box = (await meta.locator(chip).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+    }
+    // The other card is not scheduled and has no draft.
+    const den = page.locator(`[data-section-item="${denPanel.id}"] [data-card-meta]`);
+    await expect(den.locator("[data-card-state-chip]")).toHaveText("Not scheduled");
+    await expect(den.locator("[data-card-draft-chip]")).toHaveCount(0);
+    await expect(den.locator("[data-card-line-one]")).toHaveText("34 × 14");
+  });
+}
+
+test("a panel thumbnail is drawn whole with its bezel, 12 px or more inside the card (Z-3)", async ({ page }) => {
+  await openStates(page, 1440);
+  const slot = page.locator(`[data-section-item="${denPanel.id}"] [data-card-preview]`);
+  const bezel = slot.locator('[data-slot="board-display"]').first();
+  await expect(bezel).toBeVisible();
+  const clip = slot.locator('[data-slot="scaled-board-clip"]');
+  // The fit settles over a few frames; then every margin holds, and the kit's
+  // own clip does not cut the bezel either (the whole bezel is painted).
+  await expect
+    .poll(
+      async () => {
+        const outer = (await slot.boundingBox())!;
+        const inner = (await bezel.boundingBox())!;
+        const cut = (await clip.boundingBox())!;
+        return Math.min(
+          inner.x - outer.x,
+          outer.x + outer.width - (inner.x + inner.width),
+          inner.y - outer.y,
+          outer.y + outer.height - (inner.y + inner.height),
+          // Painted: 12 or more once the bezel sits inside the clip.
+          inner.x - cut.x + 12,
+          cut.x + cut.width + 0.5 - (inner.x + inner.width) + 12,
+        );
+      },
+      { timeout: 3000 },
+    )
+    .toBeGreaterThanOrEqual(12);
+});
+
+test.describe("on a coarse pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [width, min] of [
+    [900, 44],
+    [390, 48],
+  ] as const) {
+    test(`at ${width} every card-menu row is ${min} px or taller (Z-3)`, async ({ page }) => {
+      await openStates(page, width);
+      await page.getByRole("button", { name: "Actions for Kitchen morning" }).click();
+      const items = page.getByRole("menuitem");
+      await expect(items.first()).toBeVisible();
+      const heights = await items.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+      expect(heights.length).toBeGreaterThan(3);
+      for (const height of heights) expect(height).toBeGreaterThanOrEqual(min);
+    });
+  }
+});
