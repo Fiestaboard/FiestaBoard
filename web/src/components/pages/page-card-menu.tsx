@@ -81,9 +81,19 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
     returnFocusTo.current === "card"
       ? (rootRef.current?.querySelector<HTMLElement>("[data-section-item]") ?? true)
       : (rootRef.current?.querySelector<HTMLElement>("[data-page-card-actions]") ?? true);
-  const openDialog = (open: () => void) => () => {
+  // The dialog opens once the menu has finished closing: opened while the
+  // menu's own focus handling was still unwinding, the keys could end up on
+  // the menu's trigger instead of the field (flaky in tests, M1 in use).
+  const pendingDialog = useRef<(() => void) | null>(null);
+  const openDialog = (open: () => void) => {
     opensDialog.current = true;
-    open();
+    pendingDialog.current = open;
+  };
+  const menuClosed = (open: boolean) => {
+    if (open) return;
+    const pending = pendingDialog.current;
+    pendingDialog.current = null;
+    pending?.();
   };
   const menuOpened = (open: boolean, from: "card" | "button") => {
     if (!open) return;
@@ -98,6 +108,9 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
   const [shareString, setShareString] = useState<string | null>(null);
   const [renameTo, setRenameTo] = useState<string | null>(null);
   const renameFieldId = useId();
+  // The dialog opens with the keys in the field, whatever its own focus
+  // management would pick once its open transition settles.
+  const renameFieldRef = useRef<HTMLInputElement>(null);
   const rememberReturn = useRememberLibraryReturn();
 
   const refreshLibrary = () => queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
@@ -241,7 +254,7 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
         {!coarse && <DropdownMenuShortcut aria-hidden="true">E</DropdownMenuShortcut>}
       </DropdownMenuItem>
       {fitsCurrent && (
-        <DropdownMenuItem onClick={openDialog(() => setShowNowOpen(true))}>
+        <DropdownMenuItem onClick={() => openDialog(() => setShowNowOpen(true))}>
           <LayoutGrid aria-hidden="true" />
           {t("showNowMenu")}
         </DropdownMenuItem>
@@ -261,16 +274,16 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
           <DropdownMenuShortcut aria-hidden="true">{platform === "apple" ? "⌘D" : "Ctrl+D"}</DropdownMenuShortcut>
         )}
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={openDialog(() => setRenameTo(page.name))}>
+      <DropdownMenuItem onClick={() => openDialog(() => setRenameTo(page.name))}>
         <TextCursorInput aria-hidden="true" />
         {t("renameMenu")}
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={exportShare.isPending} onClick={openDialog(() => exportShare.mutate())}>
+      <DropdownMenuItem disabled={exportShare.isPending} onClick={() => openDialog(() => exportShare.mutate())}>
         <FileText aria-hidden="true" />
         {t("exportMenu")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onClick={openDialog(() => setConfirmDelete(true))}>
+      <DropdownMenuItem variant="destructive" onClick={() => openDialog(() => setConfirmDelete(true))}>
         <Trash2 aria-hidden="true" />
         {t("deletePage")}
       </DropdownMenuItem>
@@ -279,7 +292,11 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
 
   return (
     <Box ref={rootRef} data-page-card-menu="" className="group/card relative h-full min-w-0" onKeyDown={onShortcut}>
-      <DropdownMenu trigger="context" onOpenChange={(open) => menuOpened(open, "card")}>
+      <DropdownMenu
+        trigger="context"
+        onOpenChange={(open) => menuOpened(open, "card")}
+        onOpenChangeComplete={menuClosed}
+      >
         <DropdownMenuTrigger
           render={<Box className="h-full min-w-0 select-none [-webkit-touch-callout:none] [&>button]:w-full" />}
         >
@@ -292,7 +309,7 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
       {/* A grid card's ··· sits beside its meta block (Figma 297:1824, 40 × 40);
           a list row's at its top right. */}
       <Box className="absolute right-1.5 top-1.5 group-has-[[data-card-meta]]/card:top-auto group-has-[[data-card-meta]]/card:bottom-4">
-        <DropdownMenu onOpenChange={(open) => menuOpened(open, "button")}>
+        <DropdownMenu onOpenChange={(open) => menuOpened(open, "button")} onOpenChangeComplete={menuClosed}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -313,7 +330,7 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
       )}
       <ExportPageDialog shareString={shareString} onOpenChange={(open) => !open && setShareString(null)} />
       <Dialog open={renameTo !== null} onOpenChange={(open) => !open && setRenameTo(null)}>
-        <DialogContent className="sm:max-w-md" finalFocus={dialogFinalFocus}>
+        <DialogContent className="sm:max-w-md" initialFocus={renameFieldRef} finalFocus={dialogFinalFocus}>
           <Box as="form" onSubmit={submitRename} className="contents">
             <DialogHeader>
               <DialogTitle>{t("renameDialogTitle")}</DialogTitle>
@@ -321,6 +338,7 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
             <Box className="grid gap-2">
               <Label htmlFor={renameFieldId}>{t("renameLabel")}</Label>
               <Input
+                ref={renameFieldRef}
                 id={renameFieldId}
                 value={renameTo ?? ""}
                 onChange={(event) => setRenameTo(event.target.value)}
