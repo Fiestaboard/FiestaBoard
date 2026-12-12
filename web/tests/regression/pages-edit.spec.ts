@@ -38,7 +38,7 @@ test.describe("regression: pages.edit", () => {
     await expect(dialog.getByText("Export Page", { exact: true })).toBeVisible();
     // The share-string textarea must be reachable by its accessible name
     // (WCAG 2.2 AA 4.1.2 Name, Role, Value / 1.3.1 Info and Relationships).
-    const textarea = dialog.getByRole("textbox", { name: "Share string" });
+    const textarea = dialog.getByRole("textbox", { name: "Page code" });
     await expect(textarea).toBeVisible();
     await expect(textarea).not.toHaveValue("");
     await page.keyboard.press("Escape");
@@ -56,7 +56,7 @@ test.describe("regression: pages.edit", () => {
     await page.getByRole("button", { name: "Export page" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 10_000 });
-    const copyBtn = dialog.getByRole("button", { name: "Copy share string" });
+    const copyBtn = dialog.getByRole("button", { name: "Copy page code" });
     await expect(copyBtn).toBeVisible();
     await copyBtn.click();
     // Dialog stays open; the click is observable via no thrown error.
@@ -72,7 +72,7 @@ test.describe("regression: pages.edit", () => {
     const exportBtn = page.getByRole("button", { name: "Export page" });
     await expect(exportBtn).toBeEnabled();
     await exportBtn.click();
-    const share = await page.getByRole("dialog").getByRole("textbox", { name: "Share string" }).inputValue();
+    const share = await page.getByRole("dialog").getByRole("textbox", { name: "Page code" }).inputValue();
     const json = JSON.parse(Buffer.from(share, "base64url").toString("utf8"));
     expect(json.page.template[0]).toBe("MODIFIED");
   });

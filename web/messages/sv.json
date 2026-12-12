@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard-styrning",
-    "appDescription": "Kontrollcentral för din split-flap-skärm"
+    "appDescription": "Kontrollcentral för din split-flap-skärm",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Ny sida"
   },
   "navigation": {
     "home": "Hem",
@@ -322,8 +324,8 @@
     "createFirstPage": "Skapa din första sida",
     "importPage": "Importera",
     "importDialogTitle": "Importera sida",
-    "importDialogDescription": "Klistra in en delningssträng för att lägga till en sida i din samling.",
-    "importDialogPlaceholder": "Klistra in delningssträng här...",
+    "importDialogDescription": "Klistra in en sidkod för att lägga till sidan i Sidor.",
+    "importDialogPlaceholder": "Klistra in en sidkod här…",
     "importDialogCancel": "Avbryt",
     "importDialogImport": "Importera",
     "importDialogImporting": "Importerar...",
@@ -351,10 +353,17 @@
     "duplicate": "Duplicera",
     "cardEdited": "Redigerad {when}",
     "cardScheduled": "Schema {time}",
-    "exportShareString": "Exportera delningssträng",
-    "deletePage": "Ta bort sidan…",
+    "deletePage": "Ta bort…",
     "toastDuplicated": "”{name}” skapad",
-    "actionFailed": "Det gick inte. Försök igen."
+    "actionFailed": "Det gick inte. Försök igen.",
+    "openPage": "Öppna",
+    "showNowMenu": "Visa nu…",
+    "renameMenu": "Byt namn…",
+    "renameDialogTitle": "Byt namn på sidan",
+    "renameLabel": "Sidnamn",
+    "renameAction": "Byt namn",
+    "toastRenamed": "Namnet är nu ”{name}”",
+    "exportMenu": "Exportera…"
   },
   "collections": {
     "title": "Karuseller",
@@ -1768,11 +1777,11 @@
     "exportPageAriaLabel": "Exportera sida",
     "exportPageTooltip": "Exportera sida",
     "exportDisabledTooltip": "Spara dina ändringar innan du exporterar",
-    "exportFailed": "Kunde inte hämta delningssträng",
+    "exportFailed": "Kunde inte hämta sidkoden",
     "exportDialogTitle": "Exportera sida",
-    "exportDialogDescription": "Kopiera denna delningssträng för att dela din sida med andra.",
-    "exportStringAriaLabel": "Delningssträng",
-    "exportCopyAriaLabel": "Kopiera delningssträng",
+    "exportDialogDescription": "Kopiera sidkoden för att dela sidan med andra.",
+    "exportStringAriaLabel": "Sidkod",
+    "exportCopyAriaLabel": "Kopiera sidkod",
     "notesWideOption": "{count} bred",
     "notesTallOption": "{count} hög",
     "transitionMenuTitle": "Övergång",
@@ -4271,7 +4280,6 @@
     "noLogic": "Den här sidan har inga formler.",
     "overview": "OVERVIEW",
     "stateDraft": "Utkast",
-    "stateLive": "Live",
     "compare": "Jämför",
     "comparison": "Versionsjämförelse",
     "restore": "Återställ",
@@ -4323,7 +4331,8 @@
     "liveOn": "Live på {board}",
     "deletePage": "Ta bort sidan…",
     "deletePageDetail": "Tar bort den från alla scheman och samlingar",
-    "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik"
+    "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik",
+    "statePublished": "Publicerad"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} på {board}",

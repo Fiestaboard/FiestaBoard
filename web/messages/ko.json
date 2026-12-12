@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard 컨트롤",
-    "appDescription": "스플릿 플랩 디스플레이를 위한 컨트롤 센터"
+    "appDescription": "스플릿 플랩 디스플레이를 위한 컨트롤 센터",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "새 페이지"
   },
   "navigation": {
     "home": "홈",
@@ -322,8 +324,8 @@
     "createFirstPage": "첫 번째 페이지 만들기",
     "importPage": "가져오기",
     "importDialogTitle": "페이지 가져오기",
-    "importDialogDescription": "공유 문자열을 붙여넣어 페이지를 컬렉션에 추가하세요.",
-    "importDialogPlaceholder": "여기에 공유 문자열을 붙여넣으세요...",
+    "importDialogDescription": "페이지 코드를 붙여넣어 페이지에 추가하세요.",
+    "importDialogPlaceholder": "여기에 페이지 코드를 붙여넣으세요…",
     "importDialogCancel": "취소",
     "importDialogImport": "가져오기",
     "importDialogImporting": "가져오는 중...",
@@ -351,10 +353,17 @@
     "duplicate": "복제",
     "cardEdited": "{when} 편집",
     "cardScheduled": "일정 {time}",
-    "exportShareString": "공유 문자열 내보내기",
-    "deletePage": "페이지 삭제…",
+    "deletePage": "삭제…",
     "toastDuplicated": "‘{name}’ 만듦",
-    "actionFailed": "실패했습니다. 다시 시도하세요."
+    "actionFailed": "실패했습니다. 다시 시도하세요.",
+    "openPage": "열기",
+    "showNowMenu": "지금 표시…",
+    "renameMenu": "이름 바꾸기…",
+    "renameDialogTitle": "페이지 이름 바꾸기",
+    "renameLabel": "페이지 이름",
+    "renameAction": "이름 바꾸기",
+    "toastRenamed": "이름을 “{name}”(으)로 바꿨습니다",
+    "exportMenu": "내보내기…"
   },
   "collections": {
     "title": "캐러셀",
@@ -1768,11 +1777,11 @@
     "exportPageAriaLabel": "페이지 내보내기",
     "exportPageTooltip": "페이지 내보내기",
     "exportDisabledTooltip": "내보내기 전에 변경사항을 저장하세요",
-    "exportFailed": "공유 문자열 가져오기 실패",
+    "exportFailed": "페이지 코드를 가져오지 못했습니다",
     "exportDialogTitle": "페이지 내보내기",
-    "exportDialogDescription": "이 공유 문자열을 복사하여 다른 사람과 페이지를 공유하세요.",
-    "exportStringAriaLabel": "공유 문자열",
-    "exportCopyAriaLabel": "공유 문자열 복사",
+    "exportDialogDescription": "페이지 코드를 복사해 이 페이지를 다른 사람과 공유하세요.",
+    "exportStringAriaLabel": "페이지 코드",
+    "exportCopyAriaLabel": "페이지 코드 복사",
     "notesWideOption": "가로 {count}개",
     "notesTallOption": "세로 {count}개",
     "transitionMenuTitle": "전환 효과",
@@ -4271,7 +4280,6 @@
     "noLogic": "이 페이지에는 수식이 없습니다.",
     "overview": "OVERVIEW",
     "stateDraft": "초안",
-    "stateLive": "라이브",
     "compare": "비교",
     "comparison": "버전 비교",
     "restore": "복원",
@@ -4323,7 +4331,8 @@
     "liveOn": "{board}에서 표시 중",
     "deletePage": "페이지 삭제…",
     "deletePageDetail": "모든 일정과 컬렉션에서 제거됩니다",
-    "autosavePaused": "저장 안 됨 · 다른 곳의 초안이 기록에서 기다리고 있습니다"
+    "autosavePaused": "저장 안 됨 · 다른 곳의 초안이 기록에서 기다리고 있습니다",
+    "statePublished": "게시됨"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} · {board}",

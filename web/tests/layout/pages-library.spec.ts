@@ -1,0 +1,74 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { kitchenMorning, mockHub } from "./creator-ide-hub";
+
+// X-10 / X-15 (FABLE-WALK-3): Back from the editor finds the library where the
+// reader left it, focus on the card they opened; the tab says where they are.
+
+// Thirty pages that sort before Kitchen morning, so its card is far down.
+const fillers = Array.from({ length: 30 }, (_, i) => ({
+  ...kitchenMorning,
+  id: `filler-${i}`,
+  name: `A page ${String(i + 1).padStart(2, "0")}`,
+}));
+
+async function openLibrary(page: Page) {
+  await mockHub(page, { notScheduled: true });
+  // Registered after the hub, so it answers the library's list first.
+  await page.route(
+    (url) => url.pathname === "/api/v1/pages",
+    (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { pages: [...fillers, kitchenMorning], total: fillers.length + 1 } })
+        : route.fallback(),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tests/layout/pages-library.html");
+  await expect(page.getByRole("button", { name: /^Kitchen morning/ }).first()).toBeAttached();
+}
+
+const card = (page: Page) => page.locator(`[data-section-item="${kitchenMorning.id}"]`);
+
+test("Back from the editor restores the scroll position and focuses the card (X-10)", async ({ page }) => {
+  await openLibrary(page);
+  await card(page).scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(300);
+  await card(page).click();
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+
+  await page.getByRole("button", { name: "Back to Pages" }).first().click();
+  await expect(card(page)).toBeFocused();
+  // Not back at the top: the saved position, or the card centred when the cards
+  // above it have changed height since (their previews redraw on the way back).
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 450);
+  await expect(card(page)).toBeInViewport({ ratio: 1 });
+});
+
+test("the tab is titled for the library, a new page and the page being edited (X-15)", async ({ page }) => {
+  await openLibrary(page);
+  await expect(page).toHaveTitle("Pages · FiestaBoard");
+  await card(page).click();
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+  await expect(page).toHaveTitle("Kitchen morning · FiestaBoard");
+  await page.getByRole("button", { name: "Back to Pages" }).first().click();
+  await expect(page).toHaveTitle("Pages · FiestaBoard");
+  await page.getByRole("button", { name: "New Page" }).click();
+  await expect(page).toHaveTitle("New page · FiestaBoard");
+});
+
+test("the card menu is about the page (X-10)", async ({ page }) => {
+  await openLibrary(page);
+  await page.getByRole("button", { name: "Actions for Kitchen morning" }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  const items = await page.getByRole("menuitem").allInnerTexts();
+  expect(
+    items.map((item) =>
+      item
+        .replace(/\s+/g, " ")
+        .replace(/ (E|⌘D|Ctrl\+D)$/, "")
+        .trim(),
+    ),
+  ).toEqual(["Open", "Show now…", "Add to Schedule", "Duplicate", "Rename…", "Export…", "Delete…"]);
+});

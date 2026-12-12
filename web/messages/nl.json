@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard-bediening",
-    "appDescription": "Bedieningscentrum voor je split-flap-display"
+    "appDescription": "Bedieningscentrum voor je split-flap-display",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Nieuwe pagina"
   },
   "navigation": {
     "home": "Start",
@@ -322,8 +324,8 @@
     "createFirstPage": "Maak je eerste pagina",
     "importPage": "Importeren",
     "importDialogTitle": "Pagina importeren",
-    "importDialogDescription": "Plak een deelreeks om een pagina aan je collectie toe te voegen.",
-    "importDialogPlaceholder": "Plak deelreeks hier...",
+    "importDialogDescription": "Plak een paginacode om de pagina aan Pagina's toe te voegen.",
+    "importDialogPlaceholder": "Plak hier een paginacode…",
     "importDialogCancel": "Annuleren",
     "importDialogImport": "Importeren",
     "importDialogImporting": "Importeren...",
@@ -351,10 +353,17 @@
     "duplicate": "Dupliceren",
     "cardEdited": "Bewerkt {when}",
     "cardScheduled": "Schema {time}",
-    "exportShareString": "Deelreeks exporteren",
-    "deletePage": "Pagina verwijderen…",
+    "deletePage": "Verwijderen…",
     "toastDuplicated": "‘{name}’ gemaakt",
-    "actionFailed": "Dat lukte niet. Probeer het opnieuw."
+    "actionFailed": "Dat lukte niet. Probeer het opnieuw.",
+    "openPage": "Openen",
+    "showNowMenu": "Nu weergeven…",
+    "renameMenu": "Naam wijzigen…",
+    "renameDialogTitle": "Naam van pagina wijzigen",
+    "renameLabel": "Paginanaam",
+    "renameAction": "Naam wijzigen",
+    "toastRenamed": "Naam gewijzigd in ‘{name}’",
+    "exportMenu": "Exporteren…"
   },
   "collections": {
     "title": "Carrousels",
@@ -1768,11 +1777,11 @@
     "exportPageAriaLabel": "Pagina exporteren",
     "exportPageTooltip": "Pagina exporteren",
     "exportDisabledTooltip": "Sla je wijzigingen op voordat je exporteert",
-    "exportFailed": "Deelreeks ophalen mislukt",
+    "exportFailed": "Paginacode ophalen mislukt",
     "exportDialogTitle": "Pagina exporteren",
-    "exportDialogDescription": "Kopieer deze deelreeks om je pagina met anderen te delen.",
-    "exportStringAriaLabel": "Deelreeks",
-    "exportCopyAriaLabel": "Deelreeks kopiëren",
+    "exportDialogDescription": "Kopieer de paginacode om deze pagina met anderen te delen.",
+    "exportStringAriaLabel": "Paginacode",
+    "exportCopyAriaLabel": "Paginacode kopiëren",
     "notesWideOption": "{count} breed",
     "notesTallOption": "{count} hoog",
     "transitionMenuTitle": "Overgang",
@@ -4271,7 +4280,6 @@
     "noLogic": "Deze pagina heeft geen formules.",
     "overview": "OVERVIEW",
     "stateDraft": "Concept",
-    "stateLive": "Live",
     "compare": "Vergelijken",
     "comparison": "Versievergelijking",
     "restore": "Herstellen",
@@ -4323,7 +4331,8 @@
     "liveOn": "Live op {board}",
     "deletePage": "Pagina verwijderen…",
     "deletePageDetail": "Haalt haar uit alle schema’s en collecties",
-    "autosavePaused": "Niet opgeslagen · een concept van elders wacht in Geschiedenis"
+    "autosavePaused": "Niet opgeslagen · een concept van elders wacht in Geschiedenis",
+    "statePublished": "Gepubliceerd"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} op {board}",

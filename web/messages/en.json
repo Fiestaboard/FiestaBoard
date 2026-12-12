@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "FiestaBoard Control",
-    "appDescription": "Home hub for your split-flap display"
+    "appDescription": "Home hub for your split-flap display",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "New page"
   },
   "navigation": {
     "home": "Home",
@@ -278,8 +280,8 @@
     "createFirstPage": "Create your first page",
     "importPage": "Import",
     "importDialogTitle": "Import Page",
-    "importDialogDescription": "Paste a share string to add a page to your collection.",
-    "importDialogPlaceholder": "Paste share string here...",
+    "importDialogDescription": "Paste a page code to add it to Pages.",
+    "importDialogPlaceholder": "Paste a page code here…",
     "importDialogCancel": "Cancel",
     "importDialogImport": "Import",
     "importDialogImporting": "Importing...",
@@ -307,10 +309,17 @@
     "duplicate": "Duplicate",
     "cardEdited": "Edited {when}",
     "cardScheduled": "Schedule {time}",
-    "exportShareString": "Export share string",
-    "deletePage": "Delete page…",
+    "deletePage": "Delete…",
     "toastDuplicated": "Made “{name}”",
-    "actionFailed": "Couldn’t do that. Try again."
+    "actionFailed": "Couldn’t do that. Try again.",
+    "openPage": "Open",
+    "showNowMenu": "Show now…",
+    "renameMenu": "Rename…",
+    "renameDialogTitle": "Rename page",
+    "renameLabel": "Page name",
+    "renameAction": "Rename",
+    "toastRenamed": "Renamed to “{name}”",
+    "exportMenu": "Export…"
   },
   "collections": {
     "title": "Collections",
@@ -1679,11 +1688,11 @@
     "exportPageAriaLabel": "Export page",
     "exportPageTooltip": "Export page",
     "exportDisabledTooltip": "Save your changes before exporting",
-    "exportFailed": "Failed to get share string",
+    "exportFailed": "Couldn't get the page code",
     "exportDialogTitle": "Export Page",
-    "exportDialogDescription": "Copy this share string to share your page with others.",
-    "exportStringAriaLabel": "Share string",
-    "exportCopyAriaLabel": "Copy share string",
+    "exportDialogDescription": "Copy the page code to share this page with others.",
+    "exportStringAriaLabel": "Page code",
+    "exportCopyAriaLabel": "Copy page code",
     "notesWideOption": "{count} wide",
     "notesTallOption": "{count} tall",
     "transitionMenuTitle": "Transition",
@@ -4271,7 +4280,6 @@
     "noLogic": "This page has no formulas.",
     "overview": "OVERVIEW",
     "stateDraft": "Draft",
-    "stateLive": "Live",
     "compare": "Compare",
     "comparison": "Version comparison",
     "restore": "Restore",
@@ -4323,7 +4331,8 @@
     "liveOn": "Live on {board}",
     "deletePage": "Delete page…",
     "deletePageDetail": "Removes it from every schedule and collection",
-    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History"
+    "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History",
+    "statePublished": "Published"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} on {board}",

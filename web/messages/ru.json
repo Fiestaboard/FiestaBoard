@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "Управление FiestaBoard",
-    "appDescription": "Центр управления вашим перекидным табло"
+    "appDescription": "Центр управления вашим перекидным табло",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Новая страница"
   },
   "navigation": {
     "home": "Главная",
@@ -322,8 +324,8 @@
     "createFirstPage": "Создайте свою первую страницу",
     "importPage": "Импорт",
     "importDialogTitle": "Импорт страницы",
-    "importDialogDescription": "Вставьте строку обмена, чтобы добавить страницу в свою коллекцию.",
-    "importDialogPlaceholder": "Вставьте строку обмена здесь...",
+    "importDialogDescription": "Вставьте код страницы, чтобы добавить её в «Страницы».",
+    "importDialogPlaceholder": "Вставьте код страницы сюда…",
     "importDialogCancel": "Отмена",
     "importDialogImport": "Импорт",
     "importDialogImporting": "Импорт...",
@@ -351,10 +353,17 @@
     "duplicate": "Дублировать",
     "cardEdited": "Изменено {when}",
     "cardScheduled": "Расписание {time}",
-    "exportShareString": "Экспортировать строку обмена",
-    "deletePage": "Удалить страницу…",
+    "deletePage": "Удалить…",
     "toastDuplicated": "Создано «{name}»",
-    "actionFailed": "Не удалось. Попробуйте ещё раз."
+    "actionFailed": "Не удалось. Попробуйте ещё раз.",
+    "openPage": "Открыть",
+    "showNowMenu": "Показать сейчас…",
+    "renameMenu": "Переименовать…",
+    "renameDialogTitle": "Переименовать страницу",
+    "renameLabel": "Название страницы",
+    "renameAction": "Переименовать",
+    "toastRenamed": "Новое название: «{name}»",
+    "exportMenu": "Экспортировать…"
   },
   "collections": {
     "title": "Карусели",
@@ -1768,11 +1777,11 @@
     "exportPageAriaLabel": "Экспорт страницы",
     "exportPageTooltip": "Экспорт страницы",
     "exportDisabledTooltip": "Сохраните изменения перед экспортом",
-    "exportFailed": "Не удалось получить строку обмена",
+    "exportFailed": "Не удалось получить код страницы",
     "exportDialogTitle": "Экспорт страницы",
-    "exportDialogDescription": "Скопируйте эту строку обмена, чтобы поделиться страницей с другими.",
-    "exportStringAriaLabel": "Строка обмена",
-    "exportCopyAriaLabel": "Скопировать строку обмена",
+    "exportDialogDescription": "Скопируйте код страницы, чтобы поделиться ею с другими.",
+    "exportStringAriaLabel": "Код страницы",
+    "exportCopyAriaLabel": "Скопировать код страницы",
     "notesWideOption": "{count} в ширину",
     "notesTallOption": "{count} в высоту",
     "transitionMenuTitle": "Переход",
@@ -4271,7 +4280,6 @@
     "noLogic": "На этой странице нет формул.",
     "overview": "OVERVIEW",
     "stateDraft": "Черновик",
-    "stateLive": "В эфире",
     "compare": "Сравнить",
     "comparison": "Сравнение версий",
     "restore": "Восстановить",
@@ -4323,7 +4331,8 @@
     "liveOn": "В эфире на {board}",
     "deletePage": "Удалить страницу…",
     "deletePageDetail": "Удаляет её из всех расписаний и коллекций",
-    "autosavePaused": "Не сохранено · черновик с другого устройства ждёт в Истории"
+    "autosavePaused": "Не сохранено · черновик с другого устройства ждёт в Истории",
+    "statePublished": "Опубликована"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} на {board}",
