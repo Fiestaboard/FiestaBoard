@@ -3118,7 +3118,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("black")}
         aria-label={t("previewAsBlack")}
         aria-pressed={effectiveBoardColor === "black"}
-        className={`h-5 w-5 pointer-coarse:size-8 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "black"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3128,7 +3128,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("white")}
         aria-label={t("previewAsWhite")}
         aria-pressed={effectiveBoardColor === "white"}
-        className={`h-5 w-5 pointer-coarse:size-8 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "white"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
