@@ -204,15 +204,12 @@ export function PlainTemplateToolbar({
   );
   return (
     <>
-      {touch ? (
-        portal && createPortal(toolbar, portal)
-      ) : (
-        // A disabled Undo or Redo says why on hover, as Word does (W-12).
+      {touch ? portal && createPortal(toolbar, portal) : toolbar}
+      {/* A disabled Undo or Redo says why on hover, as Word does (W-12). */}
+      {!touch && (
         <DisabledToolReasons
           reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
-        >
-          {toolbar}
-        </DisabledToolReasons>
+        />
       )}
       <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
         <DialogContent

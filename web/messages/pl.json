@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
     "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",

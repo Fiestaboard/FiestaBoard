@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
     "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
+    "wrapsRow": "第 {row} 行：{note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",

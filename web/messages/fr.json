@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
     "wrapsLonger": "Retour à la ligne à l'écran. Plus longue que les {cols} colonnes du tableau.",
+    "wrapsRow": "Ligne {row} : {note}",
     "lines": "{used} / {max} lignes",
     "rowsPastBoard": "{rows} > {max} rangées",
     "caret": "Lig {line}, Col {column}",

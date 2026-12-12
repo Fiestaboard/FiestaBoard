@@ -1452,6 +1452,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // hold content (BB-E-18, UX-3-4).
     const totalRows = Math.max(editorLineCount, boardLines);
     const rowsPastBoard = totalRows - boardLines;
+    // A soft-wrapped row (a second visual line) and what its glyph says (W4-A).
+    const wrappedRows = lineHeights.flatMap((height, i) => (i < totalRows && height >= 40 ? [i] : []));
+    const wrapNote = (i: number) =>
+      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,
@@ -1616,7 +1620,6 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               {/* Positioned, so it paints over the active-line band. */}
               <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
                 {/* Line numbers gutter */}
-                {/* The numbers are for sighted reading only; a wrap glyph says what it means (W4-A). */}
                 <Box
                   className="select-none shrink-0 text-right"
                   style={{
@@ -1624,6 +1627,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     lineHeight: "1.5rem",
                     minWidth: "1.25rem",
                   }}
+                  aria-hidden="true"
                 >
                   {Array.from({ length: totalRows }, (_, i) => (
                     <Box
@@ -1641,27 +1645,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                               : "var(--muted-foreground)",
                       }}
                     >
-                      <Box aria-hidden="true">{i + 1}</Box>
+                      {i + 1}
                       {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
                       {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
-                      {(lineHeights[i] ?? 24) >= 40 &&
-                        (() => {
-                          // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
-                          const note = tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", {
-                            cols: boardWidth,
-                          });
-                          return (
-                            <Box
-                              data-testid="template-row-wraps"
-                              role="img"
-                              aria-label={note}
-                              title={note}
-                              className="cursor-help text-muted-foreground"
-                            >
-                              ↪
-                            </Box>
-                          );
-                        })()}
+                      {(lineHeights[i] ?? 24) >= 40 && (
+                        // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                        <Box
+                          data-testid="template-row-wraps"
+                          title={wrapNote(i)}
+                          className="cursor-help text-muted-foreground"
+                        >
+                          ↪
+                        </Box>
+                      )}
                     </Box>
                   ))}
                 </Box>
@@ -1685,6 +1681,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     </Text>
                   )}
                   <EditorContent editor={editor} />
+                  {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
+                  <Text className="sr-only" data-testid="template-row-wrap-notes">
+                    {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
+                  </Text>
                 </Box>
               </Flex>
             </Box>

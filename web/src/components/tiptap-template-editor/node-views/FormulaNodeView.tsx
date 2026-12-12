@@ -65,9 +65,10 @@ function templateLineOf(editor: ReactNodeViewProps["editor"], getPos: ReactNodeV
   } catch {
     at = undefined;
   }
-  if (typeof at !== "number" || !editor || editor.isDestroyed) return undefined;
+  const doc = editor && !editor.isDestroyed ? editor.state?.doc : undefined;
+  if (typeof at !== "number" || !doc) return undefined;
   let line = 1;
-  editor.state.doc.nodesBetween(0, at, (child) => {
+  doc.nodesBetween(0, at, (child) => {
     if (child.type.name === "hardBreak") line++;
   });
   return line;

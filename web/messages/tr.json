@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
     "wrapsLonger": "Ekranda kaydırılır. Panonun {cols} sütunundan uzun.",
+    "wrapsRow": "Satır {row}: {note}",
     "lines": "{used} / {max} satır",
     "rowsPastBoard": "{rows} > {max} satır",
     "caret": "Sat {line}, Süt {column}",

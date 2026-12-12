@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
     "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

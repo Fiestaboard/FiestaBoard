@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",
     "wrapsLonger": "화면에서 줄바꿈됩니다. 보드의 {cols}열보다 깁니다.",
+    "wrapsRow": "{row}행: {note}",
     "lines": "{used} / {max}줄",
     "rowsPastBoard": "{rows} > {max}행",
     "caret": "{line}줄, {column}열",

@@ -4499,6 +4499,7 @@
   "templateCard": {
     "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
     "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",
