@@ -65,10 +65,13 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
   const rowGroups = useMemo<VariableRowGroup[]>(() => [{ plugin: "__inline", name: "", rows }], [rows]);
   const active = rows.length ? Math.min(activeIndex, rows.length - 1) : -1;
 
-  // The plugin's key handler reads the latest list through this ref.
-  const latest = useRef({ rows, active, trigger });
+  // The key handler reads the latest list through this ref. The token is
+  // written only by sync() (on the editor's transaction), never from render:
+  // a passive effect could otherwise put a stale token back (FABLE-2681 R1).
+  const latest = useRef({ rows, active, trigger, placed: false });
   useEffect(() => {
-    latest.current = { rows, active, trigger };
+    latest.current.rows = rows;
+    latest.current.active = active;
   });
 
   const pick = (row: VariableRow) => {
@@ -92,8 +95,9 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || !editor.view.dom.contains(event.target as Node)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const { rows: current, active: index, trigger: open } = latest.current;
-      if (!open || current.length === 0) return;
+      const { rows: current, active: index, trigger: open, placed } = latest.current;
+      // An unplaced list is not seen, so it takes no keys (R1).
+      if (!open || !placed || current.length === 0) return;
       let used = true;
       switch (event.key) {
         case "ArrowDown":
@@ -122,7 +126,8 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
       const next = activeVariableTrigger(editor.state);
       const previous = latest.current.trigger;
       if (previous?.from === next?.from && previous?.to === next?.to && previous?.query === next?.query) return;
-      latest.current = { ...latest.current, trigger: next };
+      latest.current.trigger = next;
+      latest.current.placed = false;
       setTrigger(next);
       setActiveIndex(0);
     };
@@ -160,9 +165,10 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
   // resize (the phone keyboard resizes the visual viewport).
   useLayoutEffect(() => {
     if (!open || !editor) return;
+    // From the token this render shows (R1), not from a ref that may lag it.
+    const token = trigger;
     const place = () => {
       const box = boxRef.current;
-      const token = latest.current.trigger;
       if (!box || !token) return;
       let line: { left: number; top: number; bottom: number };
       try {
@@ -174,6 +180,8 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
       const height = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
       box.style.left = `${Math.max(MARGIN, Math.min(line.left, window.innerWidth - box.offsetWidth - MARGIN))}px`;
       box.style.top = `${placeInlineList(line, box.offsetHeight, height)}px`;
+      box.style.visibility = "visible";
+      latest.current.placed = true;
     };
     place();
     window.addEventListener("scroll", place, true);
@@ -193,6 +201,8 @@ export function InlineVariableSuggestion({ editor }: { editor: Editor | null }) 
     <Box
       ref={boxRef}
       data-testid="inline-variable-suggestion"
+      // Hidden until place() has put it in the viewport (R1).
+      style={{ visibility: "hidden" }}
       className="fixed z-50 flex w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
     >
       <VariableRowList

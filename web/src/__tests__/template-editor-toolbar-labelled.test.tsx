@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,22 +14,24 @@ vi.mock("@fiestaboard/ui", async (importOriginal) => {
   const mod = (await importOriginal()) as Record<string, unknown>;
   return {
     ...mod,
-    // As the real one does, insertion takes focus away from the toolbar.
+    // As the real one does, insertion takes focus away from the toolbar, and
+    // the editor's own focus lands a frame later (TipTap focuses in a rAF).
     insertTemplateContent: (_editor: unknown, text: string) => {
       inserted.push(text);
       (document.activeElement as HTMLElement | null)?.blur?.();
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-fake-template]")?.focus());
     },
   };
 });
 
-function fakeEditor() {
+function fakeEditor(dom: HTMLElement = document.createElement("div")) {
   const chain = new Proxy({}, { get: (_t, key) => (key === "run" ? () => true : () => chain) });
   return {
     can: () => ({ undo: () => true, redo: () => true }),
     state: { selection: { from: 0, to: 0 }, doc: { textBetween: () => "" } },
     chain: () => chain,
     commands: { focus: vi.fn() },
-    view: { focus: vi.fn(), dom: document.createElement("div") },
+    view: { focus: vi.fn(), dom },
     on: vi.fn(),
     off: vi.fn(),
   };
@@ -163,9 +165,10 @@ describe("TemplateEditorToolbar, labelled (X-7)", () => {
 });
 
 describe("Colors popover (X-9)", () => {
-  async function openColors() {
+  /** The template is a textarea standing in for the editor's DOM. */
+  async function openColors(template?: HTMLElement) {
     const user = userEvent.setup();
-    renderToolbar();
+    renderToolbar(template ? { editor: fakeEditor(template) } : {});
     await user.click(await screen.findByRole("button", { name: "Color" }));
     return user;
   }
@@ -205,8 +208,8 @@ describe("Colors popover (X-9)", () => {
   // FABLE-2681 M1: after a swatch click the caret is back in the template;
   // "3 PM" typed there is text, not a yellow tile.
   it("leaves digits typed in the template to the template while it is open", async () => {
-    const user = await openColors();
     const template = document.body.appendChild(document.createElement("textarea"));
+    const user = await openColors(template);
     await user.click(screen.getByRole("option", { name: /Blue/ }));
     template.focus();
     await user.keyboard("3 PM");
@@ -239,5 +242,38 @@ describe("Colors popover (X-9)", () => {
     const swatches = within(strip).getAllByRole("option").slice(0, 8);
     expect(swatches.map((s) => s.textContent)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
     expect(screen.getByText("Stays open · 1–8 pick · Esc closes")).toBeInTheDocument();
+  });
+
+  // FABLE-2681 R2: `5 1 8` gave one tile, then "18" as text.
+  it("picks a run of digits: 5, 1, 8 make three tiles and focus stays on Color", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    template.setAttribute("data-fake-template", "");
+    try {
+      const user = await openColors(template);
+      for (const digit of ["5", "1", "8"]) {
+        await user.keyboard(digit);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+      expect(inserted).toEqual(["{{blue}}", "{{red}}", "{{black}}"]);
+      expect(template.value).toBe("");
+      expect(screen.getByRole("button", { name: "Color" })).toHaveFocus();
+    } finally {
+      template.remove();
+    }
+  });
+
+  it("closes when focus leaves both the toolbar and the template", async () => {
+    const template = document.body.appendChild(document.createElement("textarea"));
+    const elsewhere = document.body.appendChild(document.createElement("button"));
+    try {
+      await openColors(template);
+      act(() => template.focus());
+      expect(screen.getByRole("listbox", { name: /color/i })).toBeInTheDocument();
+      act(() => elsewhere.focus());
+      await waitFor(() => expect(screen.queryByRole("listbox", { name: /color/i })).toBeNull());
+    } finally {
+      template.remove();
+      elsewhere.remove();
+    }
   });
 });

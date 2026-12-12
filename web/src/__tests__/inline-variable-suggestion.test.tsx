@@ -166,4 +166,38 @@ describe("InlineVariableSuggestion (X-8)", () => {
     key("Enter");
     expect(inserted).toEqual(["{{red}}"]);
   });
+
+  // FABLE-2681 R1: `{{`, Esc, delete the braces, move, `{{` again left the list
+  // unplaced below the viewport while it still took Enter.
+  it("places the list again after Esc, delete and a new {{", async () => {
+    vi.spyOn(editor.view, "coordsAtPos").mockReturnValue({ left: 100, right: 100, top: 100, bottom: 120 });
+    type("AB {{");
+    await screen.findByTestId("inline-variable-suggestion");
+    key("Escape");
+    act(() => {
+      const end = editor.state.doc.content.size - 1;
+      editor
+        .chain()
+        .deleteRange({ from: end - 2, to: end })
+        .setTextSelection(2)
+        .run();
+    });
+    type("{{");
+    act(() => void editor.chain().focus().insertContent("{{").run());
+    const list = await screen.findByTestId("inline-variable-suggestion");
+    await waitFor(() => expect(parseFloat(list.style.top)).toBe(124));
+    expect(list.style.visibility).toBe("visible");
+  });
+
+  it("stays hidden and leaves Enter to the template until it has a place", async () => {
+    vi.spyOn(editor.view, "coordsAtPos").mockImplementation(() => {
+      throw new Error("no layout");
+    });
+    type("{{ti");
+    const list = await screen.findByTestId("inline-variable-suggestion");
+    expect(list.style.visibility).toBe("hidden");
+    key("Enter");
+    expect(inserted).toEqual([]);
+    expect(editorEnters).toBe(1);
+  });
 });
