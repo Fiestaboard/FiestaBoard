@@ -37,11 +37,16 @@ describe("compact display transition", () => {
   it("demonstrates a native selection once without needing Replay", async () => {
     setup();
     const preview = await screen.findByTestId("transition-preview");
-    await waitFor(() =>
-      expect(preview.querySelector("[data-native-strategy='row'] span")).toHaveStyle({
-        animation: "display-order-reveal 180ms both",
-      }),
-    );
+    const expectedAnimation = document.createElement("span").style;
+    expectedAnimation.animation = "display-order-reveal 180ms both";
+    expectedAnimation.animationDelay = "0ms";
+    expect(expectedAnimation.animation).not.toBe("");
+    // Some CSSOM versions fold an explicit delay back into the shorthand.
+    await waitFor(() => {
+      const cell = preview.querySelector<HTMLElement>("[data-native-strategy='row'] span");
+      expect(cell?.style.animation).toBe(expectedAnimation.animation);
+      expect(cell?.style.animationDelay).toBe(expectedAnimation.animationDelay);
+    });
   });
 
   it("honors reduced motion with a settled preview and disabled replay", async () => {
@@ -92,9 +97,18 @@ describe("compact display transition", () => {
 
   it("selects a native strategy through the keyboard accessible menu", async () => {
     const onChange = setup();
-    await userEvent.click(await screen.findByRole("combobox", { name: "Transition" }));
-    await screen.findByRole("option", { name: "Diagonal" });
-    await userEvent.keyboard("{End}{ArrowUp}{Enter}");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("combobox", { name: "Transition" }));
+    const row = await screen.findByRole("option", { name: "Row" });
+    const random = screen.getByRole("option", { name: "Random" });
+    const diagonal = screen.getByRole("option", { name: "Diagonal" });
+    // Let popup focus and each roving highlight settle before sending the next key.
+    await waitFor(() => expect(row).toHaveAttribute("data-highlighted"));
+    await user.keyboard("{End}");
+    await waitFor(() => expect(random).toHaveAttribute("data-highlighted"));
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(diagonal).toHaveAttribute("data-highlighted"));
+    await user.keyboard("{Enter}");
     expect(onChange).toHaveBeenCalledWith({ transition: "diagonal" });
   });
 
