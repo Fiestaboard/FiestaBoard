@@ -70,7 +70,8 @@ describe("the stretched card (UX-3-1, FP-4b)", () => {
     const area = document.querySelector<HTMLElement>('[data-slot="template-rows-area"]')!;
     // jsdom lays nothing out: the rows end at y 0, so any y > 0 is under them.
     fireEvent.mouseDown(area, { button: 0, clientY: 40 });
-    expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1);
+    // The end of the last line with content, as Ctrl+End (F6-3), not the blank rows' end.
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 2, Col 6"));
     await waitFor(() => expect(editor.isFocused).toBe(true));
   });
 
@@ -116,18 +117,22 @@ describe("template card header", () => {
     await waitFor(() => expect(meta()).toHaveTextContent("Ln 2, Col 5"));
   });
 
-  it("tints and counts a row made past the board by Enter on the last row (UX-3-4)", async () => {
+  // F6-3 (471:78182): Enter at the end of the last row adds nothing; a row past
+  // the board comes from pushing a full board (Enter mid-text) or a paste.
+  it("tints, counts and marks a row pushed past a full board (UX-3-4, F6-3)", async () => {
     renderEditor({ value: "A\nB\nC\nD\nE\nF" });
     const editor = await editorOf();
     expect(screen.queryByTestId("template-rows-past-board")).toBeNull();
     expect(screen.queryByTestId("template-overflow-rows")).toBeNull();
     act(() => {
-      editor.commands.focus("end");
+      editor.commands.focus();
+      editor.commands.setTextSelection(1);
     });
     fireEvent.keyDown(editor.view.dom, { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("template-rows-past-board")).toHaveTextContent("7 > 6 rows"));
-    expect(meta()).toHaveTextContent("6 / 6 lines · 7 > 6 rows · Ln 7, Col 1");
+    expect(meta()).toHaveTextContent("Ln 2, Col 1");
     expect(screen.getByTestId("template-overflow-rows")).toBeInTheDocument();
+    expect(screen.getByTestId("template-end-of-board")).toHaveTextContent("End of the board · 6 rows");
     expect(document.querySelectorAll("[data-past-board]")).toHaveLength(1);
   });
 });
@@ -236,7 +241,10 @@ describe("the empty template (W-4)", () => {
     expect(meta()).toHaveTextContent("Ln 1, Col 1");
   });
 
-  it("puts the caret on row 1 wherever the empty template is clicked", async () => {
+  // FABLE-WALK-6 F6-3 (07c 471:78182) replaces W-4's "every click goes to row
+  // 1": blank rows are real lines, so a click on an empty template's row is
+  // the editor's to place (Ln 4 on row 4, checked in the real browser).
+  it("leaves a click on an empty template's row to the editor (F6-3)", async () => {
     renderEditor({ value: "\n\n\n\n\n" });
     const editor = await editorOf();
     act(() => {
@@ -244,8 +252,9 @@ describe("the empty template (W-4)", () => {
     });
     await waitFor(() => expect(meta()).toHaveTextContent("Ln 6"));
     const area = document.querySelector('[data-slot="template-rows-area"]')!;
-    fireEvent.mouseDown(area.querySelector(".ProseMirror")!, { button: 0 });
-    await waitFor(() => expect(meta()).toHaveTextContent("Ln 1, Col 1"));
+    const event = fireEvent.mouseDown(area.querySelector(".ProseMirror")!, { button: 0 });
+    expect(event).toBe(true);
+    expect(meta()).toHaveTextContent("Ln 6");
   });
 
   it("leaves a click on a template with content to the editor", async () => {
@@ -370,5 +379,111 @@ describe("Wrapped lines draw their board rows (Y-7)", () => {
     await editorOf();
     expect(numbers()).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(document.querySelectorAll('[data-slot="board-continuation"]')).toHaveLength(0);
+  });
+});
+
+// FABLE-WALK-6 F6-3 (07c 471:78182): a board template is always its rows.
+describe("A board template is always its rows (F6-3)", () => {
+  const plain = (editor: Editor) =>
+    editor
+      .getText({ blockSeparator: "\n" })
+      .replace(/\u200B/g, "")
+      .split("\n");
+  const lineCount = (editor: Editor) => {
+    let lines = 1;
+    editor.state.doc.firstChild?.forEach((child) => {
+      if (child.type.name === "hardBreak") lines++;
+    });
+    return lines;
+  };
+
+  it("holds six lines from the first paint of an empty page", async () => {
+    renderEditor({ value: "" });
+    const editor = await editorOf();
+    expect(lineCount(editor)).toBe(6);
+    expect(meta()).toHaveTextContent("0 / 6 lines · Ln 1, Col 1");
+  });
+
+  it("Ctrl+End goes to the end of the last line with content, a colour tile included", async () => {
+    renderEditor({ value: "A\nB\n{red}\n\n\n" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(1);
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "End", ctrlKey: true });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 3, Col 2"));
+  });
+
+  it("Ctrl+End on an empty page stays on Ln 1, Col 1", async () => {
+    renderEditor({ value: "\n\n\n\n\n" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 6"));
+    fireEvent.keyDown(editor.view.dom, { key: "End", ctrlKey: true });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 1, Col 1"));
+  });
+
+  it("Enter at the end of a line moves into the blank row under it and adds no line", async () => {
+    const onChange = vi.fn();
+    renderEditor({ value: "A\nB\n\n\n\n", onChange });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "End", ctrlKey: true });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 2, Col 2"));
+    for (const line of [3, 4, 5, 6]) {
+      fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+      await waitFor(() => expect(meta()).toHaveTextContent(`Ln ${line}, Col 1`));
+    }
+    expect(lineCount(editor)).toBe(6);
+    expect(plain(editor)).toEqual(["A", "B", "", "", "", ""]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("Enter at the end of the last row adds nothing and says Row 6 is the last row", async () => {
+    renderEditor({ value: "A\nB\nC\nD\nE\nBACK AT 6", boardName: "Kitchen" });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    fireEvent.keyDown(editor.view.dom, { key: "End", ctrlKey: true });
+    await waitFor(() => expect(meta()).toHaveTextContent("Ln 6, Col 10"));
+    fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+    expect(lineCount(editor)).toBe(6);
+    expect(meta()).toHaveTextContent("Ln 6, Col 10");
+    const hint = await screen.findByTestId("template-last-row-hint");
+    expect(hint).toHaveAttribute("aria-live", "polite");
+    expect(hint).toHaveTextContent("Row 6 is the last row on Kitchen");
+  });
+
+  it("joining two lines puts a blank row back at the bottom, and Undo takes both back", async () => {
+    renderEditor({ value: "A\nB\n\n\n\n" });
+    const editor = await editorOf();
+    const before = editor.getJSON();
+    let firstBreak = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (firstBreak < 0 && node.type.name === "hardBreak") firstBreak = pos;
+    });
+    act(() => {
+      editor.commands.deleteRange({ from: firstBreak, to: firstBreak + 1 });
+    });
+    expect(plain(editor)[0]).toBe("AB");
+    expect(lineCount(editor)).toBe(6);
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(editor.getJSON()).toEqual(before);
+  });
+
+  it("draws lines past the board under “End of Kitchen · 6 rows”", async () => {
+    renderEditor({ value: "MON\nTUE\nWED\nTHU\nFRI\nSAT\nSUN\nMON", boardName: "Kitchen" });
+    await editorOf();
+    const end = await screen.findByTestId("template-end-of-board");
+    expect(end).toHaveTextContent("End of Kitchen · 6 rows");
   });
 });

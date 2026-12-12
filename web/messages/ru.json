@@ -4215,8 +4215,12 @@
     "bandLine": "строка {line}",
     "bandLines": "строки {start}–{end}",
     "pastBoardTitle": "За последним рядом · не появится",
-    "pastBoardDetail": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
-    "pastBoardDetailNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
+    "pastBoardTitleMany": "После последнего ряда · не будут показаны",
+    "pastBoardLines": "Строки {start}–{end}",
+    "pastBoardRows": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
+    "pastBoardRowsNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
+    "pastBoardDelete": "Удалить строки {start}–{end}",
+    "pastBoardDeleteOne": "Удалить строку {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Значения",
     "chipsShowHint": "Значения шириной в плитки · или имена",
     "chipsShowInRich": "Чипы видны в Rich",
-    "readoutBlankInMissing": "пусто в режиме «Нет данных»"
+    "readoutBlankInMissing": "пусто в режиме «Нет данных»",
+    "lastRow": "Строка {row} — последняя на {board}",
+    "lastRowNoBoard": "Строка {row} — последняя на табло",
+    "endOfBoard": "Конец {board} · {rows, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
+    "endOfBoardNoBoard": "Конец табло · {rows, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
   },
   "previewView": {
     "view": "Вид",

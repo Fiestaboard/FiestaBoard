@@ -166,6 +166,18 @@ export function LineOverflowWarnings({
   );
   if (!first && !firstPast && pastLines.length === 0 && grow.length === 0 && cutShort.length === 0) return null;
   const pageLines = usedLineCount(lines);
+  const pastFirst = pastLines[0]?.line ?? 0;
+  const pastLast = pastLines.reduce((last, past) => Math.max(last, past.line), pastFirst);
+  // Everything after the board's last row goes, as one change; the board keeps its rows.
+  const deletePastLines = () => {
+    if (!hostRows) return;
+    hostRows.apply({
+      lines: hostRows.lines.slice(0, rows),
+      alignments: hostRows.alignments.slice(0, rows),
+      wraps: hostRows.wraps.slice(0, rows),
+    });
+    jumpToTemplateLine(rows);
+  };
   const time = checkedAt?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   // W-11 (M2): who checked it and when is the card's tooltip, not a caption in it.
   const checked = time
@@ -443,27 +455,34 @@ export function LineOverflowWarnings({
         );
       })}
       {pastLines.length > 0 && (
+        // F6-3 (471:78182): one row for every line past the last row, the
+        // board's rows, and a way to take them off.
         <EditorWarning
           kind="line-overflow"
           size={touch ? "touch" : "default"}
           data-problem="beyond_board"
-          line={pastLines[0].line}
+          line={pastFirst}
           columns={pageLines}
           maxColumns={rows}
-          labels={{ line: (line) => t("overflowLine", { line }), lineOverflow: () => t("pastBoardTitle") }}
+          labels={{
+            line: () =>
+              pastFirst === pastLast
+                ? t("overflowLine", { line: pastFirst })
+                : t("pastBoardLines", { start: pastFirst, end: pastLast }),
+            lineOverflow: () => (pastFirst === pastLast ? t("pastBoardTitle") : t("pastBoardTitleMany")),
+          }}
+          actions={
+            hostRows ? (
+              <EditorWarningAction onClick={deletePastLines}>
+                {pastFirst === pastLast
+                  ? t("pastBoardDeleteOne", { line: pastFirst })
+                  : t("pastBoardDelete", { start: pastFirst, end: pastLast })}
+              </EditorWarningAction>
+            ) : undefined
+          }
         >
-          {pastLines.slice(1).map((past) => (
-            <Text as="span" key={past.line} className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge variant="destructive">{t("overflowLine", { line: past.line })}</Badge>
-              <Text as="span" size="sm" weight="semibold">
-                {t("pastBoardTitle")}
-              </Text>
-            </Text>
-          ))}
-          <Text as="span" size="xs" tone="muted" className="mt-2 block">
-            {boardName
-              ? t("pastBoardDetail", { board: boardName, rows, lines: pageLines })
-              : t("pastBoardDetailNoBoard", { rows, lines: pageLines })}
+          <Text as="span" size="xs" tone="muted" className="block">
+            {boardName ? t("pastBoardRows", { board: boardName, rows }) : t("pastBoardRowsNoBoard", { rows })}
           </Text>
         </EditorWarning>
       )}

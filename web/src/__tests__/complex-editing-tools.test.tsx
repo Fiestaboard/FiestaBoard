@@ -393,14 +393,15 @@ describe("LineOverflowWarnings", () => {
     expect(onWrap).not.toHaveBeenCalled();
   });
 
-  // FABLE-WALK-4 Y-8 (452:73710): lines past the last row are one card, one row
-  // per line in the template's words, with the board's rows against the page's lines.
+  // FABLE-WALK-6 F6-3 (471:78182; was Y-8, 452:73710): lines past the last row
+  // are one card with one row, `Lines 7–8 · Past the last row · they won’t show`,
+  // the board's rows, and `Delete lines 7–8`.
   const EIGHT = ["WEEKEND PLANS", "SAT", "SUN", "", "", "LUNCH AT NOON", "CALL GRANDMA", "TAKE OUT THE BINS"];
   const pastLines = [
     { line: 7, message: "Line 7 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
     { line: 8, message: "Line 8 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
   ];
-  function renderPast(boardName?: string) {
+  function renderPast(boardName?: string, apply = vi.fn()) {
     return render(
       <LineOverflowWarnings
         overflows={[]}
@@ -412,25 +413,55 @@ describe("LineOverflowWarnings", () => {
         touch={false}
         wrapped={[]}
         onWrap={vi.fn()}
+        hostRows={{ lines: EIGHT, alignments: EIGHT.map(() => "left"), wraps: EIGHT.map(() => false), apply }}
       />,
     );
   }
 
-  it("lists each line past the last row as Line N · Past the last row · it won’t show (Y-8)", () => {
+  it("says Lines 7–8 · Past the last row · they won’t show, once (F6-3)", () => {
     const { container } = renderPast("Kitchen");
     const card = container.querySelector('[data-slot="editor-warning"]') as HTMLElement;
-    expect(within(card).getByText("Line 7")).toBeInTheDocument();
-    expect(within(card).getByText("Line 8")).toBeInTheDocument();
-    expect(within(card).getAllByText("Past the last row · it won’t show")).toHaveLength(2);
-    expect(card).toHaveTextContent("Kitchen has 6 rows · this page has 8 lines");
+    expect(within(card).getByText("Lines 7–8")).toBeInTheDocument();
+    expect(within(card).getAllByText("Past the last row · they won’t show")).toHaveLength(1);
+    expect(card).toHaveTextContent("Kitchen has 6 rows.");
     expect(card).not.toHaveTextContent("Line 7 is past");
   });
 
-  it("says “The board” when it has no name (Y-8)", () => {
+  it("says “The board” when it has no name", () => {
     const { container } = renderPast();
-    expect(container.querySelector('[data-slot="editor-warning"]')).toHaveTextContent(
-      "The board has 6 rows · this page has 8 lines",
+    expect(container.querySelector('[data-slot="editor-warning"]')).toHaveTextContent("The board has 6 rows.");
+  });
+
+  it("deletes the lines past the board, leaving the board's rows (F6-3)", async () => {
+    const apply = vi.fn();
+    renderPast("Kitchen", apply);
+    await userEvent.click(screen.getByRole("button", { name: "Delete lines 7–8" }));
+    expect(apply).toHaveBeenCalledWith({
+      lines: EIGHT.slice(0, 6),
+      alignments: Array(6).fill("left"),
+      wraps: Array(6).fill(false),
+    });
+  });
+
+  it("says Line 7 · it won’t show for one line", () => {
+    const { container } = render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={[pastLines[0]]}
+        lines={EIGHT.slice(0, 7)}
+        rows={6}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+        hostRows={{ lines: EIGHT.slice(0, 7), alignments: [], wraps: [], apply: vi.fn() }}
+      />,
     );
+    const card = container.querySelector('[data-slot="editor-warning"]') as HTMLElement;
+    expect(within(card).getByText("Line 7")).toBeInTheDocument();
+    expect(card).toHaveTextContent("Past the last row · it won’t show");
+    expect(screen.getByRole("button", { name: "Delete line 7" })).toBeInTheDocument();
   });
 
   it("names a row past the board as the Problems console does (W-1)", () => {

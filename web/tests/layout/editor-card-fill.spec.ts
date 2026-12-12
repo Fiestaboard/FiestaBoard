@@ -49,6 +49,8 @@ test("390px: the stacked phone template keeps its own height (W-9 is side by sid
   expect(card - rows).toBeLessThan(80);
 });
 
+// F6-3 (471:78182): "the end" is the end of the last line with content, as
+// Ctrl+End, not the blank rows a board template always holds.
 test("1440px: a click in the quiet area under the rows puts the caret at the end", async ({ page }) => {
   await mockHub(page);
   await open(page, 1440);
@@ -57,8 +59,12 @@ test("1440px: a click in the quiet area under the rows puts the caret at the end
   const card = await page.locator('[data-slot="template-card"]').boundingBox();
   expect(card!.y + card!.height - (rows!.y + rows!.height)).toBeGreaterThan(40);
   await area.click({ position: { x: 40, y: (await area.boundingBox())!.height - 12 } });
+  await expect(page.getByTestId("template-caret")).toContainText("Ln 4,");
   await page.keyboard.type("Z");
-  await expect(page.getByRole("textbox", { name: "Template editor" })).toContainText(/Z$/);
+  const lines = await page
+    .getByRole("textbox", { name: "Template editor" })
+    .evaluate((el) => (el.textContent ?? "").replace(/\u200B/g, ""));
+  expect(lines).toMatch(/Z$/);
 });
 
 test("1440px: a new page's starter row is inside the card, right under the rows", async ({ page }) => {

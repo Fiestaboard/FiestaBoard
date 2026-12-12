@@ -4215,8 +4215,12 @@
     "bandLine": "{line} 行目",
     "bandLines": "{start}–{end} 行目",
     "pastBoardTitle": "最後の段より後 · 表示されません",
-    "pastBoardDetail": "{board} は {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}",
-    "pastBoardDetailNoBoard": "ボードは {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}"
+    "pastBoardTitleMany": "最後の段より後 · 表示されません",
+    "pastBoardLines": "行 {start}–{end}",
+    "pastBoardRows": "{board} は {rows, plural, other {# 段}}です。",
+    "pastBoardRowsNoBoard": "ボードは {rows, plural, other {# 段}}です。",
+    "pastBoardDelete": "行 {start}–{end} を削除",
+    "pastBoardDeleteOne": "行 {line} を削除"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "値",
     "chipsShowHint": "タイル幅の値 · または名前",
     "chipsShowInRich": "チップは Rich で表示されます",
-    "readoutBlankInMissing": "欠落データでは空"
+    "readoutBlankInMissing": "欠落データでは空",
+    "lastRow": "{board} の最終行は {row} 行目です",
+    "lastRowNoBoard": "ボードの最終行は {row} 行目です",
+    "endOfBoard": "{board} の終わり · {rows} 行",
+    "endOfBoardNoBoard": "ボードの終わり · {rows} 行"
   },
   "previewView": {
     "view": "表示",

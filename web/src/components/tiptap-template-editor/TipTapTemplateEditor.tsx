@@ -5,10 +5,11 @@
  */
 "use client";
 
+import { Extension } from "@tiptap/core";
 import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history";
 import { Fragment, type Node as PMNode, Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
-import { TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -60,7 +61,13 @@ import type { CellPaint, DrawBrush } from "./utils/draw-mode";
 import { brushToCell } from "./utils/draw-mode";
 import { parsePastedText, parseTemplateSimple, serializeTemplateSimple } from "./utils/serialization";
 import { buildStrokeTransaction } from "./utils/stroke-transaction";
-import { enterTransaction, isEmptyTemplateDoc } from "./utils/template-rows";
+import {
+  enterIntent,
+  enterTransaction,
+  isEmptyTemplateDoc,
+  lastContentEnd,
+  padToBoardRows,
+} from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
 import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
 
@@ -414,6 +421,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         setCaretState((current) => (current.line === next.line && current.column === next.column ? current : next)),
       [],
     );
+    // F6-3: Enter at the end of the last row adds nothing and says so for 4 s.
+    const [lastRowHint, setLastRowHint] = useState<number | null>(null);
+    const lastRowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const showLastRow = useCallback((row: number) => {
+      if (lastRowTimer.current) clearTimeout(lastRowTimer.current);
+      setLastRowHint(row);
+      lastRowTimer.current = setTimeout(() => setLastRowHint(null), 4000);
+    }, []);
+    useEffect(() => () => void (lastRowTimer.current && clearTimeout(lastRowTimer.current)), []);
     // F6-1: the chip the caret touches, read in the card's last row. Set only
     // when it changes (a ref guard, no same-value setState per key, #185).
     const [touched, setTouchedState] = useState<TouchedChipInfo | null>(null);
@@ -513,6 +529,17 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         OverflowCut,
         BoardWrap,
         TouchedChip,
+        // F6-3: an edit that joins lines puts blank rows back at the bottom.
+        Extension.create({
+          name: "boardRows",
+          addProseMirrorPlugins: () => [
+            new Plugin({
+              key: new PluginKey("boardRows"),
+              appendTransaction: (transactions, _old, state) =>
+                transactions.some((tr) => tr.docChanged) ? padToBoardRows(state, boardLinesRef.current) : null,
+            }),
+          ],
+        }),
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -547,6 +574,14 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             tool.focus();
             return true;
           }
+          // F6-3: Ctrl/⌘+End goes to the end of the last line with content, not
+          // into the blank rows a board template always holds.
+          if (event.key === "End" && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            const to = lastContentEnd(view.state.doc);
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, to)).scrollIntoView());
+            return true;
+          }
           // F6-1: Ctrl/⌘+Enter opens the chip the caret touches, as a double-click does.
           if (matchesShortcut(event, EDITOR_SHORTCUTS.openChip)) {
             const chip = view.state.selection.empty ? touchedChipAt(view.state.doc, view.state.selection.head) : null;
@@ -569,6 +604,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
             event.preventDefault();
             if (event.shiftKey) return true; // block Shift-Enter
+            // F6-3 (471:78182): at the end of a line with a blank row under it the
+            // caret moves into that row; at the end of the last row nothing is added.
+            const intent = enterIntent(view.state, boardLinesRef.current);
+            if (intent.kind === "move") {
+              view.dispatch(
+                view.state.tr.setSelection(TextSelection.create(view.state.doc, intent.to)).scrollIntoView(),
+              );
+              return true;
+            }
+            if (intent.kind === "lastRow") {
+              showLastRow(intent.row);
+              return true;
+            }
             // A fixed grid: the new row takes a blank one off the end (W-4).
             const tr = enterTransaction(view.state, boardLinesRef.current);
             if (tr) view.dispatch(tr);
@@ -1078,10 +1126,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onBlur: () => reportTouched(null, false),
       onFocus: ({ editor }) => {
         reportTouched(editor.state, true);
-        // Tabbing into an empty template starts on row 1, as a click does (W-4).
-        if (isEmptyTemplateDoc(editor.state.doc) && caretPosition(editor.state).line !== 1) {
-          editor.commands.setTextSelection(1);
-        }
+        // F6-3: blank rows are real lines; focus keeps the caret where a click put it.
         onFocus?.();
       },
     });
@@ -2038,7 +2083,30 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               >
                 {/* Separators trail the part before the caret, so a dropped part takes its
                     own; phones have no caret, so there the rows-past part leads with one. */}
-                <Text as="span" size="xs" data-testid="template-line-count" className="order-3">
+                {/* F6-3: Enter at the end of the last row says so here for 4 s, politely. */}
+                <Text
+                  as="span"
+                  size="xs"
+                  aria-live="polite"
+                  data-testid="template-last-row-hint"
+                  className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
+                >
+                  {lastRowHint !== null &&
+                    (boardName
+                      ? tCard("lastRow", { row: lastRowHint, board: boardName })
+                      : tCard("lastRowNoBoard", { row: lastRowHint }))}
+                  {lastRowHint !== null && (
+                    <Text as="span" size="xs" className="max-md:hidden">
+                      {" · "}
+                    </Text>
+                  )}
+                </Text>
+                <Text
+                  as="span"
+                  size="xs"
+                  data-testid="template-line-count"
+                  className={cn("order-3", lastRowHint !== null && "hidden")}
+                >
                   <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
                     {/* Y-7: with wrapped lines the count says lines and the board rows they take. */}
                     {continuationRows.size > 0
@@ -2086,28 +2154,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
                 minHeight: `calc(${boardLines * 1.5 + 1.25}rem + ${rulerHeight}px)`,
               }}
-              // An empty template is one blank page: a click anywhere in it starts on
-              // row 1, so the first line is row 1 (W-4, 306:28127).
-              onMouseDownCapture={(event) => {
-                if (event.button !== 0 || !empty || !editor) return;
-                event.preventDefault();
-                // Synchronously: TipTap's focus() waits a frame, and keys typed
-                // in that frame would land nowhere.
-                editor.view.focus();
-                editor.commands.setTextSelection(1);
-              }}
               // The card fills its column (UX-3-1): a click in the empty stretch under
               // the last row puts the caret at the end, as Docs and VS Code do.
               onMouseDown={(event) => {
-                // An empty template's click was already put on row 1 above.
                 if (event.button !== 0 || event.defaultPrevented || event.target !== event.currentTarget || !editor)
                   return;
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
-                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                // Synchronously: keys typed in the frame focus() waits would be lost.
+                // The end of the last line with content, as Ctrl+End (F6-3).
                 editor.view.focus();
-                editor.chain().focus("end").run();
+                editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
               }}
             >
               {/* Rows past the board's height (UX-3-4): tinted so a row made by Enter
@@ -2217,8 +2275,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                           lineHeight: "1.5rem",
                           // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
                           color:
+                            // F6-3: a line past the board with content has a red number; blank padding stays muted (BB-E-18).
                             i >= boardLines && isOverLineLimit
-                              ? "var(--warning)"
+                              ? "var(--destructive)"
                               : i === currentLineIndex
                                 ? "var(--foreground)"
                                 : "var(--muted-foreground)",
@@ -2345,6 +2404,35 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                   </Text>
                 </Box>
               </Flex>
+              {/* F6-3 (471:78182): lines past the board are drawn under "End of
+                  Kitchen · 6 rows", dimmed, with red numbers. */}
+              {rowsPastBoard > 0 && (
+                <Box
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1.5"
+                  style={{ top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`, height: `${pastBoardHeight}px` }}
+                >
+                  <Box className="absolute inset-0 bg-background/45" />
+                  <Flex
+                    align="center"
+                    gap="2"
+                    data-testid="template-end-of-board"
+                    className="absolute inset-x-0 top-0 h-3 -translate-y-1/2 text-[10px] leading-none text-destructive"
+                  >
+                    <Box className="h-px w-6 shrink-0 bg-destructive" />
+                    <Text
+                      as="span"
+                      size="xs"
+                      className="shrink-0 bg-background px-1 font-mono text-[10px] text-destructive"
+                    >
+                      {boardName
+                        ? tCard("endOfBoard", { board: boardName, rows: boardLines })
+                        : tCard("endOfBoardNoBoard", { rows: boardLines })}
+                    </Text>
+                    <Box className="h-px flex-1 bg-destructive" />
+                  </Flex>
+                </Box>
+              )}
             </Box>
             {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
                 page's "Or start from" row (306:28127 draws it inside the card). */}
@@ -2365,8 +2453,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     return;
                   event.preventDefault();
                   editor.view.focus();
-                  if (empty) editor.commands.setTextSelection(1);
-                  else editor.chain().focus("end").run();
+                  editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
                 }}
               >
                 {cardFooter}

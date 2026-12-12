@@ -4215,8 +4215,12 @@
     "bandLine": "rad {line}",
     "bandLines": "rader {start}–{end}",
     "pastBoardTitle": "Efter sista raden · visas inte",
-    "pastBoardDetail": "{board} har {rows, plural, one {# rad} other {# rader}} · sidan har {lines, plural, one {# textrad} other {# textrader}}",
-    "pastBoardDetailNoBoard": "Tavlan har {rows, plural, one {# rad} other {# rader}} · sidan har {lines, plural, one {# textrad} other {# textrader}}"
+    "pastBoardTitleMany": "Efter sista raden · visas inte",
+    "pastBoardLines": "Rader {start}–{end}",
+    "pastBoardRows": "{board} har {rows, plural, one {# rad} other {# rader}}.",
+    "pastBoardRowsNoBoard": "Tavlan har {rows, plural, one {# rad} other {# rader}}.",
+    "pastBoardDelete": "Ta bort rader {start}–{end}",
+    "pastBoardDeleteOne": "Ta bort rad {line}"
   },
   "creatorIde": {
     "regionLabel": "Skaparens IDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Värden",
     "chipsShowHint": "Värden i brickbredd · eller namn",
     "chipsShowInRich": "Chippen visas i Rich",
-    "readoutBlankInMissing": "tomt i Saknas"
+    "readoutBlankInMissing": "tomt i Saknas",
+    "lastRow": "Rad {row} är sista raden på {board}",
+    "lastRowNoBoard": "Rad {row} är sista raden på tavlan",
+    "endOfBoard": "Slut på {board} · {rows, plural, one {# rad} other {# rader}}",
+    "endOfBoardNoBoard": "Slut på tavlan · {rows, plural, one {# rad} other {# rader}}"
   },
   "previewView": {
     "view": "Visa",

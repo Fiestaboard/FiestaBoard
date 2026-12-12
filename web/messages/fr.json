@@ -4215,8 +4215,12 @@
     "bandLine": "ligne {line}",
     "bandLines": "lignes {start}–{end}",
     "pastBoardTitle": "Après la dernière rangée · ne s’affichera pas",
-    "pastBoardDetail": "{board} a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}",
-    "pastBoardDetailNoBoard": "Le tableau a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}"
+    "pastBoardTitleMany": "Après la dernière rangée · ne s’afficheront pas",
+    "pastBoardLines": "Lignes {start}–{end}",
+    "pastBoardRows": "{board} a {rows, plural, one {# rangée} other {# rangées}}.",
+    "pastBoardRowsNoBoard": "Le tableau a {rows, plural, one {# rangée} other {# rangées}}.",
+    "pastBoardDelete": "Supprimer les lignes {start}–{end}",
+    "pastBoardDeleteOne": "Supprimer la ligne {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE du créateur",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Valeurs",
     "chipsShowHint": "Valeurs à la largeur des tuiles · ou noms",
     "chipsShowInRich": "Les puces s’affichent en Rich",
-    "readoutBlankInMissing": "vide dans Manquant"
+    "readoutBlankInMissing": "vide dans Manquant",
+    "lastRow": "La ligne {row} est la dernière de {board}",
+    "lastRowNoBoard": "La ligne {row} est la dernière du tableau",
+    "endOfBoard": "Fin de {board} · {rows, plural, one {# ligne} other {# lignes}}",
+    "endOfBoardNoBoard": "Fin du tableau · {rows, plural, one {# ligne} other {# lignes}}"
   },
   "previewView": {
     "view": "Affichage",

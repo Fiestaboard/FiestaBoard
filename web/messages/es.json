@@ -4215,8 +4215,12 @@
     "bandLine": "línea {line}",
     "bandLines": "líneas {start}–{end}",
     "pastBoardTitle": "Más allá de la última fila · no se mostrará",
-    "pastBoardDetail": "{board} tiene {rows, plural, one {# fila} other {# filas}} · esta página tiene {lines, plural, one {# línea} other {# líneas}}",
-    "pastBoardDetailNoBoard": "El tablero tiene {rows, plural, one {# fila} other {# filas}} · esta página tiene {lines, plural, one {# línea} other {# líneas}}"
+    "pastBoardTitleMany": "Tras la última fila · no se mostrarán",
+    "pastBoardLines": "Líneas {start}–{end}",
+    "pastBoardRows": "{board} tiene {rows, plural, one {# fila} other {# filas}}.",
+    "pastBoardRowsNoBoard": "El tablero tiene {rows, plural, one {# fila} other {# filas}}.",
+    "pastBoardDelete": "Eliminar líneas {start}–{end}",
+    "pastBoardDeleteOne": "Eliminar línea {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creador",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Valores",
     "chipsShowHint": "Valores al ancho de las fichas · o nombres",
     "chipsShowInRich": "Los chips se muestran en Rich",
-    "readoutBlankInMissing": "vacío en Faltante"
+    "readoutBlankInMissing": "vacío en Faltante",
+    "lastRow": "La fila {row} es la última de {board}",
+    "lastRowNoBoard": "La fila {row} es la última del tablero",
+    "endOfBoard": "Fin de {board} · {rows, plural, one {# fila} other {# filas}}",
+    "endOfBoardNoBoard": "Fin del tablero · {rows, plural, one {# fila} other {# filas}}"
   },
   "previewView": {
     "view": "Vista",

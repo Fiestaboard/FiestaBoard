@@ -4215,8 +4215,12 @@
     "bandLine": "{line}. satır",
     "bandLines": "{start}–{end}. satırlar",
     "pastBoardTitle": "Son sıranın ötesinde · gösterilmeyecek",
-    "pastBoardDetail": "{board} {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}",
-    "pastBoardDetailNoBoard": "Pano {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}"
+    "pastBoardTitleMany": "Son sıranın ötesinde · gösterilmeyecek",
+    "pastBoardLines": "{start}–{end}. satırlar",
+    "pastBoardRows": "{board} {rows, plural, other {# sıra}} içerir.",
+    "pastBoardRowsNoBoard": "Pano {rows, plural, other {# sıra}} içerir.",
+    "pastBoardDelete": "{start}–{end}. satırları sil",
+    "pastBoardDeleteOne": "{line}. satırı sil"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Değerler",
     "chipsShowHint": "Karo genişliğinde değerler · veya adlar",
     "chipsShowInRich": "Çipler Rich’te görünür",
-    "readoutBlankInMissing": "Eksik verilerde boş"
+    "readoutBlankInMissing": "Eksik verilerde boş",
+    "lastRow": "{row}. satır {board} üzerindeki son satır",
+    "lastRowNoBoard": "{row}. satır panodaki son satır",
+    "endOfBoard": "{board} sonu · {rows} satır",
+    "endOfBoardNoBoard": "Pano sonu · {rows} satır"
   },
   "previewView": {
     "view": "Görünüm",

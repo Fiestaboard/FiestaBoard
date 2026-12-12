@@ -4215,8 +4215,12 @@
     "bandLine": "wiersz {line}",
     "bandLines": "wiersze {start}–{end}",
     "pastBoardTitle": "Za ostatnim rzędem · nie zostanie pokazany",
-    "pastBoardDetail": "{board} ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
-    "pastBoardDetailNoBoard": "Tablica ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}"
+    "pastBoardTitleMany": "Za ostatnim wierszem · nie zostaną pokazane",
+    "pastBoardLines": "Linie {start}–{end}",
+    "pastBoardRows": "{board} ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}.",
+    "pastBoardRowsNoBoard": "Tablica ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}.",
+    "pastBoardDelete": "Usuń linie {start}–{end}",
+    "pastBoardDeleteOne": "Usuń linię {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE twórcy",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Wartości",
     "chipsShowHint": "Wartości w szerokości kafelków · lub nazwy",
     "chipsShowInRich": "Chipy są widoczne w Rich",
-    "readoutBlankInMissing": "puste w trybie Brak danych"
+    "readoutBlankInMissing": "puste w trybie Brak danych",
+    "lastRow": "Wiersz {row} to ostatni wiersz na {board}",
+    "lastRowNoBoard": "Wiersz {row} to ostatni wiersz tablicy",
+    "endOfBoard": "Koniec {board} · {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "endOfBoardNoBoard": "Koniec tablicy · {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}"
   },
   "previewView": {
     "view": "Widok",

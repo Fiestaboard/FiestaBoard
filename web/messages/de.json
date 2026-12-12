@@ -4215,8 +4215,12 @@
     "bandLine": "Zeile {line}",
     "bandLines": "Zeilen {start}–{end}",
     "pastBoardTitle": "Hinter der letzten Reihe · wird nicht angezeigt",
-    "pastBoardDetail": "{board} hat {rows, plural, one {# Reihe} other {# Reihen}} · diese Seite hat {lines, plural, one {# Zeile} other {# Zeilen}}",
-    "pastBoardDetailNoBoard": "Das Board hat {rows, plural, one {# Reihe} other {# Reihen}} · diese Seite hat {lines, plural, one {# Zeile} other {# Zeilen}}"
+    "pastBoardTitleMany": "Hinter der letzten Reihe · werden nicht angezeigt",
+    "pastBoardLines": "Zeilen {start}–{end}",
+    "pastBoardRows": "{board} hat {rows, plural, one {# Reihe} other {# Reihen}}.",
+    "pastBoardRowsNoBoard": "Die Tafel hat {rows, plural, one {# Reihe} other {# Reihen}}.",
+    "pastBoardDelete": "Zeilen {start}–{end} löschen",
+    "pastBoardDeleteOne": "Zeile {line} löschen"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Werte",
     "chipsShowHint": "Werte in Kachelbreite · oder Namen",
     "chipsShowInRich": "Chips zeigen nur in Rich",
-    "readoutBlankInMissing": "leer in „Fehlend“"
+    "readoutBlankInMissing": "leer in „Fehlend“",
+    "lastRow": "Zeile {row} ist die letzte Zeile auf {board}",
+    "lastRowNoBoard": "Zeile {row} ist die letzte Zeile der Tafel",
+    "endOfBoard": "Ende von {board} · {rows, plural, one {# Zeile} other {# Zeilen}}",
+    "endOfBoardNoBoard": "Ende der Tafel · {rows, plural, one {# Zeile} other {# Zeilen}}"
   },
   "previewView": {
     "view": "Ansicht",

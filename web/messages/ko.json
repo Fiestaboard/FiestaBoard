@@ -4215,8 +4215,12 @@
     "bandLine": "{line}번째 줄",
     "bandLines": "{start}–{end}번째 줄",
     "pastBoardTitle": "마지막 행 다음 · 표시되지 않습니다",
-    "pastBoardDetail": "{board}에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다",
-    "pastBoardDetailNoBoard": "보드에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다"
+    "pastBoardTitleMany": "마지막 행 이후 · 표시되지 않음",
+    "pastBoardLines": "{start}–{end}줄",
+    "pastBoardRows": "{board}에는 {rows, plural, other {#행}}이 있습니다.",
+    "pastBoardRowsNoBoard": "보드에는 {rows, plural, other {#행}}이 있습니다.",
+    "pastBoardDelete": "{start}–{end}줄 삭제",
+    "pastBoardDeleteOne": "{line}줄 삭제"
   },
   "creatorIde": {
     "regionLabel": "크리에이터 IDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "값",
     "chipsShowHint": "타일 너비의 값 · 또는 이름",
     "chipsShowInRich": "칩은 Rich에서 표시됩니다",
-    "readoutBlankInMissing": "누락 데이터에서 비어 있음"
+    "readoutBlankInMissing": "누락 데이터에서 비어 있음",
+    "lastRow": "{row}행이 {board}의 마지막 행입니다",
+    "lastRowNoBoard": "{row}행이 보드의 마지막 행입니다",
+    "endOfBoard": "{board} 끝 · {rows}행",
+    "endOfBoardNoBoard": "보드 끝 · {rows}행"
   },
   "previewView": {
     "view": "보기",

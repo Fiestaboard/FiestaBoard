@@ -4215,8 +4215,12 @@
     "bandLine": "riga {line}",
     "bandLines": "righe {start}–{end}",
     "pastBoardTitle": "Oltre l’ultima fila · non verrà mostrata",
-    "pastBoardDetail": "{board} ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}",
-    "pastBoardDetailNoBoard": "La bacheca ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}"
+    "pastBoardTitleMany": "Oltre l’ultima fila · non verranno mostrate",
+    "pastBoardLines": "Righe {start}–{end}",
+    "pastBoardRows": "{board} ha {rows, plural, one {# fila} other {# file}}.",
+    "pastBoardRowsNoBoard": "Il tabellone ha {rows, plural, one {# fila} other {# file}}.",
+    "pastBoardDelete": "Elimina righe {start}–{end}",
+    "pastBoardDeleteOne": "Elimina riga {line}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creatore",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Valori",
     "chipsShowHint": "Valori alla larghezza delle tessere · o nomi",
     "chipsShowInRich": "I chip si vedono in Rich",
-    "readoutBlankInMissing": "vuoto in Mancante"
+    "readoutBlankInMissing": "vuoto in Mancante",
+    "lastRow": "La riga {row} è l’ultima di {board}",
+    "lastRowNoBoard": "La riga {row} è l’ultima del tabellone",
+    "endOfBoard": "Fine di {board} · {rows, plural, one {# riga} other {# righe}}",
+    "endOfBoardNoBoard": "Fine del tabellone · {rows, plural, one {# riga} other {# righe}}"
   },
   "previewView": {
     "view": "Vista",

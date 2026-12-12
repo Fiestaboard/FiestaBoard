@@ -4215,8 +4215,12 @@
     "bandLine": "regel {line}",
     "bandLines": "regels {start}–{end}",
     "pastBoardTitle": "Na de laatste rij · wordt niet getoond",
-    "pastBoardDetail": "{board} heeft {rows, plural, one {# rij} other {# rijen}} · deze pagina heeft {lines, plural, one {# regel} other {# regels}}",
-    "pastBoardDetailNoBoard": "Het bord heeft {rows, plural, one {# rij} other {# rijen}} · deze pagina heeft {lines, plural, one {# regel} other {# regels}}"
+    "pastBoardTitleMany": "Na de laatste rij · worden niet getoond",
+    "pastBoardLines": "Regels {start}–{end}",
+    "pastBoardRows": "{board} heeft {rows, plural, one {# rij} other {# rijen}}.",
+    "pastBoardRowsNoBoard": "Het bord heeft {rows, plural, one {# rij} other {# rijen}}.",
+    "pastBoardDelete": "Regels {start}–{end} verwijderen",
+    "pastBoardDeleteOne": "Regel {line} verwijderen"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",
@@ -4621,7 +4625,11 @@
     "chipsValues": "Waarden",
     "chipsShowHint": "Waarden op tegelbreedte · of namen",
     "chipsShowInRich": "Chips tonen in Rich",
-    "readoutBlankInMissing": "leeg in Ontbrekend"
+    "readoutBlankInMissing": "leeg in Ontbrekend",
+    "lastRow": "Rij {row} is de laatste rij op {board}",
+    "lastRowNoBoard": "Rij {row} is de laatste rij op het bord",
+    "endOfBoard": "Einde van {board} · {rows, plural, one {# rij} other {# rijen}}",
+    "endOfBoardNoBoard": "Einde van het bord · {rows, plural, one {# rij} other {# rijen}}"
   },
   "previewView": {
     "view": "Weergave",
