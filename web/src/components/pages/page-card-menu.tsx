@@ -163,9 +163,13 @@ export function PageCardMenu({
   const rename = useMutation({
     mutationFn: (name: string) => api.updatePage(page.id, { name, expected_revision: page.revision ?? undefined }),
     onSuccess: async (data) => {
-      const cardSelector = `[data-section-item="${CSS.escape(page.id)}"]`;
+      // This card's own element, never a document-wide lookup: a rename that
+      // lands after this menu has unmounted (the library left, or remounted)
+      // found another card with the same page id and took focus from
+      // whatever was in use (the flake in page-card-menu's rename tests).
+      const ownCard = () => rootRef.current?.querySelector<HTMLElement>("[data-section-item]") ?? null;
       const pageTop = () => {
-        const el = document.querySelector<HTMLElement>(cardSelector);
+        const el = ownCard();
         return el ? el.getBoundingClientRect().top + window.scrollY : null;
       };
       const before = pageTop();
@@ -177,17 +181,15 @@ export function PageCardMenu({
       // resolves before the grid re-sorts and paints, so wait until the card
       // has moved (or a moment has passed: the name kept its place), then
       // centre it if it is out of view and put focus on its ···.
-      for (let frame = 0; frame < 30 && pageTop() === before; frame++) {
+      for (let frame = 0; frame < 30 && ownCard() && pageTop() === before; frame++) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      const card = document.querySelector<HTMLElement>(cardSelector);
+      const card = ownCard();
       if (!card) return;
       const rect = card.getBoundingClientRect();
       if (rect.top < 0 || rect.bottom > window.innerHeight) card.scrollIntoView({ block: "center" });
-      card.closest("[data-page-card-menu]")?.querySelector<HTMLElement>("[data-page-card-actions]")?.focus({
-        preventScroll: true,
-      });
+      rootRef.current?.querySelector<HTMLElement>("[data-page-card-actions]")?.focus({ preventScroll: true });
     },
     onError: (error: Error) => {
       // Review S1: a stale revision. Re-read the library so the retry carries

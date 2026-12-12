@@ -5,7 +5,7 @@
  * the editor's own Show now step and delete confirmation, and no board action.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -475,6 +475,39 @@ describe("PageCardMenu (X-10)", () => {
   });
 
   // Review S2: a name in use is allowed, but said.
+  // The flake in "notes when another page already has the name": a rename
+  // that landed after its card was gone (the test had ended) still looked
+  // the card up in the whole document, found the next card with the same
+  // page id and put focus on its ···, out from under the field being typed in.
+  it("leaves focus alone when a rename lands after its card is gone", async () => {
+    let answer!: () => void;
+    server.use(
+      http.put(
+        "/api/v1/pages/:id",
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () =>
+              resolve(HttpResponse.json({ page: { ...page, name: "Lunch board" }, incompatible_references: [] }));
+          }),
+      ),
+    );
+    const { user, menu } = await openMenu();
+    await user.click(within(menu).getByRole("menuitem", { name: "Rename…" }));
+    await user.type(await screen.findByRole("textbox", { name: "Page name" }), "{Enter}");
+    await waitFor(() => expect(answer).toBeTypeOf("function"));
+    cleanup();
+    // The same page's card again (as the next test, or the library after a remount), and a field in use.
+    renderMenu();
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    answer();
+    // The rename waits up to 30 frames for the card to re-sort, then focuses.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(field).toHaveFocus();
+    field.remove();
+  });
+
   it("notes when another page already has the name", async () => {
     const { user, menu } = await openMenu();
     await user.click(within(menu).getByRole("menuitem", { name: "Rename…" }));
