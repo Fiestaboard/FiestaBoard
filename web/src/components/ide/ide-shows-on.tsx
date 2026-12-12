@@ -102,6 +102,8 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
   const stop = useMutation({
     mutationFn: (boardId: string) => api.clearTemporaryOverride(boardId),
     onSuccess: (_result, boardId) => {
+      // A retry that works takes the earlier failure's toast with it (FABLE-2675).
+      toast.dismiss(`stop-${boardId}`);
       nudgeDisplay(boardId);
       refresh();
       reread();
@@ -109,7 +111,7 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
     // FABLE-2662 deferral 3: the hub kept the page up, so the row stays and says nothing new.
     onError: (_error, boardId) => {
       const name = ide.boards.find((board) => board.id === boardId)?.name ?? boardId;
-      toast.error(tq("stopFailed", { board: name }));
+      toast.error(tq("stopFailed", { board: name }), { id: `stop-${boardId}` });
     },
   });
   const held = ide.showsOn.showingNow.filter((showing) => showing.override || showing.pinned);
@@ -172,6 +174,8 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
         isPrimary={ide.boards[0]?.id === changeOn}
         scheduleEnabled={false}
         currentPageId={pageId}
+        // A timed hold ends back on the pin: name it, as Home does (FABLE-2675).
+        manualPageName={ide.builder.snapshot?.name ?? ide.pages.find((page) => page.id === pageId)?.name}
         nextChange={null}
         onShown={reread}
       />
