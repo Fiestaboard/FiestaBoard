@@ -1733,8 +1733,6 @@
     "richEditor": "리치",
     "plainEditor": "일반",
     "editorModeAriaLabel": "편집기 모드",
-    "richEditorAriaLabel": "리치 편집기",
-    "plainTextAriaLabel": "일반 텍스트",
     "deletePageTitle": "페이지 삭제",
     "deletePageConfirmation": "\"{pageName}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
     "deletePageConfirmationGeneric": "\"이 페이지\"를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",

@@ -1733,8 +1733,6 @@
     "richEditor": "Визуальный",
     "plainEditor": "Текстовый",
     "editorModeAriaLabel": "Режим редактора",
-    "richEditorAriaLabel": "Визуальный редактор",
-    "plainTextAriaLabel": "Текстовый редактор",
     "deletePageTitle": "Удалить страницу",
     "deletePageConfirmation": "Вы уверены, что хотите удалить «{pageName}»? Это действие нельзя отменить.",
     "deletePageConfirmationGeneric": "Вы уверены, что хотите удалить «эту страницу»? Это действие нельзя отменить.",

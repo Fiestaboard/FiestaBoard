@@ -1733,8 +1733,6 @@
     "richEditor": "Ricco",
     "plainEditor": "Semplice",
     "editorModeAriaLabel": "Modalità editor",
-    "richEditorAriaLabel": "Editor avanzato",
-    "plainTextAriaLabel": "Testo semplice",
     "deletePageTitle": "Elimina pagina",
     "deletePageConfirmation": "Sei sicuro di voler eliminare \"{pageName}\"? Questa azione non può essere annullata.",
     "deletePageConfirmationGeneric": "Sei sicuro di voler eliminare \"questa pagina\"? Questa azione non può essere annullata.",

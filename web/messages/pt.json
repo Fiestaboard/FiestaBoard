@@ -1733,8 +1733,6 @@
     "richEditor": "Rico",
     "plainEditor": "Simples",
     "editorModeAriaLabel": "Modo do editor",
-    "richEditorAriaLabel": "Editor Rico",
-    "plainTextAriaLabel": "Texto Simples",
     "deletePageTitle": "Excluir Página",
     "deletePageConfirmation": "Tem certeza que deseja excluir \"{pageName}\"? Esta ação não pode ser desfeita.",
     "deletePageConfirmationGeneric": "Tem certeza que deseja excluir \"esta página\"? Esta ação não pode ser desfeita.",

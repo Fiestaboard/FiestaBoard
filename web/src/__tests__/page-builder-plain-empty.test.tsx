@@ -205,7 +205,7 @@ it("does not show new-page starter actions for a saved page", async () => {
 it("keeps leading whitespace when the new page receives its first plain-text edit", async () => {
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   const input = screen.getByRole("textbox", { name: /template/i });
   fireEvent.change(input, { target: { value: " " } });
   expect(input).toHaveValue(" ");
@@ -216,7 +216,7 @@ it("preserves an authored blank first line before typing plain text", async () =
   const user = userEvent.setup();
   const ref = createRef<PageBuilderHandle>();
   render(<PageBuilder ref={ref} onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   const input = screen.getByRole("textbox", { name: /template/i });
   await user.type(input, "{Enter}");
   expect(input).toHaveValue("\n");

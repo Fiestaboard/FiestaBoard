@@ -70,7 +70,7 @@ async function openMore() {
   const user = userEvent.setup();
   render(<PageBuilder pageId="page-1" onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByDisplayValue("Weather Page");
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   await screen.findByRole("switch", { name: "Mirror to board while editing" });
   return user;

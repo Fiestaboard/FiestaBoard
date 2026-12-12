@@ -1733,8 +1733,6 @@
     "richEditor": "Enriquecido",
     "plainEditor": "Texto plano",
     "editorModeAriaLabel": "Modo del editor",
-    "richEditorAriaLabel": "Editor enriquecido",
-    "plainTextAriaLabel": "Texto plano",
     "deletePageTitle": "Eliminar página",
     "deletePageConfirmation": "¿Estás seguro de que quieres eliminar \"{pageName}\"? Esta acción no se puede deshacer.",
     "deletePageConfirmationGeneric": "¿Estás seguro de que quieres eliminar \"esta página\"? Esta acción no se puede deshacer.",

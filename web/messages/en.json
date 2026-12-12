@@ -1645,8 +1645,6 @@
     "richEditor": "Rich",
     "plainEditor": "Plain",
     "editorModeAriaLabel": "Editor mode",
-    "richEditorAriaLabel": "Rich Editor",
-    "plainTextAriaLabel": "Plain Text",
     "deletePageTitle": "Delete Page",
     "deletePageConfirmation": "Are you sure you want to delete \"{pageName}\"? This action cannot be undone.",
     "deletePageConfirmationGeneric": "Are you sure you want to delete \"this page\"? This action cannot be undone.",

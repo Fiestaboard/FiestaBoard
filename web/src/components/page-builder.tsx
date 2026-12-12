@@ -886,6 +886,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tipTapRef = useRef<TipTapTemplateEditorHandle>(null);
   const plainTextRef = useRef<PlainTextEditorHandle>(null);
   const [plainHistory, setPlainHistory] = useState({ canUndo: false, canRedo: false });
+  const [plainSelection, setPlainSelection] = useState(false);
   const richTemplateContainerRef = useRef<HTMLDivElement>(null);
   const plainTemplateContainerRef = useRef<HTMLDivElement>(null);
   // Metadata history keyed to stroke boundaries: done/undone mirror the
@@ -2927,23 +2928,45 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       align="center"
       gap="2"
       // In the card the title keeps its width and the count truncates first (Den TV, 1440).
-      className={cn(templateCardHeader ? "shrink-0" : "w-full min-w-0 justify-between")}
+      className={cn(templateCardHeader || plainCard ? "shrink-0" : "w-full min-w-0 justify-between")}
     >
       <label htmlFor="page-template-plain" className="text-sm font-semibold">
         {baselineDisplay ? tTouch("plainTemplate") : t("templateLabel")}
       </label>
-      {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field. */}
+      <Flex
+        align="center"
+        role="group"
+        aria-label={t("editorModeAriaLabel")}
+        className="border rounded-md overflow-hidden"
+      >
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => handleEditorModeChange("rich")}
+          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
+          disabled={baselineDisplay}
+          aria-pressed={!baselineDisplay && editorMode === "rich"}
+        >
+          {t("richEditor")}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => handleEditorModeChange("plain")}
+          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
+          aria-pressed={baselineDisplay || editorMode === "plain"}
+        >
+          {t("plainEditor")}
+        </Button>
+      </Flex>
+      {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
+        after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
       {plainCard && (
         <Popover>
           <Tooltip>
             <TooltipTrigger asChild>
               <PopoverTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  className="ms-auto rounded-full"
-                  aria-label={tPlain("syntaxTitle")}
-                >
+                <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={tPlain("syntaxTitle")}>
                   <CircleHelp aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
@@ -2960,34 +2983,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           </PopoverContent>
         </Popover>
       )}
-      <Flex
-        align="center"
-        role="group"
-        aria-label={t("editorModeAriaLabel")}
-        className="border rounded-md overflow-hidden"
-      >
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => handleEditorModeChange("rich")}
-          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          aria-label={t("richEditorAriaLabel")}
-          disabled={baselineDisplay}
-          aria-pressed={!baselineDisplay && editorMode === "rich"}
-        >
-          {t("richEditor")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => handleEditorModeChange("plain")}
-          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          aria-label={t("plainTextAriaLabel")}
-          aria-pressed={baselineDisplay || editorMode === "plain"}
-        >
-          {t("plainEditor")}
-        </Button>
-      </Flex>
     </Flex>
   );
 
@@ -4126,6 +4121,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   onUndo={() => plainTextRef.current?.undo()}
                   onRedo={() => plainTextRef.current?.redo()}
                   onInsert={(text) => plainTextRef.current?.insert(text)}
+                  hasSelection={plainSelection}
+                  onFocus={() => plainTextRef.current?.focus()}
                   moreContent={mirrorMoreContent}
                 />
               )}
@@ -4385,8 +4382,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             plainCard && splitWorkspace && "min-h-(--preview-card-h)",
                           )}
                         >
-                          {plainCard && templateTitle}
                           <PlainTextEditor
+                            // Y-5: one card header in both modes, the title and count inside the card.
+                            header={plainCard ? templateTitle : undefined}
+                            variableSuggestions={plainCard}
+                            onSelectionChange={setPlainSelection}
                             fill={plainCard && splitWorkspace}
                             ref={plainTextRef}
                             onHistoryChange={setPlainHistory}

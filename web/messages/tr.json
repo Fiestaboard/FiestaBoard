@@ -1733,8 +1733,6 @@
     "richEditor": "Zengin",
     "plainEditor": "Düz",
     "editorModeAriaLabel": "Düzenleyici modu",
-    "richEditorAriaLabel": "Zengin Düzenleyici",
-    "plainTextAriaLabel": "Düz Metin",
     "deletePageTitle": "Sayfayı Sil",
     "deletePageConfirmation": "\"{pageName}\" sayfasını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
     "deletePageConfirmationGeneric": "\"Bu sayfayı\" silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",

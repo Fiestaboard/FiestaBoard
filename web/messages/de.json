@@ -1733,8 +1733,6 @@
     "richEditor": "Rich",
     "plainEditor": "Klartext",
     "editorModeAriaLabel": "Editormodus",
-    "richEditorAriaLabel": "Rich-Editor",
-    "plainTextAriaLabel": "Klartext",
     "deletePageTitle": "Seite löschen",
     "deletePageConfirmation": "Sind Sie sicher, dass Sie \"{pageName}\" löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
     "deletePageConfirmationGeneric": "Sind Sie sicher, dass Sie \"diese Seite\" löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",

@@ -3,6 +3,7 @@
 import { Box, List, ListItem, Text, Textarea } from "@fiestaboard/ui";
 import { forwardRef, type ReactNode, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
+import { PlainVariableSuggestion } from "@/components/plain-variable-suggestion";
 import { useTranslations } from "@/i18n/translations";
 import { usedLineCount } from "@/lib/complex-editing";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,8 @@ export interface PlainTextEditorHandle {
   cut: () => Promise<void>;
   copy: () => Promise<void>;
   paste: () => Promise<void>;
+  /** Put focus back in the field, selection kept. */
+  focus: () => void;
 }
 
 export interface PlainTextHistoryState {
@@ -55,6 +58,16 @@ interface PlainTextEditorProps {
   help?: ReactNode;
   /** Grow to the height the host gives it (the card filling its column, FABLE-2677). */
   fill?: boolean;
+  /** The field has a selection or not (the toolbar's Cut and Copy, Y-5). */
+  onSelectionChange?: (hasSelection: boolean) => void;
+  /**
+   * The card's header row, as the rich card draws it (Y-5): the host's title on
+   * the left, the line count on the right, inside the card. Replaces the
+   * counter under the field.
+   */
+  header?: ReactNode;
+  /** `{{` opens the variable list at the caret, as in Rich (Y-5). */
+  variableSuggestions?: boolean;
 }
 
 /**
@@ -101,10 +114,14 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
     lineMarkerTitle,
     help,
     fill = false,
+    onSelectionChange,
+    header,
+    variableSuggestions = false,
   }: PlainTextEditorProps,
   ref,
 ) {
   const t = useTranslations("plainTextEditor");
+  const tCard = useTranslations("templateCard");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<HTMLElement>(null);
@@ -245,6 +262,7 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
         commit(next, snapshot());
         restoreSelection({ value: next, start: start + text.length, end: start + text.length });
       },
+      focus: () => textareaRef.current?.focus(),
       undo: () => travel("undo"),
       redo: () => travel("redo"),
       async copy() {
@@ -276,6 +294,24 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
     }),
     [commit, restoreSelection, snapshot, travel],
   );
+
+  /** Replace a range with text as one undo step, caret after it (the `{{` list's pick). */
+  const replaceRange = useCallback(
+    (from: number, to: number, text: string) => {
+      const next = history.current.value.slice(0, from) + text + history.current.value.slice(to);
+      commit(next, snapshot());
+      restoreSelection({ value: next, start: from + text.length, end: from + text.length });
+    },
+    [commit, restoreSelection, snapshot],
+  );
+  const lastSelection = useRef(false);
+  const reportSelection = () => {
+    const textarea = textareaRef.current;
+    const selected = !!textarea && textarea.selectionStart !== textarea.selectionEnd;
+    if (selected === lastSelection.current) return;
+    lastSelection.current = selected;
+    onSelectionChange?.(selected);
+  };
 
   const computeLineHeights = useCallback(() => {
     const mirror = mirrorRef.current;
@@ -378,112 +414,134 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
         }}
       />
 
-      {/* Editor with line numbers */}
+      {/* Editor with line numbers; with a header, the rich card's shape (Y-5). */}
       <Box
+        data-slot={header !== undefined ? "template-card" : undefined}
         className={cn(
           "flex rounded-md border overflow-hidden bg-background",
+          header !== undefined && "flex-col",
           fill && "flex-1",
           "focus-within:outline-none focus-within:ring-1 focus-within:ring-ring",
           isOverLimit && "border-warning focus-within:ring-warning",
         )}
       >
-        {/* Line numbers gutter */}
-        <Box
-          ref={lineNumbersRef}
-          className="select-none overflow-hidden bg-muted/40 border-r shrink-0 text-right"
-          style={{
-            fontSize: "0.75rem",
-            lineHeight: "1.5rem",
-            color: "var(--muted-foreground)",
-            opacity: 0.7,
-            paddingTop: "0.5rem",
-            paddingBottom: "0.5rem",
-            paddingLeft: "0.375rem",
-            paddingRight: "0.375rem",
-            minWidth: "2rem",
-          }}
-          aria-hidden="true"
-        >
-          {gutterNumbers.map(({ height, label }) => (
-            <Box
-              key={label}
-              style={{
-                height: `${height}px`,
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "flex-end",
-                paddingTop: "0.15rem",
-              }}
+        {header !== undefined && (
+          <Box data-slot="template-card-header" className="flex min-h-8 items-center justify-between gap-3 px-3 pt-2">
+            {header}
+            <Text
+              as="p"
+              size="xs"
+              data-testid="template-line-count"
+              className={cn(
+                "min-w-0 truncate font-mono tabular-nums",
+                isOverLimit ? "text-warning font-medium" : "text-muted-foreground",
+              )}
             >
-              {label}
-            </Box>
-          ))}
-        </Box>
-
-        {/* Textarea — border handled by wrapper above */}
-        <Textarea
-          id={id}
-          ref={textareaRef}
-          value={value}
-          onChange={handleChange}
-          onSelect={() => {
-            history.current.selection = {
-              start: textareaRef.current?.selectionStart ?? 0,
-              end: textareaRef.current?.selectionEnd ?? 0,
-            };
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || history.current.composition) return;
-            if ((event.ctrlKey || event.metaKey) && !event.altKey && ["z", "y"].includes(event.key.toLowerCase())) {
-              event.preventDefault();
-              travel(event.key.toLowerCase() === "y" || event.shiftKey ? "redo" : "undo");
-            } else history.current.before = snapshot();
-          }}
-          onCompositionStart={() => {
-            history.current.composition = snapshot();
-          }}
-          onCompositionEnd={() => {
-            const before = history.current.composition;
-            history.current.composition = null;
-            if (before && textareaRef.current) commit(textareaRef.current.value, before);
-          }}
-          onFocus={onFocus}
-          onScroll={handleScroll}
-          placeholder={effectivePlaceholder}
-          className={cn(
-            "font-mono resize-none overflow-y-auto flex-1",
-            "border-0 rounded-none shadow-none",
-            "focus-visible:ring-0 focus-visible:ring-offset-0",
-          )}
-          rows={boardLines}
-          style={{
-            minHeight: `${boardLines * 1.5}rem`,
-            lineHeight: "1.5rem",
-          }}
-        />
-
-        {/* Read-only markers (a pixel canvas's first row): beside the text, never in it */}
-        {hasMarkers && (
+              {tCard("lines", { used: usedLines, max: boardLines })}
+            </Text>
+          </Box>
+        )}
+        <Box className={cn("flex min-h-0", header !== undefined && "flex-1")}>
+          {/* Line numbers gutter */}
           <Box
-            ref={markersRef}
-            data-testid="line-markers"
-            className="select-none overflow-hidden border-l bg-muted/40 shrink-0 font-mono"
-            style={{ fontSize: "0.7rem", lineHeight: "1.5rem", paddingTop: "0.5rem", paddingBottom: "0.5rem" }}
+            ref={lineNumbersRef}
+            className="select-none overflow-hidden bg-muted/40 border-r shrink-0 text-right"
+            style={{
+              fontSize: "0.75rem",
+              lineHeight: "1.5rem",
+              color: "var(--muted-foreground)",
+              opacity: 0.7,
+              paddingTop: "0.5rem",
+              paddingBottom: "0.5rem",
+              paddingLeft: "0.375rem",
+              paddingRight: "0.375rem",
+              minWidth: "2rem",
+            }}
+            aria-hidden="true"
           >
             {gutterNumbers.map(({ height, label }) => (
-              <Box key={label} style={{ height: `${height}px` }} className="px-1.5 text-muted-foreground">
-                {(lineMarkers?.[label - 1] ?? []).map((marker) => (
-                  <Text as="span" size="xs" key={marker} title={lineMarkerTitle} className="mr-1 font-mono">
-                    {marker}
-                  </Text>
-                ))}
+              <Box
+                key={label}
+                style={{
+                  height: `${height}px`,
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "flex-end",
+                  paddingTop: "0.15rem",
+                }}
+              >
+                {label}
               </Box>
             ))}
           </Box>
-        )}
-      </Box>
 
-      {help !== undefined ? (
+          {/* Textarea — border handled by wrapper above */}
+          <Textarea
+            id={id}
+            ref={textareaRef}
+            value={value}
+            onChange={handleChange}
+            onSelect={() => {
+              history.current.selection = {
+                start: textareaRef.current?.selectionStart ?? 0,
+                end: textareaRef.current?.selectionEnd ?? 0,
+              };
+              reportSelection();
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || history.current.composition) return;
+              if ((event.ctrlKey || event.metaKey) && !event.altKey && ["z", "y"].includes(event.key.toLowerCase())) {
+                event.preventDefault();
+                travel(event.key.toLowerCase() === "y" || event.shiftKey ? "redo" : "undo");
+              } else history.current.before = snapshot();
+            }}
+            onCompositionStart={() => {
+              history.current.composition = snapshot();
+            }}
+            onCompositionEnd={() => {
+              const before = history.current.composition;
+              history.current.composition = null;
+              if (before && textareaRef.current) commit(textareaRef.current.value, before);
+            }}
+            onFocus={onFocus}
+            onScroll={handleScroll}
+            placeholder={effectivePlaceholder}
+            className={cn(
+              "font-mono resize-none overflow-y-auto flex-1",
+              "border-0 rounded-none shadow-none",
+              "focus-visible:ring-0 focus-visible:ring-offset-0",
+            )}
+            rows={boardLines}
+            style={{
+              minHeight: `${boardLines * 1.5}rem`,
+              lineHeight: "1.5rem",
+            }}
+          />
+
+          {/* Read-only markers (a pixel canvas's first row): beside the text, never in it */}
+          {hasMarkers && (
+            <Box
+              ref={markersRef}
+              data-testid="line-markers"
+              className="select-none overflow-hidden border-l bg-muted/40 shrink-0 font-mono"
+              style={{ fontSize: "0.7rem", lineHeight: "1.5rem", paddingTop: "0.5rem", paddingBottom: "0.5rem" }}
+            >
+              {gutterNumbers.map(({ height, label }) => (
+                <Box key={label} style={{ height: `${height}px` }} className="px-1.5 text-muted-foreground">
+                  {(lineMarkers?.[label - 1] ?? []).map((marker) => (
+                    <Text as="span" size="xs" key={marker} title={lineMarkerTitle} className="mr-1 font-mono">
+                      {marker}
+                    </Text>
+                  ))}
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+      </Box>
+      {variableSuggestions && <PlainVariableSuggestion textareaRef={textareaRef} value={value} onPick={replaceRange} />}
+
+      {help !== undefined || header !== undefined ? (
         help
       ) : (
         <>

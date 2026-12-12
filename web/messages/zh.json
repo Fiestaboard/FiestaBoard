@@ -1733,8 +1733,6 @@
     "richEditor": "富文本",
     "plainEditor": "纯文本",
     "editorModeAriaLabel": "编辑器模式",
-    "richEditorAriaLabel": "富文本编辑器",
-    "plainTextAriaLabel": "纯文本",
     "deletePageTitle": "删除页面",
     "deletePageConfirmation": "确定要删除\"{pageName}\"吗？此操作无法撤销。",
     "deletePageConfirmationGeneric": "确定要删除\"此页面\"吗？此操作无法撤销。",

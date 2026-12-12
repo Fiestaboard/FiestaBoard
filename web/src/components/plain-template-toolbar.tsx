@@ -24,25 +24,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@fiestaboard/ui";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  ClipboardPaste,
-  Code,
-  Copy,
-  Ellipsis,
-  Palette,
-  Pencil,
-  Redo2,
-  Scissors,
-  Sigma,
-  Type,
-  Undo2,
-  Variable,
-  WrapText,
-} from "lucide-react";
-import { lazy, type ReactElement, type ReactNode, Suspense, useId, useRef, useState } from "react";
+import { Ellipsis, Palette, Redo2, Sigma, Type, Undo2, Variable } from "lucide-react";
+import { lazy, type ReactElement, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
@@ -52,11 +35,17 @@ import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useVisualViewportBottom } from "@/hooks/use-visual-viewport-bottom";
 import { useTranslations } from "@/i18n/translations";
+import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 const VariablePickerContent = lazy(() =>
   import("@/components/tiptap-template-editor/components/VariablePickerContent").then((m) => ({
     default: m.VariablePickerContent,
+  })),
+);
+const TemplateEditorToolbar = lazy(() =>
+  import("@/components/tiptap-template-editor/components/TemplateEditorToolbar").then((m) => ({
+    default: m.TemplateEditorToolbar,
   })),
 );
 const FormulaEditorPanel = lazy(() =>
@@ -151,6 +140,8 @@ export function PlainTemplateToolbar({
   onCut,
   onCopy,
   onPaste,
+  hasSelection = false,
+  onFocus,
 }: {
   onInsert: (text: string) => void;
   moreContent: ReactNode;
@@ -170,6 +161,10 @@ export function PlainTemplateToolbar({
   onCut?: () => void;
   onCopy?: () => void;
   onPaste?: () => void;
+  /** The field has a selection: Cut and Copy are live (`plain`). */
+  hasSelection?: boolean;
+  /** Put focus back in the field (`plain`: a picker closed without a pick). */
+  onFocus?: () => void;
 }) {
   const t = useTranslations("templateEditor");
   const tCard = useTranslations("templateCard");
@@ -183,6 +178,8 @@ export function PlainTemplateToolbar({
   const [formulaOpen, setFormulaOpen] = useState(false);
   const formulaTriggerRef = useRef<HTMLButtonElement>(null);
   const insertedFormula = useRef(false);
+  // The labelled toolbar's Formula (Y-5) has no ref here: the dialog returns focus to whatever opened it.
+  const formulaOpener = useRef<HTMLElement | null>(null);
   const openFormula = () => {
     insertedFormula.current = false;
     setFormulaOpen(true);
@@ -199,7 +196,9 @@ export function PlainTemplateToolbar({
   const formulaDialog = (
     <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
       <DialogContent
-        finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}
+        finalFocus={() =>
+          insertedFormula.current ? false : (formulaTriggerRef.current ?? formulaOpener.current ?? false)
+        }
         className="max-h-[90dvh] overflow-y-auto"
       >
         <DialogHeader>
@@ -220,82 +219,62 @@ export function PlainTemplateToolbar({
       </DialogContent>
     </Dialog>
   );
-  if (variant === "plain") {
-    // Every tool has a kit tooltip: its name when live, why not when it is off.
-    // Off tools are `aria-disabled`, not `disabled`, so they stay in the Tab
-    // order and the reason shows on keyboard focus as well as hover (FABLE-2682).
-    const icon = (label: string, glyph: ReactNode, onClick?: () => void, reason?: string | false) => {
-      const off = !onClick || !!reason;
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={label}
-              aria-disabled={off || undefined}
-              onClick={off ? undefined : onClick}
-              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            >
-              {glyph}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{(off && reason) || label}</TooltipContent>
-        </Tooltip>
-      );
+  // Y-5: Formula's tooltip names its shortcut; in the Plain field it opens the same dialog.
+  useEffect(() => {
+    if (variant !== "plain") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!matchesShortcut(event, EDITOR_SHORTCUTS.insertFormula)) return;
+      const target = event.target as Element | null;
+      if (!(target instanceof HTMLTextAreaElement) || !target.closest('[data-slot="page-editor-template-card"]'))
+        return;
+      event.preventDefault();
+      formulaOpener.current = target;
+      insertedFormula.current = false;
+      setFormulaOpen(true);
     };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [variant]);
+  if (variant === "plain") {
+    // Y-5 (Figma 437:72279): the Rich toolbar itself, driving the field. The
+    // same tools, names and places; Variable and Formula write syntax, the
+    // rich-only tools stay focusable and say "<Tool> works in Rich".
     const rich = (tool: string) => t("worksInRich", { tool });
-    const plainToolbar = (
-      <Flex
-        role="group"
-        aria-label={tTouch("editorTools")}
-        align="center"
-        gap="0.5"
-        wrap
-        data-slot="editor-toolbar"
-        data-capabilities="plain-text"
-        className="w-full rounded-t-md border bg-background p-2"
-      >
-        {icon(t("drawMode"), <Pencil />, undefined, rich(t("draw")))}
-        {icon(t("undoAriaLabel"), <Undo2 />, onUndo, !canUndo && t("nothingToUndo"))}
-        {icon(t("redoAriaLabel"), <Redo2 />, onRedo, !canRedo && t("nothingToRedo"))}
-        {icon(t("cutAriaLabel"), <Scissors />, onCut)}
-        {icon(t("copyAriaLabel"), <Copy />, onCopy)}
-        {icon(t("pasteAriaLabel"), <ClipboardPaste />, onPaste)}
-        <PlainTemplateVariablePicker
-          tooltip={t("variables")}
-          trigger={
-            <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
-              <Code />
-            </Button>
-          }
-          onInsert={onInsert}
-        />
-        {icon(t("colors"), <Palette />, undefined, rich(t("colors")))}
-        {icon(tCard("spacing"), <Type />, undefined, rich(tCard("spacing")))}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              ref={formulaTriggerRef}
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("formula")}
-              onClick={openFormula}
-            >
-              <Sigma />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t("formula")}</TooltipContent>
-        </Tooltip>
-        {icon(t("toggleWrap"), <WrapText />, undefined, rich(t("wrap")))}
-        {icon(t("alignLeft"), <AlignLeft />, undefined, rich(t("align")))}
-        {icon(t("alignCenter"), <AlignCenter />, undefined, rich(t("align")))}
-        {icon(t("alignRight"), <AlignRight />, undefined, rich(t("align")))}
-      </Flex>
-    );
     return (
       <>
-        {container && createPortal(plainToolbar, container)}
+        {container && (
+          <Suspense fallback={null}>
+            <TemplateEditorToolbar
+              editor={null}
+              container={container}
+              moreContent={moreContent}
+              plain={{
+                canUndo,
+                canRedo,
+                hasSelection,
+                undo: () => onUndo?.(),
+                redo: () => onRedo?.(),
+                cut: () => onCut?.(),
+                copy: () => onCopy?.(),
+                paste: () => onPaste?.(),
+                insert: onInsert,
+                focus: () => onFocus?.(),
+                openFormula: () => {
+                  formulaOpener.current = document.activeElement as HTMLElement | null;
+                  openFormula();
+                },
+                offReason: {
+                  homeAssistant: rich(t("homeAssistantEntities")),
+                  color: rich(t("toolColor")),
+                  draw: rich(t("toolDraw")),
+                  spacing: rich(tCard("spacing")),
+                  wrap: rich(t("wrap")),
+                  align: rich(t("align")),
+                },
+              }}
+            />
+          </Suspense>
+        )}
         {formulaDialog}
       </>
     );

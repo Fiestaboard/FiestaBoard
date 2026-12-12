@@ -1733,8 +1733,6 @@
     "richEditor": "Rijk",
     "plainEditor": "Plat",
     "editorModeAriaLabel": "Editormodus",
-    "richEditorAriaLabel": "Rijke editor",
-    "plainTextAriaLabel": "Platte tekst",
     "deletePageTitle": "Pagina verwijderen",
     "deletePageConfirmation": "Weet je zeker dat je \"{pageName}\" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
     "deletePageConfirmationGeneric": "Weet je zeker dat je \"deze pagina\" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",

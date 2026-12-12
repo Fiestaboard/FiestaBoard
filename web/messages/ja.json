@@ -1733,8 +1733,6 @@
     "richEditor": "リッチ",
     "plainEditor": "プレーン",
     "editorModeAriaLabel": "エディタモード",
-    "richEditorAriaLabel": "リッチエディタ",
-    "plainTextAriaLabel": "プレーンテキスト",
     "deletePageTitle": "ページを削除",
     "deletePageConfirmation": "「{pageName}」を削除しますか？この操作は取り消せません。",
     "deletePageConfirmationGeneric": "「このページ」を削除しますか？この操作は取り消せません。",

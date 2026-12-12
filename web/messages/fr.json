@@ -1733,8 +1733,6 @@
     "richEditor": "Riche",
     "plainEditor": "Brut",
     "editorModeAriaLabel": "Mode d'éditeur",
-    "richEditorAriaLabel": "Éditeur riche",
-    "plainTextAriaLabel": "Texte brut",
     "deletePageTitle": "Supprimer la page",
     "deletePageConfirmation": "Êtes-vous sûr de vouloir supprimer « {pageName} » ? Cette action est irréversible.",
     "deletePageConfirmationGeneric": "Êtes-vous sûr de vouloir supprimer « cette page » ? Cette action est irréversible.",

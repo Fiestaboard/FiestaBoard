@@ -24,7 +24,7 @@ import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcut
 import type { DrawBrush } from "../utils/draw-mode";
 import { DisabledToolReasons } from "./disabled-tool-reasons";
 import { InlineVariableSuggestion } from "./InlineVariableSuggestion";
-import { LabelledTemplateToolbar } from "./LabelledTemplateToolbar";
+import { LabelledTemplateToolbar, type PlainToolbarTarget } from "./LabelledTemplateToolbar";
 
 const VariablePickerContent = lazy(() =>
   import("./VariablePickerContent").then((m) => ({ default: m.VariablePickerContent })),
@@ -35,6 +35,8 @@ export function TemplateEditorToolbar(
   props: Omit<TemplateEditorToolbarProps, "drawBrush" | "onDrawBrushChange"> & {
     drawBrush?: DrawBrush;
     onDrawBrushChange?: (brush: DrawBrush) => void;
+    /** The Plain field's toolbar (Y-5): the same labelled row, driving a textarea. Fine pointer only. */
+    plain?: PlainToolbarTarget;
   },
 ) {
   const t = useTranslations("templateEditor");
@@ -127,26 +129,28 @@ export function TemplateEditorToolbar(
     layout: touch ? "docked" : "row",
     pickerPresentation: sheets ? "sheet" : "popover",
   };
-  const toolbar = !touch ? (
-    <LabelledTemplateToolbar
-      {...toolbarProps}
-      labels={labels}
-      showImport={!headerExportMenu}
-      strings={{
-        variable: t("toolVariable"),
-        color: t("toolColor"),
-        draw: t("toolDraw"),
-        spacing: tCard("spacing"),
-        formula: t("formula"),
-        wrap: t("wrapOntoRowsBelow"),
-        colorsHint: t("colorsPopoverHint"),
-      }}
-    />
-  ) : sheets ? (
-    <KitToolbar {...toolbarProps} />
-  ) : (
-    <EditorTabletTools {...toolbarProps} />
-  );
+  const toolbar =
+    !touch || props.plain ? (
+      <LabelledTemplateToolbar
+        {...toolbarProps}
+        plain={props.plain}
+        labels={labels}
+        showImport={!headerExportMenu}
+        strings={{
+          variable: t("toolVariable"),
+          color: t("toolColor"),
+          draw: t("toolDraw"),
+          spacing: tCard("spacing"),
+          formula: t("formula"),
+          wrap: t("wrapOntoRowsBelow"),
+          colorsHint: t("colorsPopoverHint"),
+        }}
+      />
+    ) : sheets ? (
+      <KitToolbar {...toolbarProps} />
+    ) : (
+      <EditorTabletTools {...toolbarProps} />
+    );
   // X-6: while drawing, a tool the palette sets aside says how to get it back.
   const finishDrawing = (tool: string) => t("finishDrawingToUse", { tool });
   const drawReasons = props.drawMode

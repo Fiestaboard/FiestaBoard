@@ -58,11 +58,35 @@ export interface LabelledToolbarStrings {
   colorsHint: string;
 }
 
+/**
+ * The Plain field this row drives instead of the rich editor (FABLE-WALK-4
+ * Y-5, Figma 437:72279): the same tools in the same places, the ones that
+ * write syntax live and the rest focusable but off, saying why.
+ */
+export interface PlainToolbarTarget {
+  canUndo: boolean;
+  canRedo: boolean;
+  hasSelection: boolean;
+  undo: () => void;
+  redo: () => void;
+  cut: () => void;
+  copy: () => void;
+  paste: () => void;
+  insert: (text: string) => void;
+  focus: () => void;
+  /** Opens the formula dialog (the field has no inline formula chip). */
+  openFormula: () => void;
+  /** Why a rich-only tool is off, by tool ("Color works in Rich"). */
+  offReason: Record<"homeAssistant" | "color" | "draw" | "spacing" | "wrap" | "align", string>;
+}
+
 type Props = Omit<TemplateEditorToolbarProps, "labels"> & {
   labels: TemplateEditorToolbarLabels;
   strings: LabelledToolbarStrings;
   /** Below 1024 px the header has no Export ▾ menu, so Import from board stays here. */
   showImport: boolean;
+  /** Drive the Plain field instead of `editor` (Y-5). */
+  plain?: PlainToolbarTarget;
 };
 
 /** The same text the kit's toolbar copies: the clipboard serializer's, chips included. */
@@ -278,14 +302,15 @@ export function LabelledTemplateToolbar({
   trailing,
   strings,
   showImport,
+  plain,
 }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   const roving = useRovingTabStop(rowRef);
   const [editState, setEditState] = useState({ undo: false, redo: false, selection: false });
   // Nothing to act on once the editor is gone, whatever it last reported.
-  const canUndo = !!editor && editState.undo;
-  const canRedo = !!editor && editState.redo;
-  const hasSelection = !!editor && editState.selection;
+  const canUndo = plain ? plain.canUndo : !!editor && editState.undo;
+  const canRedo = plain ? plain.canRedo : !!editor && editState.redo;
+  const hasSelection = plain ? plain.hasSelection : !!editor && editState.selection;
   const [pendingEntity, setPendingEntity] = useState<string | null>(null);
   const [entityOpen, setEntityOpen] = useState(false);
   const [colorsOpen, setColorsOpen] = useState(false);
@@ -308,13 +333,16 @@ export function LabelledTemplateToolbar({
     };
   }, [editor]);
 
+  const plainInsert = plain?.insert;
+  const plainFocus = plain?.focus;
   const insert = useCallback(
     (text: string) => {
-      if (editor) insertTemplateContent(editor, text);
+      if (plainInsert) plainInsert(text);
+      else if (editor) insertTemplateContent(editor, text);
     },
-    [editor],
+    [editor, plainInsert],
   );
-  const focusEditor = useCallback(() => editor?.commands.focus(), [editor]);
+  const focusEditor = useCallback(() => (plainFocus ? plainFocus() : editor?.commands.focus()), [editor, plainFocus]);
   // An entity is inserted a frame after its dialog lets go of focus, so the
   // chip lands at the caret; unmounting first cancels it.
   useEffect(() => {
@@ -351,6 +379,7 @@ export function LabelledTemplateToolbar({
   }, [colorsOpen, insert]);
 
   const cut = async () => {
+    if (plain) return hasSelection && plain.cut();
     if (!editor || !hasSelection) return;
     editor.view.focus();
     const text = selectedText(editor);
@@ -362,6 +391,7 @@ export function LabelledTemplateToolbar({
     }
   };
   const copy = async () => {
+    if (plain) return hasSelection && plain.copy();
     if (!editor || !hasSelection) return;
     editor.view.focus();
     const text = selectedText(editor);
@@ -372,6 +402,7 @@ export function LabelledTemplateToolbar({
     }
   };
   const paste = async () => {
+    if (plain) return plain.paste();
     if (!editor) return;
     try {
       const text = await navigator.clipboard.readText();
@@ -386,6 +417,18 @@ export function LabelledTemplateToolbar({
   const hasFormatting = !!templateVariables?.formatting && Object.keys(templateVariables.formatting).length > 0;
   const hasEntities = !!entityPickerSlot && !!templateVariables?.variables?.home_assistant;
   const drawColorName = (color: (typeof AVAILABLE_COLORS)[number]) => labels.drawColors?.[color] ?? color;
+  // Plain (Y-5): a rich-only tool keeps its place, its name and its Tab stop,
+  // and says why it is off (`aria-disabled`, so the reason shows on focus too).
+  const off = (name: string, reason: string, icon: ReactNode, className: string, label?: string) => (
+    <Tool
+      name={name}
+      tooltip={reason}
+      icon={icon}
+      label={label}
+      aria-disabled
+      className={cn(className, "cursor-not-allowed opacity-60")}
+    />
+  );
 
   const history = (
     <Box className={GROUP}>
@@ -394,7 +437,7 @@ export function LabelledTemplateToolbar({
         tooltip={labels.undo}
         icon={<Undo2 className="size-4" />}
         disabled={!canUndo}
-        onClick={() => editor?.chain().focus().undo().run()}
+        onClick={() => (plain ? plain.undo() : editor?.chain().focus().undo().run())}
         className={cn(
           SEGMENT,
           "border-r border-border",
@@ -406,23 +449,25 @@ export function LabelledTemplateToolbar({
         tooltip={labels.redo}
         icon={<Redo2 className="size-4" />}
         disabled={!canRedo}
-        onClick={() => editor?.chain().focus().redo().run()}
+        onClick={() => (plain ? plain.redo() : editor?.chain().focus().redo().run())}
         className={cn(SEGMENT, canRedo ? "hover:bg-muted/50" : "opacity-60 cursor-not-allowed")}
       />
     </Box>
   );
 
-  const draw = onDrawModeToggle && (
-    <Tool
-      name={drawMode ? labels.drawModeActive : labels.drawMode}
-      icon={<Brush className="size-4" />}
-      label={strings.draw}
-      data-testid="draw-mode-toggle"
-      aria-pressed={drawMode}
-      onClick={onDrawModeToggle}
-      className={cn(TOOL, drawMode ? "bg-primary text-primary-foreground" : "hover:bg-muted/50")}
-    />
-  );
+  const draw = plain
+    ? off(labels.drawMode, plain.offReason.draw, <Brush className="size-4" />, TOOL, strings.draw)
+    : onDrawModeToggle && (
+        <Tool
+          name={drawMode ? labels.drawModeActive : labels.drawMode}
+          icon={<Brush className="size-4" />}
+          label={strings.draw}
+          data-testid="draw-mode-toggle"
+          aria-pressed={drawMode}
+          onClick={onDrawModeToggle}
+          className={cn(TOOL, drawMode ? "bg-primary text-primary-foreground" : "hover:bg-muted/50")}
+        />
+      );
 
   return (
     <TooltipProvider skipDelayDuration={0}>
@@ -563,7 +608,10 @@ export function LabelledTemplateToolbar({
                 className={cn(TOOL, "cursor-not-allowed text-muted-foreground opacity-60")}
               />
             )}
-            {hasEntities && (
+            {hasEntities &&
+              plain &&
+              off(labels.homeAssistantEntities, plain.offReason.homeAssistant, <House className="size-4" />, TOOL)}
+            {hasEntities && !plain && (
               <>
                 <Tool
                   name={labels.homeAssistantEntities}
@@ -579,7 +627,10 @@ export function LabelledTemplateToolbar({
                 })}
               </>
             )}
-            {hasColors && (
+            {hasColors &&
+              plain &&
+              off(strings.color, plain.offReason.color, <Palette className="size-4" />, TOOL, strings.color)}
+            {hasColors && !plain && (
               <Box ref={colorsRef} className="contents">
                 <ToolbarDropdown
                   label={strings.color}
@@ -611,7 +662,10 @@ export function LabelledTemplateToolbar({
         {draw}
         {!drawMode && (
           <>
-            {hasFormatting && (
+            {hasFormatting &&
+              plain &&
+              off(strings.spacing, plain.offReason.spacing, <Type className="size-4" />, TOOL, strings.spacing)}
+            {hasFormatting && !plain && (
               <ToolbarDropdown
                 label={strings.spacing}
                 showLabel
@@ -635,23 +689,29 @@ export function LabelledTemplateToolbar({
               icon={<Sigma className="size-4" />}
               label={strings.formula}
               onClick={() =>
-                editor
-                  ?.chain()
-                  .focus()
-                  .insertContent({ type: "formula", attrs: { expression: "", autoOpen: true } })
-                  .run()
+                plain
+                  ? plain.openFormula()
+                  : editor
+                      ?.chain()
+                      .focus()
+                      .insertContent({ type: "formula", attrs: { expression: "", autoOpen: true } })
+                      .run()
               }
               className={cn(TOOL, "hover:bg-muted/50")}
             />
             <Divider />
-            <Tool
-              name={strings.wrap}
-              tooltip={currentWrapEnabled ? labels.disableWrap : strings.wrap}
-              icon={<WrapText className="size-4" />}
-              aria-pressed={currentWrapEnabled}
-              onClick={onWrapToggle}
-              className={cn(TOOL, currentWrapEnabled ? "bg-primary text-primary-foreground" : "hover:bg-muted/50")}
-            />
+            {plain ? (
+              off(strings.wrap, plain.offReason.wrap, <WrapText className="size-4" />, TOOL)
+            ) : (
+              <Tool
+                name={strings.wrap}
+                tooltip={currentWrapEnabled ? labels.disableWrap : strings.wrap}
+                icon={<WrapText className="size-4" />}
+                aria-pressed={currentWrapEnabled}
+                onClick={onWrapToggle}
+                className={cn(TOOL, currentWrapEnabled ? "bg-primary text-primary-foreground" : "hover:bg-muted/50")}
+              />
+            )}
             <Box className={GROUP}>
               {(
                 [
@@ -659,22 +719,33 @@ export function LabelledTemplateToolbar({
                   ["center", labels.alignCenter, <AlignCenter key="c" className="size-4" />],
                   ["right", labels.alignRight, <AlignRight key="r" className="size-4" />],
                 ] as const
-              ).map(([alignment, name, icon]) => (
-                <Tool
-                  key={alignment}
-                  name={name}
-                  icon={icon}
-                  aria-pressed={currentAlignment === alignment}
-                  onClick={() => onAlignmentChange?.(alignment)}
-                  className={cn(
-                    SEGMENT,
-                    alignment === "center" && "border-x border-border",
-                    currentAlignment === alignment ? "bg-primary text-primary-foreground" : "hover:bg-muted/50",
-                  )}
-                />
-              ))}
+              ).map(([alignment, name, icon]) =>
+                plain ? (
+                  <Box key={alignment} className="contents">
+                    {off(
+                      name,
+                      plain.offReason.align,
+                      icon,
+                      cn(SEGMENT, alignment === "center" && "border-x border-border"),
+                    )}
+                  </Box>
+                ) : (
+                  <Tool
+                    key={alignment}
+                    name={name}
+                    icon={icon}
+                    aria-pressed={currentAlignment === alignment}
+                    onClick={() => onAlignmentChange?.(alignment)}
+                    className={cn(
+                      SEGMENT,
+                      alignment === "center" && "border-x border-border",
+                      currentAlignment === alignment ? "bg-primary text-primary-foreground" : "hover:bg-muted/50",
+                    )}
+                  />
+                ),
+              )}
             </Box>
-            {showImport && onSyncFromBoard && (
+            {showImport && onSyncFromBoard && !plain && (
               <Tool
                 name={labels.syncFromBoard}
                 tooltip={labels.syncFromBoardTooltip}

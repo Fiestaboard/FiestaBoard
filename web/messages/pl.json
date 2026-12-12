@@ -1733,8 +1733,6 @@
     "richEditor": "Zaawansowany",
     "plainEditor": "Zwykły",
     "editorModeAriaLabel": "Tryb edytora",
-    "richEditorAriaLabel": "Edytor zaawansowany",
-    "plainTextAriaLabel": "Tekst zwykły",
     "deletePageTitle": "Usuń stronę",
     "deletePageConfirmation": "Czy na pewno chcesz usunąć \"{pageName}\"? Tej operacji nie można cofnąć.",
     "deletePageConfirmationGeneric": "Czy na pewno chcesz usunąć \"tę stronę\"? Tej operacji nie można cofnąć.",

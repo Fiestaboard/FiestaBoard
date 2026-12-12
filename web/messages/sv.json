@@ -1733,8 +1733,6 @@
     "richEditor": "Rik",
     "plainEditor": "Enkel",
     "editorModeAriaLabel": "Redigeringsläge",
-    "richEditorAriaLabel": "Rik redigerare",
-    "plainTextAriaLabel": "Ren text",
     "deletePageTitle": "Ta bort sida",
     "deletePageConfirmation": "Är du säker på att du vill ta bort \"{pageName}\"? Denna åtgärd kan inte ångras.",
     "deletePageConfirmationGeneric": "Är du säker på att du vill ta bort \"denna sida\"? Denna åtgärd kan inte ångras.",

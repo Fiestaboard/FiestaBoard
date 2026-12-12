@@ -71,21 +71,22 @@ test("1440px: Plain keeps the toolbar and the card, says why rich tools are off,
   await open(page);
   const before = { card: await rect(card(page)), toolbar: await rect(toolbar(page)) };
 
-  await page.getByRole("button", { name: /plain text/i }).click();
+  await page.getByRole("button", { name: "Plain", exact: true }).click();
   await expect(page.locator("#page-template-plain")).toBeVisible();
   near(await rect(toolbar(page)), before.toolbar);
   // FABLE-2677: the plain card fills its column to the preview card's bottom, as the rich one does.
   near(await rect(card(page)), before.card);
 
   // The tools that insert syntax stay live; the rich-only ones say why they are off.
+  // Y-5: by the Rich toolbar's names (FABLE-WALK-4).
   const tools = toolbar(page);
-  for (const name of ["Undo", "Variables", "Formula", "Cut", "Copy", "Paste"])
+  for (const name of ["Undo", "Variable", "Insert formula (Ctrl+E)", "Cut", "Copy", "Paste"])
     await expect(tools.getByRole("button", { name, exact: true })).toBeAttached();
-  await expect(tools.getByRole("button", { name: "Variables", exact: true })).toBeEnabled();
-  const colors = tools.getByRole("button", { name: "Colors", exact: true });
+  await expect(tools.getByRole("button", { name: "Variable", exact: true })).toBeEnabled();
+  const colors = tools.getByRole("button", { name: "Color", exact: true });
   await expect(colors).toHaveAttribute("aria-disabled", "true");
   await colors.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Colors works in Rich");
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Color works in Rich");
 
   // No bullet list under the card; the syntax is one "?" away.
   await expect(page.getByText(/Use template syntax/)).toHaveCount(0);
@@ -173,21 +174,22 @@ test("1024px: while drawing the meta names the board, never a cut hint (X-6)", a
 // tools say why on keyboard focus as well as hover, and ? has a tooltip.
 test("1440px: Plain tools have tooltips; a disabled tool's reason shows on focus (X-6)", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /plain text/i }).click();
+  await page.getByRole("button", { name: "Plain", exact: true }).click();
   const tools = toolbar(page);
   const tooltip = page.locator('[data-slot="tooltip-content"]');
-  await tools.getByRole("button", { name: "Cut", exact: true }).hover();
-  await expect(tooltip).toHaveText("Cut");
-  await tools.getByRole("button", { name: "Variables", exact: true }).hover();
-  await expect(tooltip).toHaveText("Variables");
-  const colors = tools.getByRole("button", { name: "Colors", exact: true });
+  // Y-5: the Rich toolbar's tooltips, shortcut included.
+  await tools.getByRole("button", { name: "Paste", exact: true }).hover();
+  await expect(tooltip).toHaveText("Paste (Ctrl+V)");
+  await tools.getByRole("button", { name: "Variable", exact: true }).hover();
+  await expect(tooltip).toHaveText("Variable");
+  const colors = tools.getByRole("button", { name: "Color", exact: true });
   await expect(colors).toHaveAttribute("aria-disabled", "true");
   await page.mouse.move(700, 700);
-  // By keyboard: Tab from Variables lands on Colors, which is still a Tab stop.
-  await tools.getByRole("button", { name: "Variables", exact: true }).focus();
-  await page.keyboard.press("Tab");
+  // By keyboard: the arrow from Variable lands on Color, which stays on the toolbar's path.
+  await tools.getByRole("button", { name: "Variable", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
   await expect(colors).toBeFocused();
-  await expect(tooltip).toHaveText("Colors works in Rich");
+  await expect(tooltip).toHaveText("Color works in Rich");
   await page.getByRole("button", { name: "Plain syntax" }).hover();
   await expect(tooltip).toHaveText("Plain syntax");
 });

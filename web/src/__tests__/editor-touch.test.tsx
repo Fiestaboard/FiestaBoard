@@ -143,7 +143,7 @@ it("keeps the More-sheet mirror control available in the plain-text dock", async
   );
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   expect(await screen.findByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
 });
@@ -345,7 +345,7 @@ it("labels Delete and Page transition in the phone More sheet", async () => {
   const user = userEvent.setup();
   render(<PageBuilder pageId="page-1" onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByDisplayValue("Weather Page");
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   const remove = await screen.findByRole("button", { name: "Delete page…" });
   expect(remove).toHaveTextContent("Delete page…");
@@ -369,7 +369,7 @@ it("moves a saved page's board colour into the dock's More and drops the target 
   await screen.findByDisplayValue("Weather Page");
   expect(screen.queryByTestId("preview-target-inline")).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Change board size" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   const white = await screen.findByRole("button", { name: "Preview as white board" });
   expect(screen.getByRole("button", { name: "Preview as black board" })).toHaveAttribute("aria-pressed", "true");
