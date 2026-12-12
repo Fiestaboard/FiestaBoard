@@ -557,11 +557,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   useLayoutEffect(() => {
     const preview = workspaceElement?.querySelector<HTMLElement>("#page-editor-preview");
     if (!workspaceElement || !preview || typeof ResizeObserver === "undefined") return;
-    const update = () =>
-      workspaceElement.style.setProperty("--preview-card-h", `${Math.round(preview.getBoundingClientRect().height)}px`);
+    // The card's bottom meets the preview's, even where the card starts lower (900: FABLE-2677).
+    const update = () => {
+      const card = workspaceElement.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]');
+      const previewBox = preview.getBoundingClientRect();
+      const reach = card ? previewBox.bottom - card.getBoundingClientRect().top : previewBox.height;
+      workspaceElement.style.setProperty("--preview-card-h", `${Math.max(0, Math.round(reach))}px`);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(preview);
+    observer.observe(workspaceElement);
     return () => observer.disconnect();
   }, [workspaceElement]);
   const tTouch = useTranslations("editorTouch");
@@ -3118,7 +3124,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("black")}
         aria-label={t("previewAsBlack")}
         aria-pressed={effectiveBoardColor === "black"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`size-6 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "black"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3128,7 +3134,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("white")}
         aria-label={t("previewAsWhite")}
         aria-pressed={effectiveBoardColor === "white"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`size-6 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "white"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3150,7 +3156,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const mirrorMoreContent = (
     <Stack gap="2" data-testid="editor-more">
       {/* DD-W166: a phone says the full save state here, and offers the early draft flush. */}
-      {sheetPickers && pageId && (draftState?.label ?? saveStateLabel) && (
+      {/* Without the draft row the state is its own line (with it, the row's description). */}
+      {sheetPickers && pageId && !phoneDraftInMore && (draftState?.label ?? saveStateLabel) && (
         <Text size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
           {draftState?.label ?? saveStateLabel}
         </Text>
@@ -3167,10 +3174,22 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           {phoneDraftInMore && (
             <ListRow
               render={
-                <button type="button" disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft} />
+                <button
+                  type="button"
+                  aria-label={tPhone("saveDraftNow")}
+                  disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
+                />
               }
               leading={<Save aria-hidden className="size-4" />}
               title={tPhone("saveDraftNow")}
+              // DD-W166's full save state, as the row's description (FABLE-2677: one row, not two).
+              description={
+                pageId && (draftState?.label ?? saveStateLabel) ? (
+                  <Text as="span" size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
+                    {draftState?.label ?? saveStateLabel}
+                  </Text>
+                ) : undefined
+              }
               onClick={draftState?.saveDraft}
             />
           )}
@@ -3182,7 +3201,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 render={<button type="button" aria-label={t("transitionPickerAriaLabel")} />}
                 leading={<Sparkles aria-hidden className={cn("size-4", transitionStrategy && "text-brand")} />}
                 title={t("transitionPickerAriaLabel")}
-                meta={transitionLabel}
+                // The Inspector's words for the inherited value (FABLE-2677).
+                meta={transitionStrategy ? transitionLabel : tIde("displayDefault")}
                 trailing={<ListRowChevron />}
               />
             </DropdownMenuTrigger>

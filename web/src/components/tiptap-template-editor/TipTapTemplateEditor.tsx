@@ -1683,7 +1683,14 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 // Its empty stretch behaves as the rows area's: a click starts typing,
                 // on row 1 of an empty template, else at the end (Docs, VS Code).
                 onMouseDown={(event) => {
-                  if (event.button !== 0 || event.target !== event.currentTarget || !editor) return;
+                  // Anywhere but on the footer's own controls (its label line and the
+                  // space beside the buttons are quiet area too; FABLE-2677).
+                  if (
+                    event.button !== 0 ||
+                    !editor ||
+                    (event.target as Element).closest("button, a, input, select, textarea, [role=button]")
+                  )
+                    return;
                   event.preventDefault();
                   editor.view.focus();
                   if (empty) editor.commands.setTextSelection(1);

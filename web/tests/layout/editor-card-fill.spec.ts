@@ -18,15 +18,23 @@ async function open(page: Page, width: number, path = "/pages/edit/kitchen-morni
 }
 
 const height = (page: Page, selector: string) =>
-  page.locator(selector).first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height));
 
 for (const width of [1440, 1024, 900]) {
-  test(`${width}px: the template card is as tall as the preview card (W-9)`, async ({ page }) => {
+  test(`${width}px: the template card reaches the preview card's bottom (W-9)`, async ({ page }) => {
     await mockHub(page);
     await open(page, width);
     await expect.poll(() => height(page, "#page-editor-preview")).toBeGreaterThan(150);
-    const preview = await height(page, "#page-editor-preview");
-    await expect.poll(() => height(page, '[data-slot="template-card"]')).toBeGreaterThanOrEqual(preview - 1);
+    const bottom = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    const preview = await bottom("#page-editor-preview");
+    await expect.poll(() => bottom('[data-slot="template-card"]')).toBeGreaterThanOrEqual(preview - 1);
   });
 }
 
@@ -66,4 +74,38 @@ test("1440px: a new page's starter row is inside the card, right under the rows"
   await page.mouse.click(f.x + f.width - 20, f.y + f.height - 12);
   await page.keyboard.type("HI");
   await expect(page.locator('[data-slot="template-rows"] p').first()).toHaveText("HI");
+});
+
+// FABLE-2677 must-fix: the starter row's label line and the space beside its
+// buttons are quiet area too — a click there starts typing on row 1.
+for (const [where, point] of [
+  ["the label line", (f: { x: number; y: number; width: number }) => ({ x: f.x + f.width - 30, y: f.y + 8 })],
+  [
+    "the space right of the buttons",
+    (f: { x: number; y: number; width: number }) => ({ x: f.x + f.width - 30, y: f.y + 40 }),
+  ],
+] as const) {
+  test(`1440px: a click on ${where} in the starter row starts typing on row 1`, async ({ page }) => {
+    await mockHub(page);
+    await open(page, 1440, "/pages/new");
+    const footer = page.locator('[data-slot="template-card-footer"]');
+    await expect(footer.getByRole("button", { name: "Insert a variable" })).toBeVisible();
+    const p = point((await footer.boundingBox())!);
+    await page.mouse.click(p.x, p.y);
+    await page.keyboard.type("HI");
+    await expect(page.locator('[data-slot="template-rows"] p').first()).toHaveText("HI");
+  });
+}
+
+test("900px: the template card's bottom meets the preview card's (FABLE-2677)", async ({ page }) => {
+  await mockHub(page);
+  await open(page, 900);
+  const bottom = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+  await expect
+    .poll(async () => Math.abs((await bottom('[data-slot="template-card"]')) - (await bottom("#page-editor-preview"))))
+    .toBeLessThanOrEqual(1);
 });
