@@ -369,7 +369,8 @@ export function useFormulaIde({
         openCounter.current += 1;
         const key = openCounter.current;
         const isNew = request.expression === "" && request.line !== undefined;
-        const kept = isNew && cancelledDraft.current?.line === request.line ? cancelledDraft.current.draft : null;
+        const remembered = cancelledDraft.current;
+        const kept = remembered && isNew && remembered.line === request.line ? remembered.draft : null;
         // Apply or cancel once: the sheet's own close and the editor's Esc can both report one close.
         let settled = false;
         const once =
