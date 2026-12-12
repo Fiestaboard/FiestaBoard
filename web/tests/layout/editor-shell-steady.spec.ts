@@ -206,3 +206,39 @@ test("390px: a panel page's caption has the same lead and words as 900, no tap (
   // Said once: the kit's own "Overview · 34 columns" line is not drawn too.
   await expect(page.locator('#page-editor-preview [data-slot="board-viewport-indicator"]')).toBeHidden();
 });
+
+// FABLE-2691 must-fix 1: the one-line saved toast's Show now took no click or tap
+// (the close button's 44 px target lay over it), and once the close button is in
+// the row again its target reaches 2 px into the action.
+for (const [width, touch] of [
+  [1440, false],
+  [390, true],
+] as const) {
+  test.describe(`${width}px ${touch ? "touch" : "mouse"}`, () => {
+    test.use({ hasTouch: touch });
+    test(`a ${touch ? "tap" : "click"} on the saved toast's Show now runs it, at every point of it (F6-7)`, async ({
+      page,
+    }) => {
+      await openNew(page, width);
+      await page.getByRole("button", { name: /save page/i }).click();
+      const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Saved to Pages" });
+      const showNow = toast.getByRole("button", { name: "Show now" });
+      await expect(showNow).toBeVisible();
+      await expect.poll(async () => (await box(toast)).height).toBeLessThan(60);
+      const b = (await showNow.boundingBox())!;
+      const hits = await page.evaluate(
+        ({ x, y, width: w }) =>
+          Array.from({ length: 11 }, (_, i) => {
+            const px = x + 1 + ((w - 2) * i) / 10;
+            return document.elementFromPoint(px, y)?.closest("button")?.textContent ?? null;
+          }),
+        { x: b.x, y: b.y + b.height / 2, width: b.width },
+      );
+      expect(hits).toEqual(Array.from({ length: 11 }, () => "Show now"));
+      const centre = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      if (touch) await page.touchscreen.tap(centre.x, centre.y);
+      else await page.mouse.click(centre.x, centre.y);
+      await expect(page.getByRole("dialog").or(page.getByRole("alertdialog")).first()).toBeVisible();
+    });
+  });
+}
