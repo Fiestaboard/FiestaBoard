@@ -3918,6 +3918,7 @@
     "undo": "실행 취소",
     "redo": "다시 실행",
     "applyFormula": "수식 적용(수식 편집기)",
+    "openChip": "커서 위치의 칩 열기",
     "closePicker": "선택기 닫기",
     "exitDrawMode": "그리기 모드 종료",
     "showShortcuts": "키보드 단축키 보기",
@@ -4619,7 +4620,8 @@
     "chipsNames": "이름",
     "chipsValues": "값",
     "chipsShowHint": "타일 너비의 값 · 또는 이름",
-    "chipsShowInRich": "칩은 Rich에서 표시됩니다"
+    "chipsShowInRich": "칩은 Rich에서 표시됩니다",
+    "readoutBlankInMissing": "누락 데이터에서 비어 있음"
   },
   "previewView": {
     "view": "보기",

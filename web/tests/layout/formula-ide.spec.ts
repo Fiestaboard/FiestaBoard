@@ -310,7 +310,8 @@ for (const theme of ["light", "dark"] as const) {
 
         if (width >= 1024) {
           // 04c C1: the chip opens the docked Code editor.
-          await chip.click();
+          // A double-click opens a chip; a click puts the caret before it (F6-1).
+          await chip.dblclick();
           const codeCard = page.getByTestId("formula-code-card");
           await expect(codeCard).toBeVisible();
           await expect(codeCard).toContainText("Formula · line 3");
@@ -534,10 +535,11 @@ for (const width of [900, 1440]) {
     await expect(card).toHaveCount(0);
     await expect(template).toBeFocused();
 
-    // Clicking an existing chip opens the same editor with the caret in its code.
+    // Double-clicking an existing chip opens the same editor with the caret in
+    // its code (F6-1, 470:78167: a single click puts the template's caret before it).
     const chips = page.getByTestId("formula-atom-chip");
     await expect(chips).toHaveCount(1);
-    await chips.first().click();
+    await chips.first().dblclick();
     await expect(card).toBeVisible();
     await expect(card.getByText("Formula · line 3")).toBeVisible();
     await expect(card.getByRole("button", { name: "Update formula" })).toBeVisible();

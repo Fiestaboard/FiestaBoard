@@ -3918,6 +3918,7 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "applyFormula": "Formel übernehmen (Formeleditor)",
+    "openChip": "Chip am Cursor öffnen",
     "closePicker": "Auswahl schließen",
     "exitDrawMode": "Zeichenmodus verlassen",
     "showShortcuts": "Tastenkürzel anzeigen",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Namen",
     "chipsValues": "Werte",
     "chipsShowHint": "Werte in Kachelbreite · oder Namen",
-    "chipsShowInRich": "Chips zeigen nur in Rich"
+    "chipsShowInRich": "Chips zeigen nur in Rich",
+    "readoutBlankInMissing": "leer in „Fehlend“"
   },
   "previewView": {
     "view": "Ansicht",

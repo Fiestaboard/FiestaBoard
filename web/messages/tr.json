@@ -3918,6 +3918,7 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "applyFormula": "Formülü uygula (formül düzenleyici)",
+    "openChip": "İmleçteki çipi aç",
     "closePicker": "Seçiciyi kapat",
     "exitDrawMode": "Çizim modundan çık",
     "showShortcuts": "Klavye kısayollarını göster",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Adlar",
     "chipsValues": "Değerler",
     "chipsShowHint": "Karo genişliğinde değerler · veya adlar",
-    "chipsShowInRich": "Çipler Rich’te görünür"
+    "chipsShowInRich": "Çipler Rich’te görünür",
+    "readoutBlankInMissing": "Eksik verilerde boş"
   },
   "previewView": {
     "view": "Görünüm",

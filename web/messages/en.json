@@ -3918,6 +3918,7 @@
     "undo": "Undo",
     "redo": "Redo",
     "applyFormula": "Apply a formula (formula editor)",
+    "openChip": "Open the chip at the caret",
     "closePicker": "Close a picker",
     "exitDrawMode": "Leave draw mode",
     "showShortcuts": "Show keyboard shortcuts",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Names",
     "chipsValues": "Values",
     "chipsShowHint": "Values at tile width · or names",
-    "chipsShowInRich": "Chips show in Rich"
+    "chipsShowInRich": "Chips show in Rich",
+    "readoutBlankInMissing": "blank in Missing data"
   },
   "previewView": {
     "view": "View",

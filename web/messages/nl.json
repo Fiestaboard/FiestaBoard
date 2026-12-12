@@ -3918,6 +3918,7 @@
     "undo": "Ongedaan maken",
     "redo": "Opnieuw",
     "applyFormula": "Formule toepassen (formule-editor)",
+    "openChip": "Chip bij de cursor openen",
     "closePicker": "Een kiezer sluiten",
     "exitDrawMode": "Tekenmodus verlaten",
     "showShortcuts": "Sneltoetsen tonen",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Namen",
     "chipsValues": "Waarden",
     "chipsShowHint": "Waarden op tegelbreedte · of namen",
-    "chipsShowInRich": "Chips tonen in Rich"
+    "chipsShowInRich": "Chips tonen in Rich",
+    "readoutBlankInMissing": "leeg in Ontbrekend"
   },
   "previewView": {
     "view": "Weergave",

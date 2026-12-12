@@ -3918,6 +3918,7 @@
     "undo": "撤销",
     "redo": "重做",
     "applyFormula": "应用公式（公式编辑器）",
+    "openChip": "打开光标处的标签",
     "closePicker": "关闭选择器",
     "exitDrawMode": "退出绘制模式",
     "showShortcuts": "显示键盘快捷键",
@@ -4619,7 +4620,8 @@
     "chipsNames": "名称",
     "chipsValues": "值",
     "chipsShowHint": "按格宽显示值 · 或名称",
-    "chipsShowInRich": "标签在 Rich 中显示"
+    "chipsShowInRich": "标签在 Rich 中显示",
+    "readoutBlankInMissing": "在缺失数据中为空"
   },
   "previewView": {
     "view": "视图",

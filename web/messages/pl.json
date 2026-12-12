@@ -3918,6 +3918,7 @@
     "undo": "Cofnij",
     "redo": "Ponów",
     "applyFormula": "Zastosuj formułę (edytor formuł)",
+    "openChip": "Otwórz element przy kursorze",
     "closePicker": "Zamknij selektor",
     "exitDrawMode": "Wyjdź z trybu rysowania",
     "showShortcuts": "Pokaż skróty klawiszowe",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Nazwy",
     "chipsValues": "Wartości",
     "chipsShowHint": "Wartości w szerokości kafelków · lub nazwy",
-    "chipsShowInRich": "Chipy są widoczne w Rich"
+    "chipsShowInRich": "Chipy są widoczne w Rich",
+    "readoutBlankInMissing": "puste w trybie Brak danych"
   },
   "previewView": {
     "view": "Widok",

@@ -17,7 +17,8 @@ import { useTranslations } from "@/i18n/translations";
 import { cn } from "@/lib/utils";
 
 import { useChipsShow } from "../chips-show";
-import { ChipValue, NAME_ATOM_BESIDE_VALUE } from "./ChipValue";
+import { caretBeforeChip } from "./chip-click";
+import { ChipValue, MISSING_VALUE, NAME_ATOM_BESIDE_VALUE, TOUCHED_OUTLINE } from "./ChipValue";
 
 /** Attributes VariableNode declares (see extensions/variable-node.ts). */
 interface VariableAttrs {
@@ -28,7 +29,7 @@ interface VariableAttrs {
   maxLength?: number;
 }
 
-export function VariableNodeView({ node }: ReactNodeViewProps) {
+export function VariableNodeView({ node, editor, getPos }: ReactNodeViewProps) {
   const t = useTranslations("templateEditor");
   const tIde = useTranslations("formulaIde");
   const { pluginId, field, filters } = node.attrs as VariableAttrs;
@@ -39,8 +40,15 @@ export function VariableNodeView({ node }: ReactNodeViewProps) {
   // Z-2: Values (default) draws the value at tile width off the caret's line;
   // Names draws the name everywhere, with no value box.
   const show = useChipsShow();
-  const valueText = hint?.value.kind === "value" && hint.value.text !== '""' ? hint.value.text : null;
-  const drawValue = show === "values" && valueText !== null && hint?.state !== "error";
+  // F6-1: a blank value in Missing data (the probe's `???`) is drawn as the
+  // board prints it, three red tiles, never as a red name box.
+  const blank = hint?.value.kind === "error" && hint.value.tag === MISSING_VALUE;
+  const valueText = blank
+    ? MISSING_VALUE
+    : hint?.value.kind === "value" && hint.value.text !== '""' && hint.state !== "error"
+      ? hint.value.text
+      : null;
+  const drawValue = show === "values" && valueText !== null;
 
   return (
     <NodeViewWrapper
@@ -50,6 +58,8 @@ export function VariableNodeView({ node }: ReactNodeViewProps) {
         display: "inline-flex",
         verticalAlign: "baseline",
         whiteSpace: "nowrap",
+        // F6-1: no chip is taller than its row, in Values, Names or Missing.
+        maxHeight: "1lh",
       }}
     >
       <TooltipProvider>
@@ -57,17 +67,19 @@ export function VariableNodeView({ node }: ReactNodeViewProps) {
           <TooltipTrigger asChild>
             {/* eslint-disable-next-line react/forbid-elements -- inline wrapper around the chip's two drawings inside TipTap contentEditable */}
             <span
-              className={cn(
-                "inline-flex cursor-grab active:cursor-grabbing",
-                drawValue ? "[[data-caret-line]_&]:mr-0.5" : "mr-0.5",
-              )}
+              // F6-1: a click puts the caret before the chip.
+              onClick={(e) => caretBeforeChip(editor, getPos, e)}
+              className={cn("inline-flex cursor-grab active:cursor-grabbing", !drawValue && "mr-0.5")}
             >
               {drawValue && <ChipValue kind="variable" text={valueText} testId="variable-value-chip" />}
               {/* The template editor surface is uppercase; a chip shows its source as written (BB-FP-10). */}
               {/* eslint-disable-next-line react/forbid-elements -- inline wrapper around the noninteractive kit FormulaAtom inside TipTap contentEditable */}
               <span
                 data-testid="variable-atom-chip"
-                className={cn("inline-flex normal-case", drawValue && NAME_ATOM_BESIDE_VALUE)}
+                className={cn(
+                  "inline-flex normal-case",
+                  drawValue ? NAME_ATOM_BESIDE_VALUE : cn("rounded-sm outline-tag-variable", TOUCHED_OUTLINE),
+                )}
               >
                 <FormulaAtom
                   kind="variable"

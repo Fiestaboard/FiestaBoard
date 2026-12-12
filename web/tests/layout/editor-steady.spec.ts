@@ -450,7 +450,8 @@ test("1440px: the sticky preview stops above the formula workbench while the pag
   await mockHub(page, { deviceType: "panel" });
   await open(page, 1440);
   await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
-  await templateCard(page).locator('[class*="formula"]').first().click();
+  // A double-click opens a chip; a click puts the caret before it (F6-1).
+  await templateCard(page).locator('[class*="formula"]').first().dblclick();
   const workbench = page.locator('[data-slot="page-editor-workbench"]');
   await expect(workbench).toBeVisible();
   const scroller = page.locator('[data-slot="page-editor-scroll"]');
@@ -475,7 +476,8 @@ test("1440px: a chip click opens the workbench in the Inspector's rect; nothing 
   const consoleCard = page.locator('[data-slot="card"]:has(> [data-slot="card-content"] > #ide-console)');
   const tops = async () => [(await box(templateCard(page))).y, (await box(consoleCard)).y];
   const before = { foot: await box(foot), tops: await tops() };
-  await templateCard(page).locator('[class*="formula"]').first().click();
+  // A double-click opens a chip; a click puts the caret before it (F6-1).
+  await templateCard(page).locator('[class*="formula"]').first().dblclick();
   const workbench = page.locator('[data-slot="page-editor-workbench"]');
   await expect(workbench.getByTestId("formula-code-card")).toBeVisible();
   const bench = await box(workbench);

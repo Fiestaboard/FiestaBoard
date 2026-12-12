@@ -3918,6 +3918,7 @@
     "undo": "Отменить",
     "redo": "Повторить",
     "applyFormula": "Применить формулу (редактор формул)",
+    "openChip": "Открыть элемент у курсора",
     "closePicker": "Закрыть выбор",
     "exitDrawMode": "Выйти из режима рисования",
     "showShortcuts": "Показать сочетания клавиш",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Имена",
     "chipsValues": "Значения",
     "chipsShowHint": "Значения шириной в плитки · или имена",
-    "chipsShowInRich": "Чипы видны в Rich"
+    "chipsShowInRich": "Чипы видны в Rich",
+    "readoutBlankInMissing": "пусто в режиме «Нет данных»"
   },
   "previewView": {
     "view": "Вид",

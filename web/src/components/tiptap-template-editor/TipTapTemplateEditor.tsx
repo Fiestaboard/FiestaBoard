@@ -44,7 +44,7 @@ import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { BoardWrap, boardWrapSettings, sameBoardWrap, setBoardWrap } from "./extensions/board-wrap";
-import { ChipCaretLine } from "./extensions/chip-caret-line";
+import { TouchedChip, touchedChipAt } from "./extensions/chip-caret-line";
 import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
@@ -54,6 +54,7 @@ import { SingleParagraphDoc } from "./extensions/single-paragraph-doc";
 import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
 import { WrappedTextNode } from "./extensions/wrapped-text-node";
+import { CHIP_OPENER } from "./node-views/chip-click";
 import { BOARD_LINES, BOARD_WIDTH } from "./utils/constants";
 import type { CellPaint, DrawBrush } from "./utils/draw-mode";
 import { brushToCell } from "./utils/draw-mode";
@@ -67,6 +68,7 @@ import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
+import { ChipReadout, type TouchedChipInfo } from "./components/ChipReadout";
 import { BAND_LABEL_FONT, bandLabel, TemplateBandLane } from "./components/TemplateBandLane";
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
@@ -292,6 +294,22 @@ export function rulerColumns(cols: number): number[] {
   return ticks;
 }
 
+/** What the card's last row reads for a chip node (F6-1). */
+function touchedInfo(node: PMNode): TouchedChipInfo | null {
+  if (node.type.name === "formula") {
+    const expression = String(node.attrs.expression ?? "");
+    return expression ? { kind: "formula", source: expression } : null;
+  }
+  const { pluginId, field, filters } = node.attrs as {
+    pluginId: string;
+    field: string;
+    filters?: { name: string; arg?: string }[];
+  };
+  const path = `${pluginId}.${field}`;
+  const source = [path, ...(filters ?? []).map((f) => `${f.name}${f.arg ? `:${f.arg}` : ""}`)].join("|");
+  return { kind: "variable", path, source };
+}
+
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
 export interface CaretPosition {
   line: number;
@@ -396,6 +414,18 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         setCaretState((current) => (current.line === next.line && current.column === next.column ? current : next)),
       [],
     );
+    // F6-1: the chip the caret touches, read in the card's last row. Set only
+    // when it changes (a ref guard, no same-value setState per key, #185).
+    const [touched, setTouchedState] = useState<TouchedChipInfo | null>(null);
+    const touchedKeyRef = useRef("");
+    const reportTouched = useCallback((state: EditorState | null, focused: boolean) => {
+      const chip = state && focused && state.selection.empty ? touchedChipAt(state.doc, state.selection.head) : null;
+      const info = chip ? touchedInfo(chip.node) : null;
+      const key = info ? `${info.kind}:${info.source}` : "";
+      if (key === touchedKeyRef.current) return;
+      touchedKeyRef.current = key;
+      setTouchedState(info);
+    }, []);
     // Use device-aware defaults when props not provided
     const effectiveAlignments = lineAlignments || Array.from({ length: boardLines }, () => "left" as LineAlignment);
     const effectiveWrapEnabled = lineWrapEnabled || Array.from({ length: boardLines }, () => false);
@@ -482,7 +512,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         TrailingNewline,
         OverflowCut,
         BoardWrap,
-        ChipCaretLine,
+        TouchedChip,
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -515,6 +545,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             if (!tool) return false;
             event.preventDefault();
             tool.focus();
+            return true;
+          }
+          // F6-1: Ctrl/⌘+Enter opens the chip the caret touches, as a double-click does.
+          if (matchesShortcut(event, EDITOR_SHORTCUTS.openChip)) {
+            const chip = view.state.selection.empty ? touchedChipAt(view.state.doc, view.state.selection.head) : null;
+            const dom = chip ? view.nodeDOM(chip.pos) : null;
+            const opener = dom instanceof HTMLElement ? dom.querySelector(`[${CHIP_OPENER}]`) : null;
+            if (!opener) return false;
+            event.preventDefault();
+            opener.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, button: 0 }));
             return true;
           }
           // ⌘E inserts a formula at the caret, as the toolbar's Formula does (UX-9-1).
@@ -975,6 +1015,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       },
       onSelectionUpdate: ({ editor }) => {
         setCaret(caretPosition(editor.state));
+        reportTouched(editor.state, editor.view.hasFocus());
         // Toggle .selected-inline on atom node DOM elements that are inside the
         // current range selection so color tiles etc. get a visible highlight.
         const container = editor.view.dom;
@@ -1009,6 +1050,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           return;
         }
         setCaret(caretPosition(editor.state));
+        reportTouched(editor.state, editor.view.hasFocus());
         const doc = editor.getJSON();
         const templateString = serializeTemplateSimple(doc, boardLines);
         const lineCount = templateString.split("\n").length;
@@ -1033,7 +1075,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onTransaction: ({ editor }) => {
         setEmptyState(isEmptyTemplateDoc(editor.state.doc));
       },
+      onBlur: () => reportTouched(null, false),
       onFocus: ({ editor }) => {
+        reportTouched(editor.state, true);
         // Tabbing into an empty template starts on row 1, as a click does (W-4).
         if (isEmptyTemplateDoc(editor.state.doc) && caretPosition(editor.state).line !== 1) {
           editor.commands.setTextSelection(1);
@@ -2328,6 +2372,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 {cardFooter}
               </Box>
             )}
+            {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
+            {ideBridge && <ChipReadout chip={touched} />}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

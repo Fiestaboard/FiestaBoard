@@ -3918,6 +3918,7 @@
     "undo": "Annuler",
     "redo": "Rétablir",
     "applyFormula": "Appliquer une formule (éditeur de formules)",
+    "openChip": "Ouvrir la puce au curseur",
     "closePicker": "Fermer un sélecteur",
     "exitDrawMode": "Quitter le mode dessin",
     "showShortcuts": "Afficher les raccourcis clavier",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Noms",
     "chipsValues": "Valeurs",
     "chipsShowHint": "Valeurs à la largeur des tuiles · ou noms",
-    "chipsShowInRich": "Les puces s’affichent en Rich"
+    "chipsShowInRich": "Les puces s’affichent en Rich",
+    "readoutBlankInMissing": "vide dans Manquant"
   },
   "previewView": {
     "view": "Affichage",

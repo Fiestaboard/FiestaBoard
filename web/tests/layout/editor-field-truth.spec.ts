@@ -8,8 +8,9 @@ import { kitchenMorning, mockHub } from "./creator-ide-hub";
 // and can grow. That is one amber row and one warning, never a red card or a
 // problem; and the card header carries Names | Values.
 
-async function openKitchen(page: Page, width: number) {
+async function openKitchen(page: Page, width: number, routes?: (page: Page) => Promise<void>) {
   await mockHub(page, { notScheduled: true });
+  await routes?.(page);
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
@@ -282,4 +283,80 @@ test("a wrapped value that grew past its rows is a red card, a marker and a prob
   await expect(card.getByRole("button", { name: "Wrap line 1 again" })).toBeVisible();
   await expect(page.getByTestId("preview-cut-marker")).toHaveCount(1);
   await expect(page.locator('[data-slot="preview-status"]').getByRole("button", { name: "1 problem" })).toBeVisible();
+});
+
+// FABLE-WALK-6 F6-1 (07c 470:78167): the caret's line never re-lays itself.
+// Down from line 1 through every line: each gutter number keeps its y, in
+// Values and in Names; the touched chip is read in the card's last row.
+
+/** The render answers with H5 values for every formula, the variable probe's included. */
+async function withValues(page: Page) {
+  const values: Record<string, string> = { "weather.temperature": "72", 'DEFAULT(weather.alert, "OK")': "OK" };
+  await page.route(
+    (url) => url.pathname === "/api/templates/render",
+    (route) => {
+      const body = route.request().postDataJSON() as { template: string[] | string };
+      const template = Array.isArray(body.template) ? body.template : body.template.split("\n");
+      const formulas = template.flatMap((text, i) =>
+        [...text.matchAll(/\{\{=\s*(.*?)\s*\}\}/g)].map((m) => ({
+          line: i + 1,
+          start: m.index,
+          end: (m.index ?? 0) + m[0].length,
+          source: m[1],
+          value: values[m[1]] ?? "",
+          error: null,
+          error_at: null,
+          message: null,
+        })),
+      );
+      const lines = template.map((line) =>
+        line
+          .replace("{{weather.temperature}}", "72")
+          .replace(/\{\{=[^}]*\}\}/g, (m) => values[m.slice(3, -2).trim()] ?? ""),
+      );
+      return route.fulfill({
+        json: { rendered: lines.join("\n"), lines, line_count: lines.length, diagnostics: { formulas, lines: null } },
+      });
+    },
+  );
+}
+
+for (const show of ["Values", "Names"] as const) {
+  test(`arriving on a line moves no row, in ${show} (F6-1)`, async ({ page }) => {
+    await openKitchen(page, 1440, withValues);
+    await page.getByRole("group", { name: "Chips show" }).getByRole("button", { name: show }).click();
+    if (show === "Values") await expect(page.getByTestId("variable-value-chip")).toHaveText("72");
+    const numbers = page.locator('[data-slot="template-line-numbers"] > *');
+    const ys = () => numbers.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    const template = page.getByRole("textbox", { name: "Template editor" });
+    await template.click();
+    await page.keyboard.press("Control+Home");
+    const before = await ys();
+    expect(before.length).toBeGreaterThanOrEqual(6);
+    for (let line = 2; line <= 6; line++) {
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByTestId("template-caret")).toContainText(`Ln ${line},`);
+      expect(await ys(), `rows after arriving on line ${line}`).toEqual(before);
+    }
+  });
+}
+
+test("the touched chip is read in the card's last row, which is always there (F6-1)", async ({ page }) => {
+  await openKitchen(page, 1440, withValues);
+  await expect(page.getByTestId("variable-value-chip")).toHaveText("72");
+  const readout = page.locator('[data-slot="chip-readout"]');
+  await expect(readout).toBeVisible();
+  await expect(readout).toHaveText("");
+  const height = (await readout.boundingBox())!.height;
+  expect(height).toBe(24);
+  await page.getByRole("textbox", { name: "Template editor" }).click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("template-caret")).toContainText("Ln 3, Col 1");
+  await expect(readout).toHaveText("weather.temperature = 72");
+  await expect(page.locator("[data-chip-touched]")).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(readout).toHaveText('DEFAULT(weather.alert, "OK") = OK');
+  expect((await readout.boundingBox())!.height).toBe(height);
 });

@@ -3,8 +3,9 @@
  * caret's line a variable or formula reads like the board, its value in the
  * board's case at the template's own cell pitch (the text's font and letter
  * spacing), tinted so data still reads as data. A colour result is its tile.
- * On the caret's line (`data-caret-line`, ChipCaretLine) it steps aside for
- * the name and `= value` atom.
+ * The caret's line draws it the same (FABLE-WALK-6 F6-1): the name and value
+ * are read in the card's last row, never in the line. A blank value in Missing
+ * data is `???`, three red tiles at value width.
  */
 import { Text } from "@fiestaboard/ui";
 
@@ -19,22 +20,37 @@ export function valueColour(text: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-/** Off the caret's line, the value chip; on it, hidden. */
-export const VALUE_CHIP = "inline-flex [[data-caret-line]_&]:hidden";
-/** Beside a value chip, the name atom shows only on the caret's line. */
-export const NAME_ATOM_BESIDE_VALUE = "hidden [[data-caret-line]_&]:inline-flex";
+/** The value chip: the same on every line, the caret's included (F6-1). */
+export const VALUE_CHIP = "inline-flex";
+/** Beside a value chip the name atom is not drawn: the card's last row reads it (F6-1). */
+export const NAME_ATOM_BESIDE_VALUE = "hidden";
+/**
+ * The chip the caret touches (`data-chip-touched`, TouchedChip): a 1.5 px
+ * inside outline in the chip's own colour, adding no width or height.
+ */
+export const TOUCHED_OUTLINE =
+  "[[data-chip-touched]_&]:outline-[1.5px] [[data-chip-touched]_&]:-outline-offset-[1.5px] [[data-chip-touched]_&]:rounded-[2px]";
+/** A blank variable in Missing data prints this. */
+export const MISSING_VALUE = "???";
 
 export function ChipValue({ kind, text, testId }: { kind: "variable" | "formula"; text: string; testId: string }) {
   const colour = valueColour(text);
+  const missing = text === MISSING_VALUE;
   return (
     <Text
       as="span"
       data-testid={testId}
       data-slot="chip-value"
+      data-missing={missing || undefined}
       className={cn(
         VALUE_CHIP,
         "items-center rounded-[2px] uppercase",
-        kind === "variable" ? "bg-tag-variable/15" : "bg-tag-formula/15",
+        missing
+          ? "bg-destructive/15 text-destructive outline-destructive"
+          : kind === "variable"
+            ? "bg-tag-variable/15 outline-tag-variable"
+            : "bg-tag-formula/15 outline-tag-formula",
+        TOUCHED_OUTLINE,
       )}
       // The template's text metrics, so a value takes its tiles' width (Y-4 pitch).
       // A chip resets letter spacing for its name; the value takes the grid's

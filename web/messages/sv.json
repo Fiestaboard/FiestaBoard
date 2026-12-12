@@ -3918,6 +3918,7 @@
     "undo": "Ångra",
     "redo": "Gör om",
     "applyFormula": "Använd en formel (formelredigeraren)",
+    "openChip": "Öppna chippet vid markören",
     "closePicker": "Stäng en väljare",
     "exitDrawMode": "Lämna ritläget",
     "showShortcuts": "Visa kortkommandon",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Namn",
     "chipsValues": "Värden",
     "chipsShowHint": "Värden i brickbredd · eller namn",
-    "chipsShowInRich": "Chippen visas i Rich"
+    "chipsShowInRich": "Chippen visas i Rich",
+    "readoutBlankInMissing": "tomt i Saknas"
   },
   "previewView": {
     "view": "Visa",

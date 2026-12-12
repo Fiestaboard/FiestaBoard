@@ -3918,6 +3918,7 @@
     "undo": "元に戻す",
     "redo": "やり直す",
     "applyFormula": "数式を適用（数式エディター）",
+    "openChip": "カーソル位置のチップを開く",
     "closePicker": "ピッカーを閉じる",
     "exitDrawMode": "描画モードを終了",
     "showShortcuts": "キーボードショートカットを表示",
@@ -4619,7 +4620,8 @@
     "chipsNames": "名前",
     "chipsValues": "値",
     "chipsShowHint": "タイル幅の値 · または名前",
-    "chipsShowInRich": "チップは Rich で表示されます"
+    "chipsShowInRich": "チップは Rich で表示されます",
+    "readoutBlankInMissing": "欠落データでは空"
   },
   "previewView": {
     "view": "表示",

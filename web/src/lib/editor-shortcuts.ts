@@ -48,6 +48,8 @@ export const EDITOR_SHORTCUTS = {
    * convention, Alt+F10 (TipTapTemplateEditor and LabelledTemplateToolbar).
    */
   focusToolbar: { id: "focusToolbar", labelKey: "focusToolbar", keys: ["Alt", "F10"] },
+  /** Opens the chip the caret touches, as a double-click does (F6-1, 470:78167). */
+  openChip: { id: "openChip", labelKey: "openChip", keys: ["Mod", "Enter"] },
   /** Inserts a formula at the caret (the template editor; Docs' ⌘E-style chord). */
   insertFormula: { id: "insertFormula", labelKey: "insertFormula", keys: ["Mod", "E"] },
   /** Save / Save draft (PageBuilder's key handler). */
@@ -74,6 +76,7 @@ const LISTED: readonly { group: ListGroupId; shortcut: EditorShortcut }[] = [
   { group: "editing", shortcut: EDITOR_SHORTCUTS.redo },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.insertFormula },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.applyFormula },
+  { group: "editing", shortcut: EDITOR_SHORTCUTS.openChip },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.closePicker },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.exitDrawMode },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.focusToolbar },

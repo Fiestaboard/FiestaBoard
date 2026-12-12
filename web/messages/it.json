@@ -3918,6 +3918,7 @@
     "undo": "Annulla",
     "redo": "Ripeti",
     "applyFormula": "Applica una formula (editor formule)",
+    "openChip": "Apri il chip al cursore",
     "closePicker": "Chiudi un selettore",
     "exitDrawMode": "Esci dalla modalità disegno",
     "showShortcuts": "Mostra le scorciatoie da tastiera",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Nomi",
     "chipsValues": "Valori",
     "chipsShowHint": "Valori alla larghezza delle tessere · o nomi",
-    "chipsShowInRich": "I chip si vedono in Rich"
+    "chipsShowInRich": "I chip si vedono in Rich",
+    "readoutBlankInMissing": "vuoto in Mancante"
   },
   "previewView": {
     "view": "Vista",

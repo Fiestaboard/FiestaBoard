@@ -3918,6 +3918,7 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "applyFormula": "Aplicar uma fórmula (editor de fórmulas)",
+    "openChip": "Abrir o chip no cursor",
     "closePicker": "Fechar um seletor",
     "exitDrawMode": "Sair do modo de desenho",
     "showShortcuts": "Mostrar atalhos de teclado",
@@ -4619,7 +4620,8 @@
     "chipsNames": "Nomes",
     "chipsValues": "Valores",
     "chipsShowHint": "Valores na largura das peças · ou nomes",
-    "chipsShowInRich": "Os chips aparecem no Rich"
+    "chipsShowInRich": "Os chips aparecem no Rich",
+    "readoutBlankInMissing": "vazio em Ausente"
   },
   "previewView": {
     "view": "Visualização",

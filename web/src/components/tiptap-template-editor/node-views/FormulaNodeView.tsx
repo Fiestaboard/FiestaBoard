@@ -42,7 +42,8 @@ import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 import { useChipsShow } from "../chips-show";
-import { ChipValue, NAME_ATOM_BESIDE_VALUE, valueColour } from "./ChipValue";
+import { caretBeforeChip, CHIP_OPENER } from "./chip-click";
+import { ChipValue, NAME_ATOM_BESIDE_VALUE, TOUCHED_OUTLINE, valueColour } from "./ChipValue";
 
 /** Long-press before a touch on a chip opens Inspect (07c 307:45424). */
 const LONG_PRESS_MS = 500;
@@ -223,10 +224,25 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
       }
     : {};
 
+  // F6-1 (470:78167): a click puts the caret before the chip and a
+  // double-click opens it (Ctrl/⌘+Enter dispatches the same double-click).
+  // On a phone a tap still opens it, on mousedown as before (the sheet must
+  // outlast the tap's own click, BB-FP-13): a finger cannot aim between a
+  // chip and a letter.
+  const tapOpens = phone || !editor;
   const triggerProps = {
-    // Use onMouseDown instead of onClick — ProseMirror's drag-handle
+    // onMouseDown, not onClick, where a press opens: ProseMirror's drag-handle
     // intercepts mousedown on atom nodes before React's onClick fires.
-    onMouseDown: openPanel,
+    ...(tapOpens
+      ? { onMouseDown: openPanel }
+      : {
+          onClick: (e: React.MouseEvent) => {
+            e.preventDefault();
+            caretBeforeChip(editor, getPos, e);
+          },
+          onDoubleClick: openPanel,
+        }),
+    [CHIP_OPENER]: "",
     role: "button",
     tabIndex: 0,
     onKeyDown: (e: React.KeyboardEvent) => {
@@ -307,6 +323,8 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
         display: "inline-flex",
         verticalAlign: "baseline",
         whiteSpace: "nowrap",
+        // F6-1: no chip is taller than its row, in Values, Names or Missing.
+        maxHeight: "1lh",
       }}
     >
       {expression ? (
@@ -321,7 +339,7 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
                   data-testid="formula-atom-chip"
                   className={cn(
                     "inline-flex cursor-pointer rounded-sm normal-case focus-visible:outline-2 focus-visible:outline-ring",
-                    drawValue ? "[[data-caret-line]_&]:mr-0.5" : "mr-0.5",
+                    !drawValue && cn("mr-0.5 outline-tag-formula", TOUCHED_OUTLINE),
                   )}
                 >
                   {drawValue && <ChipValue kind="formula" text={valueText} testId="formula-value-chip" />}

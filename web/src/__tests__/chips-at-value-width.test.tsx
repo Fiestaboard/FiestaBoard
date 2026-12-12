@@ -4,12 +4,16 @@
  * `= value`. `Names | Values` switches every chip to its name.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type FormulaIdeBridge, FormulaIdeContext } from "@/components/formula-ide/formula-ide-context";
+import {
+  type FormulaIdeBridge,
+  FormulaIdeContext,
+  type OpenFormulaRequest,
+} from "@/components/formula-ide/formula-ide-context";
 import { resetChipsShowForTests, setChipsShow, useChipsShow } from "@/components/tiptap-template-editor/chips-show";
 import { ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { FormulaNodeView } from "@/components/tiptap-template-editor/node-views/FormulaNodeView";
@@ -81,11 +85,45 @@ describe("a variable chip at value width", () => {
     );
   });
 
-  it("shows the name atom only on the caret's line", () => {
+  // FABLE-WALK-6 F6-1 (470:78167): the caret's line re-lays nothing. The
+  // name atom beside a value is never drawn in the line (the card's last row
+  // reads it), and the value chip never steps aside on the caret's line.
+  it("keeps its value on the caret's line: no name swap, no reflow (F6-1)", () => {
     renderVariable(bridge({ variableHint: () => value("Saturday") }));
     expect(screen.getByTestId("variable-atom-chip").className).toMatch(/(^|\s)hidden(\s|$)/);
-    expect(screen.getByTestId("variable-atom-chip").className).toContain("[[data-caret-line]_&]:inline-flex");
-    expect(screen.getByTestId("variable-value-chip").className).toContain("[[data-caret-line]_&]:hidden");
+    expect(screen.getByTestId("variable-atom-chip").className).not.toContain("data-caret-line");
+    expect(screen.getByTestId("variable-value-chip").className).not.toContain("data-caret-line");
+  });
+
+  it("draws a blank in Missing data as ??? at value width, not a red name box (F6-1)", () => {
+    renderVariable(
+      bridge({
+        variableHint: () => ({ line: 1, start: 0, value: { kind: "error", tag: "???" }, state: "error" }),
+      }),
+    );
+    const chip = screen.getByTestId("variable-value-chip");
+    expect(chip).toHaveTextContent(/^\?\?\?$/);
+    expect(chip).toHaveAttribute("data-missing");
+    expect(chip.className).toMatch(/text-destructive/);
+  });
+
+  it("puts the caret before itself on a click (F6-1)", () => {
+    const setTextSelection = vi.fn();
+    const focus = vi.fn();
+    const editor = { isDestroyed: false, commands: { setTextSelection }, view: { focus } };
+    const props = {
+      node: { attrs: { pluginId: "date_time", field: "day_of_week", filters: [] } },
+      editor,
+      getPos: () => 7,
+    } as unknown as Parameters<typeof VariableNodeView>[0];
+    render(
+      <FormulaIdeContext.Provider value={bridge({ variableHint: () => value("Saturday") })}>
+        <VariableNodeView {...props} />
+      </FormulaIdeContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId("variable-value-chip"));
+    expect(setTextSelection).toHaveBeenCalledWith(7);
+    expect(focus).toHaveBeenCalled();
   });
 
   it("draws the name everywhere, with no value box, in Names", () => {
@@ -142,18 +180,16 @@ describe("Names | Values", () => {
   });
 });
 
-describe("the caret's line", () => {
-  it("marks only the chips on the caret's line", async () => {
+// FABLE-WALK-6 F6-1 (470:78167): the one chip the caret touches is marked
+// (an outline that adds no size) and read in the card's last row.
+describe("the chip the caret touches", () => {
+  async function renderEditor(text: string, b: FormulaIdeBridge | null = null) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <TipTapTemplateEditor
-          value={"{{weather.temp}}\n{{weather.temp}}\n\n\n\n"}
-          onChange={vi.fn()}
-          showToolbar={false}
-          boardLines={6}
-          boardWidth={22}
-        />
+        <FormulaIdeContext.Provider value={b}>
+          <TipTapTemplateEditor value={text} onChange={vi.fn()} showToolbar={false} boardLines={6} boardWidth={22} />
+        </FormulaIdeContext.Provider>
       </QueryClientProvider>,
     );
     let editor: Editor | undefined;
@@ -161,17 +197,99 @@ describe("the caret's line", () => {
       editor = (document.querySelector(".ProseMirror") as HTMLElement & { editor?: Editor }).editor;
       expect(editor).toBeDefined();
     });
+    return editor!;
+  }
+  const atoms = () => Array.from(document.querySelectorAll('[data-testid="variable-atom-chip"]'));
+
+  it("marks only the chip after the caret, and only while the template has focus", async () => {
+    const editor = await renderEditor("{{weather.temp}}\n{{weather.temp}}\n\n\n\n");
     act(() => {
-      editor!.commands.setTextSelection(1);
+      editor.commands.setTextSelection(1);
     });
-    // Unfocused, no line is the caret's (FABLE-2687 S1).
-    expect(document.querySelectorAll("[data-caret-line]")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-chip-touched]")).toHaveLength(0);
     act(() => {
-      editor!.view.focus();
+      editor.view.focus();
     });
-    await waitFor(() => expect(document.querySelectorAll("[data-caret-line]")).toHaveLength(1));
-    const [first, second] = Array.from(document.querySelectorAll('[data-testid="variable-atom-chip"]'));
-    expect(first.closest("[data-caret-line]")).not.toBeNull();
-    expect(second.closest("[data-caret-line]")).toBeNull();
+    await waitFor(() => expect(document.querySelectorAll("[data-chip-touched]")).toHaveLength(1));
+    const [first, second] = atoms();
+    expect(first.closest("[data-chip-touched]")).not.toBeNull();
+    expect(second.closest("[data-chip-touched]")).toBeNull();
+  });
+
+  it("marks nothing on a line without chips", async () => {
+    const editor = await renderEditor("{{weather.temp}}\nPLAIN\n\n\n\n");
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    });
+    expect(document.querySelectorAll("[data-chip-touched]")).toHaveLength(0);
+  });
+
+  it("reads the touched variable's full name and value, in board case, in the card's last row", async () => {
+    const editor = await renderEditor(
+      "{{date_time.day_of_week}}\n\n\n\n\n",
+      bridge({ variableHint: () => value("Saturday") }),
+    );
+    const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
+    // Reserved from the first paint, empty while the caret touches no chip.
+    expect(readout).toBeInTheDocument();
+    expect(readout).toHaveTextContent(/^$/);
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(1);
+    });
+    await waitFor(() => expect(readout).toHaveTextContent("date_time.day_of_week = SATURDAY"));
+  });
+
+  it("reads a formula, and a colour result as its tile and name", async () => {
+    const editor = await renderEditor(
+      "{{= IF(countdown.days<1,1,2) }}\n\n\n\n\n",
+      bridge({ hint: () => value("{66}") }),
+    );
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(1);
+    });
+    const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
+    await waitFor(() => expect(readout).toHaveTextContent("IF(countdown.days<1,1,2) = Green"));
+    expect(readout.querySelector('[data-board-color="66"]')).not.toBeNull();
+    expect(readout).not.toHaveTextContent("= {66}");
+  });
+
+  it("says a blank value in Missing data is blank there", async () => {
+    const editor = await renderEditor(
+      "{{date_time.day_of_week}}\n\n\n\n\n",
+      bridge({
+        variableHint: () => ({ line: 1, start: 0, value: { kind: "error", tag: "???" }, state: "error" }),
+        preview: {
+          target: { boardId: "b" } as never,
+          context: { missing: ["date_time"] },
+          boardCols: 22,
+          boardRows: 6,
+        },
+      }),
+    );
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(1);
+    });
+    const readout = document.querySelector('[data-slot="chip-readout"]') as HTMLElement;
+    await waitFor(() => expect(readout).toHaveTextContent("date_time.day_of_week = ??? · blank in Missing data"));
+  });
+
+  it("opens the touched formula with Ctrl+Enter", async () => {
+    const openFormula = vi.fn((_request: OpenFormulaRequest) => true);
+    const editor = await renderEditor(
+      "{{= UPPER(countdown.event_name) }}\n\n\n\n\n",
+      bridge({ hint: () => value("Launch"), openFormula }),
+    );
+    act(() => {
+      editor.view.focus();
+      editor.commands.setTextSelection(1);
+    });
+    await waitFor(() => expect(document.querySelectorAll("[data-chip-touched]")).toHaveLength(1));
+    fireEvent.keyDown(editor.view.dom, { key: "Enter", ctrlKey: true });
+    expect(openFormula).toHaveBeenCalledTimes(1);
+    expect(openFormula.mock.calls[0][0]).toMatchObject({ expression: "UPPER(countdown.event_name)" });
   });
 });
