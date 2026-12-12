@@ -71,6 +71,11 @@ export const GUTTER_NUMBERS = 20;
 export const GUTTER_WIDE = 96;
 /** Line numbers plus a 12 px band rail whose label shows on hover. */
 export const GUTTER_RAIL = GUTTER_NUMBERS + 12;
+/**
+ * A labelled band's room around its name: the lane's 4 px inset and the kit
+ * RowBand's 16 px bracket side and 8 px right edge (`left-4 right-2`).
+ */
+export const BAND_LABEL_CHROME = 28;
 /** The space between the gutter and the text. */
 export const GUTTER_GAP = 8;
 /** The narrowest cell a template character gets. */
@@ -97,12 +102,25 @@ export interface TemplateGrid {
  * a tile pitch − 2, so column 34 in the template is column 34 on the board and
  * a row of tiles never soft-wraps. The gutter lives inside the card: 20 px of
  * line numbers, 96 px with band labels while the text column still holds
- * columns × 10 px, otherwise a 12 px rail.
+ * columns × 10 px, otherwise a 12 px rail. The labelled lane grows past
+ * 96 px to hold its longest label whole.
  */
-export function templateGrid({ width, cols, bands }: { width: number; cols: number; bands: boolean }): TemplateGrid {
+export function templateGrid({
+  width,
+  cols,
+  bands,
+  labelWidth = 0,
+}: {
+  width: number;
+  cols: number;
+  bands: boolean;
+  /** The longest band label's width, px: the labelled lane is as wide as it (FABLE-WALK-6 F6-8). */
+  labelWidth?: number;
+}): TemplateGrid {
   const text = (gutter: number) => width - gutter - GUTTER_GAP;
-  const lane = !bands ? "none" : width > 0 && text(GUTTER_WIDE) >= cols * MIN_CELL_PITCH ? "wide" : "rail";
-  const gutter = lane === "wide" ? GUTTER_WIDE : lane === "rail" ? GUTTER_RAIL : GUTTER_NUMBERS;
+  const wide = Math.max(GUTTER_WIDE, Math.ceil(GUTTER_NUMBERS + BAND_LABEL_CHROME + labelWidth));
+  const lane = !bands ? "none" : width > 0 && text(wide) >= cols * MIN_CELL_PITCH ? "wide" : "rail";
+  const gutter = lane === "wide" ? wide : lane === "rail" ? GUTTER_RAIL : GUTTER_NUMBERS;
   if (width <= 0 || cols < GRID_MIN_COLUMNS) return { pitch: null, tile: null, lane, gutter };
   const pitch = Math.min(MAX_CELL_PITCH, Math.max(MIN_CELL_PITCH, Math.floor(text(gutter) / cols)));
   return { pitch, tile: pitch - 2, lane, gutter };

@@ -67,7 +67,7 @@ import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
-import { TemplateBandLane } from "./components/TemplateBandLane";
+import { BAND_LABEL_FONT, bandLabel, TemplateBandLane } from "./components/TemplateBandLane";
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
 import { rowTileCounts } from "./utils/length-calculator";
@@ -371,7 +371,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // cell grid a board wider than 22 columns gets (Y-4).
     const rowsAreaRef = useRef<HTMLDivElement | null>(null);
     const advanceProbeRef = useRef<HTMLSpanElement | null>(null);
-    const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0 });
+    const [areaMetrics, setAreaMetrics] = useState({ width: 0, advance: 0, label: 0 });
+    // F6-8: the longest band label, measured in the lane's type, sets the lane's width.
+    const bandLabelProbeRef = useRef<HTMLSpanElement | null>(null);
     // The text column's sideways scroll, which the ruler follows, and which
     // sides it clips (FABLE-2685 M3: the clipped side fades, the ruler pins
     // the board's last column).
@@ -1756,8 +1758,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         const style = getComputedStyle(area);
         const width = area.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
         const advance = (advanceProbeRef.current?.getBoundingClientRect().width ?? 0) / 10;
+        const label = Math.ceil(bandLabelProbeRef.current?.getBoundingClientRect().width ?? 0);
+        // Same numbers, same state: a resize that changes nothing renders nothing.
         setAreaMetrics((current) =>
-          current.width === width && current.advance === advance ? current : { width, advance },
+          current.width === width && current.advance === advance && current.label === label
+            ? current
+            : { width, advance, label },
         );
       };
       measure();
@@ -1768,6 +1774,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         updateRowsClip();
       });
       observer.observe(area);
+      // A new longest label resizes the probe, so the lane follows it.
+      if (bandLabelProbeRef.current) observer.observe(bandLabelProbeRef.current);
       const text = area.querySelector(".ProseMirror");
       if (text) observer.observe(text);
       return () => observer.disconnect();
@@ -1779,7 +1787,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       () => (showBands ? deriveRowBands(templateLines, boardLines) : []),
       [showBands, templateLines, boardLines],
     );
-    const grid = templateGrid({ width: Math.floor(areaMetrics.width), cols: boardWidth, bands: bands.length > 0 });
+    const longestBandLabel = useMemo(
+      () =>
+        bands
+          .map((band) => bandLabel(band, tComplex))
+          .reduce((longest, label) => (label.length > longest.length ? label : longest), ""),
+      [bands, tComplex],
+    );
+    const grid = templateGrid({
+      width: Math.floor(areaMetrics.width),
+      cols: boardWidth,
+      bands: bands.length > 0,
+      labelWidth: areaMetrics.label,
+    });
     // A grid needs the font's advance; before it is measured the text keeps its own spacing.
     const pitch = grid.pitch !== null && areaMetrics.advance > 0 ? grid.pitch : null;
     const rulerHeight = pitch !== null ? 16 : 0;
@@ -2119,6 +2139,19 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
                 {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
                 <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
+                  {/* The longest band label in the lane's type, measured (F6-8). */}
+                  <Text
+                    as="span"
+                    ref={bandLabelProbeRef}
+                    aria-hidden="true"
+                    data-slot="band-label-probe"
+                    className={cn(
+                      "pointer-events-none invisible absolute left-0 top-0 whitespace-pre",
+                      BAND_LABEL_FONT,
+                    )}
+                  >
+                    {longestBandLabel}
+                  </Text>
                   <Box
                     data-slot="template-line-numbers"
                     className="select-none shrink-0 text-right"

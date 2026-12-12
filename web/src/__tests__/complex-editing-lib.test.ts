@@ -78,6 +78,25 @@ describe("templateGrid (Y-4)", () => {
     expect(templateGrid({ width: 600, cols: 22, bands: false })).toMatchObject({ pitch: null, tile: null });
   });
 
+  // FABLE-WALK-6 F6-8: the band lane is as wide as its longest label, so
+  // `countdown` reads whole (it was cut at 48 of 51 px in the 96 px gutter).
+  it("widens the labelled gutter to fit the longest band label", () => {
+    // 20 numbers + 28 of band chrome + 51 label = 99 px.
+    expect(templateGrid({ width: 600, cols: 34, bands: true, labelWidth: 51 })).toMatchObject({
+      lane: "wide",
+      gutter: 99,
+    });
+    expect(templateGrid({ width: 600, cols: 34, bands: true, labelWidth: 30 })).toMatchObject({ gutter: 96 });
+  });
+
+  it("falls back to the rail when the wider label lane would squeeze the text", () => {
+    // 450 − 96 − 8 = 346 ≥ 340, but 450 − 128 − 8 = 314 < 340.
+    expect(templateGrid({ width: 450, cols: 34, bands: true, labelWidth: 80 })).toMatchObject({
+      lane: "rail",
+      gutter: 32,
+    });
+  });
+
   it("draws no grid before the card is measured", () => {
     expect(templateGrid({ width: 0, cols: 34, bands: true })).toMatchObject({ pitch: null, lane: "rail" });
   });

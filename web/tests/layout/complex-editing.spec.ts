@@ -95,6 +95,18 @@ const pages = {
     template: ["", "    LOBBY MENU", "", "  COFFEE               $3", "  TEA                  $2", ...blank(7)],
     line_metadata: meta(12),
   },
+  // FABLE-WALK-6 F6-8: Den TV's `countdown` band label was cut (48 of 51 px).
+  "den-countdown": {
+    id: "den-countdown",
+    name: "Den countdown",
+    type: "template",
+    device_type: "panel",
+    // 14 rows: a big board, so the template card draws its bands (Den TV, 29 × 14).
+    grid_rows: 14,
+    grid_cols: 29,
+    template: ["{{countdown.event_name}}", "", "{{date_time.day_of_week}}", ...blank(11)],
+    line_metadata: meta(14),
+  },
 } as const;
 type PageId = keyof typeof pages;
 
@@ -346,6 +358,21 @@ for (const theme of ["light", "dark"] as const) {
       const gutter = (await page.locator('[data-slot="template-gutter"]').boundingBox())!;
       expect(gutter.x).toBeGreaterThan(card.x);
       expect(gutter.x + gutter.width).toBeLessThan(card.x + card.width);
+    });
+
+    // FABLE-WALK-6 F6-8: the band lane is as wide as its longest label.
+    test("1440: every band label reads whole (F6-8)", async ({ page }) => {
+      await openEditor(page, "den-countdown", 1440, theme);
+      const labels = page
+        .getByRole("list", { name: "Row bands" })
+        .getByTestId("row-band")
+        .locator('[data-slot="row-band-label"]');
+      await expect(labels).toHaveCount(2);
+      await expect(labels.first()).toHaveText("countdown");
+      const cut = await labels.evaluateAll((els) =>
+        els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      );
+      expect(cut).toEqual([]);
     });
 
     // FABLE-WALK-3 X-5: a band says the line its part is on and ends there.
