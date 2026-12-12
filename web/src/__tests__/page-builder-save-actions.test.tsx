@@ -274,7 +274,7 @@ describe("Export and Delete (UX-1-4, UX-8-4)", () => {
   it("exports the editor's current content, unsaved edits included", async () => {
     await renderSaved();
     fireEvent.change(nameField(), { target: { value: "Not saved yet" } });
-    const exportButton = screen.getByRole("button", { name: /export page/i });
+    const exportButton = screen.getByRole("button", { name: "Export or import" });
     expect(exportButton).toBeEnabled();
     // Export ▾ is a menu now: Export page… · Import from board… (X-7).
     await userEvent.click(exportButton);

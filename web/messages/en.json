@@ -1727,7 +1727,8 @@
     "exportPageItem": "Export page…",
     "importFromBoard": "Import from board…",
     "importFromBoardHint": "Replaces the template with what {board} shows now",
-    "finishDrawingToReplay": "Finish drawing to replay"
+    "finishDrawingToReplay": "Finish drawing to replay",
+    "exportOrImport": "Export or import"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2855,7 +2856,7 @@
     "toolColor": "Color",
     "toolDraw": "Draw",
     "wrapOntoRowsBelow": "Wrap this line onto the rows below",
-    "colorsPopoverHint": "Pick a color, or press 1–8, to insert a tile at the cursor. It stays open for the next one; Esc or a click outside closes it."
+    "colorsPopoverHint": "Stays open · 1–8 pick · Esc closes"
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",

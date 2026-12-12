@@ -129,7 +129,7 @@ describe("PageBuilder — Import from board", () => {
 
   // X-7: Import from board… lives in the header's Export ▾ menu, not the toolbar.
   async function openImport(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("button", { name: "Export or import" }));
     await user.click(await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) }));
   }
 
@@ -146,25 +146,25 @@ describe("PageBuilder — Import from board", () => {
   it("offers Import from board… under Export on a new page and on a saved page", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: TestWrapper });
-    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("button", { name: "Export or import" }));
     expect(await screen.findByRole("menuitem", { name: /^Export page…/ })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: new RegExp(`^${IMPORT}`) })).toBeInTheDocument();
     unmount();
     render(<PageBuilder pageId="tpl-1" onClose={vi.fn()} />, { wrapper: TestWrapper });
-    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("button", { name: "Export or import" }));
     expect(await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) })).toBeInTheDocument();
   });
 
   it("says under Import from board… what it replaces, naming the board", async () => {
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("button", { name: "Export or import" }));
     const item = await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) });
     expect(item).toHaveTextContent("Replaces the template with what Flagship shows now");
   });
 
   it("still exports the page from the Export menu", async () => {
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("button", { name: "Export or import" }));
     await user.click(await screen.findByRole("menuitem", { name: /^Export page…/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });

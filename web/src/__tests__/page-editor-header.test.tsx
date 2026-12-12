@@ -157,7 +157,7 @@ describe("Desktop editor header (BB-E-13)", () => {
     expect(screen.queryByRole("button", { name: "Page transition" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete page" })).toBeNull();
     // 40 px tall, labelled (h-10) or, at 1024–1279, icon-only (size-10; D8).
-    expect(screen.getByRole("button", { name: "Export page" }).className).toMatch(/\b(h|size)-10\b/);
+    expect(screen.getByRole("button", { name: "Export or import" }).className).toMatch(/\b(h|size)-10\b/);
     expect(screen.getByRole("button", { name: "Save page" }).className).toMatch(/\b(h|size)-10\b/);
   });
 

@@ -1815,7 +1815,8 @@
     "exportPageItem": "Eksportuj stronę…",
     "importFromBoard": "Importuj z tablicy…",
     "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz",
-    "finishDrawingToReplay": "Zakończ rysowanie, aby odtworzyć"
+    "finishDrawingToReplay": "Zakończ rysowanie, aby odtworzyć",
+    "exportOrImport": "Eksportuj lub importuj"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2943,7 +2944,7 @@
     "toolColor": "Kolor",
     "toolDraw": "Rysuj",
     "wrapOntoRowsBelow": "Zawiń ten wiersz do wierszy poniżej",
-    "colorsPopoverHint": "Wybierz kolor lub naciśnij 1–8, aby wstawić kafelek przy kursorze. Menu zostaje otwarte na następny; Esc lub kliknięcie obok je zamyka."
+    "colorsPopoverHint": "Zostaje otwarte · 1–8 wybierają · Esc zamyka"
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",

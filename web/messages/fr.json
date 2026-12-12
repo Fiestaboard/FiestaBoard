@@ -1815,7 +1815,8 @@
     "exportPageItem": "Exporter la page…",
     "importFromBoard": "Importer depuis le tableau…",
     "importFromBoardHint": "Remplace le modèle par ce qu’affiche {board} maintenant",
-    "finishDrawingToReplay": "Terminez le dessin pour rejouer"
+    "finishDrawingToReplay": "Terminez le dessin pour rejouer",
+    "exportOrImport": "Exporter ou importer"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",
@@ -2943,7 +2944,7 @@
     "toolColor": "Couleur",
     "toolDraw": "Dessiner",
     "wrapOntoRowsBelow": "Faire continuer cette ligne sur les rangées en dessous",
-    "colorsPopoverHint": "Choisissez une couleur, ou appuyez sur 1–8, pour insérer une case au curseur. Le menu reste ouvert pour la suivante ; Échap ou un clic à l’extérieur le ferme."
+    "colorsPopoverHint": "Reste ouvert · 1–8 choisissent · Échap ferme"
   },
   "variablePicker": {
     "noVariablesAvailable": "Aucune variable disponible",

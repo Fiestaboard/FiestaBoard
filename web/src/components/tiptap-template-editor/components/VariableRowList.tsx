@@ -100,7 +100,7 @@ export function VariableRowList({
                   {row.id}
                 </Text>
                 {active ? (
-                  <Kbd className="shrink-0" keys={["Enter"]} />
+                  <Kbd className="shrink-0 pointer-coarse:hidden" keys={["Enter"]} />
                 ) : (
                   row.sample && (
                     <Text
@@ -128,7 +128,8 @@ export function VariableKeyHints({ escape, onlyEscape = false }: { escape: strin
       align="center"
       gap="3"
       data-testid="variable-picker-hints"
-      className="shrink-0 border-t border-border px-3 py-2 text-xs text-muted-foreground"
+      // S5: no keyboard hints where there is no keyboard.
+      className="pointer-coarse:hidden shrink-0 border-t border-border px-3 py-2 text-xs text-muted-foreground"
     >
       {!onlyEscape && (
         <>

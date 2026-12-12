@@ -38,7 +38,7 @@ for (const notScheduled of [false, true]) {
       await expect(header(page)).not.toContainText(/\bUpdate\b/);
       // Save / Save draft and Export are icons, named and with a tooltip.
       const save = header(page).getByRole("button", { name: notScheduled ? "Save page" : "Save draft" });
-      const exportButton = header(page).getByRole("button", { name: "Export page" });
+      const exportButton = header(page).getByRole("button", { name: "Export or import" });
       await expect(save).toHaveText("");
       await expect(exportButton).toHaveText("");
       await save.hover();
@@ -50,7 +50,7 @@ for (const notScheduled of [false, true]) {
       expect((await page.locator('[data-slot="page-editor-name"]').boundingBox())!.width).toBeGreaterThanOrEqual(240);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(header(page).getByRole("button", { name: "Export page" })).toHaveText("Export");
+    await expect(header(page).getByRole("button", { name: "Export or import" })).toHaveText("Export");
   });
 }
 

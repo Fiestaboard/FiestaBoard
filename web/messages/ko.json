@@ -1815,7 +1815,8 @@
     "exportPageItem": "페이지 내보내기…",
     "importFromBoard": "보드에서 가져오기…",
     "importFromBoardHint": "템플릿을 {board}에 지금 표시된 내용으로 바꿉니다",
-    "finishDrawingToReplay": "다시 재생하려면 그리기를 마치세요"
+    "finishDrawingToReplay": "다시 재생하려면 그리기를 마치세요",
+    "exportOrImport": "내보내기 또는 가져오기"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",
@@ -2943,7 +2944,7 @@
     "toolColor": "색상",
     "toolDraw": "그리기",
     "wrapOntoRowsBelow": "이 줄을 아래 행으로 줄바꿈",
-    "colorsPopoverHint": "색상을 고르거나 1–8을 눌러 커서 위치에 타일을 넣으세요. 다음 색상을 위해 열려 있으며, Esc나 바깥 클릭으로 닫힙니다."
+    "colorsPopoverHint": "열린 채로 유지 · 1–8 선택 · Esc 닫기"
   },
   "variablePicker": {
     "noVariablesAvailable": "사용 가능한 변수가 없습니다",

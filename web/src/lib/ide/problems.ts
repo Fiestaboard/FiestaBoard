@@ -61,10 +61,11 @@ function substitutionText(issue: CharsetIssue, words: SubstitutionWords): string
 export function warningsFromCharset(
   issues: readonly CharsetIssue[] | null | undefined,
   words: SubstitutionWords,
+  templateLines?: readonly string[],
 ): IdeProblem[] {
   const seen = new Set<string>();
   const warnings: IdeProblem[] = [];
-  for (const issue of drawnDifferently(issues)) {
+  for (const issue of drawnDifferently(issues, templateLines)) {
     const message = substitutionText(issue, words);
     const key = `${issue.row}:${message}`;
     if (seen.has(key)) continue;

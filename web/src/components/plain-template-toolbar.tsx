@@ -315,8 +315,9 @@ export function PlainTemplateToolbar({
       )}
       style={touch ? { bottom, left, width: "auto" } : undefined}
     >
-      <PlainTemplateVariablePicker trigger={tool(t("variables"), <Variable />)} onInsert={onInsert} />
-      {tool(t("colors"), <Palette />, true)}
+      {/* The same tool names as the rich toolbar at every width (FABLE-2681). */}
+      <PlainTemplateVariablePicker trigger={tool(t("toolVariable"), <Variable />)} onInsert={onInsert} />
+      {tool(t("toolColor"), <Palette />, true)}
       {/* "Spacing", as the rich toolbar calls the same menu (UX-2-4). */}
       {tool(tCard("spacing"), <Type />, true)}
       {touch ? (
