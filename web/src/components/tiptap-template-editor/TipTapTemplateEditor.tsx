@@ -39,7 +39,7 @@ import {
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
-import { BoardWrap, setBoardWrap } from "./extensions/board-wrap";
+import { BoardWrap, boardWrapSettings, sameBoardWrap, setBoardWrap } from "./extensions/board-wrap";
 import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
@@ -394,7 +394,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // Track drag state to handle moves properly
     const dragStateRef = useRef<{ from: number; to: number } | null>(null);
     // An empty template shows its prompt on row 1 and takes every click there (W-4).
-    const [empty, setEmptyState] = useState(() => (value || "").replace(/\n/g, "") === "");
+    const [empty, setEmptyStateRaw] = useState(() => (value || "").replace(/\n/g, "") === "");
+    // Only a real change is set: onTransaction fires for every transaction,
+    // decoration ones included, and an unguarded same-value set there queues a
+    // render per key (#185, as setEditorLineCount below).
+    const emptyRef = useRef(empty);
+    const setEmptyState = useCallback((next: boolean) => {
+      if (emptyRef.current === next) return;
+      emptyRef.current = next;
+      setEmptyStateRaw(next);
+    }, []);
     // Read inside the editor's mount-time handlers (Enter), so a resized board counts.
     const boardLinesRef = useRef(boardLines);
     useEffect(() => {
@@ -1716,7 +1725,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     );
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
-      editor.view.dispatch(setBoardWrap(editor.state.tr, { cols: boardWidth, layout: wrapLayout }));
+      // Only a real change is dispatched: wrapLayout is rebuilt on every
+      // keystroke, and a transaction per key from a passive effect queued a
+      // render per key through onTransaction ("Maximum update depth", #185).
+      const settings = { cols: boardWidth, layout: wrapLayout };
+      if (sameBoardWrap(boardWrapSettings(editor.state), settings)) return;
+      editor.view.dispatch(setBoardWrap(editor.state.tr, settings));
       // The decorations move rows without changing the doc or the editor's
       // height (a wrap into blank rows already there): measure again, or the
       // gutter keeps the old rows (FABLE-2685 M1).

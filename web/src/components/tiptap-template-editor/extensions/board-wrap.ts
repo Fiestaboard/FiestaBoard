@@ -122,6 +122,16 @@ function wrapDecorations(doc: PMNode, { cols, layout }: BoardWrapSettings): Deco
   return DecorationSet.create(doc, decorations);
 }
 
+/** What the editor draws now (the plugin's settings). */
+export function boardWrapSettings(state: EditorState): BoardWrapSettings | undefined {
+  return boardWrapKey.getState(state);
+}
+
+/** Whether two settings draw the same rows. */
+export function sameBoardWrap(a: BoardWrapSettings | undefined, b: BoardWrapSettings): boolean {
+  return !!a && a.cols === b.cols && JSON.stringify(a.layout) === JSON.stringify(b.layout);
+}
+
 /** Tell the editor the board's width and how its wrapping lines draw. */
 export function setBoardWrap(tr: Transaction, settings: BoardWrapSettings): Transaction {
   return tr.setMeta(boardWrapKey, settings).setMeta("addToHistory", false);
