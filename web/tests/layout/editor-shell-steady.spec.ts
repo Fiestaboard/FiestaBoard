@@ -242,3 +242,28 @@ for (const [width, touch] of [
     });
   });
 }
+
+// FABLE-2691 should-fix 2: the state line's Add to schedule was 87 × 16 with a mouse.
+test("1440px: the state line's Add to schedule is a 24 px target and the line keeps its 32 px", async ({ page }) => {
+  await mockHub(page, { notScheduled: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  const link = page.locator('[data-slot="preview-status"]').getByRole("link", { name: "Add to schedule" });
+  await expect(link).toBeVisible();
+  expect((await box(link)).height).toBeGreaterThanOrEqual(24);
+  expect((await box(page.locator('[data-slot="page-editor-status-slot"]'))).height).toBe(32);
+});
+
+// FABLE-2691 should-fix 3: on a touch screen the way out of Draw is Done, and you tap.
+test.describe("390px touch", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("the Draw caption says tap and Done, not click and Esc", async ({ page }) => {
+    await openSaved(page, 390);
+    // On the phone Draw is in the toolbar's More.
+    await page.getByRole("button", { name: "More", exact: true }).last().click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Draw/ }).first().click();
+    const caption = page.locator('[data-slot="page-editor-drawing-caption"]');
+    await expect(caption).toHaveText("Draw · tap or drag on the preview to paint tiles · Done to exit");
+  });
+});

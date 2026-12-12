@@ -1814,6 +1814,7 @@
     "discardChangedLine": "{line}번째 줄 ({text})",
     "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
     "drawingCaption": "그리기 · 미리보기를 클릭하거나 드래그해 타일 칠하기 · Esc로 나가기",
+    "drawingCaptionTouch": "그리기 · 미리보기를 탭하거나 드래그해 타일 칠하기 · 완료로 나가기",
     "drawPaintHint": "클릭하거나 드래그해서 칠하기",
     "exportPageItem": "페이지 내보내기…",
     "importFromBoard": "보드에서 가져오기…",

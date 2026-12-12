@@ -1721,6 +1721,7 @@
     "discardChangedLine": "Line {line} ({text})",
     "discardChangedLineEmpty": "Line {line} (blank)",
     "drawingCaption": "Draw · click or drag on the preview to paint tiles · Esc to exit",
+    "drawingCaptionTouch": "Draw · tap or drag on the preview to paint tiles · Done to exit",
     "drawPaintHint": "Click or drag to paint",
     "exportPageItem": "Export page…",
     "importFromBoard": "Import from board…",

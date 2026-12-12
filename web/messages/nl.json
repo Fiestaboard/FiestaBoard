@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Regel {line} ({text})",
     "discardChangedLineEmpty": "Regel {line} (leeg)",
     "drawingCaption": "Tekenen · klik of sleep op het voorbeeld om tegels te kleuren · Esc om te stoppen",
+    "drawingCaptionTouch": "Tekenen · tik of sleep op het voorbeeld om tegels te kleuren · Klaar om te stoppen",
     "drawPaintHint": "Klik of sleep om te schilderen",
     "exportPageItem": "Pagina exporteren…",
     "importFromBoard": "Importeren van bord…",

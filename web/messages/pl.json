@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Wiersz {line} ({text})",
     "discardChangedLineEmpty": "Wiersz {line} (pusty)",
     "drawingCaption": "Rysowanie · kliknij lub przeciągnij po podglądzie, aby malować kafelki · Esc, aby wyjść",
+    "drawingCaptionTouch": "Rysowanie · dotknij lub przeciągnij po podglądzie, aby malować kafelki · Gotowe, aby wyjść",
     "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
     "exportPageItem": "Eksportuj stronę…",
     "importFromBoard": "Importuj z tablicy…",

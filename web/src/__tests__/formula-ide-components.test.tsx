@@ -550,7 +550,10 @@ describe("PreviewHeaderControls in a narrow card", () => {
       );
       expect(screen.queryByRole("radiogroup", { name: "Preview data" })).toBeNull();
       const menu = await openView();
-      await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Sample" }));
+      // FABLE-2691 M2: the fallback is 473:78197's group, each mode with its why.
+      const sample = within(menu).getByRole("menuitemradio", { name: /^Sample/ });
+      expect(sample).toHaveTextContent("Example values");
+      await userEvent.click(sample);
       expect(data.onModeChange).toHaveBeenCalledWith("sample");
     } finally {
       width.mockRestore();

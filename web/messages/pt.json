@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Linha {line} ({text})",
     "discardChangedLineEmpty": "Linha {line} (vazia)",
     "drawingCaption": "Desenhar · clique ou arraste na pré-visualização para pintar peças · Esc para sair",
+    "drawingCaptionTouch": "Desenhar · toque ou arraste na pré-visualização para pintar peças · Concluído para sair",
     "drawPaintHint": "Clique ou arraste para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar do quadro…",

@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Ligne {line} ({text})",
     "discardChangedLineEmpty": "Ligne {line} (vide)",
     "drawingCaption": "Dessin · cliquez ou faites glisser sur l’aperçu pour peindre des tuiles · Échap pour quitter",
+    "drawingCaptionTouch": "Dessin · touchez ou faites glisser sur l’aperçu pour peindre des tuiles · OK pour quitter",
     "drawPaintHint": "Cliquez ou faites glisser pour peindre",
     "exportPageItem": "Exporter la page…",
     "importFromBoard": "Importer depuis le tableau…",

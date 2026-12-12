@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Línea {line} ({text})",
     "discardChangedLineEmpty": "Línea {line} (vacía)",
     "drawingCaption": "Dibujar · haz clic o arrastra en la vista previa para pintar fichas · Esc para salir",
+    "drawingCaptionTouch": "Dibujar · toca o arrastra en la vista previa para pintar fichas · Listo para salir",
     "drawPaintHint": "Haz clic o arrastra para pintar",
     "exportPageItem": "Exportar página…",
     "importFromBoard": "Importar del tablero…",

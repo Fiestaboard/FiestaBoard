@@ -507,6 +507,9 @@ const NOTE_AXIS_OPTIONS = Array.from({ length: MAX_NOTES_PER_AXIS }, (_, i) => i
 
 const EDITOR_MODE_KEY = "fiestaboard_editor_mode";
 
+/** The Template card header width that holds Names | Values (ChipsShowSwitch's `@min-[420px]/card-header`). */
+const CHIPS_HEADER_MIN = 420;
+
 function getStoredEditorMode(): "rich" | "plain" {
   if (typeof window === "undefined") return "rich";
   try {
@@ -661,6 +664,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // View menu; under 480 the View group at the top of More.
   const switchesInHeader = useMediaQuery("(min-width: 1280px)");
   const switchesInMenu = !switchesInHeader && !chipsInMore;
+  // Names | Values: its header from 1280 when that header holds it; else View (480 up) or More.
   const chipsShow = useChipsShow();
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
   // at 1024–1279 Save / Save draft and Export are icon + tooltip, "‹ Pages" is
@@ -2952,6 +2956,33 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // in the template column (07 `57:27771`; DD-W30).
   const shortcutList = useEditorShortcutList();
   const templateHeadingRef = useRef<HTMLDivElement>(null);
+  // FABLE-2691 M2: whether the rich card's header (the size container the switch
+  // queries) has its 420 px for Names | Values. Measured, not a breakpoint: from
+  // 1280 to 1339 the header was under it and the switch had no home at all.
+  const [templateTitleEl, setTemplateTitleEl] = useState<HTMLDivElement | null>(null);
+  const setTemplateTitleElement = useCallback((el: HTMLDivElement | null) => {
+    templateHeadingRef.current = el;
+    setTemplateTitleEl(el);
+  }, []);
+  const [chipsHeaderFits, setChipsHeaderFits] = useState(false);
+  useLayoutEffect(() => {
+    const header = templateTitleEl?.closest<HTMLElement>('[class~="@container/card-header"]');
+    if (!header) {
+      setChipsHeaderFits(false);
+      return;
+    }
+    // The container query's width is the content box, inside the header's padding.
+    const measure = () => {
+      const style = getComputedStyle(header);
+      const content = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      setChipsHeaderFits(content >= CHIPS_HEADER_MIN);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [templateTitleEl]);
   const templateCardAnchorRef = useRef<HTMLDivElement>(null);
   const shortcutListProps = {
     state: shortcutList,
@@ -3010,7 +3041,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // the plain and LED editors. Also the shortcut list's anchor.
   const templateTitle = (
     <Flex
-      ref={templateHeadingRef}
+      ref={setTemplateTitleElement}
       data-slot="page-editor-template-title"
       align="center"
       gap="2"
@@ -3052,7 +3083,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       </Flex>
       {/* F6-6: in the Template header from 1280 only, as the segments; the "{}"
           toggle the switch draws in a narrow header is gone (its home is View). */}
-      {!baselineDisplay && switchesInHeader && (
+      {!baselineDisplay && switchesInHeader && chipsHeaderFits && (
         <Flex className="contents [&_[data-slot=chips-show-compact]]:hidden">
           <ChipsShowSwitch plain={editorMode === "plain"} />
         </Flex>
@@ -3086,6 +3117,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   // F6-5 (474:78212): while drawing, the caption takes the template ruler row's
   // box (the column numbers give way), so nothing moves. Measured once on entry.
+  // FABLE-2691: a finger taps, and the way out of Draw there is Done, not Esc.
+  const coarseDrawing = useMediaQuery("(pointer: coarse)");
   const [drawRulerBox, setDrawRulerBox] = useState<{ top: number; height: number } | null>(null);
   useLayoutEffect(() => {
     const card = richTemplateContainerRef.current;
@@ -4674,7 +4707,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               )}
                               style={drawRulerBox ? { top: drawRulerBox.top, height: drawRulerBox.height } : undefined}
                             >
-                              {t("drawingCaption")}
+                              {t(coarseDrawing ? "drawingCaptionTouch" : "drawingCaption")}
                             </Text>
                           )}
                         </Box>
@@ -4962,7 +4995,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       }
                       headerAction={
                         // One row (BB-E-5): the meta truncates, the controls never wrap.
-                        <Flex align="center" gap="1" className="shrink-0 flex-nowrap justify-end">
+                        // FABLE-2691 M3: the row is never wider than the card; the View
+                        // label gives way, the picker, pills and More keep their size.
+                        <Flex
+                          align="center"
+                          gap="1"
+                          className="min-w-0 shrink flex-nowrap justify-end [&>*:not([data-testid=preview-data-controls])]:shrink-0"
+                        >
                           {dockedPreview && !pageId && (
                             <PreviewTargetPopover
                               target={previewTargetLabel}
@@ -4990,7 +5029,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               size={dockedPreview ? "touch" : "default"}
                               switchesInMenu={switchesInMenu}
                               chips={
-                                baselineDisplay
+                                baselineDisplay || chipsInMore || (switchesInHeader && chipsHeaderFits)
                                   ? null
                                   : { value: chipsShow, onChange: setChipsShow, disabled: editorMode === "plain" }
                               }

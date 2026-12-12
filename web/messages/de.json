@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Zeile {line} ({text})",
     "discardChangedLineEmpty": "Zeile {line} (leer)",
     "drawingCaption": "Zeichnen · auf die Vorschau klicken oder ziehen, um Kacheln zu malen · Esc zum Beenden",
+    "drawingCaptionTouch": "Zeichnen · auf die Vorschau tippen oder ziehen, um Kacheln zu malen · Fertig zum Beenden",
     "drawPaintHint": "Klicken oder ziehen zum Malen",
     "exportPageItem": "Seite exportieren…",
     "importFromBoard": "Vom Board importieren…",

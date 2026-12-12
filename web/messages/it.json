@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Riga {line} ({text})",
     "discardChangedLineEmpty": "Riga {line} (vuota)",
     "drawingCaption": "Disegno · fai clic o trascina sull’anteprima per colorare le tessere · Esc per uscire",
+    "drawingCaptionTouch": "Disegno · tocca o trascina sull’anteprima per colorare le tessere · Fine per uscire",
     "drawPaintHint": "Fai clic o trascina per dipingere",
     "exportPageItem": "Esporta pagina…",
     "importFromBoard": "Importa dalla bacheca…",

@@ -133,7 +133,14 @@ function IdeStatusMessage({
       }
     } else {
       action = (
-        <Button asChild variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs">
+        // FABLE-2691: a 24 px target (44 on a coarse pointer) that overhangs the
+        // line instead of growing it.
+        <Button
+          asChild
+          variant="link"
+          size="sm"
+          className="-my-1 inline-flex h-6 shrink-0 items-center p-0 text-xs pointer-coarse:-my-3.5 pointer-coarse:h-11"
+        >
           <Link to={`/schedule?prefill_page_id=${encodeURIComponent(pageId)}`} onClick={onAddToSchedule}>
             {tq("addToSchedule")}
           </Link>

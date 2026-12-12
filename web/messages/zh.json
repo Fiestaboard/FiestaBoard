@@ -1814,6 +1814,7 @@
     "discardChangedLine": "第 {line} 行（{text}）",
     "discardChangedLineEmpty": "第 {line} 行（空白）",
     "drawingCaption": "绘制 · 在预览上点按或拖动以涂色格子 · 按 Esc 退出",
+    "drawingCaptionTouch": "绘制 · 在预览上轻点或拖动以涂色格子 · 点按“完成”退出",
     "drawPaintHint": "点击或拖动以涂色",
     "exportPageItem": "导出页面…",
     "importFromBoard": "从展板导入…",

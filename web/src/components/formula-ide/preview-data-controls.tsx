@@ -91,7 +91,10 @@ export interface PreviewHeaderControlsProps {
    * defaults ("View · Missing, Names").
    */
   switchesInMenu?: boolean;
-  /** Names | Values, for the View menu's "Chips show" group (with `switchesInMenu`). */
+  /**
+   * Names | Values when the Template header does not draw it (FABLE-2691: one
+   * rule, whatever a header cannot hold is View's): null while it is there.
+   */
   chips?: PreviewChipsShow | null;
 }
 
@@ -142,8 +145,6 @@ function useZoomKeys(zoom: PreviewZoom | null, enabled: boolean) {
  */
 const NARROW_HEADER = 410;
 const NARROW_HEADER_WITH_CHIP = 540;
-/** The target picker's chevron and its gap. */
-const TARGET_CHEVRON = 16;
 
 /** Whether the preview card's header is too narrow for the modes; measured before paint. */
 function useNarrowHeader(enabled: boolean, chip: boolean) {
@@ -152,17 +153,10 @@ function useNarrowHeader(enabled: boolean, chip: boolean) {
   useLayoutEffect(() => {
     const header = ref.current?.closest<HTMLElement>('[data-slot="editor-preview-header"]');
     if (!enabled || !header) return;
-    // F6-8: a new page's target picker keeps its board's name ("Kitch…" kept 46
-    // of 91 px at 1024): the name's own width is added to the floor, so the modes
-    // move into View before the name is cut. Its scroll width is the whole name
-    // whether or not it is cut, so the floor does not move as the modes do.
-    const measure = () => {
-      const name = header.querySelector<HTMLElement>(
-        '[data-testid="preview-target-trigger"] [data-testid="preview-target-board"]',
-      );
-      const floor = (chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER) + (name ? name.scrollWidth + TARGET_CHEVRON : 0);
-      setNarrow(header.clientWidth > 0 && header.clientWidth < floor);
-    };
+    // FABLE-2691: a new page's picker drops its model (then cuts its name) before
+    // the modes leave the header, as a saved page's meta does: one floor for both.
+    const floor = chip ? NARROW_HEADER_WITH_CHIP : NARROW_HEADER;
+    const measure = () => setNarrow(header.clientWidth > 0 && header.clientWidth < floor);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -240,20 +234,32 @@ export function PreviewHeaderControls({
   const tb = useTranslations("boardDisplay");
   const tc2 = useTranslations("templateCard");
   const [picking, setPicking] = useState(false);
-  // F6-6: the two view switches are View's first groups from 480 to 1279 px.
-  const menuSwitches = switchesInMenu && (data !== null || chips !== null);
+  // F6-6, FABLE-2691: one rule for both switches. One not drawn in its header
+  // (480–1279, or a header too narrow from 1280) is in View, in 473:78197's
+  // group with its hints, and counts toward the button's label.
+  const { ref, narrow } = useNarrowHeader(
+    size === "default" && data !== null && !switchesInMenu,
+    !!data?.atTime || picking,
+  );
+  const dataInMenu = data !== null && (switchesInMenu || narrow);
+  const chipsInMenu = chips !== null;
+  const menuSwitches = dataInMenu || chipsInMenu;
   // The desktop pane's header carries the View menu when it has more than Fit / Actual to offer.
   const view =
     menuSwitches || (size === "default" && (data !== null || zoom?.tile !== undefined || !!ruler || !!boardColor));
   // Under 1024 the pills keep the zoom and the time is in More: View holds only the switches.
   const menuOnlySwitches = size === "touch";
   // The button names what differs from the defaults (Live, Values), in menu order.
-  const differs = menuSwitches
-    ? [
-        data && data.mode !== "live" && t(data.mode),
-        chips && !chips.disabled && chips.value === "names" && tc2("chipsNames"),
-      ].filter((part): part is string => !!part)
-    : [];
+  const differs = [
+    dataInMenu && data && data.mode !== "live" && t(data.mode),
+    chipsInMenu && chips && !chips.disabled && chips.value === "names" && tc2("chipsNames"),
+  ].filter((part): part is string => !!part);
+  const viewLabel = differs.length > 0 ? tv("viewDiffers", { what: differs.join(", ") }) : tv("view");
+  // FABLE-2691 M3: under 1024 the second difference is "+1", so More keeps its place.
+  const shownLabel =
+    menuOnlySwitches && differs.length > 1
+      ? tv("viewDiffers", { what: `${differs[0]} +${differs.length - 1}` })
+      : viewLabel;
   // Bound wherever the header zooms, so the list's F and 1 are true on the dock too.
   useZoomKeys(zoom, zoom !== null);
   const viewTrigger = useRef<HTMLButtonElement>(null);
@@ -263,7 +269,6 @@ export function PreviewHeaderControls({
     setPicking(open);
     if (!open && (cleared || !data?.atTime)) requestAnimationFrame(() => viewTrigger.current?.focus());
   };
-  const { ref, narrow } = useNarrowHeader(view && data !== null && !menuSwitches, !!data?.atTime || picking);
   const zoomPills = zoom ? (
     <BoardPreviewModeToggle
       mode={zoom.mode}
@@ -285,11 +290,19 @@ export function PreviewHeaderControls({
   }
 
   return (
-    <Flex ref={ref} align="center" gap="2" className="shrink-0 flex-nowrap" data-testid="preview-data-controls">
-      {menuOnlySwitches && zoomPills}
+    <Flex
+      ref={ref}
+      align="center"
+      gap="2"
+      // FABLE-2691 M3: the row never outgrows the card; the View label gives way.
+      // Only the View button shrinks; the modes and the time chip keep their row.
+      className="min-w-0 shrink flex-nowrap [&>*:not([data-testid=preview-view-menu])]:shrink-0"
+      data-testid="preview-data-controls"
+    >
+      {menuOnlySwitches && zoomPills && <Flex className="shrink-0">{zoomPills}</Flex>}
       {data && !menuOnlySwitches && (
         <>
-          {!narrow && !menuSwitches && (
+          {!dataInMenu && (
             <DataSourceSwitch
               aria-label={t("dataSourceLabel")}
               value={data.mode}
@@ -316,13 +329,21 @@ export function PreviewHeaderControls({
             <Button
               ref={viewTrigger}
               variant="outline"
-              size={size === "touch" ? "touch" : "sm"}
+              // The 1024 size with a fine pointer at every width; 44 px on a coarse one.
+              size="sm"
               data-testid="preview-view-menu"
               data-differs={differs.length > 0 || undefined}
+              aria-label={viewLabel}
+              title={viewLabel}
               // An amber tint while the preview is not at its defaults (473:78197).
-              className={cn("shrink-0", differs.length > 0 && "border-warning/50 bg-warning/10")}
+              className={cn(
+                "min-w-0 shrink px-3 pointer-coarse:h-11",
+                differs.length > 0 && "border-warning/50 bg-warning/10",
+              )}
             >
-              {differs.length > 0 ? tv("viewDiffers", { what: differs.join(", ") }) : tv("view")}
+              <Text as="span" size="sm" className="min-w-0 truncate">
+                {shownLabel}
+              </Text>
               <ChevronDown aria-hidden />
             </Button>
           ) : (
@@ -333,7 +354,7 @@ export function PreviewHeaderControls({
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
-          {menuSwitches && data && (
+          {dataInMenu && data && (
             <DropdownMenuGroup>
               <DropdownMenuLabel>{t("dataSourceLabel")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup
@@ -351,9 +372,9 @@ export function PreviewHeaderControls({
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           )}
-          {menuSwitches && chips && (
+          {chipsInMenu && chips && (
             <>
-              {data && <DropdownMenuSeparator />}
+              {dataInMenu && <DropdownMenuSeparator />}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{tc2("chipsShow")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -374,24 +395,6 @@ export function PreviewHeaderControls({
             </>
           )}
           {menuSwitches && !menuOnlySwitches && <DropdownMenuSeparator />}
-          {data && narrow && !menuSwitches && (
-            <>
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>{t("dataSourceLabel")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={data.mode}
-                  onValueChange={(value) => data.onModeChange(value as DataSource)}
-                >
-                  {(["live", "sample", "missing"] as const).map((mode) => (
-                    <DropdownMenuRadioItem closeOnClick key={mode} value={mode}>
-                      {t(mode)}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </>
-          )}
           {data && !menuOnlySwitches && (
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => setPicking(true)}>

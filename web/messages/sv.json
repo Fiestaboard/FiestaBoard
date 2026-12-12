@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Rad {line} ({text})",
     "discardChangedLineEmpty": "Rad {line} (tom)",
     "drawingCaption": "Rita · klicka eller dra på förhandsvisningen för att måla brickor · Esc för att avsluta",
+    "drawingCaptionTouch": "Rita · tryck eller dra på förhandsvisningen för att måla brickor · Klar för att avsluta",
     "drawPaintHint": "Klicka eller dra för att måla",
     "exportPageItem": "Exportera sida…",
     "importFromBoard": "Importera från tavlan…",

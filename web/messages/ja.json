@@ -1814,6 +1814,7 @@
     "discardChangedLine": "{line} 行目（{text}）",
     "discardChangedLineEmpty": "{line} 行目（空白）",
     "drawingCaption": "描画 · プレビューをクリックまたはドラッグしてタイルを塗る · Esc で終了",
+    "drawingCaptionTouch": "描画 · プレビューをタップまたはドラッグしてタイルを塗る · 完了で終了",
     "drawPaintHint": "クリックまたはドラッグで塗る",
     "exportPageItem": "ページをエクスポート…",
     "importFromBoard": "ボードから取り込む…",

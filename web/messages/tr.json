@@ -1814,6 +1814,7 @@
     "discardChangedLine": "Satır {line} ({text})",
     "discardChangedLineEmpty": "Satır {line} (boş)",
     "drawingCaption": "Çizim · karoları boyamak için önizlemeye tıklayın veya sürükleyin · Çıkmak için Esc",
+    "drawingCaptionTouch": "Çizim · karoları boyamak için önizlemeye dokunun veya sürükleyin · Çıkmak için Bitti",
     "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
     "exportPageItem": "Sayfayı dışa aktar…",
     "importFromBoard": "Panodan içe aktar…",

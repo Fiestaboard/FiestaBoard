@@ -66,7 +66,9 @@ for (const width of [1024, 900]) {
         .getByRole("menu")
         .getByRole("menuitemradio", { name: /^Names/ })
         .click();
-      await expect(viewButton(page)).toHaveText("View · Missing, Names");
+      await expect(viewButton(page)).toHaveAccessibleName("View · Missing, Names");
+      // FABLE-2691 M3: under 1024 the drawn label is short, so More keeps its place.
+      await expect(viewButton(page)).toHaveText(width >= 1024 ? "View · Missing, Names" : "View · Missing +1");
     });
   }
 }
@@ -82,3 +84,108 @@ test("390px: no View button; the View group leads More with Preview data and Chi
   await expect(first.getByRole("radiogroup", { name: "Preview data" })).toBeVisible();
   await expect(first.getByRole("group", { name: "Chips show" })).toBeVisible();
 });
+
+// FABLE-2691 must-fix 2: from 1280 to 1339 Names | Values had no home (the
+// Template header was under its 420 px and View only took it under 1280), and
+// the preview's own fallback put the modes in a lesser menu. One rule now:
+// whatever a header cannot hold is in View, in the 473:78197 group, and the
+// button says what differs.
+async function openNewPage(page: Page, width: number) {
+  await mockHub(page, { noProblems: true });
+  await page.addInitScript(() => localStorage.removeItem("fiestaboard.templateEditor.chipsShow"));
+  await page.setViewportSize({ width, height: heightFor(width) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+  await expect(page.locator(".ProseMirror").first()).toBeVisible();
+}
+
+async function homes(page: Page) {
+  const chipsHeader = await templateHeader(page)
+    .getByRole("group", { name: "Chips show" })
+    .locator("visible=true")
+    .count();
+  const dataHeader = await preview(page)
+    .getByRole("radiogroup", { name: "Preview data" })
+    .locator("visible=true")
+    .count();
+  await viewButton(page).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const chipsMenu = await menu.getByRole("menuitemradio", { name: /^Names/ }).count();
+  const dataMenu = await menu.getByRole("menuitemradio", { name: /^Missing/ }).count();
+  await page.keyboard.press("Escape");
+  return { chips: chipsHeader + chipsMenu, data: dataHeader + dataMenu, dataMenu, chipsMenu };
+}
+
+for (const width of [1280, 1300, 1320, 1340]) {
+  for (const [label, explorerOpen, isNew] of [
+    ["Den TV, Explorer closed", false, false],
+    ["Den TV, Explorer open", true, false],
+    ["a new page", false, true],
+  ] as const) {
+    test(`${width}px, ${label}: each switch has exactly one home, and View says what it holds (M2)`, async ({
+      page,
+    }) => {
+      if (isNew) await openNewPage(page, width);
+      else {
+        await open(page, width, "panel");
+        if (explorerOpen) {
+          await page.getByRole("button", { name: "Explorer", exact: true }).click();
+          await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
+        }
+      }
+      await page.waitForTimeout(300);
+      const where = await homes(page);
+      expect(where.chips, "Names | Values").toBe(1);
+      expect(where.data, "Live | Sample | Missing").toBe(1);
+      if (where.dataMenu) {
+        await viewButton(page).click();
+        const missing = page.getByRole("menu").getByRole("menuitemradio", { name: /^Missing/ });
+        // The drawn group: each mode with its why.
+        await expect(missing).toContainText("As when a source is down");
+        await missing.click();
+        await expect(viewButton(page)).toHaveAccessibleName(/^View · Missing/);
+      } else if (where.chipsMenu) {
+        await viewButton(page).click();
+        await page
+          .getByRole("menu")
+          .getByRole("menuitemradio", { name: /^Names/ })
+          .click();
+        await expect(viewButton(page)).toHaveAccessibleName("View · Names");
+      }
+    });
+  }
+}
+
+test("1440px, a new page: the picker drops the model before the modes leave the header (M2)", async ({ page }) => {
+  await openNewPage(page, 1440);
+  await expect(preview(page).getByRole("radiogroup", { name: "Preview data" })).toBeVisible();
+});
+
+// FABLE-2691 must-fix 3: under 1024 the off-default label pushed More out of the card.
+for (const width of [900, 768]) {
+  for (const [label, kind] of [
+    ["Den TV", "panel"],
+    ["Good Morning", "flagship"],
+    ["a new page", "new"],
+  ] as const) {
+    test(`${width}px, ${label}: with Missing and Names chosen, More stays in the card (M3)`, async ({ page }) => {
+      if (kind === "new") await openNewPage(page, width);
+      else await open(page, width, kind === "panel" ? "panel" : undefined);
+      for (const pick of [/^Missing/, /^Names/]) {
+        await viewButton(page).click();
+        await page.getByRole("menu").getByRole("menuitemradio", { name: pick }).click();
+      }
+      await expect(viewButton(page)).toHaveAccessibleName("View · Missing, Names");
+      await expect(viewButton(page)).toContainText("View · Missing +1");
+      const card = (await preview(page).boundingBox())!;
+      const more = (await preview(page).getByRole("button", { name: "More", exact: true }).boundingBox())!;
+      const view = (await viewButton(page).boundingBox())!;
+      const pills = (await preview(page).locator('[data-slot="board-preview-mode-toggle"]').boundingBox())!;
+      expect(more.x + more.width, "More's right edge").toBeLessThanOrEqual(card.x + card.width + 0.5);
+      expect(view.x, "View after the pills").toBeGreaterThanOrEqual(pills.x + pills.width - 0.5);
+      // A fine pointer keeps the 1024 size.
+      expect(Math.round(view.height)).toBe(32);
+    });
+  }
+}
