@@ -373,6 +373,11 @@ for (const theme of ["light", "dark"] as const) {
         els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
       );
       expect(cut).toEqual([]);
+      // No ellipsis: a label that cannot fit drops (the rail and its tooltip), never "countdo…".
+      const overflow = await labels.evaluateAll((els) => els.map((el) => getComputedStyle(el).textOverflow));
+      expect(overflow.every((value) => value !== "ellipsis")).toBe(true);
+      // W8-B (#2691): the ruler row has a slot a caption can sit in.
+      await expect(page.locator('[data-slot="template-card"] [data-slot="template-ruler"]')).toBeVisible();
     });
 
     // FABLE-WALK-3 X-5: a band says the line its part is on and ends there.

@@ -173,6 +173,20 @@ describe("Names | Values", () => {
     expect(toggle).not.toHaveAttribute("aria-pressed");
   });
 
+  // W8-B (#2691): from 1280 px the switch is always reachable in the header,
+  // even when the Explorer squeezes the header under 300 px.
+  it("keeps its one toggle at every header width when the host says it must stay", () => {
+    render(<ChipsShowSwitch alwaysInHeader />);
+    const toggle = screen.getByRole("button", { name: "Chips show · Values" });
+    expect(toggle.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(toggle.className).toContain("@min-[420px]/card-header:hidden");
+  });
+
+  it("lets the squeezed header drop the toggle by default (FABLE-2687 M6)", () => {
+    render(<ChipsShowSwitch />);
+    expect(screen.getByRole("button", { name: "Chips show · Values" }).className).toMatch(/(^|\s)hidden(\s|$)/);
+  });
+
   it("is off in Plain, saying chips show in Rich", () => {
     render(<ChipsShowSwitch plain />);
     expect(screen.getByRole("button", { name: "Names" })).toBeDisabled();

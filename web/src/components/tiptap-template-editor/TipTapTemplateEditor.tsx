@@ -2202,6 +2202,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 // Clipped to the text column and moved with its sideways scroll.
                 <Box
                   aria-hidden="true"
+                  // W8-B (#2691): the row a host caption (Draw) can sit in.
+                  data-slot="template-ruler"
                   className="relative h-4 select-none overflow-hidden"
                   style={{
                     marginLeft: grid.gutter + GUTTER_GAP,

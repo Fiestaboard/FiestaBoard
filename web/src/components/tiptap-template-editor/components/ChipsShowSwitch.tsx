@@ -54,8 +54,14 @@ const IN_HEADER = "hidden @min-[420px]/card-header:flex";
  * give way first (FABLE-2687 M6). Under 300 px the caret readout keeps the room.
  */
 const COMPACT_IN_HEADER = "hidden @min-[300px]/card-header:inline-flex @min-[420px]/card-header:hidden";
+/**
+ * `alwaysInHeader` (W8-B, #2691): from 1280 px the switch is always reachable
+ * in the header, so under 420 px the one toggle stays at every width, even a
+ * header the Explorer squeezes under 300 px.
+ */
+const COMPACT_ALWAYS = "inline-flex @min-[420px]/card-header:hidden";
 
-function CompactToggle() {
+function CompactToggle({ always }: { always: boolean }) {
   const t = useTranslations("templateCard");
   const show = useChipsShow();
   const label = `${t("chipsShow")} · ${show === "values" ? t("chipsValues") : t("chipsNames")}`;
@@ -69,7 +75,7 @@ function CompactToggle() {
             data-slot="chips-show-compact"
             aria-label={label}
             onClick={() => setChipsShow(show === "values" ? "names" : "values")}
-            className={cn("shrink-0", COMPACT_IN_HEADER)}
+            className={cn("shrink-0", always ? COMPACT_ALWAYS : COMPACT_IN_HEADER)}
           >
             <Braces aria-hidden className="size-4" />
           </Button>
@@ -81,13 +87,20 @@ function CompactToggle() {
 }
 
 /** The header switch. `plain`: the Plain editor is showing, so it is off and says why. */
-export function ChipsShowSwitch({ plain = false }: { plain?: boolean }) {
+export function ChipsShowSwitch({
+  plain = false,
+  alwaysInHeader = false,
+}: {
+  plain?: boolean;
+  /** Keep the one toggle at every header width (the host sets it from 1280 px). */
+  alwaysInHeader?: boolean;
+}) {
   const t = useTranslations("templateCard");
   if (!plain)
     return (
       <>
         <Segments plain={false} className={IN_HEADER} />
-        <CompactToggle />
+        <CompactToggle always={alwaysInHeader} />
       </>
     );
   return (

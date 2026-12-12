@@ -123,8 +123,10 @@ export function TemplateBandLane<A>({
                 data-testid="row-band"
                 title={title}
                 className={
-                  // 10 px so `date_time` and `countdown` read whole in the 96 px gutter (FABLE-2685).
-                  "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:truncate [&_[data-slot=row-band-label]]:text-[10px] [&_[data-slot=row-band-meta]]:truncate" +
+                  // 10 px, in a lane as wide as its longest label (F6-8). No ellipsis
+                  // (W8-B #2691): a label that cannot fit makes the lane a rail,
+                  // whose tooltip names it; the line range drops first.
+                  "w-full min-h-0 overflow-hidden [&_[data-slot=row-band-label]]:overflow-hidden [&_[data-slot=row-band-label]]:whitespace-nowrap [&_[data-slot=row-band-label]]:text-[10px] [&_[data-slot=row-band-meta]]:truncate" +
                   (height < BAND_META_MIN_HEIGHT ? " [&_[data-slot=row-band-meta]]:hidden" : "")
                 }
                 style={{ height }}
