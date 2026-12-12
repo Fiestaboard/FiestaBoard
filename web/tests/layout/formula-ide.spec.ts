@@ -302,7 +302,10 @@ for (const theme of ["light", "dark"] as const) {
           const codeCard = page.getByTestId("formula-code-card");
           await expect(codeCard).toBeVisible();
           await expect(codeCard).toContainText("Formula · line 3");
-          await expect(page.getByTestId("line-produces")).toContainText("Line 3 produces");
+          // Y-6: the result row inside the editor says what the formula puts on the
+          // board; the separate "Line 3 produces" card is gone.
+          await expect(codeCard.getByTestId("formula-result-row")).toContainText(/→ \S+.* · \d+ of \d+ columns/);
+          await expect(page.getByTestId("line-produces")).toHaveCount(0);
           await checkA11y(page, "main");
           await page.screenshot({ path: path.join(shots, `impl-${width}-${theme}-code.png`), fullPage: true });
 

@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
-    "wrapsLonger": "Op het scherm afgebroken. Langer dan de {cols} kolommen van het bord.",
+    "wrapsLonger": "Alleen op het scherm afgebroken · het bord snijdt regel {line} af bij kolom {cols}",
     "wrapsRow": "Rij {row}: {note}",
     "lines": "{used} / {max} regels",
     "rowsPastBoard": "{rows} > {max} rijen",
     "caret": "Rg {line}, Kol {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Ruimte"
+    "spacing": "Ruimte",
+    "linesRows": "{lines, plural, one {# regel} other {# regels}} · {rows} van {max} rijen"
   },
   "previewView": {
     "view": "Weergave",

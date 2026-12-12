@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
-    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsLonger": "Zawijanie tylko na ekranie · tablica ucina wiersz {line} w kolumnie {cols}",
     "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Odstępy"
+    "spacing": "Odstępy",
+    "linesRows": "{lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}} · {rows} z {max} rzędów"
   },
   "previewView": {
     "view": "Widok",

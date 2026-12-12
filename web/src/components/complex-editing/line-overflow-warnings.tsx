@@ -9,6 +9,7 @@ import { useTranslations } from "@/i18n/translations";
 import {
   applyWrapPlans,
   type LineOverflow,
+  type MeasuredWidth,
   overflowCutText,
   type RowsPastBoard,
   type WrapPlan,
@@ -69,9 +70,10 @@ export function LineOverflowWarnings({
   onWrap: (line: number) => void;
   /**
    * The template editor's wrap plan, as one undo step (X-1); true when an editor
-   * took it. Absent or false: each line falls back to onWrap.
+   * took it. Absent or false: each line falls back to onWrap. `measure` gives a
+   * line with variables the width this card prints, so it can push (Y-7).
    */
-  onWrapLines?: (lines: number[]) => boolean;
+  onWrapLines?: (lines: number[], measure: MeasuredWidth) => boolean;
   /**
    * The host's rows and a way to set them: when no template editor takes the
    * plan (Plain, LED), the same plan is applied to them as one change, so the
@@ -83,6 +85,10 @@ export function LineOverflowWarnings({
   const tIde = useTranslations("creatorIde");
   const reasonId = useId();
   const cols = overflows[0]?.maxColumns ?? 0;
+  // Y-7: the width the hub measured each listed line at, by its text, so a line
+  // with variables plans its wrap from it ("32 of 22 columns").
+  const widths = new Map(overflows.map((overflow) => [lines[overflow.line - 1] ?? "", overflow.columns]));
+  const measure: MeasuredWidth = (text) => widths.get(text);
   const wrapHostRows = useWrapLines<LineAlignment>({
     rows,
     cols,
@@ -115,10 +121,10 @@ export function LineOverflowWarnings({
   const wrap = (targets: number[]) => {
     // The template editor wraps with the plan, as one undo step (X-1); without
     // one, the same plan on the host's rows; set wrap only as a last resort.
-    if (onWrapLines?.(targets)) {
+    if (onWrapLines?.(targets, measure)) {
       // taken
     } else if (hostRows) {
-      wrapHostRows(targets);
+      wrapHostRows(targets, measure);
     } else {
       targets.forEach((line) => onWrap(line));
     }
@@ -128,7 +134,7 @@ export function LineOverflowWarnings({
 
   const wrappable = overflows.filter((overflow) => !wrapped[overflow.line - 1]);
   const target = wrappable[0];
-  const plan = target ? wrapPlan(lines, wrapped, target.line, rows, cols) : null;
+  const plan = target ? wrapPlan(lines, wrapped, target.line, rows, cols, measure) : null;
   const full = (needed: WrapPlan) =>
     boardName
       ? t("overflowWrapFull", { board: boardName, rows, count: needed.needsRows })
@@ -147,6 +153,7 @@ export function LineOverflowWarnings({
           rows,
           cols,
           null,
+          measure,
         )
       : null;
   const fitText = (fit: number, count: number) =>

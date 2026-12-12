@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
-    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
+    "wrapsLonger": "Ajuste solo en pantalla · el tablero corta la línea {line} en la columna {cols}",
     "wrapsRow": "Fila {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Espaciado"
+    "spacing": "Espaciado",
+    "linesRows": "{lines, plural, one {# línea} other {# líneas}} · {rows} de {max} filas"
   },
   "previewView": {
     "view": "Vista",

@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
-    "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
+    "wrapsLonger": "仅在屏幕上换行 · 面板在第 {cols} 列截断第 {line} 行",
     "wrapsRow": "第 {row} 行：{note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",
     "withShortcut": "{label}（{keys}）",
-    "spacing": "间距"
+    "spacing": "间距",
+    "linesRows": "{lines} 行 · {max} 排中的 {rows} 排"
   },
   "previewView": {
     "view": "视图",

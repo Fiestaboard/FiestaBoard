@@ -4301,6 +4301,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 boardName={previewBoard?.name}
                                 cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
                                 rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
+                                previewRows={renderedRows}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
@@ -4445,7 +4446,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         touch={useTouchToolbar}
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
-                        onWrapLines={(lines) => tipTapRef.current?.wrapLines(lines) ?? false}
+                        onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
                         hostRows={{
                           lines: templateLines,
                           alignments: lineAlignments,

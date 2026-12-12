@@ -4,6 +4,8 @@ import {
   applyWrapPlans,
   bandPartName,
   BIG_BOARD_MAX_FIT_COLUMNS,
+  boardBreaks,
+  boardWrapRows,
   deriveRowBands,
   duplicateBand,
   isBigBoard,
@@ -443,5 +445,82 @@ describe("applyWrapPlans (X-1)", () => {
     const full = applyWrapPlans(meta([KITCHEN[0], lines[2], "X"]), [1, 2], 3, 22, "left");
     expect(full.wrapped).toEqual([]);
     expect(full.state.lines).toEqual([KITCHEN[0], lines[2], "X"]);
+  });
+});
+
+// FABLE-WALK-4 Y-7 (07c 451:73581, strip 451:75178): after Wrap, the template
+// draws the line's board rows, broken where the board breaks.
+const HELLO = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE";
+
+describe("boardBreaks (Y-7)", () => {
+  it("starts a board row at each word the hub's word wrap moves down", () => {
+    // HELLO WORLD AND | WELCOME TO EVERYONE IN | THE OFFICE
+    expect(boardBreaks([...HELLO], 22)).toEqual([16, 39]);
+  });
+
+  it("has no break for a line that fits", () => {
+    expect(boardBreaks([..."LUNCH AT NOON"], 22)).toEqual([]);
+  });
+});
+
+describe("boardWrapRows (Y-7)", () => {
+  it("draws a wrapped line's board rows in the blank rows under it, which are not lines", () => {
+    const lines = [HELLO, "", "", "LUNCH AT NOON", "", "BACK BY 2"];
+    expect(boardWrapRows(lines, [true, false, false, false, false, false], 22)).toEqual({
+      rows: { 0: 3 },
+      continuation: [1, 2],
+      collapsed: [1, 2],
+      values: {},
+    });
+  });
+
+  it("draws nothing for a wrapped line that fits, or a line that does not wrap", () => {
+    expect(boardWrapRows(["LUNCH", "", ""], [true, false, false], 22).continuation).toEqual([]);
+    expect(boardWrapRows([HELLO, "", ""], [false, false, false], 22).continuation).toEqual([]);
+  });
+
+  it("shows a variable line's rest as the preview's value text in the rows it flows into", () => {
+    const lines = ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""];
+    const preview = ["GOOD MORNING", "", "N JUDAH 4 MIN, 12 MIN", "AND 21 MIN", "BACK BY 2", ""];
+    expect(boardWrapRows(lines, [false, false, true, false, false, false], 22, preview)).toEqual({
+      rows: { 2: 2 },
+      continuation: [3],
+      collapsed: [],
+      values: { 3: "AND 21 MIN" },
+    });
+  });
+
+  it("keeps a variable line as it is when the preview has not rendered it", () => {
+    const lines = ["N JUDAH {{muni.next}}", "", ""];
+    expect(boardWrapRows(lines, [true, false, false], 22).continuation).toEqual([]);
+  });
+});
+
+describe("wrapPlan with a measured width (Y-7)", () => {
+  const lines = ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "BACK BY 2", "", ""];
+  const wraps = lines.map(() => false);
+
+  it("plans a variable line from the width the card prints, so it pushes the lines below", () => {
+    const measure = (text: string) => (text.includes("muni") ? 32 : undefined);
+    expect(wrapPlan(lines, wraps, 3, 6, 22, measure)).toMatchObject({
+      rowsNeeded: 2,
+      insert: 1,
+      fits: true,
+      blockedBy: null,
+      moved: { from: 4, to: 4, rows: 1, direction: "down" },
+    });
+  });
+
+  it("still stops at the line under it when the width is not known", () => {
+    expect(wrapPlan(lines, wraps, 3, 6, 22)).toMatchObject({ fits: false, blockedBy: 4 });
+  });
+
+  it("wraps a measured variable line as one change, nothing lost", () => {
+    const measure = (text: string) => (text.includes("muni") ? 32 : undefined);
+    const state = { lines, alignments: lines.map(() => "left"), wraps };
+    const { state: after, wrapped } = applyWrapPlans(state, [3], 6, 22, "left", measure);
+    expect(wrapped).toEqual([3]);
+    expect(after.lines).toEqual(["GOOD MORNING", "", "N JUDAH {{muni.next}}", "", "BACK BY 2", ""]);
+    expect(after.wraps[2]).toBe(true);
   });
 });

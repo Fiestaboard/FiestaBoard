@@ -137,6 +137,25 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   await expect.poll(() => bodies.at(-1)?.template).toEqual(wrapped);
   expect(bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
   await expect(page.locator('[data-slot="overflow-cut"]')).toHaveCount(0);
+  // Y-7 (451:73581): the line draws its two board rows; the row it flows into
+  // is not numbered; LUNCH sits on the board's row 3; the count says so.
+  await expect(page.locator('[data-slot="board-break"]')).toHaveCount(1);
+  const numbers = await page
+    .locator('[data-slot="template-line-numbers"] > *')
+    .evaluateAll((rows) => rows.map((row) => (row.firstChild?.textContent ?? "").trim()));
+  expect(numbers).toEqual(["1", "", "3", "4", "5", "6"]);
+  await expect(page.getByTestId("template-line-count")).toContainText("4 lines · 5 of 6 rows");
+  const tops = await page
+    .locator(".ProseMirror p")
+    .first()
+    .evaluate((p) => {
+      const lunch = [...p.childNodes].find((node) => node.textContent?.includes("LUNCH"))!;
+      const range = document.createRange();
+      range.selectNodeContents(lunch);
+      return [p.getBoundingClientRect().top, range.getBoundingClientRect().top];
+    });
+  expect(Math.round((tops[1] - tops[0]) / 24)).toBe(2);
+  await expect(page.getByTestId("template-row-wraps")).toHaveCount(0);
   await page.screenshot({ path: path.join(shots, "x1-wrap-after-1440.png") });
 
   // One undo step: the rows and the wrap come back together.
@@ -187,21 +206,22 @@ test("in Plain, Wrap line 1 pushes the lines below down as the card says (FABLE-
   await expect(card(page)).toHaveCount(0);
 });
 
-// FABLE-2680 M3: a line with variables cannot push the text under it.
-test("Wrap on a line with variables over text is disabled with the line in the way (FABLE-2680 M3)", async ({
-  page,
-}) => {
-  await openPage(page, [
-    "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE",
-    "LUNCH AT NOON",
-    "",
-    "",
-    "",
-    "",
-  ]);
+// FABLE-WALK-4 Y-7 overrules FABLE-2680 M3 (a line with variables could not
+// push the text under it): it plans from the width the card prints, so Wrap
+// pushes the line under it down, loses nothing, and one undo restores.
+test("Wrap on a line with variables pushes the line under it, as one undo step (Y-7)", async ({ page }) => {
+  const VARIABLE = "TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE";
+  const template = [VARIABLE, "LUNCH AT NOON", "", "", "", ""];
+  const bodies = await openPage(page, template);
   const wrap = card(page).getByRole("button", { name: "Wrap line 1" });
-  await expect(wrap).toBeDisabled();
-  await expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+  await expect(wrap).toBeEnabled();
+  await expect(card(page).getByText("Moves line 2 down 2 rows")).toBeVisible();
+  await wrap.click();
+  await expect.poll(() => bodies.at(-1)?.template).toEqual([VARIABLE, "", "", "LUNCH AT NOON", "", ""]);
+  await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
+  await page.locator(".ProseMirror").first().focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
 });
 
 // FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.

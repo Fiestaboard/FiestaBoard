@@ -309,6 +309,87 @@ export function wrapRowCount(text: string, cols: number): number {
   return rows;
 }
 
+/**
+ * Where a line of board tiles starts each board row after the first when it
+ * wraps at `cols`, word by word as the hub's `_word_wrap` does (FABLE-WALK-4
+ * Y-7): the index of the first tile of each moved word.
+ */
+export function boardBreaks(tiles: readonly string[], cols: number): number[] {
+  const width = Math.max(1, cols);
+  const breaks: number[] = [];
+  let current = -1;
+  for (let i = 0; i < tiles.length;) {
+    if (tiles[i] === " ") {
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end < tiles.length && tiles[end] !== " ") end++;
+    const length = Math.min(end - i, width);
+    if (current < 0) current = length;
+    else if (current + 1 + length <= width) current += 1 + length;
+    else {
+      breaks.push(i);
+      current = length;
+    }
+    i = end;
+  }
+  return breaks;
+}
+
+/** The tiles of a line of plain text and colour tiles (one per board column). */
+export function lineTiles(text: string): string[] {
+  return textTiles(text.trimEnd());
+}
+
+/** How the template draws wrapped lines as their board rows (Y-7, 07c 451:73581). */
+export interface WrapRows {
+  /** Board rows a wrapped line takes, by 0-based line. */
+  rows: Record<number, number>;
+  /** 0-based blank lines a line above flows into: drawn as its rows, not numbered. */
+  continuation: number[];
+  /** Of those, the ones the wrapped line's own text fills (plain text): drawn at no height. */
+  collapsed: number[];
+  /** A variable line's rest, read-only, by the 0-based blank line it shows on (from the preview). */
+  values: Record<number, string>;
+}
+
+/**
+ * The board rows each wrapping line takes in the template. A plain-text line
+ * is broken where the board breaks it (boardBreaks), its continuation rows
+ * being the blank lines under it it flows into. A line with variables or a
+ * formula draws the preview's text in those blank rows, when the preview has
+ * rendered them; without a preview it is drawn as it is.
+ */
+export function boardWrapRows(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  cols: number,
+  preview?: readonly string[] | null,
+): WrapRows {
+  const result: WrapRows = { rows: {}, continuation: [], collapsed: [], values: {} };
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i] ?? "";
+    if (!wraps[i] || isBlank(text)) continue;
+    let count = 0;
+    if (!hasDataParts(text)) {
+      const want = boardBreaks(lineTiles(text), cols).length;
+      while (count < want && isBlank(lines[i + 1 + count]) && i + 1 + count < lines.length) count++;
+      for (let k = 1; k <= count; k++) result.collapsed.push(i + k);
+    } else if (preview) {
+      while (i + 1 + count < lines.length && isBlank(lines[i + 1 + count]) && !isBlank(preview[i + 1 + count])) {
+        result.values[i + 1 + count] = (preview[i + 1 + count] ?? "").trim();
+        count++;
+      }
+    }
+    if (count === 0) continue;
+    result.rows[i] = 1 + count;
+    for (let k = 1; k <= count; k++) result.continuation.push(i + k);
+    i += count;
+  }
+  return result;
+}
+
 const CUT_QUOTE_MAX = 24;
 
 /**
@@ -359,18 +440,33 @@ interface PlannedRows {
  * row under it, as its length is the hub's). They are neither free for
  * another wrap nor a row to drop (FABLE-2680 M1).
  */
+/**
+ * The columns the hub measured a line with variables or a formula at (the
+ * overflow card's "32 of 22 columns"), by the line's text; undefined when it
+ * has none (FABLE-WALK-4 Y-7).
+ */
+export type MeasuredWidth = (text: string) => number | undefined;
+
+/** Rows a line takes when it wraps: its text's, or for data parts the measured width's. */
+function rowsWhenWrapped(text: string, cols: number, measure?: MeasuredWidth): number | null {
+  if (!hasDataParts(text)) return wrapRowCount(text, cols);
+  const columns = measure?.(text);
+  return columns === undefined ? null : Math.max(1, Math.ceil(columns / Math.max(1, cols)));
+}
+
 function takenRows(
   lines: readonly string[],
   wraps: readonly boolean[],
   n: number,
   cols: number,
   except: number,
+  measure?: MeasuredWidth,
 ): Set<number> {
   const taken = new Set<number>();
   for (let j = 0; j < n; j++) {
     if (j === except || !wraps[j] || isBlank(lines[j])) continue;
     const text = lines[j] ?? "";
-    const extra = hasDataParts(text) ? n : wrapRowCount(text, cols) - 1;
+    const extra = (rowsWhenWrapped(text, cols, measure) ?? n + 1) - 1;
     for (let k = j + 1; k < n && k <= j + extra && isBlank(lines[k]); k++) taken.add(k);
   }
   return taken;
@@ -382,15 +478,18 @@ function planRows(
   line: number,
   rows: number,
   cols: number,
+  measure?: MeasuredWidth,
 ): PlannedRows {
   const n = rows;
   const index = line - 1;
   const text = lines[index] ?? "";
-  const data = hasDataParts(text);
-  // A line with variables: its longest value is not today's, so it only
-  // takes the blank rows below as before (the hub says if it stops short).
-  const rowsNeeded = data ? 1 : wrapRowCount(text, cols);
-  const taken = takenRows(lines, wraps, n, cols, index);
+  // A line with variables plans from the width the hub measured (Y-7); without
+  // one its length is unknown, so it only takes the blank rows below as before
+  // (the hub says if it stops short).
+  const measured = rowsWhenWrapped(text, cols, measure);
+  const data = measured === null;
+  const rowsNeeded = measured ?? 1;
+  const taken = takenRows(lines, wraps, n, cols, index, measure);
   // Only a truly blank row no other wrap flows into is free: a row with text would be covered.
   let free = 0;
   while (index + 1 + free < n && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
@@ -442,8 +541,9 @@ export function wrapPlan(
   line: number,
   rows: number,
   cols: number,
+  measure?: MeasuredWidth,
 ): WrapPlan {
-  return planRows(lines, wraps, line, rows, cols).plan;
+  return planRows(lines, wraps, line, rows, cols, measure).plan;
 }
 
 /**
@@ -458,6 +558,7 @@ export function applyWrapPlans<A>(
   rows: number,
   cols: number,
   blankAlignment: A,
+  measure?: MeasuredWidth,
 ): { state: TemplateRowsState<A>; wrapped: number[]; at: number[]; rowsMoved: number } {
   const n = rows;
   const pad = <T>(values: readonly T[], fill: T) => Array.from({ length: n }, (_, i) => values[i] ?? fill);
@@ -471,7 +572,7 @@ export function applyWrapPlans<A>(
   for (const original of [...lineNumbers].sort((x, y) => x - y)) {
     const index = at[original - 1];
     if (index === undefined || index < 0) continue;
-    const { plan, order } = planRows(lines, wraps, index + 1, n, cols);
+    const { plan, order } = planRows(lines, wraps, index + 1, n, cols, measure);
     if (!plan.fits) continue;
     const remap = new Map(order.map((from, to) => [from, to] as const));
     const target = remap.get(index);

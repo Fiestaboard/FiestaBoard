@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
-    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsLonger": "A capo solo sullo schermo · la bacheca taglia la riga {line} alla colonna {cols}",
     "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Spaziatura"
+    "spacing": "Spaziatura",
+    "linesRows": "{lines, plural, one {# riga} other {# righe}} · {rows} di {max} file"
   },
   "previewView": {
     "view": "Vista",

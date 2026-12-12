@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
-    "wrapsLonger": "Radbryts på skärmen. Längre än tavlans {cols} kolumner.",
+    "wrapsLonger": "Radbrytning bara på skärmen · tavlan klipper rad {line} vid kolumn {cols}",
     "wrapsRow": "Rad {row}: {note}",
     "lines": "{used} / {max} rader",
     "rowsPastBoard": "{rows} > {max} rader",
     "caret": "Rad {line}, Kol {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Avstånd"
+    "spacing": "Avstånd",
+    "linesRows": "{lines, plural, one {# rad} other {# rader}} · {rows} av {max} tavelrader"
   },
   "previewView": {
     "view": "Visa",

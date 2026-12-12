@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
-    "wrapsLonger": "画面上で折り返しています。ボードの {cols} 列より長いです。",
+    "wrapsLonger": "画面上だけの折り返し · ボードは {line} 行目を {cols} 列目で切ります",
     "wrapsRow": "{row} 行目: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "{line} 行、{column} 列",
     "withShortcut": "{label}（{keys}）",
-    "spacing": "スペース"
+    "spacing": "スペース",
+    "linesRows": "{lines} 行 · {max} 段中 {rows} 段"
   },
   "previewView": {
     "view": "表示",

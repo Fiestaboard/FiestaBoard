@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
-    "wrapsLonger": "Auf dem Bildschirm umbrochen. Länger als die {cols} Spalten der Tafel.",
+    "wrapsLonger": "Umbruch nur auf dem Bildschirm · das Board schneidet Zeile {line} bei Spalte {cols} ab",
     "wrapsRow": "Zeile {row}: {note}",
     "lines": "{used} / {max} Zeilen",
     "rowsPastBoard": "{rows} > {max} Zeilen",
     "caret": "Z {line}, Sp {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Abstand"
+    "spacing": "Abstand",
+    "linesRows": "{lines, plural, one {# Zeile} other {# Zeilen}} · {rows} von {max} Reihen"
   },
   "previewView": {
     "view": "Ansicht",

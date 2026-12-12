@@ -247,9 +247,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(/rendered length per row/)).toHaveCount(0);
       const bands = page.getByRole("list", { name: "Row bands" });
       await expect(bands).toBeVisible();
-      // W-10: data rows only, named for the part; plain text such as THIS WEEK gets no band.
-      await expect(bands.getByText("date_time", { exact: true })).toBeVisible();
-      await expect(bands.getByText("THIS WEEK", { exact: true })).toHaveCount(0);
+      // W-10: data rows only, named for the part; plain text such as THIS WEEK and
+      // a colour run get no band (Y-4). 96 columns leave no room for labels: a rail.
+      await expect(bands.getByTestId("row-band")).toHaveCount(1);
+      await expect(bands.getByTestId("row-band")).toHaveAttribute("title", "date_time · line 10");
       await finish(page, testInfo, `impl-1440-${theme}-big-board`);
 
       // Tile md crops the board: the minimap appears, the page stays inside the viewport.
@@ -314,40 +315,44 @@ for (const theme of ["light", "dark"] as const) {
       expect(Math.abs(filled!.y + filled!.height - (host.y + host.height))).toBeLessThanOrEqual(2);
     });
 
-    test("1440: band labels are one clamped line, never overlap, and the gutters stay on Ctrl+End (UX-3-1)", async ({
+    // FABLE-WALK-4 Y-4 (445:72720): when labels would squeeze the text under
+    // columns × 10 px (96 columns here), the bands are a 12 px rail in the card's
+    // gutter whose name and line show on hover; the card scrolls sideways.
+    test("1440: a 96-column board's bands are a rail inside the card, and the gutter stays on Ctrl+End (Y-4, UX-3-1)", async ({
       page,
     }) => {
       await openEditor(page, "lobby-this-week", 1440, theme);
-      const bands = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band");
-      await expect(bands.first()).toBeVisible();
+      const lane = page.locator('[data-slot="template-card"] [data-slot="template-band-lane"]');
+      await expect(lane).toHaveAttribute("data-lane", "rail");
+      const bands = lane.getByTestId("row-band");
+      await expect(bands.first()).toBeAttached();
       const boxes = await bands.evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
-          const label = el.querySelector('[data-slot="row-band-label"]')!.getBoundingClientRect();
-          return { top: r.top, bottom: r.bottom, label: label.height, title: el.getAttribute("title") };
+          return { top: r.top, bottom: r.bottom, width: r.width, title: el.getAttribute("title") };
         }),
       );
       for (const box of boxes) {
-        expect(box.label).toBeLessThanOrEqual(16);
+        expect(box.width).toBeLessThanOrEqual(12);
         expect(box.title).toBeTruthy();
       }
       for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+      // Nothing sticks out of the page: the ruler and the text scroll inside the card.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       await page.locator('[contenteditable="true"]').click();
       await page.keyboard.press("Control+End");
       await expect(page.getByTestId("template-card-meta")).toContainText("Ln 24");
-      const gutter = await page.getByRole("list", { name: "Row bands" }).boundingBox();
-      const number = await page.locator('[data-slot="template-card"] .select-none').first().boundingBox();
-      for (const box of [gutter!, number!]) {
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(1440);
-      }
+      const card = (await page.locator('[data-slot="template-card"]').boundingBox())!;
+      const gutter = (await page.locator('[data-slot="template-gutter"]').boundingBox())!;
+      expect(gutter.x).toBeGreaterThan(card.x);
+      expect(gutter.x + gutter.width).toBeLessThan(card.x + card.width);
     });
 
-    // FABLE-WALK-3 X-5: a band says the row its part is on and its bracket ends there.
+    // FABLE-WALK-3 X-5: a band says the line its part is on and ends there.
     test("1440: a band is exactly its part's rows (X-5)", async ({ page }) => {
       await openEditor(page, "lobby-this-week", 1440, theme);
-      const band = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band").filter({ hasText: "red" });
-      await expect(band).toHaveAttribute("title", "red · Row 12");
+      const band = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band");
+      await expect(band).toHaveAttribute("title", "date_time · line 10");
       const rows = page.locator('[data-slot="template-card"] .ProseMirror p');
       await expect(rows.first()).toBeVisible();
       const [bandBox, lineHeight] = await Promise.all([
@@ -356,7 +361,7 @@ for (const theme of ["light", "dark"] as const) {
           .locator('[data-slot="template-card"] .ProseMirror')
           .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)),
       ]);
-      // One row, not the run with ALL WEEK under it.
+      // One line, not the blank one under it.
       expect(bandBox!.height).toBeLessThan(lineHeight * 1.5);
     });
 

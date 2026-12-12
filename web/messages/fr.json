@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
-    "wrapsLonger": "Retour à la ligne à l'écran. Plus longue que les {cols} colonnes du tableau.",
+    "wrapsLonger": "Retour à la ligne à l’écran seulement · le tableau coupe la ligne {line} à la colonne {cols}",
     "wrapsRow": "Ligne {row} : {note}",
     "lines": "{used} / {max} lignes",
     "rowsPastBoard": "{rows} > {max} rangées",
     "caret": "Lig {line}, Col {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Espacement"
+    "spacing": "Espacement",
+    "linesRows": "{lines, plural, one {# ligne} other {# lignes}} · {rows} rangées sur {max}"
   },
   "previewView": {
     "view": "Affichage",

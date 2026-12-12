@@ -4562,13 +4562,14 @@
   },
   "templateCard": {
     "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
-    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
+    "wrapsLonger": "Перенос только на экране · табло обрезает строку {line} на столбце {cols}",
     "wrapsRow": "Строка {row}: {note}",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",
     "withShortcut": "{label} ({keys})",
-    "spacing": "Интервалы"
+    "spacing": "Интервалы",
+    "linesRows": "{lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}} · {rows} из {max} рядов"
   },
   "previewView": {
     "view": "Вид",

@@ -295,8 +295,26 @@ describe("LineOverflowWarnings", () => {
     expect(wrap).toBeEnabled();
     expect(screen.getByText("Moves lines 2–4 down one row")).toBeVisible();
     await userEvent.click(wrap);
-    expect(onWrapLines).toHaveBeenCalledWith([1]);
+    expect(onWrapLines).toHaveBeenCalledWith([1], expect.any(Function));
     expect(onWrap).not.toHaveBeenCalled();
+  });
+
+  // FABLE-WALK-4 Y-7 (451:73581): a line with a variable plans from the width
+  // the card prints, so it pushes the line under it instead of stopping.
+  it("offers Wrap line N above a line with a variable, planned from the measured width", async () => {
+    const onWrapLines = vi.fn(() => true);
+    renderCard({
+      lines: ["GOOD MORNING", "", "N JUDAH {{muni.next}}", "BACK BY 2", "", ""],
+      overflows: [{ line: 3, columns: 32, maxColumns: 22, cut: 10 }],
+      onWrapLines,
+    });
+    const wrap = screen.getByRole("button", { name: "Wrap line 3" });
+    expect(wrap).toBeEnabled();
+    expect(screen.getByText("Moves line 4 down one row")).toBeVisible();
+    await userEvent.click(wrap);
+    expect(onWrapLines).toHaveBeenCalledWith([3], expect.any(Function));
+    const [, measure] = onWrapLines.mock.calls[0] as unknown as [number[], (text: string) => number | undefined];
+    expect(measure("N JUDAH {{muni.next}}")).toBe(32);
   });
 
   it("falls back to setting wrap when no template editor takes the plan", async () => {
@@ -322,14 +340,16 @@ describe("LineOverflowWarnings", () => {
   });
 
   // FABLE-2680 M3: a line with variables cannot push past text under it.
-  it("disables Wrap on a line with variables when text is under it, naming that line", () => {
+  // FABLE-WALK-4 Y-7 overrules the old contract (a line with variables could
+  // only wrap into blank rows): it plans from the card's measured width.
+  it("lets a line with variables push the line under it, from the measured width", () => {
     renderCard({
       lines: ["TODAY IS {{date_time.day_of_week}} AND THE KITCHEN IS OPEN LATE", "LUNCH AT NOON", "", "", "", ""],
       overflows: [{ line: 1, columns: 47, maxColumns: 22, cut: 25 }],
     });
     const wrap = screen.getByRole("button", { name: "Wrap line 1" });
-    expect(wrap).toBeDisabled();
-    expect(wrap).toHaveAccessibleDescription("Line 2 is in the way · wraps only into blank rows under it");
+    expect(wrap).toBeEnabled();
+    expect(screen.getByText("Moves line 2 down 2 rows")).toBeVisible();
   });
 
   // FABLE-2680 M1: a second wrap never takes the row the first wrap flows into.
