@@ -194,7 +194,8 @@ export function PreviewCaption({
             data-caption-line
             className="min-w-0 truncate @max-[480px]/preview:basis-full"
           >
-            <Text as="span" size="xs" tone="muted" className="@max-[480px]/preview:hidden">
+            {/* whitespace-pre: a flex item's leading space collapses (`PM· overview`, F7-6). */}
+            <Text as="span" size="xs" tone="muted" className="whitespace-pre @max-[480px]/preview:hidden">
               {" · "}
             </Text>
             {zoom.node}
