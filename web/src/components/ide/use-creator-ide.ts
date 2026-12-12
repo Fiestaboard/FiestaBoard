@@ -501,6 +501,8 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     editState,
     display,
     problems,
+    /** Z-9: the first check has answered, so the problem count is a count (not a 0 that turns into 2). */
+    problemsChecked: validation.data !== undefined,
     warnings,
     validationError: validation.isError,
     saveDraft,

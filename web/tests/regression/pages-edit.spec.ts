@@ -37,7 +37,7 @@ test.describe("regression: pages.edit", () => {
     await page.getByRole("menuitem", { name: /^Export page…/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 10_000 });
-    await expect(dialog.getByText("Export Page", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Export page", { exact: true })).toBeVisible();
     // The share-string textarea must be reachable by its accessible name
     // (WCAG 2.2 AA 4.1.2 Name, Role, Value / 1.3.1 Info and Relationships).
     const textarea = dialog.getByRole("textbox", { name: "Page code" });

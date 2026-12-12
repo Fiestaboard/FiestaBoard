@@ -402,6 +402,15 @@ export default function CreatorIde({
       </Card>
     </Stack>
   );
+  // Z-9: no count until the first check answers (it said "0 problems", then "2 problems").
+  const problemsAction = ide.problemsChecked
+    ? {
+        problems: problemCount,
+        onOpenProblems: openProblems,
+        problemsLabel: (count: number) => t("problemsLink", { count }),
+        problemsDirection: desktop ? ("down" as const) : ("right" as const),
+      }
+    : {};
   const status = (
     <PreviewStatus
       data-slot="ide-preview-status"
@@ -416,10 +425,7 @@ export default function CreatorIde({
       // Saved, Unsaved or Draft chip here. Testing (mirroring) is not a save state.
       editState={ide.editState === "testing" ? ide.editState : undefined}
       editStateLabel={t(`edit.${ide.editState}`)}
-      problems={problemCount}
-      onOpenProblems={openProblems}
-      problemsLabel={(count) => t("problemsLink", { count })}
-      problemsDirection={desktop ? "down" : "right"}
+      {...problemsAction}
     />
   );
   // The Inspector (and the status line on a phone): the foot of the preview

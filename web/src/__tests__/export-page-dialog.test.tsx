@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 import { ExportPageDialog } from "@/components/pages/export-page-dialog";
 
 describe("ExportPageDialog words (X-17)", () => {
+  // Z-9 (FABLE-WALK-5): sentence case, as every other title in the editor.
+  it("titles the dialog in sentence case", () => {
+    render(<ExportPageDialog shareString="abc" onOpenChange={() => {}} />);
+    expect(screen.getByRole("dialog", { name: "Export page" })).toBeInTheDocument();
+  });
+
   it("tells you to copy the page code", () => {
     render(<ExportPageDialog shareString="abc" onOpenChange={() => {}} />);
     expect(screen.getByRole("dialog")).toHaveTextContent("Copy the page code");

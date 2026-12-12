@@ -14,7 +14,7 @@ import { server } from "./mocks/server";
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn(), getToasts: () => [] },
 }));
 const board = { id: "test-board", name: "Kitchen board", device_type: "flagship", enabled: true, board_color: "black" };
 function Wrapper({ children }: { children: ReactNode }) {
@@ -99,6 +99,8 @@ it("saves in place and updates rather than creates twice", async () => {
   await waitFor(() => expect(creates).toBe(1));
   await waitFor(() => expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled());
   expect(onClose).not.toHaveBeenCalled();
+  // An edit to save: an unchanged page writes nothing (Z-8).
+  fireEvent.change(screen.getByLabelText(/page name/i), { target: { value: "Kitchen morning 2" } });
   await user.click(screen.getByRole("button", { name: "Save page" }));
   await waitFor(() => expect(updates).toBe(1));
   expect(creates).toBe(1);

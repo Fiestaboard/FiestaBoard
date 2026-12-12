@@ -1987,6 +1987,28 @@ describe("truthful, quiet IDE (FP-2)", () => {
     expect(within(panel).queryByRole("button", { name: "Make a copy…" })).toBeNull();
   });
 
+  // Z-9 (FABLE-WALK-5): after the first save the line said "0 problems" for about
+  // 2 s, then "2 problems". No count is said before the first check answers.
+  it("holds the problem count until the first check answers", async () => {
+    setDesktop(true);
+    mockHub();
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.post("/api/templates/validate", async () => {
+        await answered;
+        return HttpResponse.json({ valid: true, rows: 12, cols: 29, errors: [] });
+      }),
+    );
+    renderIde();
+    const status = await waitFor(() => document.querySelector<HTMLElement>('[data-slot="preview-status"]')!);
+    // Long enough for the debounced check to be asked and still be waiting.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 900)));
+    expect(within(status).queryByRole("button", { name: /problem/ })).toBeNull();
+    answer();
+    expect(await within(status).findByRole("button", { name: "0 problems" })).toBeInTheDocument();
+  });
+
   it("moves focus into the console from the problems link, and folds an opened quiet console back", async () => {
     setDesktop(true);
     mockHub();
