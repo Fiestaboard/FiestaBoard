@@ -11,6 +11,13 @@ import { ThemeProvider } from "@/hooks/use-theme";
 
 import { server } from "./mocks/server";
 
+// F7-5: the size pills (and View's Fit / Actual size) show only where Fit is
+// smaller than actual size, which the kit measures; JSDOM has no layout.
+const fit = vi.hoisted(() => ({ shrinks: true }));
+vi.mock("@/components/board-viewport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/board-viewport")>()),
+  useFitShrinks: () => fit.shrinks,
+}));
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
 
 vi.mock("sonner", () => ({
@@ -62,6 +69,27 @@ it("keeps the preview docked without a hide control below 1024 and has one contr
   );
   expect(screen.queryByRole("button", { name: /hide preview/i })).not.toBeInTheDocument();
   expect(container.querySelectorAll('[data-slot="board-preview-mode-toggle"]')).toHaveLength(1);
+});
+it("draws no size pills below 1024 where Fit is already actual size (F7-5)", async () => {
+  fit.shrinks = false;
+  try {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (q) =>
+        ({
+          matches: q.includes("max-width"),
+          media: q,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    const { container } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(container.querySelector('[data-slot="editor-preview"]')).toHaveAttribute("data-variant", "docked"),
+    );
+    expect(container.querySelectorAll('[data-slot="board-preview-mode-toggle"]')).toHaveLength(0);
+  } finally {
+    fit.shrinks = true;
+  }
 });
 it("honors H3 baseline by exposing plain text and no palette", async () => {
   server.use(

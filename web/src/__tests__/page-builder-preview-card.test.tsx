@@ -16,6 +16,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const boardProps = vi.fn();
+// F7-5: the size pills (and View's Fit / Actual size) show only where Fit is
+// smaller than actual size, which the kit measures; JSDOM has no layout.
+const fit = vi.hoisted(() => ({ shrinks: true }));
+vi.mock("@/components/board-viewport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/board-viewport")>()),
+  useFitShrinks: () => fit.shrinks,
+}));
 vi.mock("@/components/scaled-board-display", async () => {
   const actual = await vi.importActual<typeof import("@/components/scaled-board-display")>(
     "@/components/scaled-board-display",

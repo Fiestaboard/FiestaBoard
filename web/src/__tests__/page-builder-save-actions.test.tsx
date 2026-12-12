@@ -371,7 +371,8 @@ describe("new page and rename (UX-8-1, UX-1-5)", () => {
   it("names a new page Untitled page and saves it without typing a title", async () => {
     render(<PageBuilder onClose={vi.fn()} />, { wrapper: TestWrapper });
     await waitFor(() => expect(nameField()).toHaveValue("Untitled page"));
-    expect(screen.getByTestId("page-editor-meta")).toHaveTextContent(/^New Page · .*Unsaved$/);
+    // F7-4 (d): the saved page's order, size first ("Flagship 22 × 6 · Kitchen · Unsaved").
+    expect(screen.getByTestId("page-editor-meta")).toHaveTextContent(/^Flagship 22 × 6 · .*Unsaved$/);
     fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
     await waitFor(() => expect(requestStore.lastPageCreate?.name).toBe("Untitled page"));
   });
