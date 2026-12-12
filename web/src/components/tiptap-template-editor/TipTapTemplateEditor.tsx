@@ -233,6 +233,12 @@ interface TipTapTemplateEditorProps {
   cardFooter?: ReactNode;
   /** The board's name, for a wrap the board has no rows for (`Kitchen has 6 rows · this needs 7`). */
   boardName?: string | null;
+  /**
+   * Keep a caption line free under the last row, in every mode, so the host's
+   * Draw caption (`Drawing on the board · Esc to finish`) never covers a row
+   * and entering Draw moves nothing (X-6, FABLE-2682).
+   */
+  reserveCaptionLine?: boolean;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -299,6 +305,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       cardTitle,
       cardFooter,
       boardName,
+      reserveCaptionLine = false,
     },
     ref,
   ) {
@@ -1716,6 +1723,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
               style={{
                 padding: "0.75rem",
                 paddingTop: "0.5rem",
+                // The caption sits 0.5rem up from the card's edge and is 1rem tall.
+                paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
                 minHeight: `${boardLines * 1.5 + 1.25}rem`,
               }}
               // An empty template is one blank page: a click anywhere in it starts on

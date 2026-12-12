@@ -69,9 +69,12 @@ const FormulaEditorPanel = lazy(() =>
 export function PlainTemplateVariablePicker({
   trigger,
   onInsert,
+  tooltip,
 }: {
   trigger: ReactElement;
   onInsert: (text: string) => void;
+  /** A kit tooltip on the trigger (the Plain toolbar's icon-only Variables, FABLE-2682). */
+  tooltip?: string;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -113,9 +116,20 @@ export function PlainTemplateVariablePicker({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild ref={triggerRef}>
-        {trigger}
-      </PopoverTrigger>
+      {tooltip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild ref={triggerRef}>
+              {trigger}
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild ref={triggerRef}>
+          {trigger}
+        </PopoverTrigger>
+      )}
       {/* The picker sizes itself (400 px, min(560px, 70vh)) and scrolls its own list (X-8). */}
       <PopoverContent label={t("variables")} finalFocus={finalFocus} className="w-auto overflow-hidden p-0">
         {content}
@@ -248,19 +262,15 @@ export function PlainTemplateToolbar({
         {icon(t("cutAriaLabel"), <Scissors />, onCut)}
         {icon(t("copyAriaLabel"), <Copy />, onCopy)}
         {icon(t("pasteAriaLabel"), <ClipboardPaste />, onPaste)}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <PlainTemplateVariablePicker
-              trigger={
-                <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
-                  <Code />
-                </Button>
-              }
-              onInsert={onInsert}
-            />
-          </TooltipTrigger>
-          <TooltipContent>{t("variables")}</TooltipContent>
-        </Tooltip>
+        <PlainTemplateVariablePicker
+          tooltip={t("variables")}
+          trigger={
+            <Button size="icon-sm" variant="ghost" aria-label={t("variables")}>
+              <Code />
+            </Button>
+          }
+          onInsert={onInsert}
+        />
         {icon(t("colors"), <Palette />, undefined, rich(t("colors")))}
         {icon(tCard("spacing"), <Type />, undefined, rich(tCard("spacing")))}
         <Tooltip>
