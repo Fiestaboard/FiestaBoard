@@ -13,8 +13,8 @@ import { Braces, Sigma } from "lucide-react";
 
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
-import { cn } from "@/lib/utils";
 import { BOARD_COLORS, COLOR_CODE_MAP, getBoardColor } from "@/lib/board-colors";
+import { cn } from "@/lib/utils";
 
 import { MISSING_VALUE, valueColour } from "../node-views/ChipValue";
 
