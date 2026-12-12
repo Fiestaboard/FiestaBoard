@@ -112,3 +112,39 @@ test("390px: at the end of the page the toast covers no action of the editor's, 
   }
   expect(covered).toEqual([]);
 });
+
+// FABLE-2690 must-fix 1: the one-line layout made the close button static, so
+// its 44 px touch target anchored to the toast and lay over the action: a click
+// or tap on Undo closed the toast and undid nothing. Only the keyboard worked.
+for (const [width, height, touch] of [
+  [1440, 900, false],
+  [390, 844, true],
+] as const) {
+  test.describe(`${width}px ${touch ? "touch" : "mouse"}`, () => {
+    test.use({ hasTouch: touch });
+    test(`a ${touch ? "tap" : "click"} on a toast's action runs it`, async ({ page }) => {
+      await openPage(page, width, height);
+      const toast = await wrapLineOne(page);
+      await expect(cards(page).getByRole("button", { name: "Wrap line 1" })).toHaveCount(0);
+      const undo = toast.getByRole("button", { name: "Undo" });
+      const box = (await undo.boundingBox())!;
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      // The action is what is under its own centre, not the close button's target.
+      expect(
+        await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.textContent, centre),
+      ).toBe("Undo");
+      if (touch) await page.touchscreen.tap(centre.x, centre.y);
+      else await page.mouse.click(centre.x, centre.y);
+      // Undo ran: line 1 is long again and its card offers Wrap.
+      await expect(cards(page).getByRole("button", { name: "Wrap line 1" })).toBeVisible();
+    });
+  });
+}
+
+// FABLE-2690 should-fix 5: a toast with the only way to recover lasted 4.3 s.
+test("1440px: a Pages toast with an action stays up long enough to reach it (≥ 8 s)", async ({ page }) => {
+  await openPage(page, 1440, 900);
+  const toast = await wrapLineOne(page);
+  await page.waitForTimeout(7_000);
+  await expect(toast).toBeVisible();
+});

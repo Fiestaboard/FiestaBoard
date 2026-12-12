@@ -44,7 +44,8 @@ const EDITOR_PHONE_OFFSET = { bottom: "calc(64px + env(safe-area-inset-bottom))"
 
 /**
  * Z-6 (FABLE-WALK-5, Figma 453:74799): in the editor a toast with one action is
- * one line, the action inline and the close button last in the row, instead of
+ * one line, the action inline and the close button last in the row
+ * (relative, never static: its 44 px target must anchor to it, not lie over the action), instead of
  * the kit's block action under the words (a 374 × 106 card that covered the
  * overflow card's Wrap on a phone). Two actions ("Saved to Pages · Show now ·
  * Add to schedule") keep the kit's second row. The selector outweighs the kit's
@@ -64,10 +65,13 @@ const EDITOR_ONE_LINE_TOAST = [
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!h-11",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!px-3",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!shrink-0",
-  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!static",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!relative",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!order-last",
   "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!shrink-0",
 ];
+
+/** How long a toast stays in the Pages area unless it says otherwise (FABLE-2690). */
+const PAGES_TOAST_MS = 8_000;
 
 /** The page editor (a new page, or one being edited). */
 const EDITOR_ROUTE = /\/pages\/(new|edit)(\/|$)/;
@@ -170,6 +174,9 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
       theme={props.theme ?? resolvedTheme}
       labels={{ close: t("close"), ...labels, container: ariaLabel }}
       position={position}
+      // FABLE-2690: a Pages toast often carries the only way back (Undo, Try again, Open):
+      // 8 s to reach it, not the kit's 4.
+      duration={props.duration ?? (onPages ? PAGES_TOAST_MS : undefined)}
       offset={offset}
       mobileOffset={mobileOffset}
       // Sonner's own layer is above everything; the editor's sits just under --z-modal.
