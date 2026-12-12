@@ -20,6 +20,8 @@ import {
   splitOverflows,
   templateGrid,
   usedLineCount,
+  wrapAgain,
+  wrapCutShort,
   wrapPlan,
   wrapRowCount,
 } from "@/lib/complex-editing";
@@ -600,5 +602,57 @@ describe("longestVariable (Z-1)", () => {
 
   it("is null when no variable on the line has a known longest value", () => {
     expect(longestVariable("NOW {{countdown.event_name}}", {})).toBeNull();
+  });
+});
+
+describe("wrapCutShort (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const wraps = [true, false, false, false, false, false];
+
+  it("says what a wrap stopped short does not show, and the rows it needs and has", () => {
+    expect(wrapCutShort(FULL, wraps, 1, 6, 22)).toEqual({
+      line: 1,
+      needs: 4,
+      has: 3,
+      hidden: "WAREHOUSE",
+      pageNeeds: 7,
+    });
+  });
+
+  it("is null when the line has every row it needs", () => {
+    const lines = ["HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE", "", "", "LUNCH AT NOON", "", ""];
+    expect(wrapCutShort(lines, wraps, 1, 6, 22)).toBeNull();
+  });
+});
+
+describe("wrapAgain (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const state = { lines: FULL, alignments: FULL.map(() => "left"), wraps: [true, false, false, false, false, false] };
+
+  it("gives the line its rows and pushes the last line past the board", () => {
+    const result = wrapAgain(state, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "CALL GRANDMA", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([6]);
+  });
+
+  it("takes a blank row lower down before pushing anything off the board", () => {
+    const lines = [FULL[0], "", "", "LUNCH AT NOON", "", "BACK BY 2"];
+    const result = wrapAgain({ ...state, lines }, 1, 6, 22, "left");
+    expect(result?.state.lines).toEqual([FULL[0], "", "", "", "LUNCH AT NOON", "BACK BY 2"]);
+    expect(result?.pastBoard).toEqual([]);
   });
 });

@@ -104,3 +104,49 @@ describe("the caret after a pushing wrap (Z-5)", () => {
     expect(screen.getByTestId("template-card-meta")).toHaveTextContent("Ln 5, Col 1");
   });
 });
+
+describe("typing in a wrapped line re-runs the wrap plan (Z-5)", () => {
+  /** The end of the first line (before its hard break). */
+  function firstLineEnd(editor: Editor): number {
+    let end = 0;
+    editor.state.doc.firstChild!.forEach((child, offset) => {
+      if (!end && child.type.name === "hardBreak") end = 1 + offset;
+    });
+    return end;
+  }
+
+  it("pushes the lines below down when the line needs another row", async () => {
+    const onChange = vi.fn();
+    renderEditor({ onChange });
+    const editor = await editorOf();
+    act(() => {
+      editor.commands.setTextSelection(firstLineEnd(editor));
+      editor.commands.insertContent(" AND THE WAREHOUSE");
+    });
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE\n\n\n\nLUNCH AT NOON\n",
+      ),
+    );
+  });
+
+  it("undoes the typing and the push as one step, typed mid-line too", async () => {
+    const onChange = vi.fn();
+    renderEditor({ onChange });
+    const editor = await editorOf();
+    // Right after "HELLO", away from the line's end where the push lands.
+    let afterHello = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (!afterHello && node.isText && node.text?.includes("HELLO")) afterHello = pos + node.text.indexOf("HELLO") + 5;
+    });
+    act(() => {
+      editor.commands.setTextSelection(afterHello);
+      editor.commands.insertContent(" AND THE WAREHOUSE");
+    });
+    await waitFor(() => expect(onChange.mock.lastCall?.[0]).toContain("\n\n\n\nLUNCH"));
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(onChange).toHaveBeenLastCalledWith(WRAPPED);
+  });
+});

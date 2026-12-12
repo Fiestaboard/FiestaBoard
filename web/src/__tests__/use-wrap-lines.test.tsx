@@ -14,7 +14,7 @@ vi.mock("sonner", () => ({
 const KITCHEN = ["THIS LINE IS MUCH TOO LONG FOR THE KITCHEN", "LUNCH AT NOON", "", "BACK BY 2", "", ""];
 const meta = (lines: string[]) => ({ lines, alignments: lines.map(() => "left"), wraps: lines.map(() => false) });
 
-function setup(lines: string[], { replaces = true }: { replaces?: boolean } = {}) {
+function setup(lines: string[], { replaces = true, wraps }: { replaces?: boolean; wraps?: boolean[] } = {}) {
   const replaceRows = vi.fn(() => replaces);
   const applyRows = vi.fn();
   const undo = vi.fn();
@@ -23,7 +23,7 @@ function setup(lines: string[], { replaces = true }: { replaces?: boolean } = {}
       rows: 6,
       cols: 22,
       boardName: "Kitchen",
-      read: () => meta(lines),
+      read: () => ({ ...meta(lines), ...(wraps && { wraps }) }),
       blankAlignment: "left",
       replaceRows,
       applyRows,
@@ -154,5 +154,28 @@ describe("useWrapLines ahead of growth (Z-1)", () => {
       "Line 1 will wrap when it grows",
       expect.objectContaining({ action: expect.anything() }),
     );
+  });
+});
+
+describe("useWrapLines · Wrap line N again (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+
+  it("takes the rows the wrap needs, pushing a line past the board, as one replace step", () => {
+    const { wrap, replaceRows } = setup(FULL, { wraps: [true, false, false, false, false, false] });
+    wrap(
+      [1],
+      Object.assign(() => undefined, { again: true }),
+    );
+    expect(replaceRows).toHaveBeenCalledWith(
+      expect.objectContaining({ lines: [FULL[0], "", "", "", "LUNCH AT NOON", "CALL GRANDMA", "BACK BY 2"] }),
+    );
+    expect(toast).toHaveBeenCalledWith("Line 1 wrapped again", expect.objectContaining({ action: expect.anything() }));
   });
 });

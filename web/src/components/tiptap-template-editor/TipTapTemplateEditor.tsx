@@ -27,6 +27,7 @@ import {
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
 import {
+  applyWrapPlans,
   boardWrapRows,
   deriveRowBands,
   GUTTER_GAP,
@@ -36,6 +37,7 @@ import {
   templateGrid,
   type TemplateRowsState,
   usedLineCount,
+  wrapPlan,
 } from "@/lib/complex-editing";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
@@ -268,6 +270,9 @@ interface TipTapTemplateEditorProps {
    */
   previewRows?: readonly string[] | null;
 }
+
+/** Marks the row push an edit's wrap plan made, so it does not plan again (Z-5). */
+const WRAP_RERUN = "templateWrapRerun";
 
 /** A 16 px fade on each side the text column clips (FABLE-2685 M3). */
 function clipMask({ left, right }: { left: boolean; right: boolean }): string | undefined {
@@ -979,10 +984,16 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           });
         }
       },
-      onUpdate: ({ editor }) => {
+      onUpdate: ({ editor, transaction }) => {
         // Skip onChange if we're manually updating wrap (to prevent state overwrite)
         if (isUpdatingWrap.current) {
           return;
+        }
+        // Z-5: an edit in a wrapped line runs the wrap plan again, after this
+        // update has reached the host. It only reads unless a row is needed.
+        if (transaction && !transaction.getMeta("history$") && !transaction.getMeta(WRAP_RERUN)) {
+          const rerun = rerunWrapRef.current;
+          if (rerun) queueMicrotask(() => rerun(transaction));
         }
         // Safety check
         if (!editor || !editor.state) {
@@ -1208,6 +1219,48 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         const ed = editorRef.current;
         if (ed && !ed.isDestroyed) ed.chain().undo().run();
       },
+    });
+    // Z-5 (464:75980): typing that makes a wrapped plain-text line need another
+    // row runs the same plan as Wrap: a blank row under it, the lines below
+    // pushed down, merged into the typing's undo step. A full board changes
+    // nothing here (the "Wrap cut short" card offers the wrap).
+    const rerunWrapRef = useRef<((edit: Transaction) => void) | null>(null);
+    useEffect(() => {
+      rerunWrapRef.current = (edit) => {
+        const ed = editorRef.current;
+        if (!ed || ed.isDestroyed) return;
+        const rows = readRows();
+        const line = caretPosition(ed.state).line;
+        const text = rows.lines[line - 1] ?? "";
+        if (!rows.wraps[line - 1] || text.includes("{{") || !text.trim()) return;
+        const plan = wrapPlan(rows.lines, rows.wraps, line, boardLines, boardWidth);
+        if (plan.insert === 0 || !plan.fits) return;
+        const { state: after } = applyWrapPlans(rows, [line], boardLines, boardWidth, "left" as LineAlignment);
+        const paragraph = ed.state.doc.firstChild;
+        const next = ed.schema.nodeFromJSON(parseTemplateSimple(after.lines.join("\n"), boardLines)).firstChild;
+        if (!paragraph || !next) return;
+        // Everything from the end of the caret's line on is replaced; the text
+        // before it (and the caret) stays where it is.
+        const lineEnd = (node: PMNode) => {
+          let at = -1;
+          let k = 0;
+          node.forEach((child, offset) => {
+            if (at < 0 && child.type.name === "hardBreak" && ++k === line) at = offset;
+          });
+          return at;
+        };
+        const from = lineEnd(paragraph);
+        const to = lineEnd(next);
+        if (from < 0 || to < 0) return;
+        const tr = ed.state.tr
+          .replaceWith(1 + from, 1 + paragraph.content.size, next.content.cut(to))
+          .setMeta(WRAP_RERUN, true)
+          .setMeta("appendedTransaction", edit);
+        pendingWrapRef.current = { before: rows, after };
+        ed.view.dispatch(tr);
+        pendingWrapRef.current = null;
+        setRowMeta(after);
+      };
     });
     const wrapLinesRef = useRef(wrapLines);
     useEffect(() => {

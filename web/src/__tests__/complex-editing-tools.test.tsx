@@ -587,3 +587,53 @@ describe("LineOverflowWarnings · fits now, can grow (Z-1)", () => {
     expect(container.querySelector('[data-slot="line-overflow-grow"]')).toBeNull();
   });
 });
+
+describe("LineOverflowWarnings · wrap cut short (Z-5)", () => {
+  const FULL = [
+    "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE AND THE WAREHOUSE",
+    "",
+    "",
+    "LUNCH AT NOON",
+    "CALL GRANDMA",
+    "BACK BY 2",
+  ];
+  const stopped = { line: 1, kind: "wrap_stopped" as const, message: "Line 1 wraps into line 4 · 1 row won't show" };
+
+  function renderShort() {
+    const onWrapLines = vi.fn(() => true);
+    render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={[stopped]}
+        lines={FULL}
+        rows={6}
+        cols={22}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[true, false, false, false, false, false]}
+        onWrap={vi.fn()}
+        onWrapLines={onWrapLines}
+      />,
+    );
+    return { onWrapLines };
+  }
+
+  it("quotes the words the stopped wrap cannot show and the rows it needs", () => {
+    renderShort();
+    expect(screen.getByText("Wrap cut short · “WAREHOUSE” won’t show")).toBeInTheDocument();
+    expect(
+      screen.getByText("Line 1 needs 4 rows and has 3 · Kitchen has 6 rows · this page needs 7"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Wrap line 1 again, saying which line leaves the board", async () => {
+    const { onWrapLines } = renderShort();
+    const again = screen.getByRole("button", { name: "Wrap line 1 again" });
+    expect(again).toHaveAccessibleDescription("Moves line 6 past the last row");
+    await userEvent.click(again);
+    const [lines, measure] = onWrapLines.mock.calls[0] as unknown as [number[], { again?: boolean }];
+    expect(lines).toEqual([1]);
+    expect(measure.again).toBe(true);
+  });
+});

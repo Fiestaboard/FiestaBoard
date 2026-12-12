@@ -20,6 +20,8 @@ import {
   type RowsPastBoard,
   splitOverflows,
   usedLineCount,
+  wrapAgain,
+  wrapCutShort,
   type WrapPlan,
   wrapPlan,
 } from "@/lib/complex-editing";
@@ -61,6 +63,7 @@ export function LineOverflowWarnings({
   previewRows,
   lineReports,
   maxLengths,
+  cols: boardCols,
 }: {
   /** The hub's `line_too_long` verdicts: measured with variables at their longest. */
   overflows: readonly LineOverflow[];
@@ -102,6 +105,8 @@ export function LineOverflowWarnings({
   lineReports?: readonly MeasuredLine[] | null;
   /** Variables' longest values by `plugin.field`; else the variable catalog already fetched. */
   maxLengths?: Readonly<Record<string, number>> | null;
+  /** The board's columns; else the width the hub measured the lines at (a stopped wrap needs it). */
+  cols?: number;
 }) {
   const t = useTranslations("complexEditing");
   const tIde = useTranslations("creatorIde");
@@ -109,7 +114,7 @@ export function LineOverflowWarnings({
   const queryClient = useContext(QueryClientContext);
   const longestValues =
     maxLengths ?? queryClient?.getQueryData<TemplateVariables>(["template-variables"])?.max_lengths ?? null;
-  const cols = allOverflows[0]?.maxColumns ?? 0;
+  const cols = boardCols ?? allOverflows[0]?.maxColumns ?? 0;
   // Z-1 (459:75918): the red card speaks only about what the line measures
   // today; a line that fits now and can grow gets one quiet amber row.
   const { cut: overflowsNow, grow } = splitOverflows(
@@ -138,8 +143,17 @@ export function LineOverflowWarnings({
   // Y-8 (452:73710): lines past the board's last row are one card in the
   // template's words; a wrap that runs past it or is stopped keeps the hub's.
   const pastLines = pastBoard.filter((past) => past.kind === "beyond_board" && past.line > rows);
-  const [firstPast, ...morePast] = pastBoard.filter((past) => !pastLines.includes(past));
-  if (!first && !firstPast && pastLines.length === 0 && grow.length === 0) return null;
+  // Z-5 (464:75980): a plain-text wrap a full board stops short says what it
+  // cannot show, and offers to take its rows anyway ("Wrap line 1 again").
+  const cutShort = pastBoard.flatMap((past) => {
+    if (past.kind !== "wrap_stopped") return [];
+    const short = cols > 0 ? wrapCutShort(lines, wrapped, past.line, rows, cols) : null;
+    return short ? [{ past, short }] : [];
+  });
+  const [firstPast, ...morePast] = pastBoard.filter(
+    (past) => !pastLines.includes(past) && !cutShort.some((entry) => entry.past === past),
+  );
+  if (!first && !firstPast && pastLines.length === 0 && grow.length === 0 && cutShort.length === 0) return null;
   const pageLines = usedLineCount(lines);
   const time = checkedAt?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   // W-11 (M2): who checked it and when is the card's tooltip, not a caption in it.
@@ -339,6 +353,61 @@ export function LineOverflowWarnings({
               </Text>
             </Text>
           </Alert>
+        );
+      })}
+      {cutShort.map(({ short }) => {
+        const again = wrapAgain(
+          { lines: [...lines], alignments: lines.map(() => null), wraps: [...wrapped] },
+          short.line,
+          rows,
+          cols,
+          null,
+        );
+        const gone = again?.pastBoard ?? [];
+        const againCaptionId = `${reasonId}-again-${short.line}`;
+        const counts = { line: short.line, needs: short.needs, has: short.has, rows, count: short.pageNeeds };
+        return (
+          <EditorWarning
+            key={`short-${short.line}`}
+            kind="line-overflow"
+            size={touch ? "touch" : "default"}
+            data-problem="wrap_stopped"
+            line={short.line}
+            columns={short.needs}
+            maxColumns={short.has}
+            labels={{
+              line: (line) => t("overflowLine", { line }),
+              lineOverflow: () => t("wrapCutShortTitle", { text: short.hidden }),
+            }}
+            actions={
+              <Text as="span" className="inline-flex flex-wrap items-center gap-2">
+                <EditorWarningAction
+                  aria-describedby={gone.length > 0 ? againCaptionId : undefined}
+                  onClick={() =>
+                    wrap(
+                      [short.line],
+                      Object.assign(() => undefined, { again: true }),
+                    )
+                  }
+                >
+                  {t("wrapAgain", { line: short.line })}
+                </EditorWarningAction>
+                {gone.length > 0 && (
+                  <Text as="span" id={againCaptionId} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
+                    {gone.length === 1
+                      ? t("wrapAgainMovesLine", { line: gone[0] })
+                      : t("wrapAgainMovesLines", { from: gone[0], to: gone[gone.length - 1] })}
+                  </Text>
+                )}
+              </Text>
+            }
+          >
+            <Text as="span" size="xs" tone="muted" className="block">
+              {boardName
+                ? t("wrapCutShortDetail", { ...counts, board: boardName })
+                : t("wrapCutShortDetailNoBoard", counts)}
+            </Text>
+          </EditorWarning>
         );
       })}
       {pastLines.length > 0 && (

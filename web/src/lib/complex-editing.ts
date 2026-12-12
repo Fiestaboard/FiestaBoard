@@ -597,6 +597,11 @@ export type MeasuredWidth = ((text: string) => number | undefined) & {
    * so nothing moves now, and the toast says the line will wrap when it grows.
    */
   ahead?: boolean;
+  /**
+   * `Wrap line N again` (Z-5): the board is full, so the wrap takes its rows
+   * anyway and pushes the lines below past the last row (wrapAgain).
+   */
+  again?: boolean;
 };
 
 /** Rows a line takes when it wraps: its text's, or for data parts the measured width's. */
@@ -745,6 +750,96 @@ export function applyWrapPlans<A>(
     // Where each wrapped line is now, one-based (a pull up renumbers it).
     at: wrapped.map((original) => at[original - 1] + 1),
     rowsMoved,
+  };
+}
+
+/**
+ * A plain-text wrap the rows under it stop short (Z-5, 464:75980): typed
+ * longer on a full board, its last words have no row. What the card says.
+ */
+export interface WrapCutShort {
+  /** One-based template line. */
+  line: number;
+  /** Rows the line needs, and the rows it has (itself and the blank rows under it). */
+  needs: number;
+  has: number;
+  /** The words the board does not show. */
+  hidden: string;
+  /** Rows the page needs for the whole wrap. */
+  pageNeeds: number;
+}
+
+/** Null when the line wraps whole into its rows, or is not plain text. */
+export function wrapCutShort(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+): WrapCutShort | null {
+  const index = line - 1;
+  const text = lines[index] ?? "";
+  if (!wraps[index] || isBlank(text) || hasDataParts(text)) return null;
+  const tiles = lineTiles(text);
+  const breaks = boardBreaks(tiles, cols);
+  const needs = breaks.length + 1;
+  const taken = takenRows(lines, wraps, Math.max(rows, lines.length), cols, index);
+  let free = 0;
+  while (index + 1 + free < rows && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
+  const has = Math.min(needs, 1 + free);
+  if (has >= needs) return null;
+  const hidden = tiles
+    .slice(breaks[has - 1])
+    .join("")
+    .trim();
+  return {
+    line,
+    needs,
+    has,
+    hidden: hidden.length > CUT_QUOTE_MAX ? hidden.slice(-CUT_QUOTE_MAX).trim() : hidden,
+    pageNeeds: usedLineCount(lines) + needs - has,
+  };
+}
+
+/**
+ * `Wrap line N again` on a full board (Z-5): the line gets every row it
+ * needs, taking the blank rows lower down first and then pushing the lines
+ * below past the board's last row (the "past the last row" card follows).
+ * `pastBoard` lists the one-based lines, as they stood, that leave the board.
+ */
+export function wrapAgain<A>(
+  state: TemplateRowsState<A>,
+  line: number,
+  rows: number,
+  cols: number,
+  blankAlignment: A,
+): { state: TemplateRowsState<A>; at: number; pastBoard: number[] } | null {
+  const short = wrapCutShort(state.lines, state.wraps, line, rows, cols);
+  if (!short) return null;
+  const index = line - 1;
+  const n = Math.max(rows, state.lines.length);
+  const lines = Array.from({ length: n }, (_, i) => state.lines[i] ?? "");
+  const insert = short.needs - short.has;
+  const taken = takenRows(lines, state.wraps, n, cols, index);
+  const removable: number[] = [];
+  for (let i = rows - 1; i > index + short.has - 1; i--) if (isBlank(lines[i]) && !taken.has(i)) removable.push(i);
+  const dropped = new Set(removable.slice(0, insert));
+  const order: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!dropped.has(i)) order.push(i);
+    if (i === index + short.has - 1) for (let k = 0; k < insert; k++) order.push(-1);
+  }
+  const pastBoard = order.flatMap((from, to) =>
+    from >= 0 && from < rows && to >= rows && !isBlank(lines[from]) ? [from + 1] : [],
+  );
+  return {
+    state: {
+      lines: order.map((from) => (from < 0 ? "" : lines[from])),
+      alignments: order.map((from) => (from < 0 ? blankAlignment : (state.alignments[from] ?? blankAlignment))),
+      wraps: order.map((from, to) => (to === index ? true : from < 0 ? false : (state.wraps[from] ?? false))),
+    },
+    at: line,
+    pastBoard,
   };
 }
 
