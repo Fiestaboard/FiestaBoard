@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CollectionShowNow } from "@/components/collection-show-now";
+import { CollectionShowNow, ShowNow } from "@/components/collection-show-now";
 import type { Collection } from "@/lib/api";
 
 import { server } from "./mocks/server";
@@ -137,5 +137,19 @@ describe("Collection Show now during an Override (BB-A-7)", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("radio").some((r) => /^Until \d/.test(r.textContent?.trim() ?? ""))).toBe(true),
     );
+  });
+});
+
+// X-10: the library card's Show now… is the editor's page-scoped step (W-2).
+describe("Page-scoped Show now", () => {
+  it("names the page and the display, with no way back to the whole library", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ShowNow itemId="p1" pageScoped pageName="Morning" onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Show Morning on Lobby" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /back/i })).toBeNull();
   });
 });

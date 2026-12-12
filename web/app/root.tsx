@@ -39,6 +39,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { WizardProvider } from "@/components/wizard-provider";
 import i18n from "@/i18n/i18next";
 import { appUrl } from "@/lib/base-path";
+import { setAppTitle } from "@/lib/document-title";
 
 import type { Route } from "./+types/root";
 
@@ -132,7 +133,8 @@ function RootBody() {
       document.documentElement.lang = lang;
       const titleKey = t("metadata.appTitle");
       if (titleKey && titleKey !== "metadata.appTitle") {
-        document.title = titleKey;
+        // A route's own title (Pages · FiestaBoard) still wins (X-15).
+        setAppTitle(titleKey);
       }
       const descKey = t("metadata.appDescription");
       if (descKey && descKey !== "metadata.appDescription") {

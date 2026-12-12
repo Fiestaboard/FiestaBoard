@@ -96,6 +96,12 @@ export interface UseFormulaIdeOptions {
   stopMirroring: () => void;
   /** Board width in tiles (fit reports). */
   boardCols: number;
+  /**
+   * The board a formula renders against, even while the page's template is
+   * empty and `target` is null: a first formula on a new page gets its result
+   * (FABLE-2685 M4). Falls back to `target`'s board.
+   */
+  board?: Omit<RenderTarget, "template" | "lineMetadata"> & { rows: number };
   /** Rewrites one template line (one-tap fixes). */
   editTemplateLine: (index: number, edit: (line: string) => string) => void;
 }
@@ -141,6 +147,7 @@ export function useFormulaIde({
   mirroring,
   stopMirroring,
   boardCols,
+  board,
   editTemplateLine,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
@@ -154,6 +161,15 @@ export function useFormulaIde({
   const [open, setOpen] = useState<OpenFormulaState | null>(null);
   const [sheetExpression, setSheetExpression] = useState<string | null>(null);
   const openCounter = useRef(0);
+  // The open editor as last rendered, for its draft at cancel time.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  // A new formula cancelled with something typed (W4-A): reopening New formula
+  // on the same line brings it back, so a stray Esc costs one keystroke. Kept
+  // until a formula is applied or the editor goes (page leave).
+  const cancelledDraft = useRef<{ line: number; draft: string } | null>(null);
   const phone = useMediaQuery("(max-width: 639px)");
   const boardRef = useRef<HTMLDivElement | null>(null);
 
@@ -226,22 +242,24 @@ export function useFormulaIde({
           },
     [target, variablePaths],
   );
+  const boardSource = board ?? target;
   const formulaPreview = useMemo<FormulaPreviewTarget | null>(
     () =>
-      target === null
+      boardSource == null
         ? null
         : {
             target: {
-              deviceType: target.deviceType,
-              notesWide: target.notesWide,
-              notesTall: target.notesTall,
-              grid: target.grid,
-              boardId: target.boardId,
+              deviceType: boardSource.deviceType,
+              notesWide: boardSource.notesWide,
+              notesTall: boardSource.notesTall,
+              grid: boardSource.grid,
+              boardId: boardSource.boardId,
             },
             context: previewContext,
             boardCols,
+            boardRows: board?.rows ?? 0,
           },
-    [target, previewContext, boardCols],
+    [boardSource, board?.rows, previewContext, boardCols],
   );
   const variableRender = useQuery<FormulaDebugRenderResponse>({
     queryKey: ["formula-ide", "variables", probeTarget, previewContext],
@@ -335,6 +353,22 @@ export function useFormulaIde({
     return () => document.removeEventListener("keydown", onKey);
   }, [desktop, target]);
 
+  // FABLE-2685 should-fix 1: while the docked workbench is open (it stands in
+  // for the Inspector), Esc does Cancel wherever focus is, after anything
+  // open (a menu, a list, a dialog) or the workbench itself has had the key.
+  const docked = desktop && open !== null;
+  useEffect(() => {
+    if (!docked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || hasOpenOverlay()) return;
+      event.preventDefault();
+      openRef.current?.cancel();
+      setOpen(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [docked]);
+
   // The template line the docked editor or Inspect is about (BB-FP-15/16): a
   // primitive, so a keystroke in the editor (a new `open` draft) doesn't give
   // the bridge, and every chip, a new identity. A plain-text cell falls back
@@ -358,6 +392,10 @@ export function useFormulaIde({
         // and its first formula opens the same editor (W-5).
         if (!available || (!desktop && phone)) return false;
         openCounter.current += 1;
+        const key = openCounter.current;
+        const isNew = request.expression === "" && request.line !== undefined;
+        const remembered = cancelledDraft.current;
+        const kept = remembered && isNew && remembered.line === request.line ? remembered.draft : null;
         // Apply or cancel once: the sheet's own close and the editor's Esc can both report one close.
         let settled = false;
         const once =
@@ -369,11 +407,21 @@ export function useFormulaIde({
           };
         setOpen({
           ...request,
-          apply: once(request.apply),
-          cancel: once(request.cancel),
-          key: openCounter.current,
+          apply: once((expression: string) => {
+            cancelledDraft.current = null;
+            request.apply(expression);
+          }),
+          cancel: once(() => {
+            if (isNew) {
+              const current = openRef.current?.key === key ? openRef.current : null;
+              const draft = (current ? current.draft : kept)?.trim() ?? "";
+              cancelledDraft.current = draft ? { line: request.line!, draft } : null;
+            }
+            request.cancel();
+          }),
+          key,
           tab: "code",
-          draft: null,
+          draft: kept,
         });
         setFocus(null);
         return true;

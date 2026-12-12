@@ -73,7 +73,7 @@ describe("TemplateEditorToolbar draw mode", () => {
     expect(screen.getByLabelText("Cut")).toBeInTheDocument();
     expect(screen.getByLabelText("Copy")).toBeInTheDocument();
     expect(screen.getByLabelText("Paste")).toBeInTheDocument();
-    expect(await screen.findByLabelText("Variables")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Variable")).toBeInTheDocument();
     // The kit uses the tooltip text as the name, so it carries the chord (UX-2-3).
     expect(screen.getByLabelText(/^Insert formula/)).toBeInTheDocument();
     expect(screen.getByLabelText("Align left")).toBeInTheDocument();
@@ -95,15 +95,15 @@ describe("TemplateEditorToolbar draw mode", () => {
     expect(screen.queryByLabelText("Cut")).toBeNull();
     expect(screen.queryByLabelText("Copy")).toBeNull();
     expect(screen.queryByLabelText("Paste")).toBeNull();
-    expect(screen.queryByLabelText("Variables")).toBeNull();
-    expect(screen.queryByLabelText("Colors")).toBeNull();
+    expect(screen.queryByLabelText("Variable")).toBeNull();
+    expect(screen.queryByLabelText("Color")).toBeNull();
     expect(screen.queryByLabelText("Spacing")).toBeNull();
     expect(screen.queryByLabelText(/^Insert formula/)).toBeNull();
-    expect(screen.queryByLabelText("Toggle wrap for current line")).toBeNull();
+    expect(screen.queryByLabelText("Wrap this line onto the rows below")).toBeNull();
     expect(screen.queryByLabelText("Align left")).toBeNull();
     expect(screen.queryByLabelText("Align center")).toBeNull();
     expect(screen.queryByLabelText("Align right")).toBeNull();
-    expect(screen.queryByLabelText("Sync from current board display")).toBeNull();
+    expect(screen.queryByLabelText("Import from board…")).toBeNull();
 
     // All 8 inline color swatches + eraser + character dropdown
     for (const name of ALL_COLOR_NAMES) {

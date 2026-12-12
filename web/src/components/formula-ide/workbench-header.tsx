@@ -20,13 +20,14 @@ export function WorkbenchHeader({
   tab: WorkbenchTab;
   setOpen: Dispatch<SetStateAction<OpenFormulaState | null>>;
   status?: ReactNode;
-  /** In the bottom sheet (W-5): clear of the sheet's own close button. */
+  /** In the bottom sheet (W-5), whose own title already names the editor. */
   inSheet?: boolean;
 }) {
   const t = useTranslations("formulaIde");
   return (
-    <Flex align="center" justify="between" gap="2" wrap className={inSheet ? "min-h-touch pr-12" : undefined}>
-      <Flex align="center" gap="2">
+    <Flex align="center" justify="between" gap="2" wrap className={inSheet ? "min-h-touch" : undefined}>
+      {/* In the sheet the sheet's title says this once for a screen reader (W4-A). */}
+      <Flex align="center" gap="2" aria-hidden={inSheet || undefined}>
         <Sigma aria-hidden className="size-4 text-tag-formula" />
         <Text as="p" weight="semibold">
           {line != null ? t("formulaLine", { line }) : t("formulaNew")}

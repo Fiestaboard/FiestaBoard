@@ -141,4 +141,24 @@ describe("/pages section", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByRole("button", { name: "Morning briefing" })).not.toHaveFocus();
   });
+  // X-15 (FABLE-WALK-3): a tab says where it is, not "FiestaBoard Control".
+  describe("tab title", () => {
+    it("names the library Pages", async () => {
+      renderSection();
+      await waitFor(() => expect(document.title).toBe("Pages · FiestaBoard"));
+    });
+
+    it("names a new page New page", async () => {
+      route.pathname = "/pages/new";
+      renderSection();
+      await waitFor(() => expect(document.title).toBe("New page · FiestaBoard"));
+    });
+
+    it("names the editor after the page it edits", async () => {
+      route.pathname = "/pages/edit/p1";
+      route.params = { id: "p1" };
+      renderSection();
+      await waitFor(() => expect(document.title).toBe("Morning briefing · FiestaBoard"));
+    });
+  });
 });

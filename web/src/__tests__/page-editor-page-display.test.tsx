@@ -23,7 +23,9 @@ import { server } from "./mocks/server";
 
 vi.unmock("react-router");
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
+}));
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
   return {
@@ -161,7 +163,6 @@ it("previews, names and checks the page as the display that shows it, not the si
   // The Creator IDE speaks for the same display (it reads the editor's on its 1 s poll).
   const transition = await screen.findByRole("button", { name: /Transition/ });
   await waitFor(() => expect(transition).toHaveTextContent("Den Pixoo’s default"), { timeout: 3000 });
-  expect(screen.getByText("Timeline · Commute this week · Den Pixoo")).toBeInTheDocument();
   expect(screen.queryByText(/Kitchen Pixoo’s default|Attic Pixoo’s default/)).not.toBeInTheDocument();
   await waitFor(() => expect(validated.at(-1)).toBe("den"), { timeout: 3000 });
 });

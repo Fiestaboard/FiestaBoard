@@ -37,16 +37,36 @@ function tokenText(token: CharsetIssue["token"]): string {
   return token.value ?? "";
 }
 
+/** The locale's words for a fallback that is not a visible character (W-11). */
+export interface SubstitutionWords {
+  /** A blank tile: "· → space". */
+  space: string;
+  /** No tile at all: "· dropped". */
+  dropped: (from: string) => string;
+}
+
+/** "é → E", "· → space", or "· dropped": an empty fallback never reads as nothing. */
+function substitutionText(issue: CharsetIssue, words: SubstitutionWords): string {
+  const from = tokenText(issue.token);
+  const to = tokenText(issue.fallback);
+  if (to === "") return words.dropped(from);
+  return `${from} → ${to.trim() === "" ? words.space : to}`;
+}
+
 /**
  * Charset substitutions at the target board (render `charset_issues`) are
  * warnings: the page still shows, with "é" drawn as "E". One row per distinct
  * substitution on a row, so a repeated letter is not twenty warnings.
  */
-export function warningsFromCharset(issues: readonly CharsetIssue[] | null | undefined): IdeProblem[] {
+export function warningsFromCharset(
+  issues: readonly CharsetIssue[] | null | undefined,
+  words: SubstitutionWords,
+  templateLines?: readonly string[],
+): IdeProblem[] {
   const seen = new Set<string>();
   const warnings: IdeProblem[] = [];
-  for (const issue of drawnDifferently(issues)) {
-    const message = `${tokenText(issue.token)} → ${tokenText(issue.fallback)}`;
+  for (const issue of drawnDifferently(issues, templateLines)) {
+    const message = substitutionText(issue, words);
     const key = `${issue.row}:${message}`;
     if (seen.has(key)) continue;
     seen.add(key);

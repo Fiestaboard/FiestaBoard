@@ -306,7 +306,7 @@ test.describe("Mobile — Editor toolbar dropdowns", () => {
     await expect(richTab).toBeVisible({ timeout: 15_000 });
     await richTab.click();
 
-    const colorsButton = page.getByRole("button", { name: "Colors" });
+    const colorsButton = page.getByRole("button", { name: "Color", exact: true });
     await expect(colorsButton).toBeVisible({ timeout: 10_000 });
     await colorsButton.click();
 

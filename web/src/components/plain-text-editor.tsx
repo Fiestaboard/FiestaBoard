@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Stack, Text, Textarea } from "@fiestaboard/ui";
+import { Box, List, ListItem, Text, Textarea } from "@fiestaboard/ui";
 import { forwardRef, type ReactNode, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import { useTranslations } from "@/i18n/translations";
@@ -12,6 +12,10 @@ export interface PlainTextEditorHandle {
   insert: (text: string) => void;
   undo: () => void;
   redo: () => void;
+  /** The toolbar's clipboard tools (X-6): the selection to and from the system clipboard. */
+  cut: () => Promise<void>;
+  copy: () => Promise<void>;
+  paste: () => Promise<void>;
 }
 
 export interface PlainTextHistoryState {
@@ -44,11 +48,38 @@ interface PlainTextEditorProps {
   /** Tooltip / accessible description for a marker. */
   lineMarkerTitle?: string;
   /**
-   * Replaces the line counter and the template-syntax tips with the caller's
-   * own one-line helper (Compose a message, 07a `310:20283`). Omit for the
-   * template editor's full help.
+   * Replaces the line counter with the caller's own one-line helper (Compose
+   * a message, 07a `310:20283`). The syntax notes are {@link PlainSyntaxHelp},
+   * behind the host's "?" (X-6), not under the field.
    */
   help?: ReactNode;
+  /** Grow to the height the host gives it (the card filling its column, FABLE-2677). */
+  fill?: boolean;
+}
+
+/**
+ * What plain template text can say (X-6): the four notes that used to sit
+ * under the field as bullets, now the body of the "Plain syntax" popover.
+ */
+export function PlainSyntaxHelp({ boardWidth = 22 }: { boardWidth?: number }) {
+  const t = useTranslations("plainTextEditor");
+  const notes = [
+    t("charsPerLine", { width: boardWidth }),
+    `${t("templateSyntaxIntro")} {{variable}}, {{red}}, {{fill_space}}`,
+    `${t("alignmentPrefixesIntro")} {left}, {center}, {right}`,
+    `${t("wrapPrefixIntro")} {wrap}`,
+  ];
+  return (
+    <List gap="1" role="list" data-slot="plain-syntax-help">
+      {notes.map((note) => (
+        <ListItem key={note}>
+          <Text size="xs" tone="muted">
+            {note}
+          </Text>
+        </ListItem>
+      ))}
+    </List>
+  );
 }
 
 /**
@@ -69,6 +100,7 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
     lineMarkers,
     lineMarkerTitle,
     help,
+    fill = false,
   }: PlainTextEditorProps,
   ref,
 ) {
@@ -215,6 +247,32 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
       },
       undo: () => travel("undo"),
       redo: () => travel("redo"),
+      async copy() {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        await navigator.clipboard?.writeText(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd));
+        textarea.focus();
+      },
+      async cut() {
+        const textarea = textareaRef.current;
+        if (!textarea || textarea.selectionStart === textarea.selectionEnd) return;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        await navigator.clipboard?.writeText(textarea.value.slice(start, end));
+        const next = history.current.value.slice(0, start) + history.current.value.slice(end);
+        commit(next, snapshot());
+        restoreSelection({ value: next, start, end: start });
+      },
+      async paste() {
+        const textarea = textareaRef.current;
+        const text = await navigator.clipboard?.readText?.();
+        if (!textarea || !text) return;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const next = history.current.value.slice(0, start) + text + history.current.value.slice(end);
+        commit(next, snapshot());
+        restoreSelection({ value: next, start: start + text.length, end: start + text.length });
+      },
     }),
     [commit, restoreSelection, snapshot, travel],
   );
@@ -302,7 +360,7 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
       : Array.from({ length: lineCount }, (_, i) => ({ height: 24, label: i + 1 }));
 
   return (
-    <Box className={cn("relative", className)}>
+    <Box className={cn("relative", fill && "flex min-h-0 flex-1 flex-col", className)}>
       {/* Hidden mirror div — measures actual wrapped height of each logical line */}
       <Box
         ref={mirrorRef}
@@ -324,6 +382,7 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
       <Box
         className={cn(
           "flex rounded-md border overflow-hidden bg-background",
+          fill && "flex-1",
           "focus-within:outline-none focus-within:ring-1 focus-within:ring-ring",
           isOverLimit && "border-warning focus-within:ring-warning",
         )}
@@ -433,22 +492,6 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
             {t("lineCount", { current: usedLines, total: boardLines })}
             {isOverLimit && ` ${t("exceedsLimit", { limit: boardLines })}`}
           </Text>
-
-          {/* Helper text */}
-          <Stack gap="1" className="mt-2">
-            <Text size="xs" tone="muted">
-              • {t("charsPerLine", { width: boardWidth })}
-            </Text>
-            <Text size="xs" tone="muted">
-              • {t("templateSyntaxIntro")} {"{{variable}}"}, {"{{red}}"}, {"{{fill_space}}"}
-            </Text>
-            <Text size="xs" tone="muted">
-              • {t("alignmentPrefixesIntro")} {"{left}"}, {"{center}"}, {"{right}"}
-            </Text>
-            <Text size="xs" tone="muted">
-              • {t("wrapPrefixIntro")} {"{wrap}"}
-            </Text>
-          </Stack>
         </>
       )}
     </Box>

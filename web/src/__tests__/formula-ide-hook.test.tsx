@@ -1,5 +1,6 @@
+import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -129,6 +130,7 @@ function Harness({
     mirroring,
     stopMirroring: vi.fn(),
     boardCols: 22,
+    board: { deviceType: "flagship", boardId: "kitchen", rows: 6 },
     editTemplateLine: vi.fn(),
   });
   return (
@@ -157,6 +159,9 @@ function Chip({ onOpen }: { onOpen?: () => void }) {
     <div>
       <span data-testid="hint">{hint ? `${hint.state}:${JSON.stringify(hint.value)}` : "none"}</span>
       <span data-testid="variable-hint">{variable ? JSON.stringify(variable.value) : "none"}</span>
+      <span data-testid="formula-preview">
+        {bridge?.preview ? `${bridge.preview.target.boardId} · ${bridge.preview.boardRows} rows` : "none"}
+      </span>
       <button
         type="button"
         onClick={() => {
@@ -166,6 +171,15 @@ function Chip({ onOpen }: { onOpen?: () => void }) {
       >
         open
       </button>
+      {[2, 3].map((line) => (
+        <button
+          key={line}
+          type="button"
+          onClick={() => bridge?.openFormula({ expression: "", line, apply: vi.fn(), cancel: chipCancel })}
+        >
+          {`new on line ${line}`}
+        </button>
+      ))}
     </div>
   );
 }
@@ -328,6 +342,81 @@ describe("useFormulaIde", () => {
     code.removeEventListener("keydown", closeCompletion);
   });
 
+  // W4-A (FABLE-2661): ~100 ms after a keystroke the list is still drawn while
+  // completion re-queries; an Esc then closes the list, not the whole editor.
+  it("closes a completion list that still shows while it re-queries, and keeps the editor (W4-A)", async () => {
+    chipCancel.mockClear();
+    renderHarness(false);
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    const sheet = await screen.findByTestId("formula-sheet");
+    await within(sheet).findByTestId("formula-code-card");
+    const code = sheet.querySelector<HTMLElement>(".cm-content")!;
+    code.focus();
+    // The list as CodeMirror draws it, with completion between results (no "active" state).
+    const list = document.createElement("div");
+    list.className = "cm-tooltip cm-tooltip-autocomplete";
+    sheet.querySelector(".cm-editor")!.append(list);
+    await userEvent.keyboard("{Escape}");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByTestId("formula-sheet")).toBeInTheDocument();
+    expect(chipCancel).not.toHaveBeenCalled();
+  });
+
+  const typeFormula = (root: HTMLElement, text: string) => {
+    const view = EditorView.findFromDOM(root.querySelector<HTMLElement>(".cm-editor")!)!;
+    act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text } }));
+  };
+
+  // W4-A: a stray Esc costs one keystroke, not the formula being typed.
+  it("brings back a cancelled new formula when New formula reopens on the same line (W4-A)", async () => {
+    renderHarness(true);
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const card = await screen.findByTestId("formula-code-card");
+    typeFormula(card, "FORMAT(");
+    await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("formula-code-card")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const again = await screen.findByTestId("formula-code-card");
+    expect(again.querySelector(".cm-content")).toHaveTextContent("FORMAT(");
+  });
+
+  // FABLE-2676 should-fix 1: typing on carries on after the draft, not before it.
+  it("puts the caret at the end of a restored draft (W4-A)", async () => {
+    renderHarness(true);
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const card = await screen.findByTestId("formula-code-card");
+    typeFormula(card, "FORMAT(");
+    await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const again = await screen.findByTestId("formula-code-card");
+    const view = EditorView.findFromDOM(again.querySelector<HTMLElement>(".cm-editor")!)!;
+    expect(view.state.selection.main.head).toBe(view.state.doc.length);
+  });
+
+  it("opens New formula empty on another line than the cancelled draft's (W4-A)", async () => {
+    renderHarness(true);
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const card = await screen.findByTestId("formula-code-card");
+    typeFormula(card, "FORMAT(");
+    await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "new on line 3" }));
+    const other = await screen.findByTestId("formula-code-card");
+    expect(other.querySelector(".cm-content")).not.toHaveTextContent("FORMAT(");
+  });
+
+  // W4-A (FABLE-2661 nit): the title is announced once. (One cancel: CSS, the layout spec.)
+  it("names the sheet New formula once for a screen reader (W4-A)", async () => {
+    renderHarness(false);
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const sheet = await screen.findByTestId("formula-sheet");
+    await within(sheet).findByTestId("formula-code-card");
+    expect(screen.getByRole("dialog", { name: "New formula" })).toBe(sheet);
+    const spoken = within(sheet)
+      .getAllByText("New formula")
+      .filter((el) => !el.closest('[aria-hidden="true"]'));
+    expect(spoken).toHaveLength(1);
+  });
+
   it("docks the editor on an empty page at desktop width (W-5)", async () => {
     const onOpen = vi.fn();
     renderHarness(true, onOpen, true);
@@ -407,4 +496,34 @@ describe("useFormulaIde", () => {
     expect(screen.queryByRole("button", { name: "View" })).toBeNull();
     expect(document.querySelector('[data-slot="preview-caption"]')).toBeNull();
   });
+});
+
+// FABLE-2685 must-fix 4: a first formula on an empty new page gets its result
+// row: the formula renders against the board, not the page's (empty) template.
+it("gives a formula the board to render against on an empty page, with the board's rows", () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <Harness desktop empty />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByTestId("formula-preview")).toHaveTextContent("kitchen · 6 rows");
+});
+
+// FABLE-2685 should-fix 1: the footer says "Esc closes · the Inspector comes
+// back"; while the docked workbench is open, Esc does Cancel wherever focus is.
+it("cancels the docked workbench on an Esc pressed outside it", async () => {
+  chipCancel.mockClear();
+  renderHarness(true);
+  await userEvent.click(screen.getByRole("button", { name: "open" }));
+  await screen.findByTestId("formula-code-card");
+  const elsewhere = document.body.appendChild(document.createElement("button"));
+  try {
+    elsewhere.focus();
+    fireEvent.keyDown(elsewhere, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("formula-code-card")).toBeNull());
+    expect(chipCancel).toHaveBeenCalledTimes(1);
+  } finally {
+    elsewhere.remove();
+  }
 });

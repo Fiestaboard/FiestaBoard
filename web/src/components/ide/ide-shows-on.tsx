@@ -2,8 +2,10 @@
 
 import { Box, Button, Flex, InspectorRow, List, ListItem, ListRow, Stack, Text } from "@fiestaboard/ui";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
+import { toast } from "sonner";
 
+import { ChangePageDialog } from "@/components/home/change-page-dialog";
 import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
@@ -84,51 +86,100 @@ function IdeDisplayPicker({
 /**
  * W-2: a running Show now (the display's temporary override) leads Shows on,
  * with its end and a Stop, so the page's live state has one place to end it.
+ *
+ * A Manual Mode pin ("Until I cancel") leads it too, worded as the state line
+ * words it. Clearing a pin does not take the page off the board (the primary
+ * falls back to the first page, another display keeps its last frame), so the
+ * pin offers Home's way out, choosing another page, rather than a Stop.
  */
-function IdeShowingNow({ ide }: { ide: CreatorIdeState }) {
+function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }) {
   const tq = useTranslations("ideQuiet");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const refresh = useRefreshHomeStatus();
+  const [changeOn, setChangeOn] = useState<string | null>(null);
+  const reread = () => void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });
   const stop = useMutation({
     mutationFn: (boardId: string) => api.clearTemporaryOverride(boardId),
     onSuccess: (_result, boardId) => {
+      // A retry that works takes the earlier failure's toast with it (FABLE-2675).
+      toast.dismiss(`stop-${boardId}`);
       nudgeDisplay(boardId);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });
+      reread();
+    },
+    // FABLE-2662 deferral 3: the hub kept the page up, so the row stays and says nothing new.
+    onError: (_error, boardId) => {
+      const name = ide.boards.find((board) => board.id === boardId)?.name ?? boardId;
+      toast.error(tq("stopFailed", { board: name }), { id: `stop-${boardId}` });
     },
   });
-  const held = ide.showsOn.showingNow.filter((showing) => showing.override);
+  const held = ide.showsOn.showingNow.filter((showing) => showing.override || showing.pinned);
   if (!held.length) return null;
+  const changeBoard = ide.boards.find((board) => board.id === changeOn);
   return (
-    <ShowsOnGroup label={tq("showingNowGroup")}>
-      {held.map((showing) => {
-        const until = formatWallTime(showing.until, locale);
-        return (
-          <ListItem key={showing.boardId}>
-            <ListRow
-              variant="plain"
-              className="border-b border-border px-0"
-              title={
-                until
-                  ? tq("overrideUntil", { board: showing.boardName, time: until })
-                  : tq("overrideUntilCancel", { board: showing.boardName })
-              }
-              trailing={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={stop.isPending}
-                  onClick={() => stop.mutate(showing.boardId)}
-                >
-                  {tq("stopShowing")}
-                </Button>
-              }
-            />
-          </ListItem>
-        );
-      })}
-    </ShowsOnGroup>
+    <>
+      <ShowsOnGroup label={tq("showingNowGroup")}>
+        {held.map((showing) => {
+          if (showing.pinned) {
+            return (
+              <ListItem key={showing.boardId}>
+                <ListRow
+                  variant="plain"
+                  className="border-b border-border px-0"
+                  title={tq("pinnedOn", { board: showing.boardName })}
+                  trailing={
+                    <Button size="sm" variant="secondary" onClick={() => setChangeOn(showing.boardId)}>
+                      {tq("changePinned")}
+                    </Button>
+                  }
+                />
+              </ListItem>
+            );
+          }
+          const until = formatWallTime(showing.until, locale);
+          return (
+            <ListItem key={showing.boardId}>
+              <ListRow
+                variant="plain"
+                className="border-b border-border px-0"
+                title={
+                  until
+                    ? tq("overrideUntil", { board: showing.boardName, time: until })
+                    : tq("overrideUntilCancel", { board: showing.boardName })
+                }
+                trailing={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={stop.isPending}
+                    onClick={() => stop.mutate(showing.boardId)}
+                  >
+                    {tq("stopShowing")}
+                  </Button>
+                }
+              />
+            </ListItem>
+          );
+        })}
+      </ShowsOnGroup>
+      {/* Home's Change page for the pinned display: Manual Mode, this page marked as showing. */}
+      <ChangePageDialog
+        open={changeOn !== null}
+        onOpenChange={(open) => {
+          if (!open) setChangeOn(null);
+        }}
+        board={changeBoard}
+        boardName={changeBoard?.name}
+        isPrimary={ide.boards[0]?.id === changeOn}
+        scheduleEnabled={false}
+        currentPageId={pageId}
+        // A timed hold ends back on the pin: name it, as Home does (FABLE-2675).
+        manualPageName={ide.builder.snapshot?.name ?? ide.pages.find((page) => page.id === pageId)?.name}
+        nextChange={null}
+        onShown={reread}
+      />
+    </>
   );
 }
 
@@ -168,7 +219,7 @@ export function IdeShowsOn({
 
   return (
     <Stack gap="3" data-slot="ide-shows-on">
-      <IdeShowingNow ide={ide} />
+      <IdeShowingNow ide={ide} pageId={pageId} />
       <IdeDisplayPicker ide={ide} onRetarget={onRetarget} onCopyFor={onCopyFor} />
       {showWeek && <IdeWeek ide={ide} />}
       {empty && (

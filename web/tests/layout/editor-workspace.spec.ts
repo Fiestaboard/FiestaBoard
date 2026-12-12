@@ -52,15 +52,13 @@ for (const width of [1440, 1280, 1024]) {
     const chrome = await box(page.locator('[data-slot="page-editor-chrome"]'));
     expect(explorer.y).toBeGreaterThanOrEqual(chrome.y + chrome.height - 1);
 
-    // The Console and Timeline are in the template column; the status row and Inspector in the preview column.
+    // The Console is in the template column (no Timeline card until the WeekStrip, X-13);
+    // the status row and Inspector in the preview column.
     const consoleBox = await box(consoleRegion);
-    const week = await box(page.locator('[data-slot="ide-timeline"]'));
     // The card, not the tablist: the kit's tab strip scrolls inside it when narrow.
     const inspectorBox = await box(page.locator("#ide-inspector"));
-    for (const b of [consoleBox, week]) {
-      expect(b.x).toBeGreaterThanOrEqual(template.x - 1);
-      expect(b.x + b.width).toBeLessThanOrEqual(template.x + template.width + 1);
-    }
+    expect(consoleBox.x).toBeGreaterThanOrEqual(template.x - 1);
+    expect(consoleBox.x + consoleBox.width).toBeLessThanOrEqual(template.x + template.width + 1);
     // Under, not beside: the Console starts below the template, the Inspector below the preview card.
     const templateCard = await box(page.locator('[data-slot="page-editor-template-card"]'));
     const previewCard = await box(page.locator('[data-slot="editor-preview"]'));
