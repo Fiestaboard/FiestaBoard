@@ -130,6 +130,7 @@ import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
+import { EditorModeSwitch } from "@/components/tiptap-template-editor/components/EditorModeSwitch";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
   DrawHistoryEvent,
@@ -3014,32 +3015,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       <label htmlFor="page-template-plain" className="text-sm font-semibold">
         {baselineDisplay ? tTouch("plainTemplate") : t("templateLabel")}
       </label>
-      <Flex
-        align="center"
-        role="group"
-        aria-label={t("editorModeAriaLabel")}
-        className="border rounded-md overflow-hidden"
-      >
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => handleEditorModeChange("rich")}
-          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          disabled={baselineDisplay}
-          aria-pressed={!baselineDisplay && editorMode === "rich"}
-        >
-          {t("richEditor")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => handleEditorModeChange("plain")}
-          className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          aria-pressed={baselineDisplay || editorMode === "plain"}
-        >
-          {t("plainEditor")}
-        </Button>
-      </Flex>
+      <EditorModeSwitch mode={editorMode} baseline={baselineDisplay} onModeChange={handleEditorModeChange} />
       {!baselineDisplay && !chipsInMore && <ChipsShowSwitch plain={editorMode === "plain"} />}
       {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
         after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}

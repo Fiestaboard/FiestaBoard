@@ -21,36 +21,24 @@ import { useTranslations } from "@/i18n/translations";
 import { cn } from "@/lib/utils";
 
 import { type ChipsShow, setChipsShow, useChipsShow } from "../chips-show";
-
-const SEGMENT = "h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none";
-const ON = "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground";
+import { SegmentSwitch } from "./SegmentSwitch";
 
 function Segments({ plain, className }: { plain: boolean; className?: string }) {
   const t = useTranslations("templateCard");
   const show = useChipsShow();
-  const segment = (value: ChipsShow, label: string) => (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={plain}
-      aria-pressed={!plain && show === value}
-      onClick={() => setChipsShow(value)}
-      className={cn(SEGMENT, !plain && show === value && ON)}
-    >
-      {label}
-    </Button>
-  );
   return (
-    <Flex
-      align="center"
-      role="group"
+    <SegmentSwitch<ChipsShow>
       aria-label={t("chipsShow")}
       data-slot="chips-show-switch"
-      className={cn("overflow-hidden rounded-md border", className)}
-    >
-      {segment("names", t("chipsNames"))}
-      {segment("values", t("chipsValues"))}
-    </Flex>
+      className={className}
+      disabled={plain}
+      value={plain ? null : show}
+      onValueChange={setChipsShow}
+      options={[
+        { value: "names", label: t("chipsNames") },
+        { value: "values", label: t("chipsValues") },
+      ]}
+    />
   );
 }
 
