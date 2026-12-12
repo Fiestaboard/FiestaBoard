@@ -315,10 +315,17 @@ export function measuredNowWidth(
 export function splitOverflows(
   overflows: readonly LineOverflow[],
   now: (line: number) => number | undefined,
+  /**
+   * The board's rows: a line past the last one never shows, so it is neither
+   * cut at the width nor "fits now"; the past-the-last-row card owns it
+   * (FABLE-WALK-6 F6-2).
+   */
+  rows: number = Infinity,
 ): { cut: LineOverflow[]; grow: GrowingLine[] } {
   const cut: LineOverflow[] = [];
   const grow: GrowingLine[] = [];
   for (const overflow of overflows) {
+    if (overflow.line > rows) continue;
     const width = now(overflow.line);
     if (width === undefined) cut.push(overflow);
     else if (width <= overflow.maxColumns)

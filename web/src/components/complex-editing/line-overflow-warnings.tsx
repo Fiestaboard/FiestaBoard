@@ -122,6 +122,7 @@ export function LineOverflowWarnings({
   const { cut: overflowsNow, grow } = splitOverflows(
     allOverflows,
     measuredNowWidth(lines, previewRows, lineReports, cols),
+    rows,
   );
   const overflows = overflowsNow;
   // Y-7: the width the hub measured each listed line at, by its text, so a line

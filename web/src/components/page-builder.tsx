@@ -3945,8 +3945,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       splitOverflows(
         lineOverflow.overflows,
         measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
+        dims.rows,
       ),
-    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols],
+    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
   );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {

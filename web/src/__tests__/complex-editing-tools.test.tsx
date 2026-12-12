@@ -582,6 +582,24 @@ describe("LineOverflowWarnings · fits now, can grow (Z-1)", () => {
     expect(button).toHaveAccessibleDescription("Kitchen has 6 rows · a wrapped line 1 would need 7");
   });
 
+  // FABLE-WALK-6 F6-2: line 7 of a 6-row board is past the last row; the
+  // board never shows it, so it gets the red past-the-last-row card only.
+  it("says nothing about growing for a line past the board's last row", () => {
+    const { container } = renderGrow({
+      overflows: [{ ...longest, line: 7 }],
+      pastBoard: [{ line: 7, message: "Line 7 is past the board's 6 rows · it won't show", kind: "beyond_board" }],
+      lines: ["A", "B", "C", "D", "E", "F", LAUNCH],
+      previewRows: ["A", "B", "C", "D", "E", "F"],
+      lineReports: [{ line: 7, widest: 0 }],
+    });
+    expect(container.querySelector('[data-slot="line-overflow-grow"]')).toBeNull();
+    expect(container).not.toHaveTextContent(/Fits now|columns now/);
+    const cards = container.querySelectorAll('[data-slot="editor-warning"]');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toHaveTextContent("Past the last row · it won’t show");
+    expect(cards[0]).not.toHaveTextContent(/cut off|columns/);
+  });
+
   it("keeps the red card for a line whose row the board fills today", () => {
     const { container } = renderGrow({
       previewRows: ["NOW SUMMER STREET FEST", "", "", "", "", ""],

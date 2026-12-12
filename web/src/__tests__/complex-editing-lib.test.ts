@@ -590,6 +590,19 @@ describe("splitOverflows (Z-1)", () => {
   it("says the measured numbers for a line cut today", () => {
     expect(splitOverflows([overflow], () => 26).cut).toEqual([{ line: 1, columns: 26, maxColumns: 22, cut: 4 }]);
   });
+
+  // FABLE-WALK-6 F6-2: a line past the board's last row never shows, so it is
+  // neither "fits now" nor cut at the width; the past-the-last-row card owns it.
+  it("leaves a line past the board's last row to the past-the-last-row card", () => {
+    const seventh = { line: 7, columns: 31, maxColumns: 22, cut: 9 };
+    expect(splitOverflows([seventh], () => 0, 6)).toEqual({ cut: [], grow: [] });
+    expect(splitOverflows([seventh], () => undefined, 6)).toEqual({ cut: [], grow: [] });
+  });
+
+  it("keeps the board's last row in the split", () => {
+    const sixth = { line: 6, columns: 31, maxColumns: 22, cut: 9 };
+    expect(splitOverflows([sixth], () => 15, 6).grow).toHaveLength(1);
+  });
 });
 
 describe("longestVariable (Z-1)", () => {
