@@ -198,6 +198,7 @@ import {
   previewBindsBoardViewportKeys,
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
+import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
 import { getDraftKey } from "@/lib/page-draft";
@@ -981,7 +982,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       name !== savedSnapshot.name ||
       deviceType !== savedSnapshot.deviceType ||
       JSON.stringify(geometryFields(deviceType, notesWide, notesTall, panelGrid)) !== savedSnapshot.geometry ||
-      JSON.stringify(templateLines) !== JSON.stringify(savedSnapshot.templateLines) ||
+      // Y-2: on what Save would write, so `{red}` re-spelt `{{red}}` by the editor is not an edit.
+      !sameTemplate(templateLines, savedSnapshot.templateLines) ||
       JSON.stringify(lineAlignments) !== JSON.stringify(savedSnapshot.lineAlignments) ||
       JSON.stringify(lineWrapEnabled) !== JSON.stringify(savedSnapshot.lineWrapEnabled) ||
       transitionStrategy !== savedSnapshot.transitionStrategy ||
