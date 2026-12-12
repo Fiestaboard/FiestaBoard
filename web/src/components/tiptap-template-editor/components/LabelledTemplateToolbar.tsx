@@ -512,8 +512,10 @@ export function LabelledTemplateToolbar({
         aria-orientation="horizontal"
         onKeyDownCapture={(event) => {
           // Z-5: Esc from a tool goes back to the template (Alt+F10 came here),
-          // before the tool's tooltip takes the key.
+          // before the tool's tooltip takes the key. While drawing, Esc is
+          // Draw's (it finishes drawing) and goes on to the page.
           if (
+            !drawMode &&
             matchesShortcut(event.nativeEvent, EDITOR_SHORTCUTS.closePicker) &&
             (event.target as HTMLElement).hasAttribute("data-toolbar-item") &&
             editor &&

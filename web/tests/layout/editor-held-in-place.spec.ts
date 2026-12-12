@@ -136,8 +136,11 @@ test("1440px: Plain keeps the toolbar and the card, says why rich tools are off,
 // gutter is now inside the card (template-band-lane).
 test("1440px: Draw on a 34 × 14 panel page moves nothing, band gutter included (X-6)", async ({ page }) => {
   await open(page, { deviceType: "panel" });
-  // The IDE has settled: the Console holds its one problem.
-  await expect(page.getByRole("region", { name: "Console" }).getByRole("tab", { name: "Problems 1" })).toBeVisible();
+  // The IDE has settled: line 3 fits today and can only grow, so the Console
+  // reports it as its one warning, not a problem (Z-1).
+  await expect(
+    page.getByRole("region", { name: "Console" }).getByRole("button", { name: /^No problems · 1 warning/ }),
+  ).toBeVisible();
   const gutter = page.locator('[data-slot="template-card"] [data-slot="template-band-lane"]');
   await expect(gutter).toBeVisible();
   const targets = {
