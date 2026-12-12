@@ -127,6 +127,7 @@ import { scheduleNextChange } from "@/components/home/home-status";
 import { useBoardDetail } from "@/components/home/use-home-data";
 import { ImportFromBoardDialog } from "@/components/import-from-board-dialog";
 import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
+import { DeletePageDialog } from "@/components/pages/delete-page-dialog";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/plain-template-toolbar";
 import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
@@ -170,6 +171,7 @@ import { useTransitionPlugins } from "@/hooks/use-transition-plugins";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { CurrentPageSnapshot, EditorToolCall } from "@/lib/ai-chat-types";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
+import type { PageDeleteResponse } from "@/lib/api";
 import type {
   BoardInstance,
   Canvas,
@@ -219,6 +221,7 @@ import type { CardedLines } from "@/lib/ide/problems";
 import { onRovingKeyDown, rovingTabIndex } from "@/lib/ide/roving-group";
 import { endEditToasts } from "@/lib/ide/state-toasts";
 import { sameTemplate } from "@/lib/ide/template-compare";
+import { useLibraryPageState } from "@/lib/library-page-state";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
 import { getDraftKey } from "@/lib/page-draft";
@@ -2386,49 +2389,38 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     renameMutation.mutate({ next, previous: savedSnapshot.name });
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: () => api.deletePage(pageId!, seededRevisionRef.current),
-    onSuccess: (data) => {
-      // Clear preview cache for deleted page
-      if (pageId) {
-        clearPreviewCacheForPage(pageId);
-      }
+  // What the editor does once the shared delete dialog has deleted the page
+  // (the dialog says so itself, with the board it stopped, F6-4).
+  const handleDeleted = (data: PageDeleteResponse) => {
+    // Clear preview cache for deleted page
+    if (pageId) {
+      clearPreviewCacheForPage(pageId);
+    }
 
-      queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
+    queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
 
-      // Drop the deleted page and its preview from the cache. Invalidating
-      // them refetched a page that no longer exists: a 404 after every
-      // delete (BB-B-27).
-      if (pageId) {
-        setPageDeleted(true);
-        queryClient.removeQueries({ queryKey: ["page", pageId] });
-        queryClient.removeQueries({ queryKey: queryKeys.pagePreview(pageId) });
-      }
+    // Drop the deleted page and its preview from the cache. Invalidating
+    // them refetched a page that no longer exists: a 404 after every
+    // delete (BB-B-27).
+    if (pageId) {
+      setPageDeleted(true);
+      queryClient.removeQueries({ queryKey: ["page", pageId] });
+      queryClient.removeQueries({ queryKey: queryKeys.pagePreview(pageId) });
+    }
 
-      // Invalidate all page previews
-      queryClient.invalidateQueries({ queryKey: ["pagePreview"], refetchType: "active" });
+    // Invalidate all page previews
+    queryClient.invalidateQueries({ queryKey: ["pagePreview"], refetchType: "active" });
 
-      // Also invalidate active page if it was updated
-      if (data.active_page_updated) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
-        queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
-      }
+    // Also invalidate active page if it was updated
+    if (data.active_page_updated) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
+    }
 
-      // Show appropriate message
-      if (data.default_page_created) {
-        toast.success(t("toastDeletedDefaultCreated"));
-      } else if (data.active_page_updated) {
-        toast.success(t("toastDeletedActiveUpdated"));
-      } else {
-        toast.success(t("toastPageDeleted"));
-      }
-      hasUnsavedChangesRef.current = false;
-      onClose();
-    },
-    onError: () => {
-      toast.error(t("toastDeleteFailed"));
-    },
-  });
+    hasUnsavedChangesRef.current = false;
+    onClose();
+  };
+  const pageShowing = useLibraryPageState(pageId)?.showing ?? [];
 
   // Import from board… (DD-W167): a dialog shows what the board shows now; Replace
   // template swaps the rows in as ONE undo step (the editor's history carries the
@@ -3280,27 +3272,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     </TooltipProvider>
   );
 
+  // F6-4: the library's delete confirmation, so a page that is showing names its
+  // board and offers Stop showing and delete here too (#2690's DeletePageDialog).
   const deleteDialog = pageId ? (
-    <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          {/* UX-8-4: the dialog names the page and says what deleting it does. */}
-          <AlertDialogTitle>
-            {tHeader("deleteTitle", { name: existingPage?.name || name.trim() || untitledName })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{tHeader("deleteDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => deleteMutation.mutate()}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {deleteMutation.isPending ? tCommon("deleting") : tHeader("deleteAction")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DeletePageDialog
+      page={{ id: pageId, name: existingPage?.name || name.trim() || untitledName }}
+      open={deleteOpen}
+      onOpenChange={setDeleteOpen}
+      showing={pageShowing}
+      expectedRevision={seededRevisionRef.current}
+      onDeleted={handleDeleted}
+    />
   ) : null;
   // The header's mono meta line (BB-E-13, Figma 53:137378): "Flagship 22 × 6 ·
   // Kitchen · Live on Kitchen · Saved 2 min ago". D6 (DD-W158): it is the one
