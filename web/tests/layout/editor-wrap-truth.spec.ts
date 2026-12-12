@@ -375,18 +375,25 @@ for (const via of ["card", "toggle"] as const) {
     }
     await expect(page.locator('[data-slot="board-break"]')).toHaveCount(2);
     await expect(page.locator('[data-slot="template-row-tie"]')).toHaveCount(1);
-    const rows = await page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
-      const top = gutter.getBoundingClientRect().top;
-      return [...gutter.children]
-        .map((row) => ({ n: (row.firstChild?.textContent ?? "").trim(), y: row.getBoundingClientRect().top - top }))
-        .filter((row) => row.n);
-    });
-    expect(rows.map((row) => [row.n, Math.round(row.y / 24)])).toEqual([
-      ["1", 0],
-      ["4", 3],
-      ["5", 4],
-      ["6", 5],
-    ]);
+    // The gutter re-measures a frame after the wrap's decorations land: poll.
+    await expect
+      .poll(() =>
+        page.locator('[data-slot="template-line-numbers"]').evaluate((gutter) => {
+          const top = gutter.getBoundingClientRect().top;
+          return [...gutter.children]
+            .map((row) => [
+              (row.firstChild?.textContent ?? "").trim(),
+              Math.round((row.getBoundingClientRect().top - top) / 24),
+            ])
+            .filter(([n]) => n);
+        }),
+      )
+      .toEqual([
+        ["1", 0],
+        ["4", 3],
+        ["5", 4],
+        ["6", 5],
+      ]);
   });
 }
 
