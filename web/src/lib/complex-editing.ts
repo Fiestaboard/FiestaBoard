@@ -80,8 +80,8 @@ export function bandPartName(lines: readonly string[]): string | null {
 }
 
 /**
- * Bands are the runs of non-blank rows the board shows; blank rows separate
- * them. Only runs with a data part (a variable, a formula or a colour) get a
+ * Bands come from the runs of non-blank rows the board shows; blank rows
+ * separate them. Only runs with a data part (a variable, a formula or a colour) get a
  * band, named for that part (W-10, 184:159319 draws data bands): a band over
  * plain text only repeated the row beside it.
  */
@@ -96,7 +96,12 @@ export function deriveRowBands(lines: readonly string[], rows: number): RowBandM
       const name = bandPartName(lines.slice(start, i));
       if (name !== null) {
         const label = name ? (name.length > BAND_LABEL_MAX ? `${name.slice(0, BAND_LABEL_MAX)}…` : name) : null;
-        bands.push({ id: `band-${start + 1}-${i}`, start: start + 1, end: i, label, name: name || null });
+        // X-5: the band is exactly the rows its parts are on (as the Explorer
+        // says), not the run: a plain-text row above or below is not the band's.
+        const partRows = range(start, i).filter((row) => bandPartName([lines[row]]) !== null);
+        const first = partRows[0] + 1;
+        const last = partRows[partRows.length - 1] + 1;
+        bands.push({ id: `band-${first}-${last}`, start: first, end: last, label, name: name || null });
       }
       start = -1;
     }
@@ -215,33 +220,237 @@ export function rowsPastBoard(response: TemplateValidationAtResponse | undefined
   );
 }
 
+/** A `{red}` / `{63}` colour or character tile is one column; a closing `{/…}` is none. */
+const TILE_MARKUP = /\{\/[^{}]*\}|\{[^{}]*\}/g;
+
+/** One entry per board column of plain template text: the template characters that draw it. */
+function textTiles(text: string): string[] {
+  const tiles: string[] = [];
+  let at = 0;
+  for (const match of text.matchAll(TILE_MARKUP)) {
+    for (const char of text.slice(at, match.index)) tiles.push(char);
+    if (!match[0].startsWith("{/")) tiles.push(match[0]);
+    else if (tiles.length) tiles[tiles.length - 1] += match[0];
+    at = (match.index ?? 0) + match[0].length;
+  }
+  for (const char of text.slice(at)) tiles.push(char);
+  return tiles;
+}
+
+/** A line whose length the client cannot know: its variables and formulas render on the hub. */
+function hasDataParts(text: string): boolean {
+  return text.includes("{{");
+}
+
 /**
- * How many rows a Wrap of a too-long line needs that the board cannot give it.
- * A wrap fills the rows below while they are blank or wrap themselves, up to
- * the board's last row (the hub's `_overflow_budget`; a row with a variable
- * counts as free, as it may render blank); a plain-text line needs at least
- * `columns / maxColumns` rows (word breaks only add to it). 0: the wrap fits,
- * or may: the hub still reports a wrap that runs off the board (W-1).
+ * The rows a line of plain text takes when it wraps at `cols`, word by word
+ * as the hub's `_word_wrap` does (a colour tile is one column).
  */
-export function wrapRowsShort(
-  overflow: Pick<LineOverflow, "line" | "columns" | "maxColumns">,
+export function wrapRowCount(text: string, cols: number): number {
+  const width = Math.max(1, cols);
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => textTiles(word).length);
+  let rows = 1;
+  let current = -1;
+  for (const word of words) {
+    const length = Math.min(word, width);
+    if (current < 0) current = length;
+    else if (current + 1 + length <= width) current += 1 + length;
+    else {
+      rows++;
+      current = length;
+    }
+  }
+  return rows;
+}
+
+const CUT_QUOTE_MAX = 24;
+
+/**
+ * The text the board cuts off a plain-text line, for the H4 card's title
+ * (X-1): the characters past the board's width, the last 24 when there are
+ * more. Null for a line with variables, whose text is the hub's to render.
+ */
+export function overflowCutText(text: string, cols: number): string | null {
+  if (hasDataParts(text)) return null;
+  const tiles = textTiles(text.trimEnd());
+  if (tiles.length <= cols) return null;
+  const cut = tiles.slice(cols).join("").trim();
+  return cut.length > CUT_QUOTE_MAX ? cut.slice(-CUT_QUOTE_MAX).trim() : cut;
+}
+
+/** What `Wrap line N` does to the template (X-1): wrap pushes, as in Docs. */
+export interface WrapPlan {
+  /** One-based template line. */
+  line: number;
+  /** Rows the line takes once it wraps. */
+  rowsNeeded: number;
+  /** Blank rows inserted under the line (the same number of blank rows drop elsewhere). */
+  insert: number;
+  /** The board has the rows: wrapping loses no text. */
+  fits: boolean;
+  /** Rows the template needs after the wrap (the reason when it does not fit). */
+  needsRows: number;
+  /** The template lines with text that move, one-based, by how many rows and which way; null when none moves. */
+  moved: { from: number; to: number; rows: number; direction: "down" | "up" } | null;
+  /**
+   * A line with variables or formulas cannot push (its length is the hub's):
+   * the one-based line under it that stops it, or null.
+   */
+  blockedBy: number | null;
+}
+
+const isBlank = (line: string | undefined) => (line ?? "").trim() === "";
+
+interface PlannedRows {
+  plan: WrapPlan;
+  /** Original row index per row after the wrap; -1 for an inserted blank row. */
+  order: number[];
+}
+
+/**
+ * The blank rows other lines' wraps already flow into: under a wrapping line,
+ * the rows its text takes (for a line with variables or formulas, every blank
+ * row under it, as its length is the hub's). They are neither free for
+ * another wrap nor a row to drop (FABLE-2680 M1).
+ */
+function takenRows(
   lines: readonly string[],
   wraps: readonly boolean[],
-  rows: number,
-): number {
-  // A variable's measured length is its longest possible value, not today's:
-  // only a line of plain text is known to need the rows (never a false "no").
-  if ((lines[overflow.line - 1] ?? "").includes("{{")) return 0;
-  const needed = Math.ceil(overflow.columns / Math.max(1, overflow.maxColumns));
-  let available = 1;
-  for (let index = overflow.line; index < rows; index++) {
-    const below = lines[index] ?? "";
-    // A row with a variable may render blank, which the hub lets the wrap take.
-    const free = below.trim() === "" || wraps[index] || below.includes("{{");
-    if (!free) break;
-    available++;
+  n: number,
+  cols: number,
+  except: number,
+): Set<number> {
+  const taken = new Set<number>();
+  for (let j = 0; j < n; j++) {
+    if (j === except || !wraps[j] || isBlank(lines[j])) continue;
+    const text = lines[j] ?? "";
+    const extra = hasDataParts(text) ? n : wrapRowCount(text, cols) - 1;
+    for (let k = j + 1; k < n && k <= j + extra && isBlank(lines[k]); k++) taken.add(k);
   }
-  return Math.max(0, needed - available);
+  return taken;
+}
+
+function planRows(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+): PlannedRows {
+  const n = rows;
+  const index = line - 1;
+  const text = lines[index] ?? "";
+  const data = hasDataParts(text);
+  // A line with variables: its longest value is not today's, so it only
+  // takes the blank rows below as before (the hub says if it stops short).
+  const rowsNeeded = data ? 1 : wrapRowCount(text, cols);
+  const taken = takenRows(lines, wraps, n, cols, index);
+  // Only a truly blank row no other wrap flows into is free: a row with text would be covered.
+  let free = 0;
+  while (index + 1 + free < n && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
+  // A line with variables cannot push: text right under it is in the way.
+  const blockedBy = data && free === 0 && index + 1 < n && !isBlank(lines[index + 1]) ? index + 2 : null;
+  const insert = data ? 0 : Math.max(0, rowsNeeded - 1 - free);
+  const keep = (i: number) => (i >= index && i <= index + free) || taken.has(i);
+  const removable: number[] = [];
+  for (let i = n - 1; i >= 0; i--) if (!keep(i) && isBlank(lines[i])) removable.push(i);
+  const needsRows = n - removable.length + insert;
+  const fits = blockedBy === null && insert <= removable.length;
+  const dropped = new Set(fits ? removable.slice(0, insert) : []);
+  const order: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!dropped.has(i)) order.push(i);
+    if (i === index && fits) for (let k = 0; k < insert; k++) order.push(-1);
+  }
+  // The lines with text that change rows: pushed down, or pulled up when the
+  // only blank rows were above them. Down wins: it is what the reader expects.
+  const shifted = (direction: "down" | "up"): WrapPlan["moved"] => {
+    let range: WrapPlan["moved"] = null;
+    order.forEach((from, to) => {
+      if (from < 0 || isBlank(lines[from]) || (direction === "down" ? to <= from : to >= from)) return;
+      const rowsBy = Math.abs(to - from);
+      range = range
+        ? {
+            from: Math.min(range.from, from + 1),
+            to: Math.max(range.to, from + 1),
+            rows: Math.max(range.rows, rowsBy),
+            direction,
+          }
+        : { from: from + 1, to: from + 1, rows: rowsBy, direction };
+    });
+    return range;
+  };
+  const moved = fits && insert > 0 ? (shifted("down") ?? shifted("up")) : null;
+  return { plan: { line, rowsNeeded, insert, fits, needsRows, moved, blockedBy }, order };
+}
+
+/**
+ * How `Wrap line N` makes room (X-1): it inserts the blank rows the wrap needs
+ * under the line and drops as many blank rows from the bottom of the board
+ * up, so every line below is pushed down, never covered. It fits while the
+ * board has that many blank rows anywhere (used rows + extra rows ≤ board rows).
+ */
+export function wrapPlan(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  line: number,
+  rows: number,
+  cols: number,
+): WrapPlan {
+  return planRows(lines, wraps, line, rows, cols).plan;
+}
+
+/**
+ * Wrap these lines (one-based, as the template stood), top first, each with
+ * its own plan on the template the ones above left: the result of `Wrap line
+ * N` and `Wrap all that fit` as one change. A line that no longer fits is
+ * skipped. Rows past the board stay as they are.
+ */
+export function applyWrapPlans<A>(
+  state: TemplateRowsState<A>,
+  lineNumbers: readonly number[],
+  rows: number,
+  cols: number,
+  blankAlignment: A,
+): { state: TemplateRowsState<A>; wrapped: number[]; at: number[]; rowsMoved: number } {
+  const n = rows;
+  const pad = <T>(values: readonly T[], fill: T) => Array.from({ length: n }, (_, i) => values[i] ?? fill);
+  let lines = pad(state.lines, "");
+  let alignments = pad(state.alignments, blankAlignment);
+  let wraps = pad(state.wraps, false);
+  // Where each original row is now.
+  let at = Array.from({ length: n }, (_, i) => i);
+  const wrapped: number[] = [];
+  let rowsMoved = 0;
+  for (const original of [...lineNumbers].sort((x, y) => x - y)) {
+    const index = at[original - 1];
+    if (index === undefined || index < 0) continue;
+    const { plan, order } = planRows(lines, wraps, index + 1, n, cols);
+    if (!plan.fits) continue;
+    const remap = new Map(order.map((from, to) => [from, to] as const));
+    const target = remap.get(index);
+    lines = order.map((from) => (from < 0 ? "" : lines[from]));
+    alignments = order.map((from) => (from < 0 ? blankAlignment : alignments[from]));
+    wraps = order.map((from, to) => (to === target ? true : from < 0 ? false : wraps[from]));
+    at = at.map((now) => (now < 0 ? -1 : (remap.get(now) ?? -1)));
+    wrapped.push(original);
+    rowsMoved += plan.insert;
+  }
+  return {
+    state: {
+      lines: [...lines, ...state.lines.slice(n)],
+      alignments: [...alignments, ...state.alignments.slice(n)],
+      wraps: [...wraps, ...state.wraps.slice(n)],
+    },
+    wrapped,
+    // Where each wrapped line is now, one-based (a pull up renumbers it).
+    at: wrapped.map((original) => at[original - 1] + 1),
+    rowsMoved,
+  };
 }
 
 /**

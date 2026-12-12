@@ -25,7 +25,7 @@ import {
 } from "react";
 
 import type { Code62Glyph, DeviceType } from "@/lib/api";
-import { usedLineCount } from "@/lib/complex-editing";
+import { type TemplateRowsState, usedLineCount } from "@/lib/complex-editing";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,7 @@ import { ColorTileNode } from "./extensions/color-tile-node";
 import { FillSpaceNode } from "./extensions/fill-space-node";
 import { FormulaNode } from "./extensions/formula-node";
 import { LineNavigation } from "./extensions/line-navigation";
+import { OverflowCut, setOverflowCut } from "./extensions/overflow-cut";
 import { SingleParagraphDoc } from "./extensions/single-paragraph-doc";
 import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
@@ -46,11 +47,13 @@ import { enterTransaction, isEmptyTemplateDoc } from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
 import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
 
+import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
 
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
+import { rowTileCounts } from "./utils/length-calculator";
 
 /** A single painted board cell within a stroke, in row/col board coordinates. */
 export interface StrokePaint {
@@ -70,6 +73,11 @@ export interface TipTapTemplateEditorHandle {
    * can swap its per-row alignment/wrap with it. False when there is no editor.
    */
   replaceTemplate(text: string): boolean;
+  /**
+   * Wraps one-based lines with the wrap plan, as one undo step that pushes the
+   * lines below down (X-1: the overflow card's Wrap). False when there is no editor.
+   */
+  wrapLines(lines: number[]): boolean;
 }
 
 /**
@@ -82,6 +90,13 @@ export interface TipTapTemplateEditorHandle {
 export interface DrawHistoryEvent {
   action: "undo" | "redo";
   stroke: boolean;
+}
+
+/** A Wrap that moved rows (X-1): its history event's depth and the host's row metadata around it. */
+interface WrapStep {
+  depth: number;
+  before: TemplateRowsState<LineAlignment>;
+  after: TemplateRowsState<LineAlignment>;
 }
 
 /** Inline atom node types that this editor renders as click-targets. Excludes
@@ -214,6 +229,12 @@ interface TipTapTemplateEditorProps {
    * line count and the caret, is the editor's own.
    */
   cardTitle?: ReactNode;
+  /** Content for the card's quiet area under the rows (a new page's starter row, W-9). */
+  cardFooter?: ReactNode;
+  /** The board's name, for a wrap the board has no rows for (`Kitchen has 6 rows · this needs 7`). */
+  boardName?: string | null;
+  /** One-based lines the hub measured past the board's width (the overflow card's): only these get the cut mark (Y-1). */
+  cutLines?: readonly number[];
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -278,6 +299,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       toolbarContainer,
       scrollMargin,
       cardTitle,
+      cardFooter,
+      boardName,
+      cutLines,
     },
     ref,
   ) {
@@ -312,6 +336,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const [editorLineCount, setEditorLineCount] = useState(() => (value || "").split("\n").length);
     // Actual rendered pixel height of each board line (for gutter alignment)
     const [lineHeights, setLineHeights] = useState<number[]>(() => Array.from({ length: boardLines }, () => 24));
+    // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
+    const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
     const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
     const activeLineTop =
@@ -349,6 +375,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
         WrappedTextNode,
         LineNavigation,
         TrailingNewline,
+        OverflowCut,
       ],
       content: parseTemplateSimple(value || "", boardLines),
       editorProps: {
@@ -974,6 +1001,123 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       };
     }, [editor]);
 
+    // X-1: Wrap line N, Wrap all that fit and the toolbar's wrap toggle share
+    // one plan (wrapPlan): a wrap that needs rows inserts blank rows under the
+    // line and drops as many lower down, as ONE history event. Its row
+    // metadata (alignment, wrap) lives with the host, so the editor keeps the
+    // before/after per event and sets it back through onLineAlignmentChange /
+    // onLineWrapChange when an undo or redo crosses it.
+    const rowMetaHandlersRef = useRef({ onLineAlignmentChange, onLineWrapChange });
+    useEffect(() => {
+      rowMetaHandlersRef.current = { onLineAlignmentChange, onLineWrapChange };
+    }, [onLineAlignmentChange, onLineWrapChange]);
+    const setRowMeta = useCallback((meta: TemplateRowsState<LineAlignment>) => {
+      // After the host's own change callback, whose row splicing would win otherwise.
+      queueMicrotask(() => {
+        const { onLineAlignmentChange: align, onLineWrapChange: wrap } = rowMetaHandlersRef.current;
+        meta.alignments.forEach((alignment, i) => align?.(i, alignment));
+        meta.wraps.forEach((on, i) => wrap?.(i, on));
+      });
+    }, []);
+    const wrapStepsRef = useRef<{ done: WrapStep[]; undone: WrapStep[] }>({ done: [], undone: [] });
+    const pendingWrapRef = useRef<Omit<WrapStep, "depth"> | null>(null);
+
+    useEffect(() => {
+      if (!editor) return;
+      const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+        if (!transaction.docChanged) return;
+        const steps = wrapStepsRef.current;
+        const meta = transaction.getMeta("history$") as { redo?: unknown } | undefined;
+        const depthAfter = undoDepth(editor.state);
+        if (meta && typeof meta === "object" && typeof meta.redo === "boolean") {
+          if (meta.redo) {
+            while (steps.undone.length > 0 && steps.undone[steps.undone.length - 1].depth > depthAfter) {
+              steps.undone.pop();
+            }
+            const step = steps.undone[steps.undone.length - 1];
+            if (step?.depth === depthAfter) {
+              steps.done.push(steps.undone.pop()!);
+              setRowMeta(step.after);
+            }
+          } else {
+            const depthBefore = depthAfter + 1;
+            while (steps.done.length > 0 && steps.done[steps.done.length - 1].depth > depthBefore) steps.done.pop();
+            const step = steps.done[steps.done.length - 1];
+            if (step?.depth === depthBefore) {
+              steps.undone.push(steps.done.pop()!);
+              setRowMeta(step.before);
+            }
+          }
+        } else {
+          steps.undone.length = 0;
+          while (steps.done.length > 0 && steps.done[steps.done.length - 1].depth >= depthAfter) steps.done.pop();
+          const pending = pendingWrapRef.current;
+          if (pending) {
+            pendingWrapRef.current = null;
+            steps.done.push({ ...pending, depth: depthAfter });
+          }
+        }
+      };
+      editor.on("transaction", onTransaction);
+      return () => {
+        editor.off("transaction", onTransaction);
+      };
+    }, [editor, setRowMeta]);
+
+    const readRows = (): TemplateRowsState<LineAlignment> => {
+      const ed = editorRef.current;
+      const lines =
+        ed && !ed.isDestroyed
+          ? serializeTemplateSimple(ed.getJSON(), boardLines).split("\n")
+          : (value ?? "").split("\n");
+      return { lines, alignments: [...effectiveAlignments], wraps: [...effectiveWrapEnabled] };
+    };
+    const wrapLines = useWrapLines<LineAlignment>({
+      rows: boardLines,
+      cols: boardWidth,
+      boardName,
+      read: readRows,
+      blankAlignment: "left",
+      replaceRows: (after) => {
+        const ed = editorRef.current;
+        if (!ed || ed.isDestroyed) return false;
+        pendingWrapRef.current = { before: readRows(), after };
+        // Its own history event on both sides, as Import from board does.
+        ed.chain()
+          .command(({ tr }) => {
+            closeHistory(tr);
+            return true;
+          })
+          .setContent(parseTemplateSimple(after.lines.join("\n"), boardLines), {
+            emitUpdate: true,
+            parseOptions: { preserveWhitespace: true },
+          })
+          .run();
+        ed.view.dispatch(closeHistory(ed.view.state.tr));
+        pendingWrapRef.current = null;
+        setRowMeta(after);
+        return true;
+      },
+      applyRows: setRowMeta,
+      undo: () => {
+        const ed = editorRef.current;
+        if (ed && !ed.isDestroyed) ed.chain().undo().run();
+      },
+    });
+    const wrapLinesRef = useRef(wrapLines);
+    useEffect(() => {
+      wrapLinesRef.current = wrapLines;
+    });
+    // X-1: the cut text is underlined where it is typed, on lines that do not wrap.
+    const wrapsKey = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
+    const cutLinesKey = (cutLines ?? []).join(",");
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      const wraps = Array.from(wrapsKey, (on) => on === "1");
+      const lines = cutLinesKey ? cutLinesKey.split(",").map(Number) : [];
+      editor.view.dispatch(setOverflowCut(editor.state.tr, { width: boardWidth, wraps, cutLines: lines }));
+    }, [editor, boardWidth, wrapsKey, cutLinesKey]);
+
     // Imperative paint API used by draw mode. Each stroke is applied as a
     // single row-scoped ProseMirror transaction (see buildStrokeTransaction)
     // so it lands as ONE undo step regardless of how many cells the stroke
@@ -1019,6 +1163,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           const ed = editorRef.current;
           if (!ed || ed.isDestroyed) return;
           ed.chain().redo().run();
+        },
+        wrapLines(lines: number[]): boolean {
+          const ed = editorRef.current;
+          if (!ed || ed.isDestroyed || lines.length === 0) return false;
+          wrapLinesRef.current(lines);
+          return true;
         },
         replaceTemplate(text: string): boolean {
           const ed = editorRef.current;
@@ -1091,6 +1241,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
         while (heights.length < boardLines) heights.push(24);
         setLineHeights(heights);
+        const tiles = rowTileCounts(editor.getJSON());
+        setRowTiles((current) =>
+          current.length === tiles.length && current.every((n, i) => n === tiles[i]) ? current : tiles,
+        );
       } catch {
         // ignore transient measurement errors
       }
@@ -1366,8 +1520,17 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       const currentWrap = effectiveWrapEnabled[lineIndex] || false;
       const newWrap = !currentWrap;
 
-      // Notify parent of wrap change (parent handles state)
-      if (onLineWrapChange) {
+      // Turning wrap on goes through the wrap plan (X-1), the same plan and
+      // gate as the overflow card's Wrap line N: it never covers the text below.
+      if (newWrap && onLineWrapChange) {
+        const caretAt = editor.state.selection.from;
+        wrapLinesRef.current([lineIndex + 1]);
+        // The wrapped line keeps its place: rows are only inserted under it.
+        const size = editor.state.doc.content.size;
+        if (editor.state.selection.from !== caretAt) editor.commands.setTextSelection(Math.min(caretAt, size - 1));
+      } else if (onLineWrapChange) {
+        // A "Line N wrapped" toast no longer describes the template.
+        if (!newWrap) wrapLinesRef.current.dismiss();
         onLineWrapChange(lineIndex, newWrap);
       }
       // Depend on the actual values read above (boardLines for the bounds
@@ -1445,6 +1608,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // hold content (BB-E-18, UX-3-4).
     const totalRows = Math.max(editorLineCount, boardLines);
     const rowsPastBoard = totalRows - boardLines;
+    // A soft-wrapped row (a second visual line) and what its glyph says (W4-A).
+    const wrappedRows = lineHeights.flatMap((height, i) => (i < totalRows && height >= 40 ? [i] : []));
+    const wrapNote = (i: number) =>
+      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,
@@ -1550,7 +1717,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             </Flex>
             <Box
               data-slot="template-rows-area"
-              className="relative flex-1 cursor-text"
+              // With a footer the quiet area is the footer's, right under the rows (W-9).
+              className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
               style={{
                 padding: "0.75rem",
                 paddingTop: "0.5rem",
@@ -1575,6 +1743,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
+                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                editor.view.focus();
                 editor.chain().focus("end").run();
               }}
             >
@@ -1638,7 +1808,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                       {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
                       {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
                       {(lineHeights[i] ?? 24) >= 40 && (
-                        <Box data-testid="template-row-wraps" className="text-muted-foreground">
+                        // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                        <Box
+                          data-testid="template-row-wraps"
+                          title={wrapNote(i)}
+                          className="cursor-help text-muted-foreground"
+                        >
                           ↪
                         </Box>
                       )}
@@ -1665,9 +1840,32 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     </Text>
                   )}
                   <EditorContent editor={editor} />
+                  {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
+                  <Text className="sr-only" data-testid="template-row-wrap-notes">
+                    {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
+                  </Text>
                 </Box>
               </Flex>
             </Box>
+            {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
+                page's "Or start from" row (306:28127 draws it inside the card). */}
+            {cardFooter && (
+              <Box
+                data-slot="template-card-footer"
+                className="flex-1 cursor-text px-3 pb-3"
+                // Its empty stretch behaves as the rows area's: a click starts typing,
+                // on row 1 of an empty template, else at the end (Docs, VS Code).
+                onMouseDown={(event) => {
+                  if (event.button !== 0 || event.target !== event.currentTarget || !editor) return;
+                  event.preventDefault();
+                  editor.view.focus();
+                  if (empty) editor.commands.setTextSelection(1);
+                  else editor.chain().focus("end").run();
+                }}
+              >
+                {cardFooter}
+              </Box>
+            )}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

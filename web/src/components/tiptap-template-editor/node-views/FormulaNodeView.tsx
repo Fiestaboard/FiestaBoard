@@ -57,6 +57,23 @@ interface FormulaAttrs {
   autoOpen: boolean;
 }
 
+/** The 1-based template line at a chip: hard breaks before it in the one paragraph, plus one. */
+function templateLineOf(editor: ReactNodeViewProps["editor"], getPos: ReactNodeViewProps["getPos"]) {
+  let at: number | undefined;
+  try {
+    at = typeof getPos === "function" ? getPos() : undefined;
+  } catch {
+    at = undefined;
+  }
+  const doc = editor && !editor.isDestroyed ? editor.state?.doc : undefined;
+  if (typeof at !== "number" || !doc) return undefined;
+  let line = 1;
+  doc.nodesBetween(0, at, (child) => {
+    if (child.type.name === "hardBreak") line++;
+  });
+  return line;
+}
+
 export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, getPos }: ReactNodeViewProps) {
   const t = useTranslations("formulaEditor");
   const tIde = useTranslations("formulaIde");
@@ -114,6 +131,7 @@ export function FormulaNodeView({ node, updateAttributes, deleteNode, editor, ge
     const { ide: bridge } = latest.current;
     const docked = bridge?.openFormula({
       expression: latest.current.node.attrs.expression,
+      line: templateLineOf(latest.current.editor, latest.current.getPos),
       // The docked editor hands the caret back too (UX-2-5), as the dialog does.
       apply: (next) => {
         latest.current.updateAttributes({ expression: next });

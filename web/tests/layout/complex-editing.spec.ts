@@ -60,7 +60,9 @@ const pages = {
       "",
       // Data bands two rows apart (W-10: only rows with data get a band).
       "{{red}} FRIDAY FISH FRY",
-      ...blank(11),
+      // X-5: plain text under the part is not the band's: it stays "Row 12".
+      "ALL WEEK",
+      ...blank(10),
       "NOW POURING COLD BREW  HOUSE CHAI  OAT LATTE  SPECIALS",
     ],
     line_metadata: meta(24),
@@ -339,6 +341,23 @@ for (const theme of ["light", "dark"] as const) {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(1440);
       }
+    });
+
+    // FABLE-WALK-3 X-5: a band says the row its part is on and its bracket ends there.
+    test("1440: a band is exactly its part's rows (X-5)", async ({ page }) => {
+      await openEditor(page, "lobby-this-week", 1440, theme);
+      const band = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band").filter({ hasText: "red" });
+      await expect(band).toHaveAttribute("title", "red · Row 12");
+      const rows = page.locator('[data-slot="template-card"] .ProseMirror p');
+      await expect(rows.first()).toBeVisible();
+      const [bandBox, lineHeight] = await Promise.all([
+        band.boundingBox(),
+        page
+          .locator('[data-slot="template-card"] .ProseMirror')
+          .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)),
+      ]);
+      // One row, not the run with ALL WEEK under it.
+      expect(bandBox!.height).toBeLessThan(lineHeight * 1.5);
     });
 
     test("1440: note array has Note focus and a clear seam check", async ({ page }, testInfo) => {
