@@ -53,14 +53,22 @@ export function IdeProblemList({
       {problems.map((problem) => {
         const { tag, detail: hubDetail } = problemTitleParts(problem);
         // A cut line in the H4 card's words, so every place says it the same way (UX-4-3).
-        const detail = problem.overflow
-          ? tc("overflowTitle", {
-              columns: problem.overflow.columns,
-              maxColumns: problem.overflow.maxColumns,
-              cut: problem.overflow.columns - problem.overflow.maxColumns,
+        // Z-1 (FABLE-2687 M5): a line that fits today says so, in the amber row's words.
+        const grows = problem.grow && problem.overflow;
+        const detail = grows
+          ? tc("overflowGrowConsole", {
+              now: problem.grow!.now,
+              maxColumns: problem.overflow!.maxColumns,
+              longest: problem.overflow!.columns,
             })
-          : hubDetail;
-        const kind = tag ?? t(`kind.${problem.kind}`);
+          : problem.overflow
+            ? tc("overflowTitle", {
+                columns: problem.overflow.columns,
+                maxColumns: problem.overflow.maxColumns,
+                cut: problem.overflow.columns - problem.overflow.maxColumns,
+              })
+            : hubDetail;
+        const kind = grows ? tc("overflowGrowTitle") : (tag ?? t(`kind.${problem.kind}`));
         return (
           <Box role="listitem" key={problem.id}>
             <ProblemItem

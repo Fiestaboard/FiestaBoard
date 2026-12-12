@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} colonnes sur {maxColumns} maintenant · peut atteindre {longest}, et alors {cut, plural, one {le dernier est coupé} other {les # derniers sont coupés}}",
     "overflowGrowWrap": "Renvoyer au cas où",
     "overflowGrowCaption": "Rien ne bouge tant que ça ne s’allonge pas",
+    "overflowGrowConsole": "{now} colonnes sur {maxColumns} maintenant, jusqu’à {longest}",
     "overflowGrowFull": "{board} a {rows} lignes · la ligne {line} renvoyée en demanderait {count}",
     "overflowGrowFullNoBoard": "Le tableau a {rows} lignes · la ligne {line} renvoyée en demanderait {count}",
     "overflowWrapAhead": "La ligne {line} sera renvoyée quand elle s’allongera",

@@ -439,7 +439,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
     const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
-    const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
+    const ideBridge = useFormulaIdeBridge();
+    const activeLine = ideBridge?.activeLine ?? null;
     const measureScheduledRef = useRef(false);
     // The lines a wrap above collapses, for measureLineHeights (FABLE-2685 M1).
     const collapsedRowsRef = useRef<ReadonlySet<number>>(new Set());
@@ -1784,17 +1785,37 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // a line with variables shows the preview's rest in the rows it flows into.
     const wrapsKeyForRows = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
     const previewKey = (previewRows ?? []).join("\n");
+    // FABLE-2687 M4: the values the chips show today, so a break at a chip's
+    // edge breaks the source there instead of printing the value twice.
+    const partValuesKey = JSON.stringify(
+      Object.fromEntries(
+        templateLines.flatMap((line) =>
+          [...line.matchAll(/\{\{([\s\S]*?)\}\}/g)].flatMap(([, body]) => {
+            const formula = body.trim().startsWith("=");
+            const hint = formula
+              ? ideBridge?.hint(body.trim().slice(1).trim())
+              : body.includes("|")
+                ? undefined
+                : ideBridge?.variableHint?.(body.trim());
+            return hint?.value.kind === "value" ? [[body, hint.value.text]] : [];
+          }),
+        ),
+      ),
+    );
     const wrapLayout = useMemo(
-      () =>
-        boardWrapRows(
+      () => {
+        const values = JSON.parse(partValuesKey) as Record<string, string>;
+        return boardWrapRows(
           templateLines,
           Array.from(wrapsKeyForRows, (on) => on === "1"),
           boardWidth,
           previewRows ? previewKey.split("\n") : null,
-        ),
-      // previewKey stands for previewRows' contents.
+          (body) => values[body],
+        );
+      },
+      // previewKey and partValuesKey stand for previewRows' and the values' contents.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [templateLines, wrapsKeyForRows, boardWidth, previewKey, !!previewRows],
+      [templateLines, wrapsKeyForRows, boardWidth, previewKey, !!previewRows, partValuesKey],
     );
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;

@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "Teraz {now} z {maxColumns} kolumn · może mieć do {longest}, wtedy {cut, plural, one {ostatnia zostanie ucięta} few {ostatnie # zostaną ucięte} many {ostatnie # zostanie uciętych} other {ostatnie # zostanie uciętych}}",
     "overflowGrowWrap": "Zawiń na wypadek wzrostu",
     "overflowGrowCaption": "Nic się nie przesunie, dopóki nie urośnie",
+    "overflowGrowConsole": "Teraz {now} z {maxColumns} kolumn, do {longest}",
     "overflowGrowFull": "{board} ma {rows} wierszy · zawinięta linia {line} potrzebowałaby {count}",
     "overflowGrowFullNoBoard": "Tablica ma {rows} wierszy · zawinięta linia {line} potrzebowałaby {count}",
     "overflowWrapAhead": "Linia {line} zawinie się, gdy urośnie",

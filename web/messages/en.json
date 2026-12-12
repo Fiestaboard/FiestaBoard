@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} of {maxColumns} columns now · it can run to {longest}, then the last {cut, plural, one {# is} other {# are}} cut",
     "overflowGrowWrap": "Wrap in case it grows",
     "overflowGrowCaption": "Nothing moves until it does",
+    "overflowGrowConsole": "{now} of {maxColumns} columns now, up to {longest}",
     "overflowGrowFull": "{board} has {rows} rows · a wrapped line {line} would need {count}",
     "overflowGrowFullNoBoard": "The board has {rows} rows · a wrapped line {line} would need {count}",
     "overflowWrapAhead": "Line {line} will wrap when it grows",

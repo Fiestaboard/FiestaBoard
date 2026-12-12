@@ -8,9 +8,8 @@ import { kitchenMorning, mockHub } from "./creator-ide-hub";
 
 const WRAPPED = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE"; // 3 rows at 22
 
-async function openWrappedPage(page: Page) {
+async function openWrappedPage(page: Page, template = [WRAPPED, "", "", "LUNCH AT NOON", "", ""]) {
   await mockHub(page, { notScheduled: true });
-  const template = [WRAPPED, "", "", "LUNCH AT NOON", "", ""];
   await page.route(
     (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
     (route) =>
@@ -55,4 +54,17 @@ test("Alt+F10 goes to the toolbar and Esc comes back", async ({ page }) => {
   await expect(page.getByRole("toolbar").getByRole("button", { name: "Paste" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(template).toBeFocused();
+});
+
+// FABLE-2687 M2: Up from the line under the numbered line does not skip it.
+test("Up from below the line under a wrap lands on that line", async ({ page }) => {
+  await openWrappedPage(page, [WRAPPED, "", "", "LUNCH AT NOON", "LAST", ""]);
+  await page.locator(".ProseMirror").first().focus();
+  await page.keyboard.press("ControlOrMeta+Home");
+  for (const at of ["Ln 1, Col 17", "Ln 1, Col 40", "Ln 4, Col 1", "Ln 5, Col 1"]) {
+    await page.keyboard.press("ArrowDown");
+    await expect(meta(page)).toContainText(at);
+  }
+  await page.keyboard.press("ArrowUp");
+  await expect(meta(page)).toContainText("Ln 4, Col 1");
 });

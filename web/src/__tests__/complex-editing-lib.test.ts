@@ -549,9 +549,9 @@ describe("wrapPlan with a measured width (Y-7)", () => {
 describe("measuredNowWidth (Z-1)", () => {
   const LINE = ["NOW {{countdown.event_name}} {{date_time.year}}"];
 
-  it("reads a preview row that ends short of the board as what the line measures today", () => {
-    const now = measuredNowWidth(LINE, ["NOW LAUNCH 2026       "], null, 22);
-    expect(now(1)).toBe(15);
+  it("reads a preview row that ends short of the board, with the line's last words, as today's width", () => {
+    const now = measuredNowWidth(["NOW {{countdown.event_name}} TODAY"], ["NOW LAUNCH TODAY      "], null, 22);
+    expect(now(1)).toBe(16);
   });
 
   it("knows nothing from a row the board fills to its last column", () => {
@@ -662,5 +662,45 @@ describe("wrapCutShort's quote (Z-5)", () => {
     const lines = ["", "", "", "HELLO WORLD", "LUNCH AT NOON TODAY FOR EVERYONE IN THE OFFICE", "FOOTER"];
     const short = wrapCutShort(lines, [false, false, false, false, true, false], 5, 6, 22);
     expect(short).toMatchObject({ needs: 3, has: 1, hidden: "EVERYONE IN THE OFFICE", pageNeeds: 8 });
+  });
+});
+
+describe("measuredNowWidth · a line that ends in a value (FABLE-2687 M1)", () => {
+  it("does not call a short row 'fits now' when the line's last part is a value", () => {
+    const lines = ["AAAAAAAAAAAAAAAAAAAAA {{date_time.year}}"];
+    // The year was cut at the space after column 21: the row ends short.
+    const now = measuredNowWidth(lines, ["AAAAAAAAAAAAAAAAAAAAA "], null, 22);
+    expect(now(1)).toBeUndefined();
+  });
+});
+
+describe("boardWrapRows · a break at a value's edge (FABLE-2687 M4)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const values: Record<string, string> = { "countdown.event_name": "Last day of school", "date_time.year": "2026" };
+  const valueOf = (body: string) => values[body];
+
+  it("breaks the line before the chip the board moved, once, with no read-only row", () => {
+    const layout = boardWrapRows(
+      [LINE, "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW LAST DAY OF SCHOOL", "2026", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toEqual([1]);
+    expect(layout.collapsed).toEqual([1]);
+    expect(layout.values).toEqual({});
+  });
+
+  it("keeps the read-only rest when the break falls inside a value", () => {
+    const layout = boardWrapRows(
+      ["NOW IT IS {{countdown.event_name}}", "", "", "", "", ""],
+      [true, false, false, false, false, false],
+      22,
+      ["NOW IT IS LAST DAY OF", "SCHOOL", "", "", "", ""],
+      valueOf,
+    );
+    expect(layout.breaks[0]).toBeUndefined();
+    expect(layout.values).toEqual({ 1: "SCHOOL" });
   });
 });

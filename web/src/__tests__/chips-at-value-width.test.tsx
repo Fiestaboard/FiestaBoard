@@ -74,6 +74,13 @@ describe("a variable chip at value width", () => {
     expect(chip.className).toMatch(/bg-tag-variable/);
   });
 
+  it("takes the template grid's letter spacing back, so each character is one board column (FABLE-2687 M3)", () => {
+    renderVariable(bridge({ variableHint: () => value("Saturday") }));
+    expect(screen.getByTestId("variable-value-chip").style.letterSpacing).toBe(
+      "var(--template-letter-spacing, inherit)",
+    );
+  });
+
   it("shows the name atom only on the caret's line", () => {
     renderVariable(bridge({ variableHint: () => value("Saturday") }));
     expect(screen.getByTestId("variable-atom-chip").className).toMatch(/(^|\s)hidden(\s|$)/);
@@ -120,6 +127,12 @@ describe("Names | Values", () => {
     expect(window.localStorage.getItem("fiestaboard.templateEditor.chipsShow")).toBe("names");
   });
 
+  it("is one toggle in a squeezed header that switches Values to Names (FABLE-2687 M6)", async () => {
+    render(<ChipsShowSwitch />);
+    await userEvent.click(screen.getByRole("button", { name: "Chips show · Values" }));
+    expect(screen.getByRole("button", { name: "Chips show · Names" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("is off in Plain, saying chips show in Rich", () => {
     render(<ChipsShowSwitch plain />);
     expect(screen.getByRole("button", { name: "Names" })).toBeDisabled();
@@ -148,6 +161,11 @@ describe("the caret's line", () => {
     });
     act(() => {
       editor!.commands.setTextSelection(1);
+    });
+    // Unfocused, no line is the caret's (FABLE-2687 S1).
+    expect(document.querySelectorAll("[data-caret-line]")).toHaveLength(0);
+    act(() => {
+      editor!.view.focus();
     });
     await waitFor(() => expect(document.querySelectorAll("[data-caret-line]")).toHaveLength(1));
     const [first, second] = Array.from(document.querySelectorAll('[data-testid="variable-atom-chip"]'));

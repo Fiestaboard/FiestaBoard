@@ -37,7 +37,9 @@ export function ChipValue({ kind, text, testId }: { kind: "variable" | "formula"
         kind === "variable" ? "bg-tag-variable/15" : "bg-tag-formula/15",
       )}
       // The template's text metrics, so a value takes its tiles' width (Y-4 pitch).
-      style={{ font: "inherit", letterSpacing: "inherit", lineHeight: "inherit" }}
+      // A chip resets letter spacing for its name; the value takes the grid's
+      // back, so on a panel each character is one board column (FABLE-2687 M3).
+      style={{ font: "inherit", letterSpacing: "var(--template-letter-spacing, inherit)", lineHeight: "inherit" }}
     >
       {colour ? (
         <Text

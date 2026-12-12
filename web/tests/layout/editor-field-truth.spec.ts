@@ -52,3 +52,133 @@ test("under 480 px Names | Values is a More row, not a header switch (Z-2)", asy
   await expect(page.locator('[data-slot="chips-show-more-row"]')).toBeVisible();
   await expect(page.locator('[data-slot="chips-show-more-row"]')).toContainText("Chips show");
 });
+
+// FABLE-2687 M1: a line that ends in a value is measured by the render's line
+// report, not guessed from a row that ends short: the year cut at column 22 is
+// cut, with today's numbers.
+test("a line whose last value is cut today gets the red card with today's numbers", async ({ page }) => {
+  const LINE = "AAAAAAAAAAAAAAAAAAAAA {{date_time.year}}";
+  const asked: boolean[] = [];
+  await mockHub(page, { notScheduled: true });
+  const template = [LINE, "", "", "", "", ""];
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) =>
+      route.fulfill({
+        json: { ...kitchenMorning, template, line_metadata: template.map(() => ({ alignment: "left", wrap: false })) },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/render",
+    (route) => {
+      const body = route.request().postDataJSON() as { template: string[]; diagnostics?: boolean };
+      if (body.template[0] !== LINE) return route.fallback();
+      asked.push(body.diagnostics === true);
+      const lines = ["AAAAAAAAAAAAAAAAAAAAA ", "", "", "", "", ""];
+      return route.fulfill({
+        json: {
+          rendered: lines.join("\n"),
+          lines,
+          line_count: 6,
+          diagnostics: body.diagnostics
+            ? {
+                formulas: [],
+                lines: [
+                  {
+                    line: 1,
+                    first_row: 1,
+                    rows_wanted: 1,
+                    rows_shown: 1,
+                    clip: null,
+                    clip_line: null,
+                    widest: 26,
+                    cut: true,
+                    hidden: [],
+                  },
+                ],
+              }
+            : null,
+        },
+      });
+    },
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) =>
+      route.fulfill({
+        json: {
+          valid: false,
+          rows: 6,
+          cols: 22,
+          errors: [{ line: 1, column: 22, code: "line_too_long", message: "Line may be too long", max_length: 26 }],
+        },
+      }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue(kitchenMorning.name);
+  const card = page.locator('[data-slot="line-overflow-warnings"] [data-slot="editor-warning"]');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("26 of 22 columns · 4 cut off");
+  await expect(page.locator('[data-slot="line-overflow-grow"]')).toHaveCount(0);
+  await expect(page.getByTestId("preview-cut-marker")).toHaveCount(1);
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.every(Boolean)).toBe(true);
+});
+
+// FABLE-2687 M6: at 1024 the squeezed header still has the switch (one toggle).
+test("Names | Values is in the header at 1024", async ({ page }) => {
+  await openKitchen(page, 1024);
+  await expect(
+    page.locator("[data-slot=chips-show-switch]:visible, [data-slot=chips-show-compact]:visible"),
+  ).toHaveCount(1);
+});
+
+// FABLE-2687 M4: a grown value the board moves to row 2 at its chip's edge is
+// drawn there once, not on row 1 and again read-only under it.
+test("a value the board wraps at its chip's edge is printed once", async ({ page }) => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  await mockHub(page, { notScheduled: true });
+  const template = [LINE, "", "", "", "", ""];
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ...kitchenMorning,
+          template,
+          line_metadata: template.map((_, i) => ({ alignment: "left", wrap: i === 0 })),
+        },
+      }),
+  );
+  const values: Record<string, string> = { "countdown.event_name": "LAST DAY OF SCHOOL", "date_time.year": "2026" };
+  await page.route(
+    (url) => url.pathname === "/api/templates/render",
+    (route) => {
+      const body = route.request().postDataJSON() as { template: string[] };
+      const formulas = [...body.template.join("\n").matchAll(/\{\{=\s*([^}]*?)\s*\}\}/g)].map((m) => ({
+        line: 1,
+        start: m.index,
+        end: (m.index ?? 0) + m[0].length,
+        source: m[1],
+        value: values[m[1]] ?? "",
+        error: null,
+        error_at: null,
+        message: null,
+      }));
+      const lines = body.template[0] === LINE ? ["NOW LAST DAY OF SCHOOL", "2026", "", "", "", ""] : body.template;
+      return route.fulfill({
+        json: { rendered: lines.join("\n"), lines, line_count: lines.length, diagnostics: { formulas, lines: null } },
+      });
+    },
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) => route.fulfill({ json: { valid: true, rows: 6, cols: 22, errors: [] } }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue(kitchenMorning.name);
+  await expect(page.locator(".ProseMirror [data-slot=board-break]")).toHaveCount(1);
+  await expect(page.locator(".ProseMirror [data-slot=board-continuation]")).toHaveCount(0);
+});

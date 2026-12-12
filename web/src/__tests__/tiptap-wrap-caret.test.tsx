@@ -150,3 +150,19 @@ describe("typing in a wrapped line re-runs the wrap plan (Z-5)", () => {
     expect(onChange).toHaveBeenLastCalledWith(WRAPPED);
   });
 });
+
+describe("Up from below the line under a wrap (FABLE-2687 M2)", () => {
+  it("lands on that line, not the wrapped line's end", async () => {
+    renderEditor({ value: "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE\n\n\nLUNCH AT NOON\nLAST\n" });
+    const editor = await editorOf();
+    await waitFor(() => expect(document.querySelector('[data-slot="board-break"]')).not.toBeNull());
+    act(() => {
+      editor.commands.setTextSelection(lineStart(editor, 4));
+    });
+    // The browser's Up from the start of line 5 at column 1 resolves into a blank line the wrap uses.
+    act(() => {
+      editor.commands.setTextSelection(lineStart(editor, 2));
+    });
+    expect(screen.getByTestId("template-card-meta")).toHaveTextContent("Ln 4, Col 1");
+  });
+});

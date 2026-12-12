@@ -15,6 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@fiestaboard/ui";
+import { Braces } from "lucide-react";
 
 import { useTranslations } from "@/i18n/translations";
 import { cn } from "@/lib/utils";
@@ -59,10 +60,49 @@ function Segments({ plain, className }: { plain: boolean; className?: string }) 
  */
 const IN_HEADER = "hidden @min-[420px]/card-header:flex";
 
+/**
+ * Between a 300 and a 420 px header (1024 and 900 px windows) the switch is
+ * one 28 px toggle, so it never leaves the header while the line count can
+ * give way first (FABLE-2687 M6). Under 300 px the caret readout keeps the room.
+ */
+const COMPACT_IN_HEADER = "hidden @min-[300px]/card-header:inline-flex @min-[420px]/card-header:hidden";
+
+function CompactToggle() {
+  const t = useTranslations("templateCard");
+  const show = useChipsShow();
+  const label = `${t("chipsShow")} · ${show === "values" ? t("chipsValues") : t("chipsNames")}`;
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            data-slot="chips-show-compact"
+            aria-label={label}
+            aria-pressed={show === "values"}
+            onClick={() => setChipsShow(show === "values" ? "names" : "values")}
+            className={cn("shrink-0", COMPACT_IN_HEADER)}
+          >
+            <Braces aria-hidden className="size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /** The header switch. `plain`: the Plain editor is showing, so it is off and says why. */
 export function ChipsShowSwitch({ plain = false }: { plain?: boolean }) {
   const t = useTranslations("templateCard");
-  if (!plain) return <Segments plain={false} className={IN_HEADER} />;
+  if (!plain)
+    return (
+      <>
+        <Segments plain={false} className={IN_HEADER} />
+        <CompactToggle />
+      </>
+    );
   return (
     <TooltipProvider>
       <Tooltip>

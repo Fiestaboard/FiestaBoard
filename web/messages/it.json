@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} di {maxColumns} colonne ora · può arrivare a {longest}, e allora {cut, plural, one {l’ultimo viene tagliato} other {gli ultimi # vengono tagliati}}",
     "overflowGrowWrap": "A capo nel caso cresca",
     "overflowGrowCaption": "Non si sposta nulla finché non cresce",
+    "overflowGrowConsole": "{now} di {maxColumns} colonne ora, fino a {longest}",
     "overflowGrowFull": "{board} ha {rows} righe · la riga {line} a capo ne richiederebbe {count}",
     "overflowGrowFullNoBoard": "La bacheca ha {rows} righe · la riga {line} a capo ne richiederebbe {count}",
     "overflowWrapAhead": "La riga {line} andrà a capo quando cresce",

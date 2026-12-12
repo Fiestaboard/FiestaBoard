@@ -538,6 +538,7 @@ describe("LineOverflowWarnings · fits now, can grow (Z-1)", () => {
         onWrap={vi.fn()}
         onWrapLines={onWrapLines}
         previewRows={["NOW LAUNCH 2026", "", "", "", "", ""]}
+        lineReports={[{ line: 1, widest: 15 }]}
         maxLengths={maxLengths}
         {...props}
       />,
@@ -582,7 +583,10 @@ describe("LineOverflowWarnings · fits now, can grow (Z-1)", () => {
   });
 
   it("keeps the red card for a line whose row the board fills today", () => {
-    const { container } = renderGrow({ previewRows: ["NOW SUMMER STREET FEST", "", "", "", "", ""] });
+    const { container } = renderGrow({
+      previewRows: ["NOW SUMMER STREET FEST", "", "", "", "", ""],
+      lineReports: [{ line: 1, widest: 27 }],
+    });
     expect(container.querySelector('[data-slot="editor-warning"]')).not.toBeNull();
     expect(container.querySelector('[data-slot="line-overflow-grow"]')).toBeNull();
   });

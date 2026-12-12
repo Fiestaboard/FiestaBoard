@@ -149,8 +149,13 @@ function caretOutOfCollapsedRows(
   let target: number;
   let next = line;
   while (collapsed.has(next)) next++;
+  const from = lineAt(lines, oldState.selection.head);
   if (selection.head >= oldState.selection.head && next < lines.length) {
     target = lines[next].start;
+  } else if (next < lines.length && from > next) {
+    // Up from below the numbered line under the wrap lands on that line, in
+    // the column it came from where the line is that long (FABLE-2687 M2).
+    target = Math.min(lines[next].start + (oldState.selection.head - lines[from].start), lineEnd(next));
   } else {
     let owner = line;
     while (owner > 0 && collapsed.has(owner)) owner--;

@@ -326,7 +326,10 @@ export function LineOverflowWarnings({
             className={touch ? "flex flex-col gap-1.5 rounded-lg p-3" : "flex flex-col gap-2 rounded-lg p-3.5"}
           >
             <Text as="span" className="flex flex-wrap items-center gap-2">
-              <Badge variant="formula">{t("overflowLine", { line: line.line })}</Badge>
+              {/* Amber, as 459:75918 draws it (FABLE-2687 S7). */}
+              <Badge className="border-transparent bg-warning text-foreground">
+                {t("overflowLine", { line: line.line })}
+              </Badge>
               <Text as="span" size="sm" weight="semibold">
                 {t("overflowGrowTitle")}
               </Text>

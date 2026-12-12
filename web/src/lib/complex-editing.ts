@@ -291,12 +291,13 @@ export function measuredNowWidth(
     const drawn = textTiles(row.trim());
     if (drawn.length >= cols) return undefined;
     // A row cut where the board's last column is a space would end short too:
-    // it fits only if it ends with the line's own last words.
+    // it fits only if it ends with the line's own last words. A line that ends
+    // in a value has no words of its own to check: only H5 can say (FABLE-2687 M1).
     const tail = lineTiles(literalTail(lines[line - 1] ?? ""))
       .join("")
       .trim()
       .toUpperCase();
-    if (tail && !drawn.join("").toUpperCase().endsWith(tail)) return undefined;
+    if (!tail || !drawn.join("").toUpperCase().endsWith(tail)) return undefined;
     return drawn.length;
   };
 }
@@ -497,11 +498,79 @@ function sourceBreaks(text: string, rows: readonly string[]): number[] | null {
  * formula draws the preview's text in those blank rows, when the preview has
  * rendered them; without a preview it is drawn as it is.
  */
+/**
+ * The value a `{{…}}` part shows today (its body, as written between the
+ * braces), or undefined when the editor has not seen it rendered.
+ */
+export type PartValue = (body: string) => string | undefined;
+
+interface LineCell {
+  /** What the board draws for it, upper-cased; null when unknown (a part with no value, a tile code). */
+  text: string | null;
+  space: boolean;
+  part: boolean;
+}
+
+/** A line as the editor's cells: a character or tile each, a `{{…}}` part as one cell with its value. */
+function lineCells(text: string, valueOf: PartValue): LineCell[] {
+  const cells: LineCell[] = [];
+  const literal = (segment: string) => {
+    for (const tile of textTiles(segment)) {
+      cells.push({ text: tile.startsWith("{") ? null : tile.toUpperCase(), space: tile === " ", part: false });
+    }
+  };
+  let at = 0;
+  for (const match of text.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+    literal(text.slice(at, match.index));
+    const value = valueOf(match[1]);
+    cells.push({ text: value === undefined ? null : value.toUpperCase(), space: false, part: true });
+    at = (match.index ?? 0) + match[0].length;
+  }
+  literal(text.slice(at));
+  return cells;
+}
+
+/**
+ * Where each continuation row starts when the board breaks a variable line at
+ * a part's edge or before it (FABLE-2687 M4: `NOW LAST DAY OF SCHOOL` /
+ * `2026`): matched from the end against the parts' values, in cells from the
+ * line's end (a part is one cell, as the editor counts it). Null when a row
+ * does not start at a cell edge after a space or a part, or a value is unknown.
+ */
+function partBreaks(text: string, rows: readonly string[], valueOf: PartValue): number[] | null {
+  const cells = lineCells(text, valueOf);
+  let end = cells.length;
+  while (end > 0 && cells[end - 1].space) end--;
+  const starts: number[] = [];
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const row = rows[k].toUpperCase();
+    let drawn = "";
+    let start = -1;
+    for (let s = end - 1; s > 0; s--) {
+      const cell = cells[s];
+      if (cell.text === null) return null;
+      drawn = cell.text + drawn;
+      if (drawn.length > row.length) break;
+      const edge = cells[s - 1].space || cells[s - 1].part || cell.part;
+      if (drawn === row && edge) {
+        start = s;
+        break;
+      }
+    }
+    if (start < 0) return null;
+    starts.unshift(cells.length - start);
+    end = start;
+    while (end > 0 && cells[end - 1].space) end--;
+  }
+  return starts;
+}
+
 export function boardWrapRows(
   lines: readonly string[],
   wraps: readonly boolean[],
   cols: number,
   preview?: readonly string[] | null,
+  valueOf?: PartValue,
 ): WrapRows {
   const result: WrapRows = { rows: {}, continuation: [], collapsed: [], values: {}, breaks: {} };
   for (let i = 0; i < lines.length; i++) {
@@ -519,7 +588,8 @@ export function boardWrapRows(
         count++;
       }
       // The board broke in the line's own text: break the source there, once.
-      const breaks = count > 0 ? sourceBreaks(text, rest) : null;
+      const breaks =
+        count > 0 ? (sourceBreaks(text, rest) ?? (valueOf ? partBreaks(text, rest, valueOf) : null)) : null;
       if (breaks) {
         result.breaks[i] = breaks;
         for (let k = 1; k <= count; k++) result.collapsed.push(i + k);

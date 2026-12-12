@@ -17,6 +17,30 @@ describe("console fidelity (BB-FP-18)", () => {
     for (const tab of screen.getAllByRole("tab")) expect(tab).toHaveClass("flex-1");
   });
 
+  // FABLE-2687 M5: a line that fits today is a warning in the amber row's words, never "cut off".
+  it("words a can-grow line as the amber row does", () => {
+    render(
+      <IdeProblemList
+        layout="inline"
+        emptyLabel="none"
+        problems={[
+          {
+            id: "g",
+            severity: "warning",
+            kind: "line_too_long",
+            line: 1,
+            message: "Line may be too long (up to 31 chars, max 22)",
+            overflow: { columns: 31, maxColumns: 22 },
+            grow: { now: 15 },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Fits now · can grow · Line 1")).toBeInTheDocument();
+    expect(screen.getByText("15 of 22 columns now, up to 31")).toBeInTheDocument();
+    expect(screen.queryByText(/cut off/)).toBeNull();
+  });
+
   it("titles a formula problem by its error tag and keeps the hub's reason as detail", () => {
     render(
       <IdeProblemList

@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "現在 {maxColumns} 列中 {now} 列 · 最大 {longest} 列になり、その場合は最後の {cut, plural, other {# 列}}が切れます",
     "overflowGrowWrap": "長くなったときのために折り返す",
     "overflowGrowCaption": "長くなるまで何も動きません",
+    "overflowGrowConsole": "現在 {maxColumns} 列中 {now} 列、最大 {longest} 列",
     "overflowGrowFull": "{board} は {rows} 行 · 折り返した {line} 行目には {count} 行必要です",
     "overflowGrowFullNoBoard": "ボードは {rows} 行 · 折り返した {line} 行目には {count} 行必要です",
     "overflowWrapAhead": "{line} 行目は長くなったときに折り返します",

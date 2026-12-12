@@ -2464,7 +2464,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Web 2.10: a page with formulas asks this render for their values (H5),
       // so the formula chips cost no second render per edit. Other pages'
       // requests are exactly what they always were.
-      const hasFormula = templateHasFormula(cleanedLines);
+      // Z-1 (FABLE-2687 M1): any data part asks for H5's line report too, so a
+      // line's width today is measured, not guessed from the preview row.
+      const hasFormula = templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{"));
       if (hasFormula) {
         return api.renderTemplate(
           cleanedLines,
@@ -2714,7 +2716,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             canvases,
             // Web 2.10: a page with formulas takes their values from this
             // render, the only one per edit while mirroring (FABLE-2541 M2).
-            diagnostics: templateHasFormula(cleanedLines),
+            diagnostics: templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{")),
           },
         ]);
 
@@ -3839,21 +3841,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
   ]);
   const lineOverflow = useLineOverflow(overflowTarget, dims.cols, !baselineDisplay && !newPageEmpty);
+  // FABLE-2687 M1: the line report of the render that is shown (Sample, Missing, At: the IDE's own).
+  const shownLineReports =
+    !drawMode && formulaIde.previewOverride !== null ? formulaIde.overrideLineReports : previewDiagnostics?.lines;
   // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
   const overflowsNow = useMemo(
     () =>
       splitOverflows(
         lineOverflow.overflows,
-        measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), previewDiagnostics?.lines, dims.cols),
+        measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
       ),
-    [lineOverflow.overflows, templateLines, shownPreviewMessage, previewDiagnostics, dims.cols],
+    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols],
   );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
     cardedLinesRef.current = {
       overflow: overflowsNow.cut.map((overflow) => overflow.line),
       pastBoard: lineOverflow.pastBoard.map((row) => row.line),
-      grow: overflowsNow.grow.map((line) => line.line),
+      grow: overflowsNow.grow.map((line) => ({ line: line.line, now: line.now })),
     };
   }, [overflowsNow, lineOverflow.pastBoard]);
   // The lenses describe the board on screen, so they read the shown message
@@ -4650,7 +4655,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         onWrap={wrapTemplateLine}
                         onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
                         previewRows={renderedRows}
-                        lineReports={previewDiagnostics?.lines}
+                        lineReports={shownLineReports}
                         cols={dims.cols}
                         hostRows={{
                           lines: templateLines,
@@ -4878,7 +4883,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             wrapped={lineWrapEnabled}
                             lines={templateLines}
                             previewRows={renderedRows}
-                            lineReports={previewDiagnostics?.lines}
+                            lineReports={shownLineReports}
                           />
                         )}
                         {baselineDisplay ? (

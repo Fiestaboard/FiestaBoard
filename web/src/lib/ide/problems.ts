@@ -15,14 +15,16 @@ export interface IdeProblem {
   message: string;
   /** A too-long line: its width and the board's, worded as the H4 card words them (UX-4-3). */
   overflow?: { columns: number; maxColumns: number };
+  /** A too-long line that fits today (Z-1): its width today; worded as the amber row words it. */
+  grow?: { now: number };
 }
 
 /** The template lines the editor shows a card for (H4 overflow, past the last row). */
 export interface CardedLines {
   overflow: readonly number[];
   pastBoard: readonly number[];
-  /** Lines that fit today and can grow (Z-1's amber row): warnings, not problems. */
-  grow?: readonly number[];
+  /** Lines that fit today and can grow (Z-1's amber row), with today's width: warnings, not problems. */
+  grow?: readonly { line: number; now: number }[];
 }
 
 /**

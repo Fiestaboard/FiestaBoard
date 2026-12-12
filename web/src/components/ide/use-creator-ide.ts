@@ -286,16 +286,20 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
   });
   const display = derivePreviewDisplay(showsOn.showingNow.length > 0, showsOn.scheduled);
   // Z-1: a line that fits today and can grow is a warning (the amber row), not a problem.
-  const grow = builder.carded?.grow ?? [];
+  const grow = new Map((builder.carded?.grow ?? []).map((entry) => [entry.line, entry.now] as const));
   const validated = problemsFromValidation(validation.data?.errors ?? []);
   const growing = validated.filter(
-    (problem) => problem.kind === "line_too_long" && problem.line !== null && grow.includes(problem.line),
+    (problem) => problem.kind === "line_too_long" && problem.line !== null && grow.has(problem.line),
   );
   const problems = validated.filter((problem) => !growing.includes(problem));
   const tq = useTranslations("ideQuiet");
   // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
   const warnings = [
-    ...growing.map((problem) => ({ ...problem, severity: "warning" as const })),
+    ...growing.map((problem) => ({
+      ...problem,
+      severity: "warning" as const,
+      grow: { now: grow.get(problem.line as number) ?? 0 },
+    })),
     ...warningsFromCharset(
       render.data?.charset_issues,
       { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
