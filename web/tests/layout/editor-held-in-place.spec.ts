@@ -99,12 +99,13 @@ test("1440px: Plain keeps the toolbar and the card, says why rich tools are off,
 
 // FABLE-2682 must-fix 2: on a 34 × 14 panel page the band gutter stays while
 // drawing (inert and dimmed like the card), so the text card neither moves nor
-// re-wraps, and the Console and Inspector stay put.
+// re-wraps, and the Console and Inspector stay put. FABLE-WALK-4 Y-4: the
+// gutter is now inside the card (template-band-lane).
 test("1440px: Draw on a 34 × 14 panel page moves nothing, band gutter included (X-6)", async ({ page }) => {
   await open(page, { deviceType: "panel" });
   // The IDE has settled: the Console holds its one problem.
   await expect(page.getByRole("region", { name: "Console" }).getByRole("tab", { name: "Problems 1" })).toBeVisible();
-  const gutter = page.locator('[data-slot="row-band-gutter"]');
+  const gutter = page.locator('[data-slot="template-card"] [data-slot="template-band-lane"]');
   await expect(gutter).toBeVisible();
   const targets = {
     text: page.locator('[data-slot="template-card"]'),
