@@ -113,3 +113,59 @@ describe("PageBuilder dirty compare (Y-2)", () => {
     await waitFor(() => expect(ref.current!.hasUnsavedChanges()).toBe(true));
   });
 });
+
+// FABLE-2684 must-fix 2: an LED board with a mixed-case set draws `Hello` and
+// `HELLO` differently, so there letter case is an edit; only the flap editor's
+// re-spelling is not.
+describe("PageBuilder dirty compare on an LED board (FABLE-2684 M2)", () => {
+  const ledSign = {
+    id: "led-1",
+    name: "Kitchen sign",
+    device_type: "panel",
+    grid_rows: 8,
+    grid_cols: 10,
+    board_color: "black",
+    enabled: true,
+    api_mode: "local",
+    host: "",
+    local_api_key: "",
+    cloud_key: "",
+    device_model: "divoom_pixoo64",
+    charset: "led_5x7",
+  };
+  const ledLines = (first: string) => [first, ...Array.from({ length: 7 }, () => "")];
+
+  it("reads a letter-case change as unsaved", async () => {
+    vi.mocked(api.getBoardSettings).mockResolvedValue({
+      board_type: "black",
+      boards: [ledSign],
+      devices: ["panel"],
+    } as never);
+    vi.mocked(api.getPage).mockResolvedValue({
+      ...page,
+      device_type: "panel",
+      grid_rows: 8,
+      grid_cols: 10,
+      template: ledLines("Hello"),
+    } as never);
+    const ref = renderBuilder();
+    await screen.findByDisplayValue("Kitchen morning");
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="display-preview"]')).toHaveAttribute("data-technology", "led_matrix"),
+    );
+    expect(ref.current!.hasUnsavedChanges()).toBe(false);
+    act(() =>
+      ref.current!.applyContent({
+        name: "Kitchen morning",
+        type: "template",
+        device_type: "panel",
+        grid_rows: 8,
+        grid_cols: 10,
+        template: ledLines("HELLO"),
+        line_metadata: ledLines("").map(() => ({ alignment: "left" as const, wrap: false })),
+      }),
+    );
+    await waitFor(() => expect(ref.current!.getCurrentPage()?.template?.[0]).toBe("HELLO"));
+    await waitFor(() => expect(ref.current!.hasUnsavedChanges()).toBe(true));
+  });
+});

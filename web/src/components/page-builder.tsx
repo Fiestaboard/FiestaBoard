@@ -1001,43 +1001,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGridRef.current = panelGrid;
   }, [panelGrid]);
 
-  const hasUnsavedChanges = useMemo(() => {
-    if (!savedSnapshot)
-      return (
-        !pageId &&
-        ((name.trim().length > 0 && name !== untitledName) ||
-          templateLines.some((line) => line.trim().length > 0) ||
-          canvases.length > 0)
-      );
-    return (
-      name !== savedSnapshot.name ||
-      deviceType !== savedSnapshot.deviceType ||
-      JSON.stringify(geometryFields(deviceType, notesWide, notesTall, panelGrid)) !== savedSnapshot.geometry ||
-      // Y-2: on what Save would write, so `{red}` re-spelt `{{red}}` by the editor is not an edit.
-      !sameTemplate(templateLines, savedSnapshot.templateLines) ||
-      JSON.stringify(lineAlignments) !== JSON.stringify(savedSnapshot.lineAlignments) ||
-      JSON.stringify(lineWrapEnabled) !== JSON.stringify(savedSnapshot.lineWrapEnabled) ||
-      transitionStrategy !== savedSnapshot.transitionStrategy ||
-      durationSeconds !== savedSnapshot.durationSeconds ||
-      JSON.stringify(canvases) !== JSON.stringify(savedSnapshot.canvases)
-    );
-  }, [
-    savedSnapshot,
-    pageId,
-    name,
-    untitledName,
-    deviceType,
-    notesWide,
-    notesTall,
-    panelGrid,
-    templateLines,
-    lineAlignments,
-    lineWrapEnabled,
-    transitionStrategy,
-    durationSeconds,
-    canvases,
-  ]);
-
   const pushUndoSnapshot = useCallback(() => {
     const snap: PageSnapshot = {
       name: nameRef.current,
@@ -1440,6 +1403,46 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // An LED target's character set: the rich editor then reads and offers that
   // set's extended markup and keeps its case. null for a split-flap target.
   const editorCharset = useMemo(() => ledEditorCharacterSet(previewBoard, previewModel), [previewBoard, previewModel]);
+  const hasUnsavedChanges = useMemo(() => {
+    if (!savedSnapshot)
+      return (
+        !pageId &&
+        ((name.trim().length > 0 && name !== untitledName) ||
+          templateLines.some((line) => line.trim().length > 0) ||
+          canvases.length > 0)
+      );
+    return (
+      name !== savedSnapshot.name ||
+      deviceType !== savedSnapshot.deviceType ||
+      JSON.stringify(geometryFields(deviceType, notesWide, notesTall, panelGrid)) !== savedSnapshot.geometry ||
+      // Y-2: on what Save would write, so `{red}` re-spelt `{{red}}` by the flap editor is
+      // not an edit. An LED set may draw case (FABLE-2684 M2): there, compare exactly.
+      (editorCharset
+        ? JSON.stringify(templateLines) !== JSON.stringify(savedSnapshot.templateLines)
+        : !sameTemplate(templateLines, savedSnapshot.templateLines)) ||
+      JSON.stringify(lineAlignments) !== JSON.stringify(savedSnapshot.lineAlignments) ||
+      JSON.stringify(lineWrapEnabled) !== JSON.stringify(savedSnapshot.lineWrapEnabled) ||
+      transitionStrategy !== savedSnapshot.transitionStrategy ||
+      durationSeconds !== savedSnapshot.durationSeconds ||
+      JSON.stringify(canvases) !== JSON.stringify(savedSnapshot.canvases)
+    );
+  }, [
+    editorCharset,
+    savedSnapshot,
+    pageId,
+    name,
+    untitledName,
+    deviceType,
+    notesWide,
+    notesTall,
+    panelGrid,
+    templateLines,
+    lineAlignments,
+    lineWrapEnabled,
+    transitionStrategy,
+    durationSeconds,
+    canvases,
+  ]);
   // The preview board as a pixel matrix (its size and face), when it is one:
   // only then are the page's canvases drawn, and so edited.
   const pixelBoard = useMemo(
