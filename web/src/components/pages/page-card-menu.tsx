@@ -1,14 +1,6 @@
 "use client";
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Box,
   Button,
   Dialog,
@@ -29,43 +21,69 @@ import {
   useKbdPlatform,
 } from "@fiestaboard/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Copy, Ellipsis, FileText, LayoutGrid, Pencil, TextCursorInput, Trash2 } from "lucide-react";
+import {
+  CalendarPlus,
+  Copy,
+  Ellipsis,
+  FileText,
+  LayoutGrid,
+  Pencil,
+  Square,
+  TextCursorInput,
+  Trash2,
+} from "lucide-react";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ShowNow } from "@/components/collection-show-now";
 import { useCurrentBoard } from "@/components/current-board-context";
+import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
+import { ideKeys } from "@/components/ide/use-creator-ide";
+import { DeletePageDialog } from "@/components/pages/delete-page-dialog";
 import { ExportPageDialog } from "@/components/pages/export-page-dialog";
 import { useRememberLibraryReturn } from "@/components/pages/library-return";
 import { queryKeys, usePages } from "@/hooks/use-board";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useViewTransition } from "@/hooks/use-view-transition";
 import { useTranslations } from "@/i18n/translations";
-import type { Page } from "@/lib/api";
+import type { ActiveScheduleResponse, Page, PageDeleteResponse } from "@/lib/api";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api";
 import { pageHistoryApi } from "@/lib/api/page-history";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { endShowNowToast } from "@/lib/ide/state-toasts";
+import type { LibraryPageState } from "@/lib/library-page-state";
 import { clearPreviewCacheForPage } from "@/lib/preview-cache";
 
 /**
  * A library card with its menu (BB-B-8, BB-FP-3, X-10). Everything in it is
- * about the page: Open (E) · Show now… · Add to Schedule · Duplicate (⌘D) ·
- * Rename… · Export… · Delete…. Show now… is the editor's page-scoped step
- * (W-2), not Home's whole-library picker, and Delete… asks with the editor's
- * words. There is no board action (the old Pause <display> paused the whole
+ * about the page: Edit (E) · Show now… · Add to Schedule · Duplicate (⌘D) ·
+ * Rename… · Export share string · Delete page… (Figma 466:76032's words; the
+ * frame's Change Page… is Show now… here, and it has no Rename…). Show now…
+ * is the editor's page-scoped step (W-2), not Home's whole-library picker,
+ * and Delete page… asks with the editor's words. There is no board action (the old Pause <display> paused the whole
  * display, whatever page it showed). A coarse pointer drops the page-name
  * label and the shortcut letters (303:18724). The ··· button opens it, and so
  * do right-click, Shift+F10 and a long-press on the card, through FiestaUI's
  * `DropdownMenu trigger="context"` (the Home board's menu), which keeps the
  * menu open when the finger lifts.
  */
-export function PageCardMenu({ page, children }: { page: Page; children: ReactNode }) {
+export function PageCardMenu({
+  page,
+  state = null,
+  children,
+}: {
+  page: Page;
+  /** The card's state (Z-3): where the page is showing changes Delete and adds Stop (F6-4). */
+  state?: LibraryPageState | null;
+  children: ReactNode;
+}) {
   const t = useTranslations("pages");
   const tCommon = useTranslations("common");
   const tBuilder = useTranslations("pageBuilder");
   const tTouch = useTranslations("editorTouch");
-  const tHeader = useTranslations("editorHeader");
+  const tPhone = useTranslations("editorHeaderPhone");
+  const tIde = useTranslations("creatorIde");
   const { push } = useViewTransition();
   const queryClient = useQueryClient();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -210,41 +228,45 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
     }
   };
 
-  const remove = useMutation({
-    mutationFn: () => api.deletePage(page.id),
-    onSuccess: async (data) => {
-      // The card is about to go: hand focus to the next card's menu (or the
-      // previous one, or the search) instead of losing it to <body>.
-      const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-page-card-menu]"));
-      const here = rootRef.current ? cards.indexOf(rootRef.current) : -1;
-      const next = cards[here + 1] ?? cards[here - 1];
-      clearPreviewCacheForPage(page.id);
-      // Drop the page's own query before the refetch so nothing asks for it again.
-      queryClient.removeQueries({ queryKey: ["page", page.id] });
-      if (data.active_page_updated) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
-        queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
-      }
-      // The editor's own toasts for the same outcomes.
-      toast.success(
-        tBuilder(
-          data.default_page_created
-            ? "toastDeletedDefaultCreated"
-            : data.active_page_updated
-              ? "toastDeletedActiveUpdated"
-              : "toastPageDeleted",
-        ),
+  const onDeleted = async (data: PageDeleteResponse) => {
+    // The card is about to go: hand focus to the next card's menu (or the
+    // previous one, or the search) instead of losing it to <body>.
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-page-card-menu]"));
+    const here = rootRef.current ? cards.indexOf(rootRef.current) : -1;
+    const next = cards[here + 1] ?? cards[here - 1];
+    clearPreviewCacheForPage(page.id);
+    // Drop the page's own query before the refetch so nothing asks for it again.
+    queryClient.removeQueries({ queryKey: ["page", page.id] });
+    if (data.active_page_updated) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
+    }
+    await refreshLibrary();
+    (
+      next?.querySelector<HTMLElement>("[data-page-card-actions]") ??
+      document.querySelector<HTMLElement>('input[type="search"]')
+    )?.focus();
+  };
+
+  // F6-4 (475:78227): a card held on a board by Show now gets `Stop showing on
+  // <board>`, second, which answers `Stopped on <board>` and moves the chip at
+  // once. A Manual Mode pin has no Stop: clearing it would not take the page
+  // off the board (shows-on.ts).
+  const refreshHome = useRefreshHomeStatus();
+  const held = (state?.showing ?? []).filter((now) => now.held);
+  const stop = useMutation({
+    mutationFn: (now: { boardId: string; boardName: string }) => api.clearTemporaryOverride(now.boardId),
+    onSuccess: (_data, now) => {
+      endShowNowToast(now.boardId);
+      nudgeDisplay(now.boardId);
+      queryClient.setQueryData<ActiveScheduleResponse>(ideKeys.active(now.boardId), (answer) =>
+        answer ? { ...answer, temporary_override: { ...answer.temporary_override, active: false } } : answer,
       );
-      await refreshLibrary();
-      (
-        next?.querySelector<HTMLElement>("[data-page-card-actions]") ??
-        document.querySelector<HTMLElement>('input[type="search"]')
-      )?.focus();
+      void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });
+      refreshHome();
+      toast(tIde("stoppedOn", { board: now.boardName }));
     },
-    onError: () => {
-      deleting.current = false;
-      toast.error(tBuilder("toastDeleteFailed"));
-    },
+    onError: (_error, now) => toast.error(tIde("stopFailedOn", { board: now.boardName })),
   });
 
   // Show now… shows this page on the current display, so it is offered only
@@ -264,6 +286,19 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
         {t("openPage")}
         {!coarse && <DropdownMenuShortcut aria-hidden="true">E</DropdownMenuShortcut>}
       </DropdownMenuItem>
+      {held.map((now) => (
+        <DropdownMenuItem
+          key={now.boardId}
+          className={row}
+          disabled={stop.isPending}
+          onClick={() => stop.mutate(now)}
+          data-stop-showing={now.boardId}
+        >
+          {/* A filled stop square, not an empty checkbox (F6-8). */}
+          <Square aria-hidden="true" className="fill-current" />
+          {tPhone("stopShowingOn", { board: now.boardName })}
+        </DropdownMenuItem>
+      ))}
       {fitsCurrent && (
         <DropdownMenuItem className={row} onClick={() => openDialog(() => setShowNowOpen(true))}>
           <LayoutGrid aria-hidden="true" />
@@ -393,27 +428,21 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
           </Box>
         </DialogContent>
       </Dialog>
-      {/* The editor's delete confirmation, word for word (UX-8-4). */}
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent finalFocus={() => (deleting.current ? false : dialogFinalFocus())}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{tHeader("deleteTitle", { name: page.name })}</AlertDialogTitle>
-            <AlertDialogDescription>{tHeader("deleteDescription")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                deleting.current = true;
-                remove.mutate();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {remove.isPending ? tCommon("deleting") : tHeader("deleteAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* The editor's delete confirmation (UX-8-4), naming where the page is held (F6-4). */}
+      <DeletePageDialog
+        page={page}
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        showing={state?.showing ?? []}
+        onDeleteStart={() => {
+          deleting.current = true;
+        }}
+        onDeleted={(data) => void onDeleted(data)}
+        onFailed={() => {
+          deleting.current = false;
+        }}
+        finalFocus={() => (deleting.current ? false : dialogFinalFocus())}
+      />
     </Box>
   );
 }

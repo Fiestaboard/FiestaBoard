@@ -1,6 +1,7 @@
 /**
- * X-10 (FABLE-WALK-3): the library card's menu is about the page. Open ·
- * Show now… · Add to Schedule · Duplicate · Rename… · Export… · Delete…, with
+ * X-10 (FABLE-WALK-3): the library card's menu is about the page. Edit ·
+ * Show now… · Add to Schedule · Duplicate · Rename… · Export share string ·
+ * Delete page… (the words of Figma 466:76032), with
  * the editor's own Show now step and delete confirmation, and no board action.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,11 +12,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PageCardMenu } from "@/components/pages/page-card-menu";
 import type { Page } from "@/lib/api";
+import type { LibraryPageState, LibraryShowing } from "@/lib/library-page-state";
 
 import { server } from "./mocks/server";
 
 const toastError = vi.fn();
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: (...a: unknown[]) => toastError(...a) } }));
+const toastSuccess = vi.fn();
+const toastPlain = vi.fn();
+vi.mock("sonner", () => ({
+  toast: Object.assign((...a: unknown[]) => toastPlain(...a), {
+    success: (...a: unknown[]) => toastSuccess(...a),
+    error: (...a: unknown[]) => toastError(...a),
+    dismiss: vi.fn(),
+  }),
+}));
 
 const push = vi.fn();
 vi.mock("@/hooks/use-view-transition", () => ({ useViewTransition: () => ({ push }) }));
@@ -49,12 +59,12 @@ const page = {
 } as unknown as Page;
 
 let lastClient: QueryClient;
-function renderMenu() {
+function renderMenu(state: LibraryPageState | null = null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   lastClient = client;
   return render(
     <QueryClientProvider client={client}>
-      <PageCardMenu page={page}>
+      <PageCardMenu page={page} state={state}>
         <button type="button" data-section-item="p1">
           Morning briefing card
         </button>
@@ -63,9 +73,9 @@ function renderMenu() {
   );
 }
 
-async function openMenu() {
+async function openMenu(state: LibraryPageState | null = null) {
   const user = userEvent.setup();
-  renderMenu();
+  renderMenu(state);
   await user.click(screen.getByRole("button", { name: /actions for morning briefing/i }));
   const menu = await screen.findByRole("menu");
   return { user, menu };
@@ -76,6 +86,8 @@ beforeEach(() => {
   push.mockClear();
   showNow.mockClear();
   toastError.mockClear();
+  toastSuccess.mockClear();
+  toastPlain.mockClear();
   libraryReads = 0;
   server.use(
     http.get("/api/v1/pages", () => {
@@ -102,7 +114,15 @@ describe("PageCardMenu (X-10)", () => {
     const names = within(menu)
       .getAllByRole("menuitem")
       .map((item) => item.textContent?.replace(/(E|⌘D|Ctrl\+D)$/, "").trim());
-    expect(names).toEqual(["Open", "Show now…", "Add to Schedule", "Duplicate", "Rename…", "Export…", "Delete…"]);
+    expect(names).toEqual([
+      "Edit",
+      "Show now…",
+      "Add to Schedule",
+      "Duplicate",
+      "Rename…",
+      "Export share string",
+      "Delete page…",
+    ]);
   });
 
   it("has no board action such as Pause", async () => {
@@ -141,12 +161,179 @@ describe("PageCardMenu (X-10)", () => {
       }),
     );
     const { user, menu } = await openMenu();
-    await user.click(within(menu).getByRole("menuitem", { name: "Delete…" }));
+    await user.click(within(menu).getByRole("menuitem", { name: "Delete page…" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete “Morning briefing”?" });
     expect(dialog).toHaveTextContent("It comes off every schedule and collection that shows it. You can't undo this.");
     expect(deleted).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
     await waitFor(() => expect(deleted).toBe("p1"));
+  });
+
+  // F6-4 (FABLE-WALK-6, Figma 475:78227): deleting a page a board shows.
+  describe("while the page is showing", () => {
+    const heldOnKitchen: LibraryShowing = {
+      boardId: "b1",
+      boardName: "Kitchen",
+      until: "21:00",
+      held: true,
+      pinned: false,
+    };
+    const pinnedOnDen: LibraryShowing = { boardId: "b2", boardName: "Den TV", until: null, held: false, pinned: true };
+    const live = (showing: LibraryShowing[]): LibraryPageState => ({
+      display: "live",
+      liveBoard: showing[0]?.boardName ?? null,
+      liveUntil: showing[0]?.until ?? null,
+      pinned: !!showing[0]?.pinned,
+      window: null,
+      windowAt: null,
+      windowToday: false,
+      hasDraft: false,
+      showing,
+    });
+    let calls: string[];
+    beforeEach(() => {
+      calls = [];
+      server.use(
+        http.get("/api/settings/board", () =>
+          HttpResponse.json({
+            board_type: "black",
+            devices: ["flagship"],
+            boards: [kitchen, { id: "b2", name: "Den TV", device_type: "flagship" }],
+          }),
+        ),
+        http.delete("/api/settings/temporary-override", ({ request }) => {
+          calls.push(`stop ${new URL(request.url).searchParams.get("board_id")}`);
+          return HttpResponse.json({ revert_mode: "schedule" });
+        }),
+        http.delete("/api/v1/pages/:id", ({ params }) => {
+          calls.push(`delete ${params.id}`);
+          return HttpResponse.json({ success: true, active_page_updated: false, default_page_created: false });
+        }),
+        http.post("/api/v1/boards/:board/restore", () => HttpResponse.json({ status: "ok" })),
+      );
+    });
+
+    async function confirmDelete(state: LibraryPageState | null) {
+      const { user, menu } = await openMenu(state);
+      await user.click(within(menu).getByRole("menuitem", { name: "Delete page…" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "Delete “Morning briefing”?" });
+      return { user, dialog };
+    }
+
+    it("names the board and its end, and offers Stop showing and delete", async () => {
+      const { dialog } = await confirmDelete(live([heldOnKitchen]));
+      expect(dialog).toHaveTextContent("It’s showing on Kitchen until 9:00 PM.");
+      expect(dialog).toHaveTextContent("Deleting stops it there first.");
+      expect(within(dialog).getByRole("button", { name: "Stop showing and delete" })).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Delete page" })).toBeNull();
+    });
+
+    it("says a pinned page shows until you change it", async () => {
+      const { dialog } = await confirmDelete(live([pinnedOnDen]));
+      expect(dialog).toHaveTextContent("It’s showing on Den TV until you change it.");
+    });
+
+    it("names every board for a page on two", async () => {
+      const { dialog } = await confirmDelete(live([heldOnKitchen, pinnedOnDen]));
+      expect(dialog).toHaveTextContent("It’s showing on Kitchen and Den TV.");
+    });
+
+    it("keeps the plain confirm for a page live by schedule only", async () => {
+      const { dialog } = await confirmDelete(
+        live([{ boardId: "b1", boardName: "Kitchen", until: "09:00", held: false, pinned: false }]),
+      );
+      expect(dialog).toHaveTextContent("It comes off every schedule and collection that shows it.");
+      expect(within(dialog).getByRole("button", { name: "Delete page" })).toBeInTheDocument();
+    });
+
+    it("stops the hold, then deletes, in one toast", async () => {
+      const { user, dialog } = await confirmDelete(live([heldOnKitchen]));
+      await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
+      await waitFor(() => expect(calls).toEqual(["stop b1", "delete p1"]));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Stopped on Kitchen · “Morning briefing” deleted"));
+    });
+
+    it("deletes a pinned page without a Stop the hub has no use for", async () => {
+      const { user, dialog } = await confirmDelete(live([pinnedOnDen]));
+      await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
+      await waitFor(() => expect(calls).toEqual(["delete p1"]));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Stopped on Den TV · “Morning briefing” deleted"));
+    });
+
+    it("deletes nothing when the Stop fails, and offers Try again", async () => {
+      server.use(
+        http.delete("/api/settings/temporary-override", () => {
+          calls.push("stop failed");
+          return HttpResponse.json({ detail: "board offline" }, { status: 502 });
+        }),
+      );
+      const { user, dialog } = await confirmDelete(live([heldOnKitchen]));
+      await user.click(within(dialog).getByRole("button", { name: "Stop showing and delete" }));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(
+          "Couldn’t stop “Morning briefing” on Kitchen · nothing was deleted",
+          expect.objectContaining({ action: expect.objectContaining({ label: "Try again" }) }),
+        ),
+      );
+      expect(calls).toEqual(["stop failed"]);
+      // Try again runs the whole step again.
+      server.use(
+        http.delete("/api/settings/temporary-override", () => {
+          calls.push("stop b1");
+          return HttpResponse.json({ revert_mode: "schedule" });
+        }),
+      );
+      (toastError.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick();
+      await waitFor(() => expect(calls).toEqual(["stop failed", "stop b1", "delete p1"]));
+    });
+
+    it("says which board still shows it when the hub refuses the delete", async () => {
+      server.use(
+        http.delete("/api/v1/pages/:id", () =>
+          HttpResponse.json(
+            {
+              detail:
+                "Cannot delete p1; remove or change these references first: temporary override on board b1 (page or revert page)",
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      const { user, dialog } = await confirmDelete(null);
+      await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(
+          "Couldn’t delete “Morning briefing” · Kitchen is showing this page · stop it first",
+          expect.objectContaining({ action: expect.objectContaining({ label: "Try again" }) }),
+        ),
+      );
+    });
+
+    it("never says the bare Failed to delete page", async () => {
+      server.use(http.delete("/api/v1/pages/:id", () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
+      const { user, dialog } = await confirmDelete(null);
+      await user.click(within(dialog).getByRole("button", { name: "Delete page" }));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith("Couldn’t delete “Morning briefing”", expect.anything()),
+      );
+      expect(toastError).not.toHaveBeenCalledWith("Failed to delete page");
+    });
+
+    it("adds Stop showing on the board, second, to a held card's menu", async () => {
+      const { user, menu } = await openMenu(live([heldOnKitchen]));
+      const names = within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent?.replace(/(E|⌘D|Ctrl\+D)$/, "").trim());
+      expect(names.slice(0, 3)).toEqual(["Edit", "Stop showing on Kitchen", "Show now…"]);
+      await user.click(within(menu).getByRole("menuitem", { name: "Stop showing on Kitchen" }));
+      await waitFor(() => expect(calls).toEqual(["stop b1"]));
+      await waitFor(() => expect(toastPlain).toHaveBeenCalledWith("Stopped on Kitchen"));
+    });
+
+    it("has no Stop row for a pinned card or one nothing holds", async () => {
+      const { menu } = await openMenu(live([pinnedOnDen]));
+      expect(within(menu).queryByRole("menuitem", { name: /Stop showing/ })).toBeNull();
+    });
   });
 
   it("renames the page from a dialog", async () => {
@@ -196,9 +383,9 @@ describe("PageCardMenu (X-10)", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("puts focus on Cancel when Delete… comes from the context menu", async () => {
+  it("puts focus on Cancel when Delete page… comes from the context menu", async () => {
     const { user, menu } = await openContextMenu();
-    await user.click(within(menu).getByRole("menuitem", { name: "Delete…" }));
+    await user.click(within(menu).getByRole("menuitem", { name: "Delete page…" }));
     const dialog = await screen.findByRole("alertdialog");
     await new Promise((r) => setTimeout(r, 50));
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();

@@ -70,7 +70,7 @@ test("the card menu is about the page (X-10)", async ({ page }) => {
         .replace(/ (E|⌘D|Ctrl\+D)$/, "")
         .trim(),
     ),
-  ).toEqual(["Open", "Show now…", "Add to Schedule", "Duplicate", "Rename…", "Export…", "Delete…"]);
+  ).toEqual(["Edit", "Show now…", "Add to Schedule", "Duplicate", "Rename…", "Export share string", "Delete page…"]);
 });
 
 // Review M1 (FABLE-2678): from the context menu the dialog keeps the keys.
@@ -168,6 +168,89 @@ for (const width of [1440, 390]) {
     await expect(den.locator("[data-card-state-chip]")).toHaveText("Not scheduled");
     await expect(den.locator("[data-card-draft-chip]")).toHaveCount(0);
     await expect(den.locator("[data-card-line-one]")).toHaveText("34 × 14");
+  });
+}
+
+// #2686 follow-up (FABLE-2686 S3): a list row carries the grid card's chips,
+// whole and inside the row, with the ··· at the row's top right.
+for (const width of [1440, 390]) {
+  test(`at ${width} a list row reads Live on its board and Draft, inside the row`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("fiestaboard_pages_view_mode", "list"));
+    await openStates(page, width);
+    const row = card(page);
+    const chip = row.locator("[data-card-state-chip]");
+    await expect(chip).toHaveText("Live on Kitchen board");
+    await expect(row.locator("[data-card-draft-chip]")).toHaveText("Draft");
+    expect(
+      await chip
+        .locator("span")
+        .last()
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const rowBox = (await row.boundingBox())!;
+    const actions = (await page
+      .locator("[data-page-card-menu]", { has: row })
+      .locator("[data-page-card-actions]")
+      .boundingBox())!;
+    for (const selector of ["[data-card-state-chip]", "[data-card-draft-chip]"]) {
+      const box = (await row.locator(selector).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(actions.x);
+      expect(box.y + box.height).toBeLessThanOrEqual(rowBox.y + rowBox.height);
+    }
+    expect(actions.y - rowBox.y).toBeLessThan(12);
+    await expect(page.locator(`[data-section-item="${denPanel.id}"] [data-card-state-chip]`)).toHaveText(
+      "Not scheduled",
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+// F6-4 (Figma 475:78227): deleting a page Show now holds names the board and
+// offers the fix; at 390 the buttons stack, the red one on top, 48 px each.
+for (const width of [1440, 390]) {
+  test(`at ${width} the delete confirm of a held page names the board and offers Stop showing and delete`, async ({
+    page,
+  }) => {
+    await openStates(page, width);
+    // After the hub mock, so it answers first: Show now holds Kitchen morning until 9:00 PM.
+    await page.route(
+      (url) => url.pathname === "/api/schedules/active/page",
+      (route) =>
+        route.fulfill({
+          json: {
+            page_id: "evening",
+            source: "schedule",
+            schedule_enabled: true,
+            current_time: "07:41",
+            current_day: "friday",
+            default_page_id: null,
+            temporary_override: {
+              active: true,
+              page_id: kitchenMorning.id,
+              expires_at: "2026-11-20T21:00:00",
+              remaining_seconds: 3600,
+            },
+          },
+        }),
+    );
+    await page.reload();
+    await expect(card(page).locator("[data-card-state-detail]")).toHaveText("until 9:00 PM");
+    await card(page).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Delete page…" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("It’s showing on Kitchen board until 9:00 PM.");
+    const cancel = dialog.getByRole("button", { name: "Cancel" });
+    const stop = dialog.getByRole("button", { name: "Stop showing and delete" });
+    await expect(cancel).toBeFocused();
+    const [cancelBox, stopBox] = [(await cancel.boundingBox())!, (await stop.boundingBox())!];
+    if (width === 390) {
+      expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(cancelBox.y);
+      expect(stopBox.height).toBeGreaterThanOrEqual(48);
+      expect(cancelBox.height).toBeGreaterThanOrEqual(48);
+    } else {
+      expect(Math.abs(stopBox.y - cancelBox.y)).toBeLessThan(2);
+      expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(stopBox.x);
+    }
   });
 }
 

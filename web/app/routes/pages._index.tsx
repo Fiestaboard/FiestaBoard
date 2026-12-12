@@ -305,7 +305,11 @@ export default function PagesPage() {
       <PageSection {...anchorProps("pages.root")}>
         <PageGridSelector
           onSelectPage={handleSelectPage}
-          renderPageActions={(page, card) => <PageCardMenu page={page}>{card}</PageCardMenu>}
+          renderPageActions={(page, card, state) => (
+            <PageCardMenu page={page} state={state}>
+              {card}
+            </PageCardMenu>
+          )}
           label={null}
           showActiveIndicator={false}
           showCollections={false}

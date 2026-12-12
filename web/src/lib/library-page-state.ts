@@ -2,6 +2,7 @@
 
 import type { PreviewDisplayState } from "@fiestaboard/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { toZonedTime } from "date-fns-tz";
 import { useMemo } from "react";
 
 import { nextShowing } from "@/components/ide/ide-timeline";
@@ -12,6 +13,7 @@ import { api } from "@/lib/api";
 import { pageHistoryApi } from "@/lib/api/page-history";
 import { derivePreviewDisplay } from "@/lib/ide/edit-state";
 import { showsOnModel } from "@/lib/ide/shows-on";
+import { scheduleTimezone } from "@/lib/schedule-timezone";
 
 /**
  * What a library card says about a page (Z-3, Figma 466:76032): the editor's
@@ -27,10 +29,31 @@ export interface LibraryPageState {
   pinned: boolean;
   /** The entry whose window the card names when the page is scheduled and not live. */
   window: ScheduleEntry | null;
-  /** When that window next opens; null when only the first enabled entry is known. */
+  /**
+   * When that window next opens, as the hub's wall clock (read it with local
+   * getters, e.g. `toLocaleDateString(locale, { weekday })`); null when only
+   * the first enabled entry is known.
+   */
   windowAt: Date | null;
+  /** The window opens on the hub's today, so the card names no day. */
+  windowToday: boolean;
   /** `GET /pages/drafts` lists the page. */
   hasDraft: boolean;
+  /**
+   * Every board showing the page now (F6-4). `held`: a Show now holds it
+   * there, and Stop ends it. `pinned`: Manual Mode holds it until another
+   * page is chosen; a delete moves the board on to another page itself.
+   */
+  showing: LibraryShowing[];
+}
+
+export interface LibraryShowing {
+  boardId: string;
+  boardName: string;
+  /** "HH:MM" end of what shows it; null when open-ended. */
+  until: string | null;
+  held: boolean;
+  pinned: boolean;
 }
 
 export interface LibraryStateInput {
@@ -41,6 +64,12 @@ export interface LibraryStateInput {
   draftPageIds: ReadonlySet<string>;
   pages: Page[];
   now?: Date;
+  /**
+   * The hub's IANA zone (`general.timezone`). Schedules run on the hub's
+   * clock: "next window" and "today" are read there, not in the browser
+   * (#2686 follow-up). Unset reads the browser's clock.
+   */
+  timezone?: string;
 }
 
 /**
@@ -60,8 +89,11 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
   });
   const showing = model.showingNow[0];
   const display = derivePreviewDisplay(model.showingNow.length > 0, model.scheduled);
-  const next =
-    display === "scheduled" ? nextShowing(model.entries, input.pages, [...input.collections], input.now) : null;
+  // The hub's wall clock as a local Date: nextShowing lays the week out with
+  // local getters, so it then lays it out on the hub's days and hours.
+  const now = input.now ?? new Date();
+  const hubNow = input.timezone ? toZonedTime(now, input.timezone) : now;
+  const next = display === "scheduled" ? nextShowing(model.entries, input.pages, [...input.collections], hubNow) : null;
   const window =
     display === "scheduled"
       ? (next?.entry.schedule ?? model.entries.find((entry) => entry.schedule.enabled)?.schedule ?? null)
@@ -73,7 +105,15 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
     pinned: !!showing?.pinned,
     window,
     windowAt: next?.at ?? null,
+    windowToday: !!next && next.at.toDateString() === hubNow.toDateString(),
     hasDraft: input.draftPageIds.has(pageId),
+    showing: model.showingNow.map((now) => ({
+      boardId: now.boardId,
+      boardName: now.boardName,
+      until: now.until,
+      held: !!now.override && !now.pinned,
+      pinned: !!now.pinned,
+    })),
   };
 }
 
@@ -82,14 +122,18 @@ export const libraryKeys = {
 };
 
 /**
- * Card states for every page in the library, from one read each of schedules,
+ * What the card states are read from: one read each of schedules,
  * collections and drafts and one H8 answer per board (the editor's own query
- * keys, so opening a page reuses them): never a request per card.
+ * keys, so opening a page reuses them): never a request per card. Null until
+ * the page list has loaded.
  */
-export function useLibraryPageStates(enabled: boolean): Record<string, LibraryPageState> {
+function useLibraryStateInput(enabled: boolean): LibraryStateInput | null {
   const { data: boardSettings } = useBoardSettings({ enabled });
   const { data: pagesData } = usePages();
   const { data: collectionsData } = useCollections();
+  // The schedule page's own key, so a zone saved in Settings refreshes both.
+  const settings = useQuery({ queryKey: ["all-settings"], queryFn: api.getAllSettings, enabled });
+  const timezone = settings.data ? scheduleTimezone(settings.data.general?.timezone).zone : undefined;
   const boards = useMemo(() => (enabled ? (boardSettings?.boards ?? []) : []), [enabled, boardSettings?.boards]);
   const schedules = useQuery({
     queryKey: ideKeys.schedules,
@@ -118,20 +162,37 @@ export function useLibraryPageStates(enabled: boolean): Record<string, LibraryPa
   });
   const activeKey = JSON.stringify(active);
   return useMemo(() => {
-    const out: Record<string, LibraryPageState> = {};
-    if (!enabled) return out;
-    const pages = pagesData?.pages ?? [];
-    const input: LibraryStateInput = {
+    if (!enabled || !pagesData) return null;
+    return {
       schedules: schedules.data?.schedules ?? [],
       collections: collectionsData?.collections ?? [],
       boards,
       active: Object.fromEntries(boards.map((board, index) => [board.id, active[index]])),
       draftPageIds: new Set((drafts.data?.drafts ?? []).map((draft) => draft.page_id)),
-      pages,
+      pages: pagesData.pages ?? [],
+      timezone,
     };
-    for (const page of pages) out[page.id] = libraryPageState(page.id, input);
-    return out;
     // `active` is a fresh array each render; its content is keyed by activeKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, pagesData, collectionsData, boards, schedules.data, drafts.data, activeKey]);
+  }, [enabled, pagesData, collectionsData, boards, schedules.data, drafts.data, activeKey, timezone]);
+}
+
+/** Card states for every page in the library, from one shared read (see useLibraryStateInput). */
+export function useLibraryPageStates(enabled: boolean): Record<string, LibraryPageState> {
+  const input = useLibraryStateInput(enabled);
+  return useMemo(() => {
+    const out: Record<string, LibraryPageState> = {};
+    if (!input) return out;
+    for (const page of input.pages) out[page.id] = libraryPageState(page.id, input);
+    return out;
+  }, [input]);
+}
+
+/**
+ * One page's state from the same reads, for a page outside the library: the
+ * editor's Inspector delete asks where its page is showing (F6-4).
+ */
+export function useLibraryPageState(pageId: string | null | undefined): LibraryPageState | null {
+  const input = useLibraryStateInput(!!pageId);
+  return useMemo(() => (input && pageId ? libraryPageState(pageId, input) : null), [input, pageId]);
 }

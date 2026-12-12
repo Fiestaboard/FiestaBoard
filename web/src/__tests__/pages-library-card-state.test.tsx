@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentBoardProvider } from "@/components/current-board-context";
 import { LibraryCardStatus } from "@/components/pages/library-card-status";
-import type { ScheduleEntry } from "@/lib/api";
+import type { BoardInstance, Page, ScheduleEntry } from "@/lib/api";
+import { libraryPageState } from "@/lib/library-page-state";
 
 import PagesPage from "../../app/routes/pages._index";
 import { server } from "./mocks/server";
@@ -194,6 +195,17 @@ describe("Pages library card state (Z-3)", () => {
     expect([...activeCalls].sort()).toEqual(["den", "kitchen"]);
   });
 
+  // #2686 follow-up (FABLE-2686 S3): the list view says what the grid says.
+  it("carries the state chips and Draft in list view", async () => {
+    localStorage.setItem("fiestaboard_pages_view_mode", "list");
+    renderLibrary();
+    await screen.findByText("Evening commute");
+    await waitFor(() => expect(card("live")).toHaveTextContent(/Live on Kitchen board/));
+    expect(card("idle")).toHaveTextContent(/Not scheduled/);
+    await waitFor(() => expect(card("sched")).toHaveTextContent(/Scheduled/));
+    expect(within(card("sched")).getByText("Draft")).toBeInTheDocument();
+  });
+
   // FABLE-2686 M1: back from the editor is a remount on the app's cache (the
   // app's queries stay fresh for 60 s); the Draft chip must follow the hub.
   function appClient() {
@@ -254,7 +266,9 @@ describe("Library card window day", () => {
           pinned: false,
           window: { id: "s", page_id: "p", start_time: "06:00", end_time: "09:00", enabled: true } as ScheduleEntry,
           windowAt: at,
+          windowToday: false,
           hasDraft: false,
+          showing: [],
         }}
       />,
     );
@@ -274,10 +288,76 @@ describe("Library card window day", () => {
           pinned: false,
           window: { id: "s", page_id: "p", start_time: "23:00", end_time: null, enabled: true } as ScheduleEntry,
           windowAt: at,
+          windowToday: true,
           hasDraft: false,
+          showing: [],
         }}
       />,
     );
     expect(screen.getByText("11:00 PM")).toBeInTheDocument();
+  });
+
+  // #2686 follow-up (FABLE-2686 note 1): "today" is the hub's day. A window
+  // the browser would call tomorrow is today on the display's clock.
+  it("takes today from the hub's clock, not the browser's", () => {
+    const at = new Date();
+    at.setDate(at.getDate() + 1);
+    at.setHours(12, 0, 0, 0);
+    render(
+      <LibraryCardStatus
+        edited={null}
+        state={{
+          display: "scheduled",
+          liveBoard: null,
+          liveUntil: null,
+          pinned: false,
+          window: { id: "s", page_id: "p", start_time: "12:00", end_time: "13:30", enabled: true } as ScheduleEntry,
+          windowAt: at,
+          windowToday: true,
+          hasDraft: false,
+          showing: [],
+        }}
+      />,
+    );
+    expect(screen.getByText("12:00 PM–1:30 PM")).toBeInTheDocument();
+  });
+});
+
+describe("Library next window on the hub's clock", () => {
+  const input = (timezone: string | undefined) => ({
+    schedules: [
+      {
+        id: "s",
+        page_id: "p",
+        board_id: "kitchen",
+        start_time: "12:00",
+        end_time: "13:30",
+        day_pattern: "all",
+        enabled: true,
+      } as ScheduleEntry,
+    ],
+    collections: [],
+    boards: [{ id: "kitchen", name: "Kitchen" } as BoardInstance],
+    active: {},
+    draftPageIds: new Set<string>(),
+    pages: [{ id: "p", name: "Lunch" } as Page],
+    // 16:45 UTC on Saturday is 08:45 on Saturday in Los Angeles: today's noon
+    // window has passed for a UTC browser but not for the hub.
+    now: new Date("2026-12-12T16:45:00Z"),
+    timezone,
+  });
+
+  it("finds today's window that is still ahead on the hub", () => {
+    const state = libraryPageState("p", input("America/Los_Angeles"));
+    expect(state.windowToday).toBe(true);
+    expect(state.windowAt?.getDay()).toBe(6);
+    expect(state.windowAt?.getHours()).toBe(12);
+  });
+
+  it("counts a window later on the hub's day as today, ahead of UTC too", () => {
+    // 23:30 UTC Saturday is 08:30 Sunday in Tokyo: noon Sunday is today there.
+    const state = libraryPageState("p", { ...input("Asia/Tokyo"), now: new Date("2026-12-12T23:30:00Z") });
+    expect(state.windowToday).toBe(true);
+    expect(state.windowAt?.getDay()).toBe(0);
   });
 });
