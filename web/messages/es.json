@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Las pantallas siguen mostrando la versión guardada.",
     "discardChangedLabel": "Cambiado",
     "discardChangedLine": "Línea {line} ({text})",
-    "discardChangedLineEmpty": "Línea {line} (vacía)"
+    "discardChangedLineEmpty": "Línea {line} (vacía)",
+    "exportPageItem": "Exportar página…",
+    "importFromBoard": "Importar del tablero…",
+    "importFromBoardHint": "Reemplaza la plantilla por lo que muestra ahora {board}",
+    "exportOrImport": "Exportar o importar"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Reemplazar la plantilla por lo que muestra ahora el tablero",
     "syncFromBoard": "Importar del tablero…",
     "alignment": "Alineación:",
+    "nothingToUndo": "Nada que deshacer",
+    "nothingToRedo": "Nada que rehacer",
     "undoAriaLabel": "Deshacer",
     "redoAriaLabel": "Rehacer",
     "cutAriaLabel": "Cortar",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Ajustar esta línea",
     "clipboard": "Portapapeles",
     "colorsHint": "Toca un color para insertar una ficha en el cursor. El panel permanece abierto para añadir varias; desliza hacia abajo, toca ✕ o pulsa Esc para cerrarlo.",
-    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor."
+    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor.",
+    "toolVariable": "Variable",
+    "toolColor": "Color",
+    "toolDraw": "Dibujar",
+    "wrapOntoRowsBelow": "Continuar esta línea en las filas de abajo",
+    "colorsPopoverHint": "Sigue abierto · 1–8 eligen · Esc cierra"
   },
   "variablePicker": {
     "noVariablesAvailable": "No hay variables disponibles",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Índice: {index}",
     "configureHint": "Configura {arrayName} en Ajustes para ver aquí las variables indexadas.",
     "configureExample": "Ejemplo:",
-    "noMatchingVariables": "No se encontraron variables coincidentes."
+    "noMatchingVariables": "No se encontraron variables coincidentes.",
+    "listLabel": "Variables",
+    "hintMove": "mover",
+    "hintInsert": "insertar",
+    "hintClose": "cerrar",
+    "hintKeepText": "dejar como texto",
+    "noVariableMatches": "Ninguna variable coincide con «{query}»",
+    "openIntegrations": "Abrir Integraciones",
+    "noneConfigured": "(Sin configurar)"
   },
   "login": {
     "signInTitle": "Iniciar sesión en FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Destino de la vista previa",
     "previewTargetTrigger": "Vista previa en {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "guardado por última vez {time}"
+    "lastSaved": "guardado por última vez {time}",
+    "moreGroupPreview": "Vista previa",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "justo ahora",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Se muestra ahora",
     "overrideUntil": "En {board} hasta {time}",
     "overrideUntilCancel": "En {board} hasta que lo detengas",
-    "stopShowing": "Detener"
+    "stopShowing": "Detener",
+    "showingPinned": "Mostrándose en {board} ahora · hasta que la cambies",
+    "pinnedOn": "Fijada en {board} · hasta que la cambies",
+    "changePinned": "Cambiar página…",
+    "stopFailed": "No se pudo detener en {board}. Se sigue mostrando allí.",
+    "substitutionSpace": "espacio",
+    "substitutionDropped": "{from} se omite"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "No cabe",
     "fitReport": "La línea {line} ocupa {widest} de {cols} columnas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desactivado en Integraciones"
+    "missingOff": "{plugin} está desactivado en Integraciones",
+    "renderAtRowTitle": "Vista previa a las"
   },
   "templateCard": {
+    "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
+    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
+    "wrapsRow": "Fila {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",

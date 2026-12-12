@@ -4,6 +4,7 @@ import {
   type ColorPickerLabels,
   DEFAULT_TEMPLATE_EDITOR_TOOLBAR_LABELS,
   TemplateEditorToolbar as KitToolbar,
+  type TemplateEditorToolbarLabels,
   type TemplateEditorToolbarProps,
   type ToolbarTemplateVariables,
   useKbdPlatform,
@@ -21,6 +22,9 @@ import { api } from "@/lib/api";
 import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcuts";
 
 import type { DrawBrush } from "../utils/draw-mode";
+import { DisabledToolReasons } from "./disabled-tool-reasons";
+import { InlineVariableSuggestion } from "./InlineVariableSuggestion";
+import { LabelledTemplateToolbar } from "./LabelledTemplateToolbar";
 
 const VariablePickerContent = lazy(() =>
   import("./VariablePickerContent").then((m) => ({ default: m.VariablePickerContent })),
@@ -37,6 +41,8 @@ export function TemplateEditorToolbar(
   const tFormatting = useTranslations("formattingPicker");
   const touch = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   const sheets = useMediaQuery("(max-width: 639px)");
+  // From 1024 px the header's Export ▾ menu carries Import from board (X-7).
+  const headerExportMenu = useMediaQuery("(min-width: 1024px)");
   const portalHost = useEditorToolbarPortal(touch, t("tools"));
   const { data, isLoading } = useQuery({ queryKey: ["template-variables"], queryFn: api.getTemplateVariables });
   const tCard = useTranslations("templateCard");
@@ -49,12 +55,12 @@ export function TemplateEditorToolbar(
   const withKeys = (label: string, chord: readonly string[]) =>
     touch ? label : tCard("withShortcut", { label, keys: chordText(chord, platform) });
   const labels = {
-    ...Object.fromEntries(
+    ...(Object.fromEntries(
       Object.keys(DEFAULT_TEMPLATE_EDITOR_TOOLBAR_LABELS).map((key) => [
         key,
         key === "drawColors" ? t.raw(key) : t(key),
       ]),
-    ),
+    ) as unknown as TemplateEditorToolbarLabels),
     undo: withKeys(t("undoAriaLabel"), primaryChord(EDITOR_SHORTCUTS.undo)),
     redo: withKeys(t("redoAriaLabel"), primaryChord(EDITOR_SHORTCUTS.redo)),
     cut: withKeys(t("cutAriaLabel"), ["Mod", "X"]),
@@ -64,6 +70,12 @@ export function TemplateEditorToolbar(
     drawModeActive: withKeys(t("drawModeActive"), primaryChord(EDITOR_SHORTCUTS.exitDrawMode)),
     // The T menu holds Fill space and Fill space repeat: "Spacing", not "Formatting" (UX-2-4).
     formatting: tCard("spacing"),
+    // One vocabulary at every width (FABLE-2681): the desktop row's names from
+    // 07c 435:58992 are the touch tools' names too.
+    variables: t("toolVariable"),
+    colors: t("toolColor"),
+    wrapLine: t("wrapOntoRowsBelow"),
+    toggleWrap: t("wrapOntoRowsBelow"),
   };
   const toolbarProps: TemplateEditorToolbarProps = {
     ...props,
@@ -115,6 +127,38 @@ export function TemplateEditorToolbar(
     layout: touch ? "docked" : "row",
     pickerPresentation: sheets ? "sheet" : "popover",
   };
-  const toolbar = touch && !sheets ? <EditorTabletTools {...toolbarProps} /> : <KitToolbar {...toolbarProps} />;
-  return !touch && props.container ? createPortal(toolbar, props.container) : toolbar;
+  const toolbar = !touch ? (
+    <LabelledTemplateToolbar
+      {...toolbarProps}
+      labels={labels}
+      showImport={!headerExportMenu}
+      strings={{
+        variable: t("toolVariable"),
+        color: t("toolColor"),
+        draw: t("toolDraw"),
+        spacing: tCard("spacing"),
+        formula: t("formula"),
+        wrap: t("wrapOntoRowsBelow"),
+        colorsHint: t("colorsPopoverHint"),
+      }}
+    />
+  ) : sheets ? (
+    <KitToolbar {...toolbarProps} />
+  ) : (
+    <EditorTabletTools {...toolbarProps} />
+  );
+  // A disabled Undo or Redo says why on hover, as Word does (W-12); touch has no hover.
+  const reasons = touch ? null : (
+    <DisabledToolReasons
+      reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
+    />
+  );
+  return (
+    <>
+      {!touch && props.container ? createPortal(toolbar, props.container) : toolbar}
+      {reasons}
+      {/* `{{` in the template opens the variable list at the caret (X-8). */}
+      {!props.drawMode && <InlineVariableSuggestion editor={props.editor} />}
+    </>
+  );
 }

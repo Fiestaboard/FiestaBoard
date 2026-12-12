@@ -6,6 +6,7 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useCurrentBoard } from "@/components/current-board-context";
 import type { PageBuilderHandle } from "@/components/page-builder";
 import { useCollections, usePages } from "@/hooks/use-board";
+import { useTranslations } from "@/i18n/translations";
 import type { CurrentPageSnapshot } from "@/lib/ai-chat-types";
 import { api, ApiError, type PageUpdate } from "@/lib/api";
 import { type IdeTemplateTarget, type PageContent, type PageDraft, pageHistoryApi } from "@/lib/api/page-history";
@@ -276,7 +277,13 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
   });
   const display = derivePreviewDisplay(showsOn.showingNow.length > 0, showsOn.scheduled);
   const problems = problemsFromValidation(validation.data?.errors ?? []);
-  const warnings = warningsFromCharset(render.data?.charset_issues);
+  const tq = useTranslations("ideQuiet");
+  // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
+  const warnings = warningsFromCharset(
+    render.data?.charset_issues,
+    { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
+    snapshot?.template,
+  );
 
   const invalidateHistory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });

@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Skärmarna fortsätter visa den sparade versionen.",
     "discardChangedLabel": "Ändrat",
     "discardChangedLine": "Rad {line} ({text})",
-    "discardChangedLineEmpty": "Rad {line} (tom)"
+    "discardChangedLineEmpty": "Rad {line} (tom)",
+    "exportPageItem": "Exportera sida…",
+    "importFromBoard": "Importera från tavlan…",
+    "importFromBoardHint": "Ersätter mallen med det {board} visar nu",
+    "exportOrImport": "Exportera eller importera"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Ersätt mallen med det tavlan visar nu",
     "syncFromBoard": "Importera från tavlan…",
     "alignment": "Justering:",
+    "nothingToUndo": "Inget att ångra",
+    "nothingToRedo": "Inget att göra om",
     "undoAriaLabel": "Ångra",
     "redoAriaLabel": "Gör om",
     "cutAriaLabel": "Klipp ut",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Radbryt den här raden",
     "clipboard": "Urklipp",
     "colorsHint": "Tryck på en färg för att infoga en ruta vid markören. Panelen förblir öppen så att du kan lägga till flera; svep nedåt, tryck på ✕ eller på Esc för att stänga.",
-    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören."
+    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören.",
+    "toolVariable": "Variabel",
+    "toolColor": "Färg",
+    "toolDraw": "Rita",
+    "wrapOntoRowsBelow": "Bryt den här raden till raderna nedanför",
+    "colorsPopoverHint": "Förblir öppen · 1–8 väljer · Esc stänger"
   },
   "variablePicker": {
     "noVariablesAvailable": "Inga variabler tillgängliga",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Konfigurera {arrayName} i Inställningar för att se indexerade variabler här.",
     "configureExample": "Exempel:",
-    "noMatchingVariables": "Inga matchande variabler hittades."
+    "noMatchingVariables": "Inga matchande variabler hittades.",
+    "listLabel": "Variabler",
+    "hintMove": "flytta",
+    "hintInsert": "infoga",
+    "hintClose": "stäng",
+    "hintKeepText": "behåll som text",
+    "noVariableMatches": "Ingen variabel matchar ”{query}”",
+    "openIntegrations": "Öppna Integrationer",
+    "noneConfigured": "(Inget konfigurerat)"
   },
   "login": {
     "signInTitle": "Logga in på FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Förhandsvisningsmål",
     "previewTargetTrigger": "Förhandsvisa på {target}",
     "discardDraft": "Släng",
-    "lastSaved": "senast sparad {time}"
+    "lastSaved": "senast sparad {time}",
+    "moreGroupPreview": "Förhandsvisning",
+    "moreGroupPage": "Sida"
   },
   "editorHeader": {
     "justNow": "nyss",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Visas nu",
     "overrideUntil": "På {board} till {time}",
     "overrideUntilCancel": "På {board} tills du stoppar den",
-    "stopShowing": "Stoppa"
+    "stopShowing": "Stoppa",
+    "showingPinned": "Visas på {board} nu · tills du byter",
+    "pinnedOn": "Fäst på {board} · tills du byter",
+    "changePinned": "Byt sida…",
+    "stopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där.",
+    "substitutionSpace": "mellanslag",
+    "substitutionDropped": "{from} utelämnas"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Ryms inte",
     "fitReport": "Rad {line} är {widest} av {cols} kolumner",
     "nothingCut": "inget klipps",
-    "missingOff": "{plugin} är avstängt under Integrationer"
+    "missingOff": "{plugin} är avstängt under Integrationer",
+    "renderAtRowTitle": "Förhandsvisa kl."
   },
   "templateCard": {
+    "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
+    "wrapsLonger": "Radbryts på skärmen. Längre än tavlans {cols} kolumner.",
+    "wrapsRow": "Rad {row}: {note}",
     "lines": "{used} / {max} rader",
     "rowsPastBoard": "{rows} > {max} rader",
     "caret": "Rad {line}, Kol {column}",

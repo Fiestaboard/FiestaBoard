@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Дисплеи продолжают показывать сохранённую версию.",
     "discardChangedLabel": "Изменено",
     "discardChangedLine": "Строка {line} ({text})",
-    "discardChangedLineEmpty": "Строка {line} (пустая)"
+    "discardChangedLineEmpty": "Строка {line} (пустая)",
+    "exportPageItem": "Экспорт страницы…",
+    "importFromBoard": "Импорт с табло…",
+    "importFromBoardHint": "Заменяет шаблон тем, что {board} показывает сейчас",
+    "exportOrImport": "Экспорт или импорт"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Заменить шаблон тем, что табло показывает сейчас",
     "syncFromBoard": "Импорт с табло…",
     "alignment": "Выравнивание:",
+    "nothingToUndo": "Нечего отменять",
+    "nothingToRedo": "Нечего повторять",
     "undoAriaLabel": "Отменить",
     "redoAriaLabel": "Повторить",
     "cutAriaLabel": "Вырезать",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Переносить эту строку",
     "clipboard": "Буфер обмена",
     "colorsHint": "Нажмите на цвет, чтобы вставить плитку у курсора. Панель остаётся открытой для добавления нескольких плиток; смахните вниз, нажмите ✕ или Esc, чтобы закрыть её.",
-    "formattingHint": "Заполнение пространства сдвигает остаток строки к правому краю; перенос позволяет продолжить длинное значение на следующей строке. Применяется в позиции курсора."
+    "formattingHint": "Заполнение пространства сдвигает остаток строки к правому краю; перенос позволяет продолжить длинное значение на следующей строке. Применяется в позиции курсора.",
+    "toolVariable": "Переменная",
+    "toolColor": "Цвет",
+    "toolDraw": "Рисовать",
+    "wrapOntoRowsBelow": "Перенести эту строку на ряды ниже",
+    "colorsPopoverHint": "Остаётся открытым · 1–8 — выбор · Esc — закрыть"
   },
   "variablePicker": {
     "noVariablesAvailable": "Нет доступных переменных",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Индекс: {index}",
     "configureHint": "Настройте {arrayName} в Настройках, чтобы видеть здесь индексированные переменные.",
     "configureExample": "Пример:",
-    "noMatchingVariables": "Подходящих переменных не найдено."
+    "noMatchingVariables": "Подходящих переменных не найдено.",
+    "listLabel": "Переменные",
+    "hintMove": "перейти",
+    "hintInsert": "вставить",
+    "hintClose": "закрыть",
+    "hintKeepText": "оставить текстом",
+    "noVariableMatches": "Нет переменной, подходящей под «{query}»",
+    "openIntegrations": "Открыть интеграции",
+    "noneConfigured": "(Не настроено)"
   },
   "login": {
     "signInTitle": "Войти в FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Цель предпросмотра",
     "previewTargetTrigger": "Предпросмотр на {target}",
     "discardDraft": "Отменить",
-    "lastSaved": "последнее сохранение {time}"
+    "lastSaved": "последнее сохранение {time}",
+    "moreGroupPreview": "Предпросмотр",
+    "moreGroupPage": "Страница"
   },
   "editorHeader": {
     "justNow": "только что",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Показывается сейчас",
     "overrideUntil": "На {board} до {time}",
     "overrideUntilCancel": "На {board}, пока вы не остановите",
-    "stopShowing": "Остановить"
+    "stopShowing": "Остановить",
+    "showingPinned": "Сейчас на {board} · пока вы её не смените",
+    "pinnedOn": "Закреплена на {board} · пока вы её не смените",
+    "changePinned": "Сменить страницу…",
+    "stopFailed": "Не удалось остановить на {board}. Страница всё ещё показывается.",
+    "substitutionSpace": "пробел",
+    "substitutionDropped": "{from} пропущен"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Не помещается",
     "fitReport": "Строка {line}: {widest} из {cols} столбцов",
     "nothingCut": "ничего не обрезано",
-    "missingOff": "{plugin} отключено в разделе «Интеграции»"
+    "missingOff": "{plugin} отключено в разделе «Интеграции»",
+    "renderAtRowTitle": "Предпросмотр на время"
   },
   "templateCard": {
+    "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
+    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
+    "wrapsRow": "Строка {row}: {note}",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",

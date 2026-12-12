@@ -350,7 +350,8 @@ test.describe("900px fine-pointer nested More actions", () => {
   test("selects a portaled transition without dismissing its parent before mousedown", async ({ page }) => {
     const popup = await openFinePointerMore(page);
     const transition = popup.getByRole("button", { name: "Page transition", exact: true });
-    await expect(transition.locator('span[aria-hidden="true"].bg-brand')).toHaveCount(0);
+    // W-12: the row names the transition that applies (its meta), not a dot.
+    await expect(transition).not.toContainText("Wave");
     // Baseline once the panel's own enter transition has settled.
     await popup.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     const panelTop = (await popup.boundingBox())!.y;
@@ -363,7 +364,7 @@ test.describe("900px fine-pointer nested More actions", () => {
     await clickThroughMouseDown(page, option);
     await expect(option).toBeHidden();
     await expect(popup).toBeVisible();
-    await expect(transition.locator('span[aria-hidden="true"].bg-brand')).toBeVisible();
+    await expect(transition).toContainText("Wave");
     await transition.click();
     await expect(page.getByRole("menuitemradio", { name: "Wave", exact: true })).toHaveAttribute(
       "aria-checked",
@@ -378,7 +379,8 @@ test.describe("900px fine-pointer nested More actions", () => {
     });
     const popup = await openFinePointerMore(page);
     const openDelete = async () => {
-      await popup.getByRole("button", { name: "Delete page", exact: true }).click();
+      // W-11: More's Delete reads as the Inspector's, "Delete page…".
+      await popup.getByRole("button", { name: "Delete page…", exact: true }).click();
       // UX-8-4: the dialog names the page.
       const dialog = page.getByRole("alertdialog", { name: /^Delete “.+”\?$/ });
       await expect(dialog).toBeVisible();
@@ -425,7 +427,7 @@ for (const { width, coarse } of [
 
       const toolbar = page.locator('[data-slot="editor-toolbar"][data-size="touch"][data-capabilities="plain-text"]');
       await expect(toolbar).toBeVisible();
-      await expect(toolbar.getByRole("button", { name: "Colors", exact: true })).toBeDisabled();
+      await expect(toolbar.getByRole("button", { name: "Color", exact: true })).toBeDisabled();
       await expect(toolbar.getByRole("button", { name: "Spacing", exact: true })).toBeDisabled();
       const trigger = toolbar.getByRole("button", { name: "More", exact: true });
       await trigger.click();

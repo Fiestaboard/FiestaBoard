@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
     "discardChangedLine": "Wiersz {line} ({text})",
-    "discardChangedLineEmpty": "Wiersz {line} (pusty)"
+    "discardChangedLineEmpty": "Wiersz {line} (pusty)",
+    "exportPageItem": "Eksportuj stronę…",
+    "importFromBoard": "Importuj z tablicy…",
+    "importFromBoardHint": "Zastępuje szablon tym, co {board} pokazuje teraz",
+    "exportOrImport": "Eksportuj lub importuj"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Zastąp szablon tym, co tablica pokazuje teraz",
     "syncFromBoard": "Importuj z tablicy…",
     "alignment": "Wyrównanie:",
+    "nothingToUndo": "Nic do cofnięcia",
+    "nothingToRedo": "Nic do ponowienia",
     "undoAriaLabel": "Cofnij",
     "redoAriaLabel": "Ponów",
     "cutAriaLabel": "Wytnij",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Zawijaj ten wiersz",
     "clipboard": "Schowek",
     "colorsHint": "Dotknij koloru, aby wstawić kafelek przy kursorze. Panel pozostaje otwarty, aby można było dodać kolejne; przesuń w dół, dotknij ✕ lub naciśnij Esc, aby zamknąć.",
-    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora."
+    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora.",
+    "toolVariable": "Zmienna",
+    "toolColor": "Kolor",
+    "toolDraw": "Rysuj",
+    "wrapOntoRowsBelow": "Zawiń ten wiersz do wierszy poniżej",
+    "colorsPopoverHint": "Zostaje otwarte · 1–8 wybierają · Esc zamyka"
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Indeks: {index}",
     "configureHint": "Skonfiguruj {arrayName} w Ustawieniach, aby zobaczyć tu indeksowane zmienne.",
     "configureExample": "Przykład:",
-    "noMatchingVariables": "Nie znaleziono pasujących zmiennych."
+    "noMatchingVariables": "Nie znaleziono pasujących zmiennych.",
+    "listLabel": "Zmienne",
+    "hintMove": "przenieś",
+    "hintInsert": "wstaw",
+    "hintClose": "zamknij",
+    "hintKeepText": "zostaw jako tekst",
+    "noVariableMatches": "Żadna zmienna nie pasuje do „{query}”",
+    "openIntegrations": "Otwórz Integracje",
+    "noneConfigured": "(Nic nie skonfigurowano)"
   },
   "login": {
     "signInTitle": "Zaloguj się do FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Cel podglądu",
     "previewTargetTrigger": "Podgląd na {target}",
     "discardDraft": "Odrzuć",
-    "lastSaved": "ostatni zapis {time}"
+    "lastSaved": "ostatni zapis {time}",
+    "moreGroupPreview": "Podgląd",
+    "moreGroupPage": "Strona"
   },
   "editorHeader": {
     "justNow": "przed chwilą",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Wyświetlane teraz",
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
-    "stopShowing": "Zatrzymaj"
+    "stopShowing": "Zatrzymaj",
+    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
+    "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
+    "changePinned": "Zmień stronę…",
+    "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",
+    "substitutionSpace": "spacja",
+    "substitutionDropped": "{from} pominięte"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Nie mieści się",
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
-    "missingOff": "{plugin} jest wyłączone w Integracjach"
+    "missingOff": "{plugin} jest wyłączone w Integracjach",
+    "renderAtRowTitle": "Podgląd o godzinie"
   },
   "templateCard": {
+    "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
+    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",

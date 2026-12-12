@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
     "discardChangedLine": "Linha {line} ({text})",
-    "discardChangedLineEmpty": "Linha {line} (vazia)"
+    "discardChangedLineEmpty": "Linha {line} (vazia)",
+    "exportPageItem": "Exportar página…",
+    "importFromBoard": "Importar do quadro…",
+    "importFromBoardHint": "Substitui o modelo pelo que {board} mostra agora",
+    "exportOrImport": "Exportar ou importar"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Substituir o modelo pelo que o quadro mostra agora",
     "syncFromBoard": "Importar do quadro…",
     "alignment": "Alinhamento:",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
     "undoAriaLabel": "Anular",
     "redoAriaLabel": "Refazer",
     "cutAriaLabel": "Cortar",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Quebrar esta linha",
     "clipboard": "Área de transferência",
     "colorsHint": "Toque em uma cor para inserir um bloco no cursor. O painel permanece aberto para adicionar vários; deslize para baixo, toque em ✕ ou pressione Esc para fechar.",
-    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor."
+    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor.",
+    "toolVariable": "Variável",
+    "toolColor": "Cor",
+    "toolDraw": "Desenhar",
+    "wrapOntoRowsBelow": "Continuar esta linha nas filas abaixo",
+    "colorsPopoverHint": "Fica aberto · 1–8 escolhem · Esc fecha"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Índice: {index}",
     "configureHint": "Configure {arrayName} em Definições para ver aqui variáveis indexadas.",
     "configureExample": "Exemplo:",
-    "noMatchingVariables": "Não foram encontradas variáveis correspondentes."
+    "noMatchingVariables": "Não foram encontradas variáveis correspondentes.",
+    "listLabel": "Variáveis",
+    "hintMove": "mover",
+    "hintInsert": "inserir",
+    "hintClose": "fechar",
+    "hintKeepText": "manter como texto",
+    "noVariableMatches": "Nenhuma variável corresponde a «{query}»",
+    "openIntegrations": "Abrir Integrações",
+    "noneConfigured": "(Nada configurado)"
   },
   "login": {
     "signInTitle": "Entrar no FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Destino da pré-visualização",
     "previewTargetTrigger": "Pré-visualizar em {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "salvo pela última vez {time}"
+    "lastSaved": "salvo pela última vez {time}",
+    "moreGroupPreview": "Pré-visualização",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "agora mesmo",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Em exibição agora",
     "overrideUntil": "Em {board} até {time}",
     "overrideUntilCancel": "Em {board} até você parar",
-    "stopShowing": "Parar"
+    "stopShowing": "Parar",
+    "showingPinned": "Em exibição em {board} agora · até você mudar",
+    "pinnedOn": "Fixada em {board} · até você mudar",
+    "changePinned": "Mudar página…",
+    "stopFailed": "Não foi possível parar em {board}. Ainda está em exibição lá.",
+    "substitutionSpace": "espaço",
+    "substitutionDropped": "{from} omitido"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Não cabe",
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desativado em Integrações"
+    "missingOff": "{plugin} está desativado em Integrações",
+    "renderAtRowTitle": "Pré-visualizar às"
   },
   "templateCard": {
+    "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

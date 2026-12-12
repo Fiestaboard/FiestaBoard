@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "디스플레이에는 저장된 버전이 계속 표시됩니다.",
     "discardChangedLabel": "변경됨",
     "discardChangedLine": "{line}번째 줄 ({text})",
-    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)"
+    "discardChangedLineEmpty": "{line}번째 줄 (빈 줄)",
+    "exportPageItem": "페이지 내보내기…",
+    "importFromBoard": "보드에서 가져오기…",
+    "importFromBoardHint": "템플릿을 {board}에 지금 표시된 내용으로 바꿉니다",
+    "exportOrImport": "내보내기 또는 가져오기"
   },
   "displaySettings": {
     "unnamedBoard": "이름 없는 보드",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "템플릿을 보드가 지금 표시하는 내용으로 바꿉니다",
     "syncFromBoard": "보드에서 가져오기…",
     "alignment": "정렬:",
+    "nothingToUndo": "실행 취소할 항목 없음",
+    "nothingToRedo": "다시 실행할 항목 없음",
     "undoAriaLabel": "실행 취소",
     "redoAriaLabel": "다시 실행",
     "cutAriaLabel": "잘라내기",
@@ -2913,7 +2919,12 @@
     "wrapLine": "이 줄 줄바꿈",
     "clipboard": "클립보드",
     "colorsHint": "색상을 탭하면 커서 위치에 타일이 삽입됩니다. 여러 개를 추가할 수 있도록 패널이 열린 상태로 유지됩니다. 아래로 스와이프하거나 ✕를 탭하거나 Esc를 눌러 닫으세요.",
-    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다."
+    "formattingHint": "공백 채우기는 줄의 나머지를 오른쪽 끝으로 밀어냅니다. 줄바꿈은 긴 값을 다음 줄로 이어 표시합니다. 커서 위치에 적용됩니다.",
+    "toolVariable": "변수",
+    "toolColor": "색상",
+    "toolDraw": "그리기",
+    "wrapOntoRowsBelow": "이 줄을 아래 행으로 줄바꿈",
+    "colorsPopoverHint": "열린 채로 유지 · 1–8 선택 · Esc 닫기"
   },
   "variablePicker": {
     "noVariablesAvailable": "사용 가능한 변수가 없습니다",
@@ -2924,7 +2935,15 @@
     "indexLabel": "인덱스: {index}",
     "configureHint": "여기서 인덱싱된 변수를 보려면 설정에서 {arrayName}을(를) 구성하세요.",
     "configureExample": "예시:",
-    "noMatchingVariables": "일치하는 변수를 찾을 수 없습니다."
+    "noMatchingVariables": "일치하는 변수를 찾을 수 없습니다.",
+    "listLabel": "변수",
+    "hintMove": "이동",
+    "hintInsert": "삽입",
+    "hintClose": "닫기",
+    "hintKeepText": "텍스트로 유지",
+    "noVariableMatches": "“{query}”와 일치하는 변수가 없습니다",
+    "openIntegrations": "연동 열기",
+    "noneConfigured": "(설정 안 됨)"
   },
   "login": {
     "signInTitle": "FiestaBoard에 로그인",
@@ -3924,7 +3943,9 @@
     "previewTarget": "미리보기 대상",
     "previewTargetTrigger": "{target}에서 미리보기",
     "discardDraft": "버리기",
-    "lastSaved": "마지막 저장 {time}"
+    "lastSaved": "마지막 저장 {time}",
+    "moreGroupPreview": "미리보기",
+    "moreGroupPage": "페이지"
   },
   "editorHeader": {
     "justNow": "방금",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "지금 표시 중",
     "overrideUntil": "{board}에 {time}까지",
     "overrideUntilCancel": "{board}에 중지할 때까지",
-    "stopShowing": "중지"
+    "stopShowing": "중지",
+    "showingPinned": "지금 {board}에 표시 중 · 변경할 때까지",
+    "pinnedOn": "{board}에 고정됨 · 변경할 때까지",
+    "changePinned": "페이지 변경…",
+    "stopFailed": "{board}에서 중지하지 못했습니다. 아직 표시되고 있습니다.",
+    "substitutionSpace": "공백",
+    "substitutionDropped": "{from} 생략"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "맞지 않음",
     "fitReport": "{line}번째 줄은 {cols}열 중 {widest}열",
     "nothingCut": "잘린 부분 없음",
-    "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다"
+    "missingOff": "{plugin}이(가) 통합에서 꺼져 있습니다",
+    "renderAtRowTitle": "미리보기 시간"
   },
   "templateCard": {
+    "wrapsFits": "화면에서만 줄바꿈됩니다. 보드의 {cols}열에 맞습니다.",
+    "wrapsLonger": "화면에서 줄바꿈됩니다. 보드의 {cols}열보다 깁니다.",
+    "wrapsRow": "{row}행: {note}",
     "lines": "{used} / {max}줄",
     "rowsPastBoard": "{rows} > {max}행",
     "caret": "{line}줄, {column}열",

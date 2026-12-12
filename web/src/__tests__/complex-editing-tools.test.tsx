@@ -339,9 +339,28 @@ describe("LineOverflowWarnings", () => {
     );
     expect(screen.getByText("Line 4")).toBeInTheDocument();
     expect(screen.getByText("24 of 22 columns · 2 cut off")).toBeInTheDocument();
-    expect(screen.getByText(/Checked by the hub at Kitchen board's real width/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Wrap line 4" }));
     expect(onWrap).toHaveBeenCalledWith(4);
+  });
+
+  // W-11 (M2): who checked it and when is the card's tooltip, not a visible caption.
+  it("names the hub check in the card's title, not as visible text", () => {
+    const { container } = render(
+      <LineOverflowWarnings
+        lines={[]}
+        rows={6}
+        overflows={[overflow]}
+        boardName="Kitchen board"
+        checkedAt={new Date(2026, 10, 17, 18, 5)}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+      />,
+    );
+    const card = container.querySelector('[data-slot="line-overflow-warnings"] [title]');
+    expect(card?.getAttribute("title")).toMatch(/^Checked by the hub at Kitchen board's real width · /);
+    expect(card).toContainElement(container.querySelector('[data-slot="editor-warning"]') as HTMLElement);
+    expect(screen.queryByText(/Checked by the hub/)).not.toBeInTheDocument();
   });
 
   it("reports several cut lines in one card, not one card per line (BB-E-10)", async () => {
@@ -363,7 +382,6 @@ describe("LineOverflowWarnings", () => {
       />,
     );
     expect(container.querySelectorAll('[data-slot="editor-warning"]')).toHaveLength(1);
-    expect(screen.getAllByText(/Checked by the hub/)).toHaveLength(1);
     expect(screen.getByText("63 of 22 columns · 41 cut off")).toBeInTheDocument();
     expect(screen.getByText("Also cut off: Line 2, Line 3")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Wrap line 2" })).not.toBeInTheDocument();

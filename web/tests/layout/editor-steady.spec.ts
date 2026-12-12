@@ -153,6 +153,135 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+// FABLE-WALK-3 X-7 (07c 435:58992 at 1440, 437:60460 at 1024): the toolbar
+// keeps one order at both widths; from 1280 the insert tools carry their
+// label, below it they are icons. Import from board is in Export ▾, not here.
+const TOOL_ORDER = [
+  "Undo",
+  "Redo",
+  "Cut",
+  "Copy",
+  "Paste",
+  "Variable",
+  "Color",
+  "Draw on board",
+  "Spacing",
+  "Insert formula",
+  "Wrap this line onto the rows below",
+  "Align left",
+  "Align center",
+  "Align right",
+];
+const INSERT_LABELS = { Variable: "Variable", Color: "Color", "Draw on board": "Draw", Spacing: "Spacing" } as const;
+
+for (const width of [1440, 1024]) {
+  test(`${width}px: the toolbar is one row in the drawn order, labels on the insert tools from 1280 (X-7)`, async ({
+    page,
+  }) => {
+    await mockHub(page);
+    await open(page, width);
+    const toolbar = page.getByRole("toolbar", { name: "Editor tools" });
+    await expect(toolbar.getByRole("button", { name: "Variable" })).toBeVisible();
+    const names = await toolbar
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((b) => (b.getAttribute("aria-label") ?? "").replace(/ \(.*\)$/, "")));
+    expect(names).toEqual(TOOL_ORDER);
+    // One row: every tool shares the first tool's vertical centre.
+    const centres = await toolbar
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => Math.round(b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2)),
+      );
+    expect(Math.max(...centres) - Math.min(...centres)).toBeLessThanOrEqual(1);
+    for (const [name, label] of Object.entries(INSERT_LABELS)) {
+      const text = toolbar.getByRole("button", { name, exact: true }).getByText(label, { exact: true });
+      if (width >= 1280) await expect(text).toBeVisible();
+      else await expect(text).toBeHidden();
+    }
+    await expect(page.getByRole("button", { name: /Import from board/ })).toHaveCount(0);
+    // One tab stop for the row (roving tabindex).
+    expect(await toolbar.locator('[data-toolbar-item][tabindex="0"]').count()).toBe(1);
+  });
+}
+
+for (const width of [1440, 1024]) {
+  test(`${width}px: Colors is one numbered row that stays above the board's tiles (FABLE-2681 S3)`, async ({
+    page,
+  }) => {
+    await mockHub(page);
+    await open(page, width);
+    await page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Color" }).click();
+    const strip = page.getByRole("listbox", { name: "Color picker" });
+    await expect(strip).toBeVisible();
+    const swatches = await strip
+      .getByRole("option")
+      .evaluateAll((options) => options.map((o) => Math.round(o.getBoundingClientRect().top)));
+    expect(new Set(swatches).size).toBe(1);
+    const panel = await box(page.getByTestId("toolbar-dropdown-panel"));
+    const board = await box(page.locator('[data-slot="editor-preview-board"]'));
+    expect(panel.y + panel.height).toBeLessThanOrEqual(board.y);
+  });
+}
+
+// FABLE-2681 R1: `{{`, Esc, delete the braces, move, `{{` again opened the
+// list unplaced below the viewport (bottom 1159 of 900) on the old head.
+test("1440px: the {{ list opens inside the viewport on every reopen (FABLE-2681 R1)", async ({ page }) => {
+  await mockHub(page);
+  await open(page, 1440);
+  const editor = page.getByRole("textbox", { name: "Template editor" });
+  await editor.click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.type("{{");
+    const list = page.getByTestId("inline-variable-suggestion");
+    await expect(list).toBeVisible();
+    const rect = (await list.boundingBox())!;
+    expect(rect.y).toBeGreaterThan(0);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(900);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press(i % 2 ? "ArrowLeft" : "ArrowRight");
+  }
+});
+
+// FABLE-2681 R2: 5 1 8 gave one tile and then "18" as text on the old head.
+test("1440px: a run of digits in Colors picks a tile each and keeps focus on Color (FABLE-2681 R2)", async ({
+  page,
+}) => {
+  await mockHub(page);
+  await open(page, 1440);
+  const editor = page.getByRole("textbox", { name: "Template editor" });
+  await editor.click();
+  await page.keyboard.press("End");
+  const color = page.getByRole("toolbar", { name: "Editor tools" }).getByRole("button", { name: "Color" });
+  await color.focus();
+  await page.keyboard.press("Enter");
+  const before = await editor.innerText();
+  for (const digit of ["5", "1", "8"]) {
+    await page.keyboard.press(digit);
+    await page.waitForTimeout(40);
+  }
+  await expect(color).toBeFocused();
+  const after = await editor.innerText();
+  expect(after).not.toContain("18");
+  expect(after).not.toBe(before);
+  // Tab from the template, out of toolbar and template, closes the strip.
+  await editor.click();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("listbox", { name: "Color picker" })).toHaveCount(0);
+});
+
+test("1440px: Export ▾ holds Export page… and Import from board…, which names the board (X-7)", async ({ page }) => {
+  await mockHub(page);
+  await open(page, 1440);
+  await page.getByRole("button", { name: "Export or import" }).click();
+  await expect(page.getByRole("menuitem", { name: /^Export page…/ })).toBeVisible();
+  const importItem = page.getByRole("menuitem", { name: /^Import from board…/ });
+  await expect(importItem).toBeVisible();
+  await expect(importItem).toContainText(/Replaces the template with what .+ shows now/);
+});
+
 test("the ? key still opens the shortcut list once the header button is gone (UX-1-6, D5)", async ({ page }) => {
   await mockHub(page);
   await open(page, 1440);

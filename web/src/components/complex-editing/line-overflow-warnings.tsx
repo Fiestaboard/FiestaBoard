@@ -1,6 +1,6 @@
 "use client";
 
-import { EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
+import { Box, EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
 import { useId } from "react";
 
 import { useTranslations } from "@/i18n/translations";
@@ -49,6 +49,12 @@ export function LineOverflowWarnings({
   const [firstPast, ...morePast] = pastBoard;
   if (!first && !firstPast) return null;
   const time = checkedAt?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // W-11 (M2): who checked it and when is the card's tooltip, not a caption in it.
+  const checked = time
+    ? boardName
+      ? t("overflowChecked", { board: boardName, time })
+      : t("overflowCheckedNoBoard", { time })
+    : undefined;
   const wrappable = overflows.filter((overflow) => !wrapped[overflow.line - 1]);
   const wrap = (line: number) => {
     onWrap(line);
@@ -58,54 +64,49 @@ export function LineOverflowWarnings({
   return (
     <Stack gap="2" data-slot="line-overflow-warnings">
       {first && (
-        <EditorWarning
-          kind="line-overflow"
-          size={touch ? "touch" : "default"}
-          line={first.line}
-          columns={first.columns}
-          maxColumns={first.maxColumns}
-          labels={{
-            line: (line) => t("overflowLine", { line }),
-            lineOverflow: ({ columns, maxColumns, cut }) => t("overflowTitle", { columns, maxColumns, cut }),
-          }}
-          checked={
-            time
-              ? boardName
-                ? t("overflowChecked", { board: boardName, time })
-                : t("overflowCheckedNoBoard", { time })
-              : undefined
-          }
-          actions={
-            wrappable.length > 0 &&
-            wrappable.map((overflow) => {
-              const short = wrapRowsShort(overflow, lines, wrapped, rows);
-              const id = `${reasonId}-${overflow.line}`;
-              return short > 0 ? (
-                <Text as="span" key={overflow.line} className="inline-flex items-center gap-2">
-                  <EditorWarningAction disabled aria-describedby={id}>
+        <Box title={checked}>
+          <EditorWarning
+            kind="line-overflow"
+            size={touch ? "touch" : "default"}
+            line={first.line}
+            columns={first.columns}
+            maxColumns={first.maxColumns}
+            labels={{
+              line: (line) => t("overflowLine", { line }),
+              lineOverflow: ({ columns, maxColumns, cut }) => t("overflowTitle", { columns, maxColumns, cut }),
+            }}
+            actions={
+              wrappable.length > 0 &&
+              wrappable.map((overflow) => {
+                const short = wrapRowsShort(overflow, lines, wrapped, rows);
+                const id = `${reasonId}-${overflow.line}`;
+                return short > 0 ? (
+                  <Text as="span" key={overflow.line} className="inline-flex items-center gap-2">
+                    <EditorWarningAction disabled aria-describedby={id}>
+                      {t("overflowWrap", { line: overflow.line })}
+                    </EditorWarningAction>
+                    <Text as="span" id={id} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
+                      {t("overflowWrapNeedsRows", { count: short })}
+                    </Text>
+                  </Text>
+                ) : (
+                  <EditorWarningAction key={overflow.line} onClick={() => wrap(overflow.line)}>
                     {t("overflowWrap", { line: overflow.line })}
                   </EditorWarningAction>
-                  <Text as="span" id={id} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
-                    {t("overflowWrapNeedsRows", { count: short })}
-                  </Text>
-                </Text>
-              ) : (
-                <EditorWarningAction key={overflow.line} onClick={() => wrap(overflow.line)}>
-                  {t("overflowWrap", { line: overflow.line })}
-                </EditorWarningAction>
-              );
-            })
-          }
-        >
-          {t("overflowBody", { line: first.line, maxColumns: first.maxColumns, cut: first.cut })}
-          {more.length > 0 && (
-            <Text as="span" size="xs" weight="medium" className="mt-1 block">
-              {t("overflowMore", {
-                lines: more.map((overflow) => t("overflowLine", { line: overflow.line })).join(", "),
-              })}
-            </Text>
-          )}
-        </EditorWarning>
+                );
+              })
+            }
+          >
+            {t("overflowBody", { line: first.line, maxColumns: first.maxColumns, cut: first.cut })}
+            {more.length > 0 && (
+              <Text as="span" size="xs" weight="medium" className="mt-1 block">
+                {t("overflowMore", {
+                  lines: more.map((overflow) => t("overflowLine", { line: overflow.line })).join(", "),
+                })}
+              </Text>
+            )}
+          </EditorWarning>
+        </Box>
       )}
       {firstPast && (
         <EditorWarning

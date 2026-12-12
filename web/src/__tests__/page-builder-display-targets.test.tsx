@@ -320,7 +320,8 @@ describe("PageBuilder — any custom-grid display is a page target", () => {
       const user = userEvent.setup();
       const { container } = renderExisting();
       await waitFor(() => expect(api.renderTemplate).toHaveBeenCalled(), { timeout: 5000 });
-      await user.click(await screen.findByRole("button", { name: "Colors" }, { timeout: 5000 }));
+      // Split-flap pages get the labelled desktop toolbar: "Color" (X-7).
+      await user.click(await screen.findByRole("button", { name: "Color" }, { timeout: 5000 }));
 
       await screen.findByLabelText("Color picker");
       expect(screen.queryByRole("group", { name: "Text colour" })).not.toBeInTheDocument();

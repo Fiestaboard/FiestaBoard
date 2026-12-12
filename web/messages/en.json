@@ -1708,7 +1708,11 @@
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
     "discardChangedLine": "Line {line} ({text})",
-    "discardChangedLineEmpty": "Line {line} (blank)"
+    "discardChangedLineEmpty": "Line {line} (blank)",
+    "exportPageItem": "Export page…",
+    "importFromBoard": "Import from board…",
+    "importFromBoardHint": "Replaces the template with what {board} shows now",
+    "exportOrImport": "Export or import"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2778,6 +2782,8 @@
     "syncFromBoardTooltip": "Replace the template with what the board shows now",
     "syncFromBoard": "Import from board…",
     "alignment": "Alignment:",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
     "undoAriaLabel": "Undo",
     "redoAriaLabel": "Redo",
     "cutAriaLabel": "Cut",
@@ -2824,7 +2830,12 @@
     "wrapLine": "Wrap this line",
     "clipboard": "Clipboard",
     "colorsHint": "Tap a color to insert a tile at the cursor. The sheet stays open so you can add several; swipe down, tap ✕ or press Esc to close.",
-    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor."
+    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor.",
+    "toolVariable": "Variable",
+    "toolColor": "Color",
+    "toolDraw": "Draw",
+    "wrapOntoRowsBelow": "Wrap this line onto the rows below",
+    "colorsPopoverHint": "Stays open · 1–8 pick · Esc closes"
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",
@@ -2835,7 +2846,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Configure {arrayName} in Settings to see indexed variables here.",
     "configureExample": "Example:",
-    "noMatchingVariables": "No matching variables found."
+    "noMatchingVariables": "No matching variables found.",
+    "listLabel": "Variables",
+    "hintMove": "move",
+    "hintInsert": "insert",
+    "hintClose": "close",
+    "hintKeepText": "keep as text",
+    "noVariableMatches": "No variable matches “{query}”",
+    "openIntegrations": "Open Integrations",
+    "noneConfigured": "(None configured)"
   },
   "network": {
     "title": "Wi-Fi",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Preview target",
     "previewTargetTrigger": "Preview on {target}",
     "discardDraft": "Discard",
-    "lastSaved": "last saved {time}"
+    "lastSaved": "last saved {time}",
+    "moreGroupPreview": "Preview",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "just now",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Showing now",
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
-    "stopShowing": "Stop"
+    "stopShowing": "Stop",
+    "showingPinned": "Showing on {board} now · until you change it",
+    "pinnedOn": "Pinned on {board} · until you change it",
+    "changePinned": "Change page…",
+    "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",
+    "substitutionSpace": "space",
+    "substitutionDropped": "{from} dropped"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Doesn't fit",
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
-    "missingOff": "{plugin} is off in Integrations"
+    "missingOff": "{plugin} is off in Integrations",
+    "renderAtRowTitle": "Preview at"
   },
   "templateCard": {
+    "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
+    "wrapsLonger": "Wraps on screen. Longer than the board's {cols} columns.",
+    "wrapsRow": "Row {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",

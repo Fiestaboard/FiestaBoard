@@ -71,7 +71,7 @@ it("honors H3 baseline by exposing plain text and no palette", async () => {
   );
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   expect(await screen.findByText("Can’t tell what this display draws")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Colors" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Color" })).toBeDisabled();
   expect(screen.queryByRole("group", { name: "Preview size" })).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: /template/i })).toBeInTheDocument();
 });
@@ -330,7 +330,8 @@ it("opens Add to Schedule in the editor's display context after a first save", a
 });
 
 // BB-B-24 (Figma 303:18724): in the phone More sheet, Delete and the page
-// transition are labelled rows, not bare icons.
+// transition are labelled rows, not bare icons. W-11: one Delete, in the
+// Inspector's words ("Delete page…", was "Delete page").
 it("labels Delete and Page transition in the phone More sheet", async () => {
   vi.spyOn(window, "matchMedia").mockImplementation(
     (q) =>
@@ -346,9 +347,9 @@ it("labels Delete and Page transition in the phone More sheet", async () => {
   await screen.findByDisplayValue("Weather Page");
   await user.click(screen.getByRole("button", { name: "Plain Text" }));
   await user.click(screen.getByRole("button", { name: "More" }));
-  const remove = await screen.findByRole("button", { name: "Delete page" });
-  expect(remove).toHaveTextContent("Delete page");
-  expect(screen.getByRole("button", { name: "Page transition" })).toHaveTextContent("Page transition");
+  const remove = await screen.findByRole("button", { name: "Delete page…" });
+  expect(remove).toHaveTextContent("Delete page…");
+  expect(screen.getByRole("button", { name: /^Page transition/ })).toHaveTextContent("Page transition");
 });
 
 // D3 (DD-W159): a saved page's dock has no target icon; its board colour is a

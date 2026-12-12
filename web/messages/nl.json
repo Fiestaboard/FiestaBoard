@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Schermen blijven de opgeslagen versie tonen.",
     "discardChangedLabel": "Gewijzigd",
     "discardChangedLine": "Regel {line} ({text})",
-    "discardChangedLineEmpty": "Regel {line} (leeg)"
+    "discardChangedLineEmpty": "Regel {line} (leeg)",
+    "exportPageItem": "Pagina exporteren…",
+    "importFromBoard": "Importeren van bord…",
+    "importFromBoardHint": "Vervangt de sjabloon door wat {board} nu toont",
+    "exportOrImport": "Exporteren of importeren"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "De sjabloon vervangen door wat het bord nu toont",
     "syncFromBoard": "Importeren van bord…",
     "alignment": "Uitlijning:",
+    "nothingToUndo": "Niets om ongedaan te maken",
+    "nothingToRedo": "Niets om opnieuw te doen",
     "undoAriaLabel": "Ongedaan maken",
     "redoAriaLabel": "Opnieuw",
     "cutAriaLabel": "Knippen",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Deze regel laten doorlopen",
     "clipboard": "Klembord",
     "colorsHint": "Tik op een kleur om een tegel bij de cursor in te voegen. Het paneel blijft open om meerdere tegels toe te voegen; veeg omlaag, tik op ✕ of druk op Esc om te sluiten.",
-    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor."
+    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor.",
+    "toolVariable": "Variabele",
+    "toolColor": "Kleur",
+    "toolDraw": "Tekenen",
+    "wrapOntoRowsBelow": "Deze regel doorlopen op de rijen eronder",
+    "colorsPopoverHint": "Blijft open · 1–8 kiezen · Esc sluit"
   },
   "variablePicker": {
     "noVariablesAvailable": "Geen variabelen beschikbaar",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Configureer {arrayName} in Instellingen om geïndexeerde variabelen hier te zien.",
     "configureExample": "Voorbeeld:",
-    "noMatchingVariables": "Geen overeenkomende variabelen gevonden."
+    "noMatchingVariables": "Geen overeenkomende variabelen gevonden.",
+    "listLabel": "Variabelen",
+    "hintMove": "verplaatsen",
+    "hintInsert": "invoegen",
+    "hintClose": "sluiten",
+    "hintKeepText": "als tekst houden",
+    "noVariableMatches": "Geen variabele komt overeen met ‘{query}’",
+    "openIntegrations": "Integraties openen",
+    "noneConfigured": "(Niets ingesteld)"
   },
   "login": {
     "signInTitle": "Inloggen bij FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Voorbeelddoel",
     "previewTargetTrigger": "Voorbeeld op {target}",
     "discardDraft": "Verwerpen",
-    "lastSaved": "laatst opgeslagen {time}"
+    "lastSaved": "laatst opgeslagen {time}",
+    "moreGroupPreview": "Voorbeeld",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "zojuist",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Nu getoond",
     "overrideUntil": "Op {board} tot {time}",
     "overrideUntilCancel": "Op {board} tot je het stopt",
-    "stopShowing": "Stoppen"
+    "stopShowing": "Stoppen",
+    "showingPinned": "Nu op {board} · tot je hem wijzigt",
+    "pinnedOn": "Vastgezet op {board} · tot je hem wijzigt",
+    "changePinned": "Pagina wijzigen…",
+    "stopFailed": "Kon niet stoppen op {board}. Hij wordt daar nog getoond.",
+    "substitutionSpace": "spatie",
+    "substitutionDropped": "{from} weggelaten"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Past niet",
     "fitReport": "Regel {line} is {widest} van {cols} kolommen",
     "nothingCut": "niets afgekapt",
-    "missingOff": "{plugin} staat uit bij Integraties"
+    "missingOff": "{plugin} staat uit bij Integraties",
+    "renderAtRowTitle": "Voorbeeld om"
   },
   "templateCard": {
+    "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
+    "wrapsLonger": "Op het scherm afgebroken. Langer dan de {cols} kolommen van het bord.",
+    "wrapsRow": "Rij {row}: {note}",
     "lines": "{used} / {max} regels",
     "rowsPastBoard": "{rows} > {max} rijen",
     "caret": "Rg {line}, Kol {column}",

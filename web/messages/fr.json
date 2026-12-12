@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Les écrans continuent d’afficher la version enregistrée.",
     "discardChangedLabel": "Modifié",
     "discardChangedLine": "Ligne {line} ({text})",
-    "discardChangedLineEmpty": "Ligne {line} (vide)"
+    "discardChangedLineEmpty": "Ligne {line} (vide)",
+    "exportPageItem": "Exporter la page…",
+    "importFromBoard": "Importer depuis le tableau…",
+    "importFromBoardHint": "Remplace le modèle par ce qu’affiche {board} maintenant",
+    "exportOrImport": "Exporter ou importer"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Remplacer le modèle par ce qu’affiche le tableau maintenant",
     "syncFromBoard": "Importer depuis le tableau…",
     "alignment": "Alignement :",
+    "nothingToUndo": "Rien à annuler",
+    "nothingToRedo": "Rien à rétablir",
     "undoAriaLabel": "Annuler",
     "redoAriaLabel": "Rétablir",
     "cutAriaLabel": "Couper",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Renvoyer cette ligne à la ligne",
     "clipboard": "Presse-papiers",
     "colorsHint": "Touchez une couleur pour insérer une tuile au curseur. Le panneau reste ouvert pour en ajouter plusieurs ; balayez vers le bas, touchez ✕ ou appuyez sur Échap pour le fermer.",
-    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur."
+    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur.",
+    "toolVariable": "Variable",
+    "toolColor": "Couleur",
+    "toolDraw": "Dessiner",
+    "wrapOntoRowsBelow": "Faire continuer cette ligne sur les rangées en dessous",
+    "colorsPopoverHint": "Reste ouvert · 1–8 choisissent · Échap ferme"
   },
   "variablePicker": {
     "noVariablesAvailable": "Aucune variable disponible",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Index : {index}",
     "configureHint": "Configurez {arrayName} dans les paramètres pour voir ici les variables indexées.",
     "configureExample": "Exemple :",
-    "noMatchingVariables": "Aucune variable correspondante trouvée."
+    "noMatchingVariables": "Aucune variable correspondante trouvée.",
+    "listLabel": "Variables",
+    "hintMove": "déplacer",
+    "hintInsert": "insérer",
+    "hintClose": "fermer",
+    "hintKeepText": "garder le texte",
+    "noVariableMatches": "Aucune variable ne correspond à « {query} »",
+    "openIntegrations": "Ouvrir les intégrations",
+    "noneConfigured": "(Rien de configuré)"
   },
   "login": {
     "signInTitle": "Se connecter à FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Cible de l’aperçu",
     "previewTargetTrigger": "Aperçu sur {target}",
     "discardDraft": "Ignorer",
-    "lastSaved": "dernier enregistrement {time}"
+    "lastSaved": "dernier enregistrement {time}",
+    "moreGroupPreview": "Aperçu",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "à l’instant",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Affichée en ce moment",
     "overrideUntil": "Sur {board} jusqu’à {time}",
     "overrideUntilCancel": "Sur {board} jusqu’à ce que vous l’arrêtiez",
-    "stopShowing": "Arrêter"
+    "stopShowing": "Arrêter",
+    "showingPinned": "Affichée sur {board} maintenant · jusqu’à ce que vous la changiez",
+    "pinnedOn": "Épinglée sur {board} · jusqu’à ce que vous la changiez",
+    "changePinned": "Changer de page…",
+    "stopFailed": "Impossible de l’arrêter sur {board}. Elle y est toujours affichée.",
+    "substitutionSpace": "espace",
+    "substitutionDropped": "{from} supprimé"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Ne tient pas",
     "fitReport": "La ligne {line} fait {widest} sur {cols} colonnes",
     "nothingCut": "rien de coupé",
-    "missingOff": "{plugin} est désactivé dans Intégrations"
+    "missingOff": "{plugin} est désactivé dans Intégrations",
+    "renderAtRowTitle": "Aperçu à"
   },
   "templateCard": {
+    "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
+    "wrapsLonger": "Retour à la ligne à l'écran. Plus longue que les {cols} colonnes du tableau.",
+    "wrapsRow": "Ligne {row} : {note}",
     "lines": "{used} / {max} lignes",
     "rowsPastBoard": "{rows} > {max} rangées",
     "caret": "Lig {line}, Col {column}",

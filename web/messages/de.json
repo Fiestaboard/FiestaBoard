@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
     "discardChangedLine": "Zeile {line} ({text})",
-    "discardChangedLineEmpty": "Zeile {line} (leer)"
+    "discardChangedLineEmpty": "Zeile {line} (leer)",
+    "exportPageItem": "Seite exportieren…",
+    "importFromBoard": "Vom Board importieren…",
+    "importFromBoardHint": "Ersetzt die Vorlage durch das, was {board} gerade zeigt",
+    "exportOrImport": "Exportieren oder importieren"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "Die Vorlage durch das ersetzen, was das Board gerade zeigt",
     "syncFromBoard": "Vom Board importieren…",
     "alignment": "Ausrichtung:",
+    "nothingToUndo": "Nichts rückgängig zu machen",
+    "nothingToRedo": "Nichts wiederherzustellen",
     "undoAriaLabel": "Rückgängig",
     "redoAriaLabel": "Wiederholen",
     "cutAriaLabel": "Ausschneiden",
@@ -2913,7 +2919,12 @@
     "wrapLine": "Diese Zeile umbrechen",
     "clipboard": "Zwischenablage",
     "colorsHint": "Tippe auf eine Farbe, um am Cursor eine Kachel einzufügen. Das Fenster bleibt für weitere Kacheln geöffnet. Zum Schließen nach unten wischen, auf ✕ tippen oder Esc drücken.",
-    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition."
+    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition.",
+    "toolVariable": "Variable",
+    "toolColor": "Farbe",
+    "toolDraw": "Zeichnen",
+    "wrapOntoRowsBelow": "Diese Zeile in die Zeilen darunter umbrechen",
+    "colorsPopoverHint": "Bleibt offen · 1–8 wählen · Esc schließt"
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",
@@ -2924,7 +2935,15 @@
     "indexLabel": "Index: {index}",
     "configureHint": "Konfiguriere {arrayName} in den Einstellungen, um indizierte Variablen hier zu sehen.",
     "configureExample": "Beispiel:",
-    "noMatchingVariables": "Keine passenden Variablen gefunden."
+    "noMatchingVariables": "Keine passenden Variablen gefunden.",
+    "listLabel": "Variablen",
+    "hintMove": "bewegen",
+    "hintInsert": "einfügen",
+    "hintClose": "schließen",
+    "hintKeepText": "als Text behalten",
+    "noVariableMatches": "Keine Variable passt zu „{query}“",
+    "openIntegrations": "Integrationen öffnen",
+    "noneConfigured": "(Nichts eingerichtet)"
   },
   "login": {
     "signInTitle": "Bei FiestaBoard anmelden",
@@ -3924,7 +3943,9 @@
     "previewTarget": "Vorschauziel",
     "previewTargetTrigger": "Vorschau auf {target}",
     "discardDraft": "Verwerfen",
-    "lastSaved": "zuletzt gespeichert {time}"
+    "lastSaved": "zuletzt gespeichert {time}",
+    "moreGroupPreview": "Vorschau",
+    "moreGroupPage": "Seite"
   },
   "editorHeader": {
     "justNow": "gerade eben",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "Wird jetzt gezeigt",
     "overrideUntil": "Auf {board} bis {time}",
     "overrideUntilCancel": "Auf {board}, bis du es beendest",
-    "stopShowing": "Beenden"
+    "stopShowing": "Beenden",
+    "showingPinned": "Jetzt auf {board} · bis du sie änderst",
+    "pinnedOn": "Fest auf {board} · bis du sie änderst",
+    "changePinned": "Seite wechseln…",
+    "stopFailed": "Konnte auf {board} nicht gestoppt werden. Die Seite wird dort weiter angezeigt.",
+    "substitutionSpace": "Leerzeichen",
+    "substitutionDropped": "{from} entfällt"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "Passt nicht",
     "fitReport": "Zeile {line} ist {widest} von {cols} Spalten",
     "nothingCut": "nichts abgeschnitten",
-    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet"
+    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet",
+    "renderAtRowTitle": "Vorschau um"
   },
   "templateCard": {
+    "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
+    "wrapsLonger": "Auf dem Bildschirm umbrochen. Länger als die {cols} Spalten der Tafel.",
+    "wrapsRow": "Zeile {row}: {note}",
     "lines": "{used} / {max} Zeilen",
     "rowsPastBoard": "{rows} > {max} Zeilen",
     "caret": "Z {line}, Sp {column}",

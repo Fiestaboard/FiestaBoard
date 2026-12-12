@@ -26,6 +26,7 @@ import { lazy, type ReactElement, type ReactNode, Suspense, useId, useRef, useSt
 import { createPortal } from "react-dom";
 
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
+import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { useEditorToolbarPortal } from "@/hooks/use-editor-toolbar-portal";
 import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -95,7 +96,8 @@ export function PlainTemplateVariablePicker({
       <PopoverTrigger asChild ref={triggerRef}>
         {trigger}
       </PopoverTrigger>
-      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="max-h-[60dvh] overflow-y-auto p-3">
+      {/* The picker sizes itself (400 px, min(560px, 70vh)) and scrolls its own list (X-8). */}
+      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="w-auto overflow-hidden p-0">
         {content}
       </PopoverContent>
     </Popover>
@@ -158,8 +160,9 @@ export function PlainTemplateToolbar({
       )}
       style={touch ? { bottom, left, width: "auto" } : undefined}
     >
-      <PlainTemplateVariablePicker trigger={tool(t("variables"), <Variable />)} onInsert={onInsert} />
-      {tool(t("colors"), <Palette />, true)}
+      {/* The same tool names as the rich toolbar at every width (FABLE-2681). */}
+      <PlainTemplateVariablePicker trigger={tool(t("toolVariable"), <Variable />)} onInsert={onInsert} />
+      {tool(t("toolColor"), <Palette />, true)}
       {/* "Spacing", as the rich toolbar calls the same menu (UX-2-4). */}
       {tool(tCard("spacing"), <Type />, true)}
       {touch ? (
@@ -204,6 +207,12 @@ export function PlainTemplateToolbar({
   return (
     <>
       {touch ? portal && createPortal(toolbar, portal) : toolbar}
+      {/* A disabled Undo or Redo says why on hover, as Word does (W-12). */}
+      {!touch && (
+        <DisabledToolReasons
+          reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
+        />
+      )}
       <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
         <DialogContent
           finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}

@@ -51,6 +51,7 @@ import { useTranslations } from "@/i18n/translations";
 
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
+import { rowTileCounts } from "./utils/length-calculator";
 
 /** A single painted board cell within a stroke, in row/col board coordinates. */
 export interface StrokePaint {
@@ -214,6 +215,8 @@ interface TipTapTemplateEditorProps {
    * line count and the caret, is the editor's own.
    */
   cardTitle?: ReactNode;
+  /** Content for the card's quiet area under the rows (a new page's starter row, W-9). */
+  cardFooter?: ReactNode;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -278,6 +281,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       toolbarContainer,
       scrollMargin,
       cardTitle,
+      cardFooter,
     },
     ref,
   ) {
@@ -312,6 +316,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const [editorLineCount, setEditorLineCount] = useState(() => (value || "").split("\n").length);
     // Actual rendered pixel height of each board line (for gutter alignment)
     const [lineHeights, setLineHeights] = useState<number[]>(() => Array.from({ length: boardLines }, () => 24));
+    // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
+    const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
     const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
     const activeLineTop =
@@ -1091,6 +1097,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
         while (heights.length < boardLines) heights.push(24);
         setLineHeights(heights);
+        const tiles = rowTileCounts(editor.getJSON());
+        setRowTiles((current) =>
+          current.length === tiles.length && current.every((n, i) => n === tiles[i]) ? current : tiles,
+        );
       } catch {
         // ignore transient measurement errors
       }
@@ -1445,6 +1455,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // hold content (BB-E-18, UX-3-4).
     const totalRows = Math.max(editorLineCount, boardLines);
     const rowsPastBoard = totalRows - boardLines;
+    // A soft-wrapped row (a second visual line) and what its glyph says (W4-A).
+    const wrappedRows = lineHeights.flatMap((height, i) => (i < totalRows && height >= 40 ? [i] : []));
+    const wrapNote = (i: number) =>
+      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,
@@ -1550,7 +1564,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             </Flex>
             <Box
               data-slot="template-rows-area"
-              className="relative flex-1 cursor-text"
+              // With a footer the quiet area is the footer's, right under the rows (W-9).
+              className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
               style={{
                 padding: "0.75rem",
                 paddingTop: "0.5rem",
@@ -1575,6 +1590,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
+                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                editor.view.focus();
                 editor.chain().focus("end").run();
               }}
             >
@@ -1638,7 +1655,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                       {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
                       {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
                       {(lineHeights[i] ?? 24) >= 40 && (
-                        <Box data-testid="template-row-wraps" className="text-muted-foreground">
+                        // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                        <Box
+                          data-testid="template-row-wraps"
+                          title={wrapNote(i)}
+                          className="cursor-help text-muted-foreground"
+                        >
                           ↪
                         </Box>
                       )}
@@ -1665,9 +1687,32 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     </Text>
                   )}
                   <EditorContent editor={editor} />
+                  {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
+                  <Text className="sr-only" data-testid="template-row-wrap-notes">
+                    {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
+                  </Text>
                 </Box>
               </Flex>
             </Box>
+            {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
+                page's "Or start from" row (306:28127 draws it inside the card). */}
+            {cardFooter && (
+              <Box
+                data-slot="template-card-footer"
+                className="flex-1 cursor-text px-3 pb-3"
+                // Its empty stretch behaves as the rows area's: a click starts typing,
+                // on row 1 of an empty template, else at the end (Docs, VS Code).
+                onMouseDown={(event) => {
+                  if (event.button !== 0 || event.target !== event.currentTarget || !editor) return;
+                  event.preventDefault();
+                  editor.view.focus();
+                  if (empty) editor.commands.setTextSelection(1);
+                  else editor.chain().focus("end").run();
+                }}
+              >
+                {cardFooter}
+              </Box>
+            )}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

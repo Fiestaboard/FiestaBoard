@@ -1797,7 +1797,11 @@
     "discardChangesDisplaysKeep": "显示屏会继续显示已保存的版本。",
     "discardChangedLabel": "已更改",
     "discardChangedLine": "第 {line} 行（{text}）",
-    "discardChangedLineEmpty": "第 {line} 行（空白）"
+    "discardChangedLineEmpty": "第 {line} 行（空白）",
+    "exportPageItem": "导出页面…",
+    "importFromBoard": "从展板导入…",
+    "importFromBoardHint": "用 {board} 当前显示的内容替换模板",
+    "exportOrImport": "导出或导入"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",
@@ -2867,6 +2871,8 @@
     "syncFromBoardTooltip": "用展板当前显示的内容替换模板",
     "syncFromBoard": "从展板导入…",
     "alignment": "对齐:",
+    "nothingToUndo": "没有可撤销的操作",
+    "nothingToRedo": "没有可重做的操作",
     "undoAriaLabel": "撤销",
     "redoAriaLabel": "重做",
     "cutAriaLabel": "剪切",
@@ -2913,7 +2919,12 @@
     "wrapLine": "此行自动换行",
     "clipboard": "剪贴板",
     "colorsHint": "点击颜色即可在光标处插入色块。面板保持打开，方便连续添加；向下滑动、点击 ✕ 或按 Esc 关闭。",
-    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。"
+    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。",
+    "toolVariable": "变量",
+    "toolColor": "颜色",
+    "toolDraw": "绘制",
+    "wrapOntoRowsBelow": "将此行折到下面的行",
+    "colorsPopoverHint": "保持打开 · 1–8 选择 · Esc 关闭"
   },
   "variablePicker": {
     "noVariablesAvailable": "没有可用的变量",
@@ -2924,7 +2935,15 @@
     "indexLabel": "索引:{index}",
     "configureHint": "在设置中配置 {arrayName} 以在此查看索引变量。",
     "configureExample": "示例:",
-    "noMatchingVariables": "未找到匹配的变量。"
+    "noMatchingVariables": "未找到匹配的变量。",
+    "listLabel": "变量",
+    "hintMove": "移动",
+    "hintInsert": "插入",
+    "hintClose": "关闭",
+    "hintKeepText": "保留为文本",
+    "noVariableMatches": "没有与“{query}”匹配的变量",
+    "openIntegrations": "打开集成",
+    "noneConfigured": "（未配置）"
   },
   "login": {
     "signInTitle": "登录 FiestaBoard",
@@ -3924,7 +3943,9 @@
     "previewTarget": "预览目标",
     "previewTargetTrigger": "在 {target} 上预览",
     "discardDraft": "放弃",
-    "lastSaved": "上次保存 {time}"
+    "lastSaved": "上次保存 {time}",
+    "moreGroupPreview": "预览",
+    "moreGroupPage": "页面"
   },
   "editorHeader": {
     "justNow": "刚刚",
@@ -4349,7 +4370,13 @@
     "showingNowGroup": "正在显示",
     "overrideUntil": "在 {board} 上显示至 {time}",
     "overrideUntilCancel": "在 {board} 上显示,直到你停止",
-    "stopShowing": "停止"
+    "stopShowing": "停止",
+    "showingPinned": "正在 {board} 上显示 · 直到你更改",
+    "pinnedOn": "固定在 {board} 上 · 直到你更改",
+    "changePinned": "更换页面…",
+    "stopFailed": "无法在 {board} 上停止，页面仍在显示。",
+    "substitutionSpace": "空格",
+    "substitutionDropped": "{from} 被省略"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4519,13 @@
     "doesNotFit": "放不下",
     "fitReport": "第 {line} 行占 {cols} 列中的 {widest} 列",
     "nothingCut": "无截断",
-    "missingOff": "{plugin} 已在集成中关闭"
+    "missingOff": "{plugin} 已在集成中关闭",
+    "renderAtRowTitle": "预览时间"
   },
   "templateCard": {
+    "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
+    "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
+    "wrapsRow": "第 {row} 行：{note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",

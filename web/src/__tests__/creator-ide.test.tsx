@@ -15,7 +15,13 @@ import { server } from "./mocks/server";
 // The sidebar's global current board. A test may point it at another display
 // than the page's own (UX-6-1).
 const sidebar = vi.hoisted(() => ({ currentBoardId: "den", loading: false }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }));
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+  warning: vi.fn(),
+  dismiss: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@/components/current-board-context", () => {
   const boards = [
@@ -416,6 +422,33 @@ describe("Creator IDE at 1024 px and wider", () => {
     expect(within(console).getByRole("tab", { name: "Sent" })).toBeInTheDocument();
     expect(await within(console).findByText("#REF · Row 2")).toBeInTheDocument();
     expect(await within(console).findByText(/Sent: .* to Den TV · 1 substitution \(é → E\)/)).toBeInTheDocument();
+  });
+
+  // W-11: "1 substitution (· → )" read as nothing; a blank tile is a space.
+  it("names a blank-tile substitution as a space in the Sent line", async () => {
+    mockHub();
+    server.use(
+      http.post("/api/templates/render", () =>
+        HttpResponse.json({
+          rendered: "",
+          lines: [],
+          line_count: 0,
+          charset: "x",
+          charset_issues: [
+            {
+              row: 0,
+              col: 1,
+              reason: "char",
+              token: { type: "char", value: "·" },
+              fallback: { type: "char", value: " " },
+            },
+          ],
+        }),
+      ),
+    );
+    renderIde();
+    const console = await screen.findByRole("region", { name: "Console" });
+    expect(await within(console).findByText(/Sent: .* to Den TV · 1 substitution \(· → space\)/)).toBeInTheDocument();
   });
 
   it("is a Parts outline on a single-display page: no rows that repeat the header, no apologies (UX-5-2, M2)", async () => {
@@ -1198,6 +1231,144 @@ describe("Inspector tabs", () => {
     fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(cleared).toEqual(["den"]));
     await waitFor(() => expect(screen.queryByText("Showing on Den TV now · until 4:00 PM")).not.toBeInTheDocument());
+  });
+
+  // FABLE-2662 deferral 3: a Stop the hub refused says so; the page is still live.
+  it("says when Stop fails and keeps the Show now row", async () => {
+    mockHub({ live: false });
+    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    server.use(
+      http.get("/api/schedules/active/page", ({ request }) =>
+        HttpResponse.json({
+          page_id: "other",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "13:10",
+          current_day: "friday",
+          default_page_id: null,
+          temporary_override:
+            new URL(request.url).searchParams.get("board_id") === "den"
+              ? { active: true, page_id: PAGE, expires_at: expires, board_id: "den" }
+              : { active: false },
+        }),
+      ),
+      http.delete("/api/settings/temporary-override", () =>
+        HttpResponse.json({ detail: "Hub unreachable" }, { status: 502 }),
+      ),
+    );
+    renderIde();
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Couldn’t stop it on Den TV. It’s still showing there.", {
+        id: "stop-den",
+      }),
+    );
+    expect(within(group).getByText("On Den TV until 4:00 PM")).toBeInTheDocument();
+    expect(screen.getByText("Showing on Den TV now · until 4:00 PM")).toBeInTheDocument();
+  });
+
+  // FABLE-2675: a failed Stop's toast goes once a retried Stop works.
+  it("clears the Stop failure toast when a retry succeeds", async () => {
+    mockHub({ live: false });
+    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    const hub = { override: true, fails: true };
+    server.use(
+      http.get("/api/schedules/active/page", ({ request }) =>
+        HttpResponse.json({
+          page_id: "other",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "13:10",
+          current_day: "friday",
+          default_page_id: null,
+          temporary_override:
+            hub.override && new URL(request.url).searchParams.get("board_id") === "den"
+              ? { active: true, page_id: PAGE, expires_at: expires, board_id: "den" }
+              : { active: false },
+        }),
+      ),
+      http.delete("/api/settings/temporary-override", () => {
+        if (hub.fails) return HttpResponse.json({ detail: "Hub unreachable" }, { status: 502 });
+        hub.override = false;
+        return HttpResponse.json({ revert_mode: "schedule" });
+      }),
+    );
+    renderIde();
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.dismiss).not.toHaveBeenCalledWith("stop-den");
+    hub.fails = false;
+    await waitFor(() => expect(within(group).getByRole("button", { name: "Stop" })).toBeEnabled());
+    fireEvent.click(within(group).getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(toast.dismiss).toHaveBeenCalledWith("stop-den"));
+  });
+
+  // FABLE-2675: a timed hold from the pin's Change page names the page that comes back, as Home does.
+  it("names the pinned page as the one that comes back after a timed hold", async () => {
+    mockHub({ live: false });
+    server.use(
+      // Both pages fit Den TV's 29 × 12 grid, so the dialog lists them.
+      http.get("/api/v1/pages", () =>
+        HttpResponse.json({
+          pages: [
+            { id: PAGE, name: "Commute", device_type: "panel", grid_rows: 12, grid_cols: 29 },
+            { id: "brunch", name: "Weekend brunch", device_type: "panel", grid_rows: 12, grid_cols: 29 },
+          ],
+          total: 2,
+        }),
+      ),
+      http.get("/api/schedules/active/page", ({ request }) =>
+        HttpResponse.json({
+          page_id: new URL(request.url).searchParams.get("board_id") === "den" ? PAGE : "other",
+          source: "manual",
+          schedule_enabled: false,
+          current_time: null,
+          current_day: null,
+          default_page_id: null,
+          temporary_override: { active: false },
+        }),
+      ),
+    );
+    renderIde();
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    fireEvent.click(within(group).getByRole("button", { name: "Change page…" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Weekend brunch/ }));
+    fireEvent.click(await within(dialog).findByRole("radio", { name: /15 min/ }));
+    expect(await within(dialog).findByText(/then Commute comes back\./)).toBeInTheDocument();
+  });
+
+  // FABLE-2662 deferral 1: "Until I cancel" in Manual Mode pins the page. Clearing a
+  // pin does not take it off the board, so the row offers Home's change, not a Stop.
+  it("leads Shows on with a Manual Mode pin, worded as the state line words it", async () => {
+    mockHub({ live: false });
+    server.use(
+      http.get("/api/schedules/active/page", ({ request }) => {
+        const board = new URL(request.url).searchParams.get("board_id");
+        return HttpResponse.json({
+          page_id: board === "den" ? PAGE : "other",
+          source: "manual",
+          schedule_enabled: false,
+          current_time: null,
+          current_day: null,
+          default_page_id: null,
+          temporary_override: { active: false },
+        });
+      }),
+    );
+    renderIde();
+    expect(await screen.findByText("Showing on Den TV now · until you change it")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    expect(within(group).getByText("Pinned on Den TV · until you change it")).toBeInTheDocument();
+    expect(within(group).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+    fireEvent.click(within(group).getByRole("button", { name: "Change page…" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Den TV");
   });
 
   it("makes a copy for another display and shows the crop report", async () => {
