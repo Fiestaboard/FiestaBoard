@@ -127,8 +127,14 @@ describe("PageBuilder — Import from board", () => {
     return user;
   }
 
+  // X-7: Import from board… lives in the header's Export ▾ menu, not the toolbar.
+  async function openImport(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) }));
+  }
+
   async function replaceFromBoard(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole("button", { name: IMPORT }));
+    await openImport(user);
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Replace this template with what Flagship shows now?");
     const replace = await screen.findByRole("button", { name: "Replace template" });
@@ -137,17 +143,35 @@ describe("PageBuilder — Import from board", () => {
     await waitFor(() => expect(editorText()).toContain("SUNNY"));
   }
 
-  it("offers Import from board… on a new page and on a saved page", async () => {
+  it("offers Import from board… under Export on a new page and on a saved page", async () => {
+    const user = userEvent.setup();
     const { unmount } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: TestWrapper });
-    expect(await screen.findByRole("button", { name: IMPORT })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    expect(await screen.findByRole("menuitem", { name: /^Export page…/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: new RegExp(`^${IMPORT}`) })).toBeInTheDocument();
     unmount();
     render(<PageBuilder pageId="tpl-1" onClose={vi.fn()} />, { wrapper: TestWrapper });
-    expect(await screen.findByRole("button", { name: IMPORT })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    expect(await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) })).toBeInTheDocument();
+  });
+
+  it("says under Import from board… what it replaces, naming the board", async () => {
+    const user = await openSavedTemplate();
+    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    const item = await screen.findByRole("menuitem", { name: new RegExp(`^${IMPORT}`) });
+    expect(item).toHaveTextContent("Replaces the template with what Flagship shows now");
+  });
+
+  it("still exports the page from the Export menu", async () => {
+    const user = await openSavedTemplate();
+    await user.click(await screen.findByRole("button", { name: "Export page" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Export page…/ }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("asks first: the click opens a dialog and leaves the template alone", async () => {
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: IMPORT }));
+    await openImport(user);
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(editorText()).toContain("HELLO");
@@ -156,7 +180,7 @@ describe("PageBuilder — Import from board", () => {
 
   it("reads the page's own board", async () => {
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: IMPORT }));
+    await openImport(user);
     await waitFor(() => expect(currentDisplayUrls).toHaveLength(1));
     expect(new URL(currentDisplayUrls[0]).searchParams.get("board_id")).toBe("default");
   });
@@ -216,7 +240,7 @@ describe("PageBuilder — Import from board", () => {
       ),
     );
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: IMPORT }));
+    await openImport(user);
     expect(await screen.findByText("Flagship is showing nothing")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Replace template" })).not.toBeInTheDocument();
@@ -230,7 +254,7 @@ describe("PageBuilder — Import from board", () => {
       ),
     );
     const user = await openSavedTemplate();
-    await user.click(await screen.findByRole("button", { name: IMPORT }));
+    await openImport(user);
     expect(await screen.findByText("Flagship shows a page of another size")).toBeInTheDocument();
     expect(screen.getByRole("alertdialog")).toHaveTextContent("make a copy sized for it from Inspector › Shows on");
     expect(screen.queryByRole("button", { name: "Replace template" })).not.toBeInTheDocument();

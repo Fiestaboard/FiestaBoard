@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -63,7 +64,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronLeft,
+  Download,
   Ellipsis,
   FileQuestion,
   Play,
@@ -2928,25 +2931,47 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const secondaryActions = (
     <TooltipProvider skipDelayDuration={0}>
       <Flex align="center" gap="1.5" className="flex-wrap">
-        {/* Export: on every page, saved or not, and it exports the editor's
-            current content, as Docs does (UX-1-4). 1024–1279: icon + tooltip (D8). */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="secondary"
-              size="lg"
-              className={cn("gap-1.5", compactHeader ? "px-3" : "px-4 text-sm")}
-              onClick={openExport}
-              aria-label={t("exportPageAriaLabel")}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {!compactHeader && t("exportPage")}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <Text>{t("exportPageTooltip")}</Text>
-          </TooltipContent>
-        </Tooltip>
+        {/* Export ▾: on every page, saved or not, and it exports the editor's
+            current content, as Docs does (UX-1-4). Import from board… moved here
+            from the template toolbar (X-7, 07c 435:58992). 1024–1279: icon + tooltip (D8). */}
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className={cn("gap-1.5", compactHeader ? "px-3" : "px-4 text-sm")}
+                  aria-label={t("exportPageAriaLabel")}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {!compactHeader && t("exportPage")}
+                  <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>
+              <Text>{t("exportPageTooltip")}</Text>
+            </TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuItem onClick={openExport}>
+              <Upload aria-hidden className="size-4" />
+              {t("exportPageItem")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setImportOpen(true)} className="items-start">
+              <Download aria-hidden className="mt-0.5 size-4" />
+              <Stack gap="0.5">
+                <Text as="span" size="sm">
+                  {t("importFromBoard")}
+                </Text>
+                <Text as="span" size="xs" tone="muted">
+                  {t("importFromBoardHint", { board: previewBoard?.name ?? tTouch("thisDisplay") })}
+                </Text>
+              </Stack>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </Flex>
     </TooltipProvider>
   );

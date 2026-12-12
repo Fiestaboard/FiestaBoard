@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRef } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -204,7 +205,9 @@ describe("Export and Delete (UX-1-4, UX-8-4)", () => {
     fireEvent.change(nameField(), { target: { value: "Not saved yet" } });
     const exportButton = screen.getByRole("button", { name: /export page/i });
     expect(exportButton).toBeEnabled();
-    fireEvent.click(exportButton);
+    // Export ▾ is a menu now: Export page… · Import from board… (X-7).
+    await userEvent.click(exportButton);
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Export page…/ }));
     const dialog = await screen.findByRole("dialog");
     const share = (within(dialog).getAllByRole("textbox")[0] as HTMLTextAreaElement).value;
     const json = JSON.parse(atob(share.replace(/-/g, "+").replace(/_/g, "/")));
