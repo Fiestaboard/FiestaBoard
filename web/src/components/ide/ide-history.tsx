@@ -127,7 +127,8 @@ export function IdeHistory({ ide, pageId }: { ide: CreatorIdeState; pageId: stri
   const labels = {
     overview: t("overview"),
     draft: t("stateDraft"),
-    live: t("stateLive"),
+    // X-17: the published version, whether or not a display shows it now.
+    live: t("statePublished"),
     compare: t("compare"),
     restore: t("restore"),
     restoring: t("restoring"),

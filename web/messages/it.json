@@ -56,7 +56,9 @@
   },
   "metadata": {
     "appTitle": "Pannello FiestaBoard",
-    "appDescription": "Centro di controllo per il tuo display split-flap"
+    "appDescription": "Centro di controllo per il tuo display split-flap",
+    "titleFormat": "{name} · FiestaBoard",
+    "newPage": "Nuova pagina"
   },
   "navigation": {
     "home": "Home",
@@ -322,8 +324,8 @@
     "createFirstPage": "Crea la tua prima pagina",
     "importPage": "Importa",
     "importDialogTitle": "Importa pagina",
-    "importDialogDescription": "Incolla una stringa di condivisione per aggiungere una pagina alla tua raccolta.",
-    "importDialogPlaceholder": "Incolla qui la stringa di condivisione...",
+    "importDialogDescription": "Incolla un codice pagina per aggiungerla a Pagine.",
+    "importDialogPlaceholder": "Incolla qui un codice pagina…",
     "importDialogCancel": "Annulla",
     "importDialogImport": "Importa",
     "importDialogImporting": "Importazione...",
@@ -351,10 +353,19 @@
     "duplicate": "Duplica",
     "cardEdited": "Modificata {when}",
     "cardScheduled": "Programma {time}",
-    "exportShareString": "Esporta stringa di condivisione",
-    "deletePage": "Elimina pagina…",
+    "deletePage": "Elimina…",
     "toastDuplicated": "Creata «{name}»",
-    "actionFailed": "Operazione non riuscita. Riprova."
+    "actionFailed": "Operazione non riuscita. Riprova.",
+    "openPage": "Apri",
+    "showNowMenu": "Mostra ora…",
+    "renameMenu": "Rinomina…",
+    "renameDialogTitle": "Rinomina pagina",
+    "renameLabel": "Nome pagina",
+    "renameAction": "Rinomina",
+    "toastRenamed": "Rinominata in «{name}»",
+    "exportMenu": "Esporta…",
+    "renameConflict": "Questa pagina è stata modificata altrove. Riprova.",
+    "renameNameTaken": "Un’altra pagina si chiama già «{name}»."
   },
   "collections": {
     "title": "Caroselli",
@@ -1768,11 +1779,11 @@
     "exportPageAriaLabel": "Esporta pagina",
     "exportPageTooltip": "Esporta pagina",
     "exportDisabledTooltip": "Salva le modifiche prima di esportare",
-    "exportFailed": "Impossibile ottenere la stringa di condivisione",
+    "exportFailed": "Impossibile ottenere il codice della pagina",
     "exportDialogTitle": "Esporta pagina",
-    "exportDialogDescription": "Copia questa stringa di condivisione per condividere la tua pagina con altri.",
-    "exportStringAriaLabel": "Stringa di condivisione",
-    "exportCopyAriaLabel": "Copia stringa di condivisione",
+    "exportDialogDescription": "Copia il codice della pagina per condividerla con altri.",
+    "exportStringAriaLabel": "Codice pagina",
+    "exportCopyAriaLabel": "Copia codice pagina",
     "notesWideOption": "{count} in larghezza",
     "notesTallOption": "{count} in altezza",
     "transitionMenuTitle": "Transizione",
@@ -4271,7 +4282,6 @@
     "noLogic": "Questa pagina non ha formule.",
     "overview": "OVERVIEW",
     "stateDraft": "Bozza",
-    "stateLive": "Live",
     "compare": "Confronta",
     "comparison": "Confronto versioni",
     "restore": "Ripristina",
@@ -4323,7 +4333,8 @@
     "liveOn": "In onda su {board}",
     "deletePage": "Elimina pagina…",
     "deletePageDetail": "La rimuove da tutte le programmazioni e raccolte",
-    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia"
+    "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia",
+    "statePublished": "Pubblicata"
   },
   "ideQuiet": {
     "scheduledWindow": "{days} {window} su {board}",
