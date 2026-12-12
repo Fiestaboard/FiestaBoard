@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страниц}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Не удалось загрузить страницы.",
     "selectPageLabel": "ВЫБРАТЬ СТРАНИЦУ",
     "loadingPreviewAriaLabel": "Загрузка предпросмотра",
     "loadingPreviewsAriaLabel": "Загрузка предпросмотров",
