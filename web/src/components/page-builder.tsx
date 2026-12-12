@@ -136,7 +136,6 @@ import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { setChipsShow, useChipsShow } from "@/components/tiptap-template-editor/chips-show";
 import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
 import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
-import { EditorModeSwitch } from "@/components/tiptap-template-editor/components/EditorModeSwitch";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
   DrawHistoryEvent,
