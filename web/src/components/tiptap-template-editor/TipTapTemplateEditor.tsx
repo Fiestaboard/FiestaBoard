@@ -239,6 +239,8 @@ interface TipTapTemplateEditorProps {
    * and entering Draw moves nothing (X-6, FABLE-2682).
    */
   reserveCaptionLine?: boolean;
+  /** One-based lines the hub measured past the board's width (the overflow card's): only these get the cut mark (Y-1). */
+  cutLines?: readonly number[];
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -306,6 +308,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       cardFooter,
       boardName,
       reserveCaptionLine = false,
+      cutLines,
     },
     ref,
   ) {
@@ -1114,11 +1117,13 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     });
     // X-1: the cut text is underlined where it is typed, on lines that do not wrap.
     const wrapsKey = effectiveWrapEnabled.map((on) => (on ? 1 : 0)).join("");
+    const cutLinesKey = (cutLines ?? []).join(",");
     useEffect(() => {
       if (!editor || editor.isDestroyed) return;
       const wraps = Array.from(wrapsKey, (on) => on === "1");
-      editor.view.dispatch(setOverflowCut(editor.state.tr, { width: boardWidth, wraps }));
-    }, [editor, boardWidth, wrapsKey]);
+      const lines = cutLinesKey ? cutLinesKey.split(",").map(Number) : [];
+      editor.view.dispatch(setOverflowCut(editor.state.tr, { width: boardWidth, wraps, cutLines: lines }));
+    }, [editor, boardWidth, wrapsKey, cutLinesKey]);
 
     // Imperative paint API used by draw mode. Each stroke is applied as a
     // single row-scoped ProseMirror transaction (see buildStrokeTransaction)
