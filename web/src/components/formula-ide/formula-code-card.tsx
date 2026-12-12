@@ -16,7 +16,7 @@ import { history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, Prec, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, WidgetType } from "@codemirror/view";
-import { Badge, Box, Button, Card, CardContent, Flex, List, ListItem, Text } from "@fiestaboard/ui";
+import { Badge, Box, Button, Card, CardContent, Flex, Text } from "@fiestaboard/ui";
 import { tags } from "@lezer/highlight";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -27,9 +27,10 @@ import { api } from "@/lib/api";
 import type { FunctionSignatureEntry } from "@/lib/api/templates";
 import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { completionContext, matchFunctions } from "@/lib/formula-ide/autocomplete";
-import { flattenFormula, iterationCount, lineValueHints, prettyPrint } from "@/lib/formula-ide/pretty";
+import { flattenFormula, iterationCount, lineValueHints, printFormula } from "@/lib/formula-ide/pretty";
 import { cn } from "@/lib/utils";
 
+import { FormulaResultRow } from "./formula-result-row";
 import { WorkbenchHeader } from "./workbench-header";
 import type { WorkbenchProps } from "./workbench-types";
 
@@ -181,6 +182,21 @@ function completionSource(
   };
 }
 
+/**
+ * Esc in the code editor. A list that is drawn, even while completion
+ * re-queries for about 100 ms after a keystroke (status "pending"), takes the
+ * Esc: it closes and the formula stays (W4-A, FABLE-2661). A query pending with
+ * no list drawn would otherwise swallow the key, so it is dropped and the Esc
+ * goes on to the editor's Cancel.
+ */
+export function escapeCompletion(view: EditorView): boolean {
+  const status = completionStatus(view.state);
+  const drawn = view.dom.querySelector(".cm-tooltip-autocomplete") !== null;
+  if (status === null && !drawn) return false;
+  closeCompletion(view);
+  return drawn || status === "active";
+}
+
 export function FormulaCodeCard(props: WorkbenchProps) {
   const { open, setOpen, formula, iteration: baseIteration } = props;
   const trace =
@@ -195,8 +211,8 @@ export function FormulaCodeCard(props: WorkbenchProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const original = open?.expression ?? "";
-  const printed = useMemo(() => prettyPrint(original), [original]);
-  const [text, setText] = useState(() => (open?.draft != null ? prettyPrint(open.draft).text : printed.text));
+  const printed = useMemo(() => printFormula(original), [original]);
+  const [text, setText] = useState(() => (open?.draft != null ? printFormula(open.draft).text : printed.text));
   const [iteration, setIteration] = useState(baseIteration);
   const [validation, setValidation] = useState<{
     state: "idle" | "validating" | "valid" | "invalid";
@@ -263,6 +279,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
       parent: host.current,
       state: EditorState.create({
         doc: text,
+        // A new formula reopened with its cancelled draft resumes at the end, so
+        // typing carries on (FABLE-2676); an existing chip opens at the start.
+        ...(!open?.expression && open?.draft ? { selection: { anchor: text.length } } : {}),
         extensions: [
           lineNumbers(),
           formulaLanguage,
@@ -271,21 +290,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
           hintField,
           history(),
           EditorView.contentAttributes.of({ "aria-labelledby": labelId, "aria-describedby": noteId }),
-          // Esc closes a completion list that shows. A query still pending
-          // just after a keystroke shows nothing, so Esc there is the editor's
-          // Cancel, not a swallowed key (completion's own Esc would eat it). Before
-          // autocompletion(), so this runs first at the same precedence.
-          Prec.highest(
-            keymap.of([
-              {
-                key: "Escape",
-                run: (target) => {
-                  if (completionStatus(target.state) === "pending") closeCompletion(target);
-                  return false;
-                },
-              },
-            ]),
-          ),
+          // Esc closes a completion list that shows, and only that. Ahead of
+          // autocompletion() at the same precedence, so this runs first.
+          Prec.highest(keymap.of([{ key: "Escape", run: escapeCompletion }])),
           autocompletion({
             override: [
               completionSource(
@@ -382,17 +389,13 @@ export function FormulaCodeCard(props: WorkbenchProps) {
           className="mt-2 max-h-72 overflow-auto rounded-lg border bg-background"
           data-testid="formula-code"
         />
-        {validation.state === "invalid" && validation.errors.length > 0 && (
-          <List className="mt-1">
-            {validation.errors.map((message) => (
-              <ListItem key={message}>
-                <Text size="xs" tone="destructive">
-                  {message}
-                </Text>
-              </ListItem>
-            ))}
-          </List>
-        )}
+        {/* Y-6: what the formula puts on the board, or why it puts nothing there. */}
+        <FormulaResultRow
+          expression={validation.state === "valid" ? expression : ""}
+          invalid={validation.state === "invalid" ? (validation.errors[0] ?? t("invalid")) : null}
+          line={formula?.line ?? open.line ?? null}
+          boardRows={props.rendered.length}
+        />
         {/* Figma 111:30911: the hint or item stepper on the left, Cancel and Update on the right. */}
         <Flex align="center" justify="between" gap="3" className="mt-3">
           {total > 1 ? (
@@ -424,8 +427,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
             </Flex>
           ) : (
             // Only when there were values to hide; where they come from is their tooltip (W-5).
+            // Docked, it otherwise says how to close it and what comes back (Y-6).
             <Text size="xs" tone="muted" className="min-w-0 flex-1">
-              {trace && !unedited ? t("hintsStale") : null}
+              {trace && !unedited ? t("hintsStale") : props.placement === "sheet" ? null : t("workbenchFooter")}
             </Text>
           )}
           <Flex gap="2" className="shrink-0">

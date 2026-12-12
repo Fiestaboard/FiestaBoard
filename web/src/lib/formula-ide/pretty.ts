@@ -85,6 +85,17 @@ export function prettyPrint(expr: string): { text: string; lines: Array<LineRang
   return { text, lines };
 }
 
+/** A formula this short opens on one line (FABLE-WALK-4 Y-6, 448:72407). */
+export const ONE_LINE_FORMULA_MAX = 60;
+
+/** How the workbench opens a formula: on one line when it is short, else pretty-printed. */
+export function printFormula(expr: string): { text: string; lines: Array<LineRange | null> } {
+  const text = expr.trim();
+  if (text.length > ONE_LINE_FORMULA_MAX || text.includes("\n")) return prettyPrint(expr);
+  const from = expr.indexOf(text);
+  return { text, lines: [text ? { from, to: from + text.length } : null] };
+}
+
 /** Collapse printed text back to one line (the original `unformatFormula`). */
 export function flattenFormula(text: string): string {
   let result = "";

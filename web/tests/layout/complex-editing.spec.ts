@@ -60,7 +60,9 @@ const pages = {
       "",
       // Data bands two rows apart (W-10: only rows with data get a band).
       "{{red}} FRIDAY FISH FRY",
-      ...blank(11),
+      // X-5: plain text under the part is not the band's: it stays "Row 12".
+      "ALL WEEK",
+      ...blank(10),
       "NOW POURING COLD BREW  HOUSE CHAI  OAT LATTE  SPECIALS",
     ],
     line_metadata: meta(24),
@@ -92,6 +94,18 @@ const pages = {
     grid_cols: 29,
     template: ["", "    LOBBY MENU", "", "  COFFEE               $3", "  TEA                  $2", ...blank(7)],
     line_metadata: meta(12),
+  },
+  // FABLE-WALK-6 F6-8: Den TV's `countdown` band label was cut (48 of 51 px).
+  "den-countdown": {
+    id: "den-countdown",
+    name: "Den countdown",
+    type: "template",
+    device_type: "panel",
+    // 14 rows: a big board, so the template card draws its bands (Den TV, 29 × 14).
+    grid_rows: 14,
+    grid_cols: 29,
+    template: ["{{countdown.event_name}}", "", "{{date_time.day_of_week}}", ...blank(11)],
+    line_metadata: meta(14),
   },
 } as const;
 type PageId = keyof typeof pages;
@@ -245,9 +259,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(/rendered length per row/)).toHaveCount(0);
       const bands = page.getByRole("list", { name: "Row bands" });
       await expect(bands).toBeVisible();
-      // W-10: data rows only, named for the part; plain text such as THIS WEEK gets no band.
-      await expect(bands.getByText("date_time", { exact: true })).toBeVisible();
-      await expect(bands.getByText("THIS WEEK", { exact: true })).toHaveCount(0);
+      // W-10: data rows only, named for the part; plain text such as THIS WEEK and
+      // a colour run get no band (Y-4). 96 columns leave no room for labels: a rail.
+      await expect(bands.getByTestId("row-band")).toHaveCount(1);
+      await expect(bands.getByTestId("row-band")).toHaveAccessibleName("date_time · line 10");
       await finish(page, testInfo, `impl-1440-${theme}-big-board`);
 
       // Tile md crops the board: the minimap appears, the page stays inside the viewport.
@@ -312,33 +327,74 @@ for (const theme of ["light", "dark"] as const) {
       expect(Math.abs(filled!.y + filled!.height - (host.y + host.height))).toBeLessThanOrEqual(2);
     });
 
-    test("1440: band labels are one clamped line, never overlap, and the gutters stay on Ctrl+End (UX-3-1)", async ({
+    // FABLE-WALK-4 Y-4 (445:72720): when labels would squeeze the text under
+    // columns × 10 px (96 columns here), the bands are a 12 px rail in the card's
+    // gutter whose name and line show on hover; the card scrolls sideways.
+    test("1440: a 96-column board's bands are a rail inside the card, and the gutter stays on Ctrl+End (Y-4, UX-3-1)", async ({
       page,
     }) => {
       await openEditor(page, "lobby-this-week", 1440, theme);
-      const bands = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band");
-      await expect(bands.first()).toBeVisible();
+      const lane = page.locator('[data-slot="template-card"] [data-slot="template-band-lane"]');
+      await expect(lane).toHaveAttribute("data-lane", "rail");
+      const bands = lane.getByTestId("row-band");
+      await expect(bands.first()).toBeAttached();
       const boxes = await bands.evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
-          const label = el.querySelector('[data-slot="row-band-label"]')!.getBoundingClientRect();
-          return { top: r.top, bottom: r.bottom, label: label.height, title: el.getAttribute("title") };
+          return { top: r.top, bottom: r.bottom, width: r.width, title: el.getAttribute("aria-label") };
         }),
       );
       for (const box of boxes) {
-        expect(box.label).toBeLessThanOrEqual(16);
+        expect(box.width).toBeLessThanOrEqual(12);
         expect(box.title).toBeTruthy();
       }
       for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+      // Nothing sticks out of the page: the ruler and the text scroll inside the card.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       await page.locator('[contenteditable="true"]').click();
       await page.keyboard.press("Control+End");
       await expect(page.getByTestId("template-card-meta")).toContainText("Ln 24");
-      const gutter = await page.getByRole("list", { name: "Row bands" }).boundingBox();
-      const number = await page.locator('[data-slot="template-card"] .select-none').first().boundingBox();
-      for (const box of [gutter!, number!]) {
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(1440);
-      }
+      const card = (await page.locator('[data-slot="template-card"]').boundingBox())!;
+      const gutter = (await page.locator('[data-slot="template-gutter"]').boundingBox())!;
+      expect(gutter.x).toBeGreaterThan(card.x);
+      expect(gutter.x + gutter.width).toBeLessThan(card.x + card.width);
+    });
+
+    // FABLE-WALK-6 F6-8: the band lane is as wide as its longest label.
+    test("1440: every band label reads whole (F6-8)", async ({ page }) => {
+      await openEditor(page, "den-countdown", 1440, theme);
+      const labels = page
+        .getByRole("list", { name: "Row bands" })
+        .getByTestId("row-band")
+        .locator('[data-slot="row-band-label"]');
+      await expect(labels).toHaveCount(2);
+      await expect(labels.first()).toHaveText("countdown");
+      const cut = await labels.evaluateAll((els) =>
+        els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      );
+      expect(cut).toEqual([]);
+      // No ellipsis: a label that cannot fit drops (the rail and its tooltip), never "countdo…".
+      const overflow = await labels.evaluateAll((els) => els.map((el) => getComputedStyle(el).textOverflow));
+      expect(overflow.every((value) => value !== "ellipsis")).toBe(true);
+      // W8-B (#2691): the ruler row has a slot a caption can sit in.
+      await expect(page.locator('[data-slot="template-card"] [data-slot="template-ruler"]')).toBeVisible();
+    });
+
+    // FABLE-WALK-3 X-5: a band says the line its part is on and ends there.
+    test("1440: a band is exactly its part's rows (X-5)", async ({ page }) => {
+      await openEditor(page, "lobby-this-week", 1440, theme);
+      const band = page.getByRole("list", { name: "Row bands" }).getByTestId("row-band");
+      await expect(band).toHaveAccessibleName("date_time · line 10");
+      const rows = page.locator('[data-slot="template-card"] .ProseMirror p');
+      await expect(rows.first()).toBeVisible();
+      const [bandBox, lineHeight] = await Promise.all([
+        band.boundingBox(),
+        page
+          .locator('[data-slot="template-card"] .ProseMirror')
+          .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)),
+      ]);
+      // One line, not the blank one under it.
+      expect(bandBox!.height).toBeLessThan(lineHeight * 1.5);
     });
 
     test("1440: note array has Note focus and a clear seam check", async ({ page }, testInfo) => {

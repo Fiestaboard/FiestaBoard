@@ -47,11 +47,11 @@ test.describe("Editor breakpoint contracts with a fine pointer", () => {
     test(`Colors uses ${width < 640 ? "a sheet" : "an anchored picker"} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1024 });
       await openEditor(page);
-      await page.locator(TOUCH_TOOLS).getByRole("button", { name: "Colors", exact: true }).click();
+      await page.locator(TOUCH_TOOLS).getByRole("button", { name: "Color", exact: true }).click();
       const sheet = page.locator('[data-slot="sheet-content"]');
       if (width < 640) {
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByText("Colors", { exact: true }).first()).toBeVisible();
+        await expect(sheet.getByText("Color", { exact: true }).first()).toBeVisible();
       } else {
         await expect(sheet).toHaveCount(0);
         await expect(page.getByRole("listbox", { name: "Color picker" })).toBeVisible();
@@ -70,7 +70,8 @@ test.describe("Editor coarse pointer", () => {
     await openEditor(page);
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await expect(page.locator(PREVIEW)).toHaveAttribute("data-variant", "pane");
-    for (const label of ["Variables", "Colors", "Spacing", "Formula", "More"]) {
+    // One vocabulary with the desktop row (FABLE-2681).
+    for (const label of ["Variable", "Color", "Spacing", "Formula", "More"]) {
       await expect(page.locator(TOUCH_TOOLS).getByRole("button", { name: label, exact: true })).toBeVisible();
     }
   });

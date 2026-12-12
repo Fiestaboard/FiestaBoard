@@ -43,6 +43,13 @@ export const EDITOR_SHORTCUTS = {
   applyFormula: { id: "applyFormula", labelKey: "applyFormula", keys: ["Mod", "Enter"] },
   closePicker: { id: "closePicker", labelKey: "closePicker", keys: ["Esc"] },
   exitDrawMode: { id: "exitDrawMode", labelKey: "exitDrawMode", keys: ["Esc"] },
+  /**
+   * From the template to its toolbar, Esc back (Z-5): the Docs / Word
+   * convention, Alt+F10 (TipTapTemplateEditor and LabelledTemplateToolbar).
+   */
+  focusToolbar: { id: "focusToolbar", labelKey: "focusToolbar", keys: ["Alt", "F10"] },
+  /** Opens the chip the caret touches, as a double-click does (F6-1, 470:78167). */
+  openChip: { id: "openChip", labelKey: "openChip", keys: ["Mod", "Enter"] },
   /** Inserts a formula at the caret (the template editor; Docs' ⌘E-style chord). */
   insertFormula: { id: "insertFormula", labelKey: "insertFormula", keys: ["Mod", "E"] },
   /** Save / Save draft (PageBuilder's key handler). */
@@ -69,8 +76,10 @@ const LISTED: readonly { group: ListGroupId; shortcut: EditorShortcut }[] = [
   { group: "editing", shortcut: EDITOR_SHORTCUTS.redo },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.insertFormula },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.applyFormula },
+  { group: "editing", shortcut: EDITOR_SHORTCUTS.openChip },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.closePicker },
   { group: "editing", shortcut: EDITOR_SHORTCUTS.exitDrawMode },
+  { group: "editing", shortcut: EDITOR_SHORTCUTS.focusToolbar },
   { group: "document", shortcut: EDITOR_SHORTCUTS.save },
   { group: "document", shortcut: EDITOR_SHORTCUTS.saveAndShow },
   { group: "preview", shortcut: EDITOR_SHORTCUTS.inspect },

@@ -16,7 +16,21 @@ export function charsetTokenText(token: BoardTokenJson): string {
  * The cells a board really draws differently: everything but lowercase it
  * shows in capitals (`reason: "case"`), which every split-flap board does and
  * loses nothing. Text from data ("Launch") gave one warning per letter (BB-B-7).
+ *
+ * With the template lines, the braces of a `{{token` still being typed at the
+ * end of its line are not reported either: they are half-typed syntax the
+ * variable list is completing, not text (FABLE-2681 S4).
  */
-export function drawnDifferently(issues: readonly CharsetIssue[] | null | undefined): CharsetIssue[] {
-  return (issues ?? []).filter((issue) => issue.reason !== "case");
+export function drawnDifferently(
+  issues: readonly CharsetIssue[] | null | undefined,
+  templateLines?: readonly string[],
+): CharsetIssue[] {
+  return (issues ?? []).filter(
+    (issue) => issue.reason !== "case" && !(isBrace(issue) && endsWithOpenToken(templateLines?.[issue.row])),
+  );
 }
+
+/** `{{` still being typed at the end of a line (`NOW {{ti`): the variable list's token. */
+const OPEN_TOKEN = /\{\{[A-Za-z0-9_.]*$/;
+const endsWithOpenToken = (line: string | undefined) => !!line && OPEN_TOKEN.test(line);
+const isBrace = (issue: CharsetIssue) => issue.token.type === "char" && issue.token.value === "{";

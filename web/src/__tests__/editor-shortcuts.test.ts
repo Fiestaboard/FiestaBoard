@@ -108,7 +108,7 @@ describe("editorShortcutGroups", () => {
       ["preview", "t:groupPreview"],
     ]);
     expect(groups.map((g) => g.items.map((i) => i.id))).toEqual([
-      ["undo", "redo", "insertFormula", "applyFormula", "closePicker", "exitDrawMode"],
+      ["undo", "redo", "insertFormula", "applyFormula", "openChip", "closePicker", "exitDrawMode", "focusToolbar"],
       ["save", "saveAndShow"],
       ["inspect"],
     ]);

@@ -11,7 +11,14 @@ import { Box, Text } from "@fiestaboard/ui";
 import { useLayoutEffect, useState } from "react";
 
 import { useTranslations } from "@/i18n/translations";
-import type { LineOverflow } from "@/lib/complex-editing";
+import {
+  type LineOverflow,
+  lineTiles,
+  type MeasuredLine,
+  measuredNowWidth,
+  splitOverflows,
+  stoppedDataWraps,
+} from "@/lib/complex-editing";
 
 interface Marker {
   line: number;
@@ -22,16 +29,43 @@ interface Marker {
   height: number;
 }
 
-/** The last tile of each cut row, as `[row, col]`, 0-based. Wrapped lines are never cut. */
+/**
+ * The last tile of each cut row, as `[row, col]`, 0-based. Wrapped lines are
+ * never cut, and a line that fits today is not cut (Z-1): `now` gives what
+ * each line measures today, and only a line cut today gets a marker, with
+ * today's count.
+ */
 export function cutCells(
   overflows: readonly LineOverflow[],
   rows: number,
   cols: number,
   wrapped: readonly boolean[],
+  now: (line: number) => number | undefined = () => undefined,
 ): { line: number; cut: number; row: number; col: number }[] {
-  return overflows
-    .filter((overflow) => overflow.line <= rows && !wrapped[overflow.line - 1])
+  return splitOverflows(overflows, now, rows)
+    .cut.filter((overflow) => !wrapped[overflow.line - 1])
     .map((overflow) => ({ line: overflow.line, cut: overflow.cut, row: overflow.line - 1, col: cols - 1 }));
+}
+
+/**
+ * FABLE-2687 B: a wrapped value that grew past its rows is cut too: a marker
+ * on the last tile of the last row it has, counting the tiles that don't show.
+ */
+export function stoppedCells(
+  lines: readonly string[],
+  wrapped: readonly boolean[],
+  rows: number,
+  cols: number,
+  reports: readonly MeasuredLine[] | null | undefined,
+): { line: number; cut: number; row: number; col: number }[] {
+  return stoppedDataWraps(lines, wrapped, rows, cols, reports)
+    .filter((short) => short.line - 1 + short.has - 1 < rows)
+    .map((short) => ({
+      line: short.line,
+      cut: lineTiles(short.hidden).length,
+      row: short.line - 1 + short.has - 1,
+      col: cols - 1,
+    }));
 }
 
 function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker[] {
@@ -62,6 +96,9 @@ export function PreviewCutMarkers({
   rows,
   cols,
   wrapped,
+  lines,
+  previewRows,
+  lineReports,
 }: {
   /** The preview's positioned stage, which holds the board's tiles. */
   stage: HTMLElement | null;
@@ -69,10 +106,18 @@ export function PreviewCutMarkers({
   rows: number;
   cols: number;
   wrapped: readonly boolean[];
+  /** The template, the preview's rows and H5's line report: what each line measures today (Z-1). */
+  lines?: readonly string[];
+  previewRows?: readonly string[] | null;
+  lineReports?: readonly MeasuredLine[] | null;
 }) {
   const t = useTranslations("complexEditing");
   const [markers, setMarkers] = useState<Marker[]>([]);
-  const key = JSON.stringify(cutCells(overflows, rows, cols, wrapped));
+  const now = measuredNowWidth(lines ?? [], previewRows, lineReports, cols);
+  const key = JSON.stringify([
+    ...cutCells(overflows, rows, cols, wrapped, now),
+    ...stoppedCells(lines ?? [], wrapped, rows, cols, lineReports),
+  ]);
 
   useLayoutEffect(() => {
     const cells = JSON.parse(key) as ReturnType<typeof cutCells>;
