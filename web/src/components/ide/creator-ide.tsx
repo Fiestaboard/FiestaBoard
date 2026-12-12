@@ -20,6 +20,7 @@ import {
 } from "@fiestaboard/ui";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router";
 
 import type { PageBuilderDraftState, PageBuilderHandle } from "@/components/page-builder";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -27,6 +28,7 @@ import { useRouter } from "@/hooks/use-router";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { DeviceType } from "@/lib/api";
 import { offersDraft } from "@/lib/ide/edit-state";
+import { explorerFitsBeside } from "@/lib/ide/explorer-pref";
 import { IDE_DESKTOP_QUERY, type IdeTabId, inspectorTabIds, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
 import { OPEN_PROBLEMS_EVENT } from "@/lib/ide/open-problems";
 import { templateReferences } from "@/lib/ide/references";
@@ -38,7 +40,7 @@ import { IdeHistory } from "./ide-history";
 import { DuplicateDialog, IdePageTab } from "./ide-page-tab";
 import { IdeReferences } from "./ide-references";
 import { IdeShowsOn } from "./ide-shows-on";
-import { formatNext, IdeWeekLine, nextShowing } from "./ide-timeline";
+import { nextShowing } from "./ide-timeline";
 import { type CreatorIdeState, useCreatorIde } from "./use-creator-ide";
 
 export interface CreatorIdeProps {
@@ -46,7 +48,7 @@ export interface CreatorIdeProps {
   builderRef: RefObject<PageBuilderHandle | null>;
   /** The workspace's Explorer column (page-builder.tsx `workspaceSlots`). */
   explorerSlot: HTMLElement | null;
-  /** The end of the template column: Console and Timeline go there (BB-E-7). Omitted: rendered in place. */
+  /** The end of the template column: the Console goes there (BB-E-7). Omitted: rendered in place. */
   templateSlot?: HTMLElement | null;
   /** The end of the preview column: the status row and Inspector go there. Omitted: rendered in place. */
   previewSlot?: HTMLElement | null;
@@ -76,36 +78,80 @@ function inSlot(slot: HTMLElement | null | undefined, node: ReactNode) {
   return slot ? createPortal(node, slot) : null;
 }
 
-function useStatusMessage(ide: CreatorIdeState) {
+/**
+ * The status line's sentence. Live: where, and until when. Scheduled: when
+ * ("Weekdays 7:30 AM–8:30 AM"), never where (the header says "Scheduled on
+ * Kitchen") or "next" (X-13: the schedule was stated three times), then
+ * "+N more" when other entries show the page too. Not scheduled: the pill says
+ * it; the line offers "Add to schedule".
+ */
+function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageId: string; onMore: () => void }) {
   const t = useTranslations("creatorIde");
   const tq = useTranslations("ideQuiet");
   const locale = useLocale();
   const showing = ide.showsOn.showingNow[0];
+  let text = "";
+  let action: ReactNode = null;
   if (showing) {
+    // A Manual Mode pin has no end: it stays until another page is chosen.
     const until = formatWallTime(showing.until, locale);
-    return until
-      ? t("showingUntil", { board: showing.boardName, time: until })
-      : t("showingNow", { board: showing.boardName });
+    text = showing.pinned
+      ? tq("showingPinned", { board: showing.boardName })
+      : until
+        ? t("showingUntil", { board: showing.boardName, time: until })
+        : t("showingNow", { board: showing.boardName });
+  } else {
+    const enabled = ide.showsOn.entries.filter((candidate) => candidate.schedule.enabled);
+    const next = nextShowing(ide.showsOn.entries, ide.pages, ide.collections);
+    const entry = next?.entry ?? enabled[0];
+    if (entry) {
+      text = tq("weekLine", {
+        days: formatDays(entry.schedule, t, locale),
+        window: formatWindow(entry.schedule, locale),
+      });
+      if (enabled.length > 1) {
+        action = (
+          <Button variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs" onClick={onMore}>
+            {tq("weekMore", { count: enabled.length - 1 })}
+          </Button>
+        );
+      }
+    } else {
+      action = (
+        <Button asChild variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs">
+          <Link to={`/schedule?prefill_page_id=${encodeURIComponent(pageId)}`}>{tq("addToSchedule")}</Link>
+        </Button>
+      );
+    }
   }
-  // UX-6-2: the pill says "Scheduled"; the sentence adds when and where, never the state again.
-  const next = nextShowing(ide.showsOn.entries, ide.pages, ide.collections);
-  const entry = next?.entry ?? ide.showsOn.entries.find((candidate) => candidate.schedule.enabled);
-  if (entry) {
-    const where = tq("scheduledWindow", {
-      days: formatDays(entry.schedule, t, locale),
-      window: formatWindow(entry.schedule, locale),
-      board: entry.boardName,
-    });
-    return next ? `${where} · ${tq("nextAt", { when: formatNext(next.at, locale) })}` : where;
-  }
-  // The "Not scheduled" chip already says it; a sentence repeating it was a
-  // second report of the same state (BB-E-26).
-  return "";
+  // One line at every width (X-13): the sentence truncates and the action
+  // keeps its place, instead of the row wrapping to two lines at 1024.
+  return (
+    <Text
+      as="span"
+      size="xs"
+      tone="muted"
+      data-slot="ide-status-message"
+      className="flex min-w-0 items-center gap-1 whitespace-nowrap"
+    >
+      {text && (
+        <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
+          {text}
+        </Text>
+      )}
+      {text && action && (
+        <Text as="span" size="xs" tone="muted" aria-hidden="true">
+          ·
+        </Text>
+      )}
+      {action}
+    </Text>
+  );
 }
 
 /**
  * The Creator IDE (web 2.11, Figma 04d 4.3 `184:159319`): Explorer beside the
- * editor, then under it the docked console and week timeline (template
+ * editor, then under it the docked console (template
  * column) and the preview status row with the Inspector (preview column).
  * Below 1024 px the console folds into the Inspector as a sixth Problems tab
  * (Jev desktop_console_two_option) and the week moves into Shows on.
@@ -159,7 +205,7 @@ export default function CreatorIde({
   const scheduledBoard = liveBoard
     ? null
     : (ide.showsOn.entries.find((entry) => entry.schedule.enabled)?.boardName ?? null);
-  const { discardRestored, discardOwnedDraft } = ide;
+  const { discardRestored, discardOwnedDraft, draftHoldsEdits } = ide;
   useEffect(() => {
     if (!onDraftStateChange) return;
     const live = liveBoard
@@ -182,8 +228,10 @@ export default function CreatorIde({
       draftSavedAt: draftSavedAt ?? undefined,
       savingDraft,
       saveDraft: draftOffered ? () => saveDraftMutate({}) : undefined,
-      onDiscard: restoredDraft ? () => discardRestored() : undefined,
+      // X-3: "Draft saved 8:41 AM · Discard" as well as "Draft restored · Discard".
+      onDiscard: restoredDraft || draftSavedAt ? () => discardRestored() : undefined,
       discardDraft: discardOwnedDraft,
+      draftHoldsEdits,
     });
   }, [
     onDraftStateChange,
@@ -194,6 +242,7 @@ export default function CreatorIde({
     scheduledBoard,
     discardRestored,
     discardOwnedDraft,
+    draftHoldsEdits,
     draftOffered,
     savingDraft,
     saveDraftMutate,
@@ -235,9 +284,13 @@ export default function CreatorIde({
   }, []);
 
   const tabs = inspectorTabIds(desktop).map((id) => ({ value: id, label: t(`tab.${id}`) }));
-  const statusMessage = useStatusMessage(ide);
+  /** "+N more" on the status line: the page's entries are Inspector › Shows on's. */
+  const openShowsOn = () => {
+    setTab("shows-on");
+    document.getElementById("ide-inspector")?.scrollIntoView({ block: "nearest" });
+  };
 
-  // Console and Timeline: the foot of the template column (184:159319).
+  // The Console: the foot of the template column (184:159319). No Timeline card until the kit WeekStrip (X-13).
   const consoleRegions = (
     <Stack gap="3" data-slot="ide-template-regions" className="min-w-0">
       <Card className="gap-0 py-0">
@@ -263,14 +316,6 @@ export default function CreatorIde({
           />
         </CardContent>
       </Card>
-      <Card className="gap-0 py-0" data-slot="ide-timeline">
-        <CardContent className="flex flex-col gap-1 px-3.5 py-2.5">
-          <Text as="p" size="xs" tone="muted" className="font-mono uppercase tracking-wide">
-            {t("timelineLabel", { page: ide.builder.snapshot?.name ?? "", board: ide.pageBoard?.name ?? "" })}
-          </Text>
-          <IdeWeekLine ide={ide} pageId={pageId} />
-        </CardContent>
-      </Card>
     </Stack>
   );
   const status = (
@@ -278,7 +323,11 @@ export default function CreatorIde({
       data-slot="ide-preview-status"
       display={ide.display}
       displayLabel={t(`display.${ide.display}`)}
-      message={statusMessage}
+      // The kit's message is a string; this one carries "+N more" or "Add to
+      // schedule" too (X-13). Kit ask: a ReactNode message (KIT-ASKS W5-A2).
+      message={(<IdeStatusMessage ide={ide} pageId={pageId} onMore={openShowsOn} />) as unknown as string}
+      // One line (X-13): the pill and the problems link keep their width, the sentence gives way.
+      className="flex-nowrap [&_[data-slot=preview-status-display]]:shrink-0 [&_[data-slot=preview-status-display]]:whitespace-nowrap [&_[data-slot=preview-status-message]]:flex [&_[data-slot=preview-status-message]]:min-w-0 [&_[data-slot=preview-status-problems]]:shrink-0 [&_[data-slot=preview-status-problems]]:whitespace-nowrap"
       // The header meta is the one place for the save state (D6, UX-1-1): no
       // Saved, Unsaved or Draft chip here. Testing (mirroring) is not a save state.
       editState={ide.editState === "testing" ? ide.editState : undefined}
@@ -367,7 +416,16 @@ export default function CreatorIde({
       {explorerSlot &&
         desktop &&
         explorer.open &&
-        createPortal(<IdeExplorer ide={ide} pageId={pageId} references={references} />, explorerSlot)}
+        createPortal(
+          <IdeExplorer
+            ide={ide}
+            pageId={pageId}
+            references={references}
+            // Below 1280 the Explorer lies over the template: it closes once the caret is there.
+            onJump={() => !explorerFitsBeside() && explorer.dismiss(false)}
+          />,
+          explorerSlot,
+        )}
       {desktop && inSlot(templateSlot, consoleRegions)}
       {inSlot(previewSlot, previewRegions)}
       {statusSlot && createPortal(status, statusSlot)}

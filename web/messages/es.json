@@ -1663,8 +1663,7 @@
     "toastPaused": "Guardado. {page} se mostrará cuando reanudes {board}.",
     "toastNotSent": "Guardado, pero falló el envío a {board}.",
     "toastError": "No se pudo cambiar la página",
-    "showPageTitle": "Mostrar {page} en {board}",
-    "showPageDescription": "¿Cuánto tiempo?"
+    "showPageTitle": "Mostrar {page} en {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "No se puede conectar con la aplicación. Comprueba tu red o que FiestaBoard esté en ejecución.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Nombre de la página",
     "templateLabel": "Plantilla",
     "pageNamePlaceholder": "Mi página personalizada",
-    "richEditorPlaceholder": "Escribe sintaxis de plantilla como '{{weather.temp}}' o '{{red}}' para mosaicos de color",
     "plainEditorPlaceholder": "Escribe el texto de tu plantilla usando la sintaxis '{{variable}}' para datos dinámicos",
     "lineCountWarning": "La plantilla tiene {lineCount} líneas pero el tablero solo muestra {maxLines}. Las líneas después de {maxLines} serán ignoradas.",
     "wrapBudgetWarning": "La línea {lineNumber} tiene ajuste activado pero solo cabe una fila. Activa el ajuste en la línea siguiente o déjala vacía para que el texto pueda fluir.",
     "charsetIssue": "Línea {line}, columna {column}: este tablero no puede mostrar «{written}» y muestra «{shown}» en su lugar.",
     "charsetIssuesMore": "…y {count} celdas más que este tablero muestra de otra forma.",
-    "drawModeHint": "El modo de dibujo está activo — haz clic o arrastra en la vista previa para pintar mosaicos. Esc para salir.",
     "warningLabel": "Advertencia:",
     "previewLabel": "Vista previa",
     "boardColorLabel": "Color del tablero",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Las pantallas siguen mostrando la versión guardada.",
     "discardChangedLabel": "Cambiado",
     "discardChangedLine": "Línea {line} ({text})",
-    "discardChangedLineEmpty": "Línea {line} (vacía)"
+    "discardChangedLineEmpty": "Línea {line} (vacía)",
+    "drawingCaption": "Dibujando en el tablero · Esc para terminar",
+    "drawPaintHint": "Haz clic o arrastra para pintar",
+    "finishDrawingToReplay": "Termina de dibujar para reproducir"
   },
   "displaySettings": {
     "unnamedBoard": "Tablero sin nombre",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Prefijo de ajuste de línea: {wrap}",
     "templateSyntaxIntro": "Sintaxis de plantilla:",
     "alignmentPrefixesIntro": "Prefijos de alineación:",
-    "wrapPrefixIntro": "Prefijo de ajuste:"
+    "wrapPrefixIntro": "Prefijo de ajuste:",
+    "syntaxTitle": "Sintaxis de Plain"
   },
   "outputTarget": {
     "title": "Destino de salida",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Reemplazar la plantilla por lo que muestra ahora el tablero",
     "syncFromBoard": "Importar del tablero…",
     "alignment": "Alineación:",
+    "nothingToUndo": "Nada que deshacer",
+    "nothingToRedo": "Nada que rehacer",
     "undoAriaLabel": "Deshacer",
     "redoAriaLabel": "Rehacer",
     "cutAriaLabel": "Cortar",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Ajustar esta línea",
     "clipboard": "Portapapeles",
     "colorsHint": "Toca un color para insertar una ficha en el cursor. El panel permanece abierto para añadir varias; desliza hacia abajo, toca ✕ o pulsa Esc para cerrarlo.",
-    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor."
+    "formattingHint": "Rellenar espacio desplaza el resto de la línea al borde derecho; el ajuste permite continuar un valor largo en la siguiente línea. Se aplica en el cursor.",
+    "worksInRich": "{tool} funciona en Rich",
+    "finishDrawingToUse": "Termina de dibujar para usar {tool}",
+    "draw": "Dibujar",
+    "wrap": "Ajuste"
   },
   "variablePicker": {
     "noVariablesAvailable": "No hay variables disponibles",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Destino de la vista previa",
     "previewTargetTrigger": "Vista previa en {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "guardado por última vez {time}"
+    "lastSaved": "guardado por última vez {time}",
+    "moreGroupPreview": "Vista previa",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "justo ahora",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "El historial de envíos no está disponible en este hub.",
     "sendFailed": "No se mostró · el envío falló",
     "sendSilenced": "No se mostró · el modo Silencio estaba activado",
-    "timelineLabel": "Cronología · {page} esta semana · {board}",
     "weekLabel": "Horario de esta página para esta semana",
     "notThisWeek": "No está programada esta semana.",
     "overlap": "Se solapa con otra entrada",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Sin guardar · un borrador de otro lugar espera en Historial"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} en {board}",
-    "nextAt": "próxima {when}",
     "consoleClear": "Sin problemas",
     "consoleWarnings": "{count, plural, one {# advertencia} other {# advertencias}}",
     "consoleSent": "Enviado {time} a {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} más",
-    "notThisWeek": "No programada esta semana",
     "addToSchedule": "Añadir a la programación",
     "fallbackHint": "Añade un valor alternativo a una fórmula para configurarlo",
     "displayGroup": "Pantalla",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Se muestra ahora",
     "overrideUntil": "En {board} hasta {time}",
     "overrideUntilCancel": "En {board} hasta que lo detengas",
-    "stopShowing": "Detener"
+    "stopShowing": "Detener",
+    "showingPinned": "Mostrándose en {board} ahora · hasta que la cambies",
+    "pinnedOn": "Fijada en {board} · hasta que la cambies",
+    "changePinned": "Cambiar página…",
+    "stopFailed": "No se pudo detener en {board}. Se sigue mostrando allí.",
+    "substitutionSpace": "espacio",
+    "substitutionDropped": "{from} se omite"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "No cabe",
     "fitReport": "La línea {line} ocupa {widest} de {cols} columnas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desactivado en Integraciones"
+    "missingOff": "{plugin} está desactivado en Integraciones",
+    "renderAtRowTitle": "Vista previa a las"
   },
   "templateCard": {
+    "wrapsFits": "Solo se ajusta en pantalla. Cabe en las {cols} columnas del tablero.",
+    "wrapsLonger": "Se ajusta en pantalla. Es más larga que las {cols} columnas del tablero.",
+    "wrapsRow": "Fila {row}: {note}",
     "lines": "{used} / {max} líneas",
     "rowsPastBoard": "{rows} > {max} filas",
     "caret": "Lín {line}, Col {column}",

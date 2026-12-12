@@ -1663,8 +1663,7 @@
     "toastPaused": "Opgeslagen. {page} verschijnt als je {board} hervat.",
     "toastNotSent": "Opgeslagen, maar verzenden naar {board} is mislukt.",
     "toastError": "Pagina wisselen mislukt",
-    "showPageTitle": "{page} tonen op {board}",
-    "showPageDescription": "Hoe lang?"
+    "showPageTitle": "{page} tonen op {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan de app niet bereiken. Controleer je netwerk of of FiestaBoard draait.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Paginanaam",
     "templateLabel": "Sjabloon",
     "pageNamePlaceholder": "Mijn aangepaste pagina",
-    "richEditorPlaceholder": "Typ sjabloonsyntaxis zoals '{{weather.temp}}' of '{{red}}' voor kleurtegels",
     "plainEditorPlaceholder": "Typ je sjabloontekst met '{{variable}}'-syntaxis voor dynamische gegevens",
     "lineCountWarning": "Sjabloon heeft {lineCount} regels maar het bord toont slechts {maxLines}. Regels na {maxLines} worden genegeerd.",
     "wrapBudgetWarning": "Regel {lineNumber} heeft tekstomloop ingeschakeld maar past op slechts één rij. Schakel tekstomloop in op de regel hieronder of laat deze leeg zodat tekst kan stromen.",
     "charsetIssue": "Regel {line}, kolom {column}: dit bord kan “{written}” niet tonen en toont in plaats daarvan “{shown}”.",
     "charsetIssuesMore": "…en nog {count} vakjes die dit bord anders toont.",
-    "drawModeHint": "Tekenmodus is actief — klik of sleep in het voorbeeld om tegels te kleuren. Esc om af te sluiten.",
     "warningLabel": "Waarschuwing:",
     "previewLabel": "Voorbeeld",
     "boardColorLabel": "Bordkleur",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Schermen blijven de opgeslagen versie tonen.",
     "discardChangedLabel": "Gewijzigd",
     "discardChangedLine": "Regel {line} ({text})",
-    "discardChangedLineEmpty": "Regel {line} (leeg)"
+    "discardChangedLineEmpty": "Regel {line} (leeg)",
+    "drawingCaption": "Tekenen op het bord · Esc om te stoppen",
+    "drawPaintHint": "Klik of sleep om te schilderen",
+    "finishDrawingToReplay": "Stop met tekenen om opnieuw af te spelen"
   },
   "displaySettings": {
     "unnamedBoard": "Naamloos bord",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Terugloopvoorvoegsel: {wrap}",
     "templateSyntaxIntro": "Gebruik sjabloon-syntax:",
     "alignmentPrefixesIntro": "Uitlijningsvoorvoegsels:",
-    "wrapPrefixIntro": "Tekstomloop-voorvoegsel:"
+    "wrapPrefixIntro": "Tekstomloop-voorvoegsel:",
+    "syntaxTitle": "Plain-syntaxis"
   },
   "outputTarget": {
     "title": "Uitvoerdoel",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "De sjabloon vervangen door wat het bord nu toont",
     "syncFromBoard": "Importeren van bord…",
     "alignment": "Uitlijning:",
+    "nothingToUndo": "Niets om ongedaan te maken",
+    "nothingToRedo": "Niets om opnieuw te doen",
     "undoAriaLabel": "Ongedaan maken",
     "redoAriaLabel": "Opnieuw",
     "cutAriaLabel": "Knippen",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Deze regel laten doorlopen",
     "clipboard": "Klembord",
     "colorsHint": "Tik op een kleur om een tegel bij de cursor in te voegen. Het paneel blijft open om meerdere tegels toe te voegen; veeg omlaag, tik op ✕ of druk op Esc om te sluiten.",
-    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor."
+    "formattingHint": "Ruimte vullen duwt de rest van de regel naar de rechterrand; tekstterugloop laat een lange waarde op de volgende regel doorgaan. Geldt bij de cursor.",
+    "worksInRich": "{tool} werkt in Rich",
+    "finishDrawingToUse": "Stop met tekenen om {tool} te gebruiken",
+    "draw": "Tekenen",
+    "wrap": "Terugloop"
   },
   "variablePicker": {
     "noVariablesAvailable": "Geen variabelen beschikbaar",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Voorbeelddoel",
     "previewTargetTrigger": "Voorbeeld op {target}",
     "discardDraft": "Verwerpen",
-    "lastSaved": "laatst opgeslagen {time}"
+    "lastSaved": "laatst opgeslagen {time}",
+    "moreGroupPreview": "Voorbeeld",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "zojuist",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Verzendgeschiedenis is niet beschikbaar op deze hub.",
     "sendFailed": "Niet getoond · verzenden mislukt",
     "sendSilenced": "Niet getoond · Stilte stond aan",
-    "timelineLabel": "Tijdlijn · {page} deze week · {board}",
     "weekLabel": "Schema van deze pagina voor deze week",
     "notThisWeek": "Deze week niet ingepland.",
     "overlap": "Overlapt met een ander item",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Niet opgeslagen · een concept van elders wacht in Geschiedenis"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} op {board}",
-    "nextAt": "volgende {when}",
     "consoleClear": "Geen problemen",
     "consoleWarnings": "{count, plural, one {# waarschuwing} other {# waarschuwingen}}",
     "consoleSent": "Verzonden {time} naar {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} meer",
-    "notThisWeek": "Deze week niet gepland",
     "addToSchedule": "Aan schema toevoegen",
     "fallbackHint": "Voeg een terugvalwaarde toe aan een formule om dit in te stellen",
     "displayGroup": "Scherm",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Nu getoond",
     "overrideUntil": "Op {board} tot {time}",
     "overrideUntilCancel": "Op {board} tot je het stopt",
-    "stopShowing": "Stoppen"
+    "stopShowing": "Stoppen",
+    "showingPinned": "Nu op {board} · tot je hem wijzigt",
+    "pinnedOn": "Vastgezet op {board} · tot je hem wijzigt",
+    "changePinned": "Pagina wijzigen…",
+    "stopFailed": "Kon niet stoppen op {board}. Hij wordt daar nog getoond.",
+    "substitutionSpace": "spatie",
+    "substitutionDropped": "{from} weggelaten"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Past niet",
     "fitReport": "Regel {line} is {widest} van {cols} kolommen",
     "nothingCut": "niets afgekapt",
-    "missingOff": "{plugin} staat uit bij Integraties"
+    "missingOff": "{plugin} staat uit bij Integraties",
+    "renderAtRowTitle": "Voorbeeld om"
   },
   "templateCard": {
+    "wrapsFits": "Alleen op het scherm afgebroken. Past in de {cols} kolommen van het bord.",
+    "wrapsLonger": "Op het scherm afgebroken. Langer dan de {cols} kolommen van het bord.",
+    "wrapsRow": "Rij {row}: {note}",
     "lines": "{used} / {max} regels",
     "rowsPastBoard": "{rows} > {max} rijen",
     "caret": "Rg {line}, Kol {column}",

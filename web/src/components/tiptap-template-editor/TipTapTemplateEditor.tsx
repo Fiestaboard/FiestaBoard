@@ -51,6 +51,7 @@ import { useTranslations } from "@/i18n/translations";
 
 import { TemplateEditorToolbar } from "./components/TemplateEditorToolbar";
 import { TemplateCardPlaceholder } from "./template-card-placeholder";
+import { rowTileCounts } from "./utils/length-calculator";
 
 /** A single painted board cell within a stroke, in row/col board coordinates. */
 export interface StrokePaint {
@@ -198,7 +199,7 @@ interface TipTapTemplateEditorProps {
   code62Glyph?: Code62Glyph; // Which flap the target board's code-62 slot carries (issue #1657)
   onSyncFromBoard?: () => void; // Callback to populate template from current board display
   syncFromBoardPending?: boolean; // True while the sync mutation is in flight
-  drawMode?: boolean; // True while draw mode is active (collapses the editor, keeps toolbar)
+  drawMode?: boolean; // True while draw mode is active (dims the card and makes it read-only, X-6)
   onDrawModeToggle?: () => void; // Toggle draw mode on/off
   drawBrush?: DrawBrush; // Currently selected draw brush (color, eraser, or stamp character)
   onDrawBrushChange?: (brush: DrawBrush) => void; // Change the draw brush
@@ -214,6 +215,14 @@ interface TipTapTemplateEditorProps {
    * line count and the caret, is the editor's own.
    */
   cardTitle?: ReactNode;
+  /** Content for the card's quiet area under the rows (a new page's starter row, W-9). */
+  cardFooter?: ReactNode;
+  /**
+   * Keep a caption line free under the last row, in every mode, so the host's
+   * Draw caption (`Drawing on the board · Esc to finish`) never covers a row
+   * and entering Draw moves nothing (X-6, FABLE-2682).
+   */
+  reserveCaptionLine?: boolean;
 }
 
 /** The caret as a one-based line and column; atoms count as one column, as the caret steps over them. */
@@ -278,6 +287,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       toolbarContainer,
       scrollMargin,
       cardTitle,
+      cardFooter,
+      reserveCaptionLine = false,
     },
     ref,
   ) {
@@ -312,6 +323,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const [editorLineCount, setEditorLineCount] = useState(() => (value || "").split("\n").length);
     // Actual rendered pixel height of each board line (for gutter alignment)
     const [lineHeights, setLineHeights] = useState<number[]>(() => Array.from({ length: boardLines }, () => 24));
+    // Each row's tile count, so a soft-wrapped row can say whether it fits the board (W4-A).
+    const [rowTiles, setRowTiles] = useState<number[]>([]);
     // The line the formula IDE is editing or inspecting (BB-FP-15/16).
     const activeLine = useFormulaIdeBridge()?.activeLine ?? null;
     const activeLineTop =
@@ -1050,10 +1063,6 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // even when a line's content wraps to multiple visual rows.
     const measureLineHeights = useCallback(() => {
       if (!editor || editor.isDestroyed) return;
-      // In draw mode the editor container is display:none (still connected),
-      // so coordsAtPos would measure a hidden node and produce garbage.
-      // Skip; a measure is scheduled when draw mode exits.
-      if (drawMode) return;
       try {
         const { state, view } = editor;
         if (!view.dom.isConnected) return;
@@ -1091,10 +1100,14 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
 
         while (heights.length < boardLines) heights.push(24);
         setLineHeights(heights);
+        const tiles = rowTileCounts(editor.getJSON());
+        setRowTiles((current) =>
+          current.length === tiles.length && current.every((n, i) => n === tiles[i]) ? current : tiles,
+        );
       } catch {
         // ignore transient measurement errors
       }
-    }, [editor, boardLines, drawMode]);
+    }, [editor, boardLines]);
 
     const scheduleMeasure = useCallback(() => {
       if (measureScheduledRef.current) return;
@@ -1110,10 +1123,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       scheduleMeasureRef.current = scheduleMeasure;
     }, [scheduleMeasure]);
 
-    // Measurement is skipped while draw mode hides the editor, so schedule a
-    // fresh measure as soon as draw mode exits (and the editor is visible).
+    // Strokes rewrite rows while drawing; measure again on the way in and out.
     useEffect(() => {
-      if (!drawMode) scheduleMeasure();
+      scheduleMeasure();
     }, [drawMode, scheduleMeasure]);
 
     // Re-measure when the editor container is resized (e.g. window resize)
@@ -1445,6 +1457,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     // hold content (BB-E-18, UX-3-4).
     const totalRows = Math.max(editorLineCount, boardLines);
     const rowsPastBoard = totalRows - boardLines;
+    // A soft-wrapped row (a second visual line) and what its glyph says (W4-A).
+    const wrappedRows = lineHeights.flatMap((height, i) => (i < totalRows && height >= 40 ? [i] : []));
+    const wrapNote = (i: number) =>
+      tCard((rowTiles[i] ?? 0) > boardWidth ? "wrapsLonger" : "wrapsFits", { cols: boardWidth });
     const pastBoardTop = lineHeights.slice(0, boardLines).reduce((sum, height) => sum + height, 0);
     const pastBoardHeight = Array.from({ length: rowsPastBoard }, (_, i) => lineHeights[boardLines + i] ?? 24).reduce(
       (sum, height) => sum + height,
@@ -1481,11 +1497,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
           />
         )}
 
-        {/* Editor container - styled like a single textarea. Hidden (but kept
-          mounted) while draw mode is active so applyStroke can keep
-          operating on the live ProseMirror doc without the user seeing the
-          rich-text view underneath the drawing canvas. */}
-        <Box className={drawMode ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+        {/* Editor container - styled like a single textarea. While drawing it
+          keeps its rect (X-6, Figma 437:72076), dimmed and inert: the board is
+          where you paint, strokes still land in the live ProseMirror doc, and
+          nothing in the workspace moves on the way in or out. */}
+        <Box
+          data-slot="template-card-frame"
+          inert={drawMode}
+          className={cn("flex min-h-0 flex-1 flex-col", drawMode && "opacity-50")}
+        >
           <Box
             data-slot="template-card"
             className={cn(
@@ -1550,10 +1570,13 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             </Flex>
             <Box
               data-slot="template-rows-area"
-              className="relative flex-1 cursor-text"
+              // With a footer the quiet area is the footer's, right under the rows (W-9).
+              className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
               style={{
                 padding: "0.75rem",
                 paddingTop: "0.5rem",
+                // The caption sits 0.5rem up from the card's edge and is 1rem tall.
+                paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
                 minHeight: `${boardLines * 1.5 + 1.25}rem`,
               }}
               // An empty template is one blank page: a click anywhere in it starts on
@@ -1575,6 +1598,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                 const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
                 if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                 event.preventDefault();
+                // Synchronously, as above: keys typed in the frame focus("end") waits would be lost.
+                editor.view.focus();
                 editor.chain().focus("end").run();
               }}
             >
@@ -1638,7 +1663,12 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                       {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6). */}
                       {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
                       {(lineHeights[i] ?? 24) >= 40 && (
-                        <Box data-testid="template-row-wraps" className="text-muted-foreground">
+                        // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                        <Box
+                          data-testid="template-row-wraps"
+                          title={wrapNote(i)}
+                          className="cursor-help text-muted-foreground"
+                        >
                           ↪
                         </Box>
                       )}
@@ -1665,9 +1695,32 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
                     </Text>
                   )}
                   <EditorContent editor={editor} />
+                  {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
+                  <Text className="sr-only" data-testid="template-row-wrap-notes">
+                    {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
+                  </Text>
                 </Box>
               </Flex>
             </Box>
+            {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
+                page's "Or start from" row (306:28127 draws it inside the card). */}
+            {cardFooter && (
+              <Box
+                data-slot="template-card-footer"
+                className="flex-1 cursor-text px-3 pb-3"
+                // Its empty stretch behaves as the rows area's: a click starts typing,
+                // on row 1 of an empty template, else at the end (Docs, VS Code).
+                onMouseDown={(event) => {
+                  if (event.button !== 0 || event.target !== event.currentTarget || !editor) return;
+                  event.preventDefault();
+                  editor.view.focus();
+                  if (empty) editor.commands.setTextSelection(1);
+                  else editor.chain().focus("end").run();
+                }}
+              >
+                {cardFooter}
+              </Box>
+            )}
           </Box>
 
           {/* Alignment controls - only show if toolbar is hidden */}

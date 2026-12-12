@@ -1663,8 +1663,7 @@
     "toastPaused": "Salvato. {page} compare quando riprendi {board}.",
     "toastNotSent": "Salvato, ma l’invio a {board} non è riuscito.",
     "toastError": "Impossibile cambiare la pagina",
-    "showPageTitle": "Mostra {page} su {board}",
-    "showPageDescription": "Per quanto tempo?"
+    "showPageTitle": "Mostra {page} su {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Impossibile raggiungere l'app. Controlla la rete o che FiestaBoard sia in esecuzione.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Nome pagina",
     "templateLabel": "Modello",
     "pageNamePlaceholder": "La mia pagina personalizzata",
-    "richEditorPlaceholder": "Scrivi la sintassi del template come '{{weather.temp}}' o '{{red}}' per i riquadri colore",
     "plainEditorPlaceholder": "Scrivi il testo del template usando la sintassi '{{variable}}' per i dati dinamici",
     "lineCountWarning": "Il template ha {lineCount} righe ma la bacheca ne mostra solo {maxLines}. Le righe oltre {maxLines} verranno ignorate.",
     "wrapBudgetWarning": "La riga {lineNumber} ha l'a capo attivo ma sta solo su una riga. Attiva l'a capo nella riga sotto o lasciala vuota per far scorrere il testo.",
     "charsetIssue": "Riga {line}, colonna {column}: questa bacheca non può mostrare «{written}» e mostra «{shown}» al suo posto.",
     "charsetIssuesMore": "…e altre {count} celle che questa bacheca mostra in modo diverso.",
-    "drawModeHint": "La modalità disegno è attiva — clicca o trascina sull'anteprima per colorare i riquadri. Esc per uscire.",
     "warningLabel": "Attenzione:",
     "previewLabel": "Anteprima",
     "boardColorLabel": "Colore della bacheca",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "I display continuano a mostrare la versione salvata.",
     "discardChangedLabel": "Modificato",
     "discardChangedLine": "Riga {line} ({text})",
-    "discardChangedLineEmpty": "Riga {line} (vuota)"
+    "discardChangedLineEmpty": "Riga {line} (vuota)",
+    "drawingCaption": "Disegno sulla bacheca · Esc per finire",
+    "drawPaintHint": "Fai clic o trascina per dipingere",
+    "finishDrawingToReplay": "Termina il disegno per riprodurre"
   },
   "displaySettings": {
     "unnamedBoard": "Bacheca senza nome",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Prefisso a capo: {wrap}",
     "templateSyntaxIntro": "Usa la sintassi dei modelli:",
     "alignmentPrefixesIntro": "Prefissi di allineamento:",
-    "wrapPrefixIntro": "Prefisso a capo:"
+    "wrapPrefixIntro": "Prefisso a capo:",
+    "syntaxTitle": "Sintassi Plain"
   },
   "outputTarget": {
     "title": "Destinazione output",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Sostituisci il modello con ciò che la bacheca mostra ora",
     "syncFromBoard": "Importa dalla bacheca…",
     "alignment": "Allineamento:",
+    "nothingToUndo": "Niente da annullare",
+    "nothingToRedo": "Niente da ripetere",
     "undoAriaLabel": "Annulla",
     "redoAriaLabel": "Ripristina",
     "cutAriaLabel": "Taglia",
@@ -2913,7 +2916,11 @@
     "wrapLine": "A capo su questa riga",
     "clipboard": "Appunti",
     "colorsHint": "Tocca un colore per inserire una tessera al cursore. Il pannello rimane aperto per aggiungerne altre; scorri verso il basso, tocca ✕ o premi Esc per chiuderlo.",
-    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore."
+    "formattingHint": "Riempi spazio sposta il resto della riga al bordo destro; A capo permette a un valore lungo di continuare sulla riga successiva. Si applica al cursore.",
+    "worksInRich": "{tool} funziona in Rich",
+    "finishDrawingToUse": "Termina il disegno per usare {tool}",
+    "draw": "Disegna",
+    "wrap": "A capo"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nessuna variabile disponibile",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Destinazione dell’anteprima",
     "previewTargetTrigger": "Anteprima su {target}",
     "discardDraft": "Scarta",
-    "lastSaved": "ultimo salvataggio {time}"
+    "lastSaved": "ultimo salvataggio {time}",
+    "moreGroupPreview": "Anteprima",
+    "moreGroupPage": "Pagina"
   },
   "editorHeader": {
     "justNow": "proprio ora",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "La cronologia degli invii non è disponibile su questo hub.",
     "sendFailed": "Non mostrata · invio non riuscito",
     "sendSilenced": "Non mostrata · Silenzio era attivo",
-    "timelineLabel": "Cronologia · {page} questa settimana · {board}",
     "weekLabel": "Programmazione di questa pagina per questa settimana",
     "notThisWeek": "Non programmata questa settimana.",
     "overlap": "Si sovrappone a un’altra voce",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Non salvato · una bozza da altrove attende in Cronologia"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} su {board}",
-    "nextAt": "prossima {when}",
     "consoleClear": "Nessun problema",
     "consoleWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
     "consoleSent": "Inviata {time} a {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} altri",
-    "notThisWeek": "Non programmata questa settimana",
     "addToSchedule": "Aggiungi alla programmazione",
     "fallbackHint": "Aggiungi un valore di riserva a una formula per impostarlo",
     "displayGroup": "Display",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "In mostra ora",
     "overrideUntil": "Su {board} fino alle {time}",
     "overrideUntilCancel": "Su {board} finché non la interrompi",
-    "stopShowing": "Interrompi"
+    "stopShowing": "Interrompi",
+    "showingPinned": "In mostra su {board} ora · finché non la cambi",
+    "pinnedOn": "Fissata su {board} · finché non la cambi",
+    "changePinned": "Cambia pagina…",
+    "stopFailed": "Impossibile fermarla su {board}. È ancora in mostra lì.",
+    "substitutionSpace": "spazio",
+    "substitutionDropped": "{from} omesso"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Non ci sta",
     "fitReport": "La riga {line} è {widest} di {cols} colonne",
     "nothingCut": "nulla tagliato",
-    "missingOff": "{plugin} è disattivato in Integrazioni"
+    "missingOff": "{plugin} è disattivato in Integrazioni",
+    "renderAtRowTitle": "Anteprima alle"
   },
   "templateCard": {
+    "wrapsFits": "Va a capo solo sullo schermo. Sta nelle {cols} colonne della bacheca.",
+    "wrapsLonger": "Va a capo sullo schermo. Più lunga delle {cols} colonne della bacheca.",
+    "wrapsRow": "Riga {row}: {note}",
     "lines": "{used} / {max} righe",
     "rowsPastBoard": "{rows} > {max} righe",
     "caret": "Riga {line}, Col {column}",

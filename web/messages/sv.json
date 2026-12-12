@@ -1663,8 +1663,7 @@
     "toastPaused": "Sparat. {page} visas när du återupptar {board}.",
     "toastNotSent": "Sparat, men det gick inte att skicka till {board}.",
     "toastError": "Det gick inte att byta sida",
-    "showPageTitle": "Visa {page} på {board}",
-    "showPageDescription": "Hur länge?"
+    "showPageTitle": "Visa {page} på {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Kan inte nå appen. Kontrollera nätverket eller att FiestaBoard körs.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Sidnamn",
     "templateLabel": "Mall",
     "pageNamePlaceholder": "Min anpassade sida",
-    "richEditorPlaceholder": "Skriv mallsyntax som '{{weather.temp}}' eller '{{red}}' för färgrutor",
     "plainEditorPlaceholder": "Skriv din malltext med '{{variable}}'-syntax för dynamisk data",
     "lineCountWarning": "Mallen har {lineCount} rader men tavlan visar bara {maxLines}. Rader efter {maxLines} kommer att ignoreras.",
     "wrapBudgetWarning": "Rad {lineNumber} har radbrytning aktiverad men ryms bara på en rad. Aktivera radbrytning på raden nedan eller lämna den tom så att text kan flöda.",
     "charsetIssue": "Rad {line}, kolumn {column}: den här tavlan kan inte visa ”{written}” och visar ”{shown}” i stället.",
     "charsetIssuesMore": "…och {count} rutor till som den här tavlan visar annorlunda.",
-    "drawModeHint": "Ritläget är på — klicka eller dra i förhandsvisningen för att måla rutor. Esc för att avsluta.",
     "warningLabel": "Varning:",
     "previewLabel": "Förhandsvisning",
     "boardColorLabel": "Tavlans färg",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Skärmarna fortsätter visa den sparade versionen.",
     "discardChangedLabel": "Ändrat",
     "discardChangedLine": "Rad {line} ({text})",
-    "discardChangedLineEmpty": "Rad {line} (tom)"
+    "discardChangedLineEmpty": "Rad {line} (tom)",
+    "drawingCaption": "Ritar på tavlan · Esc för att avsluta",
+    "drawPaintHint": "Klicka eller dra för att måla",
+    "finishDrawingToReplay": "Sluta rita för att spela upp"
   },
   "displaySettings": {
     "unnamedBoard": "Namnlös tavla",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Radbrytningsprefix: {wrap}",
     "templateSyntaxIntro": "Använd mall-syntax:",
     "alignmentPrefixesIntro": "Justeringsprefix:",
-    "wrapPrefixIntro": "Radbrytningsprefix:"
+    "wrapPrefixIntro": "Radbrytningsprefix:",
+    "syntaxTitle": "Plain-syntax"
   },
   "outputTarget": {
     "title": "Utmatningsmål",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Ersätt mallen med det tavlan visar nu",
     "syncFromBoard": "Importera från tavlan…",
     "alignment": "Justering:",
+    "nothingToUndo": "Inget att ångra",
+    "nothingToRedo": "Inget att göra om",
     "undoAriaLabel": "Ångra",
     "redoAriaLabel": "Gör om",
     "cutAriaLabel": "Klipp ut",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Radbryt den här raden",
     "clipboard": "Urklipp",
     "colorsHint": "Tryck på en färg för att infoga en ruta vid markören. Panelen förblir öppen så att du kan lägga till flera; svep nedåt, tryck på ✕ eller på Esc för att stänga.",
-    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören."
+    "formattingHint": "Fyll utrymme skjuter resten av raden till högerkanten; radbrytning låter ett långt värde fortsätta på nästa rad. Gäller vid markören.",
+    "worksInRich": "{tool} fungerar i Rich",
+    "finishDrawingToUse": "Sluta rita för att använda {tool}",
+    "draw": "Rita",
+    "wrap": "Radbrytning"
   },
   "variablePicker": {
     "noVariablesAvailable": "Inga variabler tillgängliga",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Förhandsvisningsmål",
     "previewTargetTrigger": "Förhandsvisa på {target}",
     "discardDraft": "Släng",
-    "lastSaved": "senast sparad {time}"
+    "lastSaved": "senast sparad {time}",
+    "moreGroupPreview": "Förhandsvisning",
+    "moreGroupPage": "Sida"
   },
   "editorHeader": {
     "justNow": "nyss",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Sändningshistorik är inte tillgänglig på den här hubben.",
     "sendFailed": "Inte visad · sändningen misslyckades",
     "sendSilenced": "Inte visad · Tystnad var på",
-    "timelineLabel": "Tidslinje · {page} den här veckan · {board}",
     "weekLabel": "Den här sidans schema för veckan",
     "notThisWeek": "Inte schemalagd den här veckan.",
     "overlap": "Överlappar en annan post",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Inte sparat · ett utkast från annat håll väntar i Historik"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} på {board}",
-    "nextAt": "nästa {when}",
     "consoleClear": "Inga problem",
     "consoleWarnings": "{count, plural, one {# varning} other {# varningar}}",
     "consoleSent": "Skickad {time} till {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} till",
-    "notThisWeek": "Inte schemalagd den här veckan",
     "addToSchedule": "Lägg till i schemat",
     "fallbackHint": "Lägg till ett reservvärde i en formel för att ställa in detta",
     "displayGroup": "Skärm",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Visas nu",
     "overrideUntil": "På {board} till {time}",
     "overrideUntilCancel": "På {board} tills du stoppar den",
-    "stopShowing": "Stoppa"
+    "stopShowing": "Stoppa",
+    "showingPinned": "Visas på {board} nu · tills du byter",
+    "pinnedOn": "Fäst på {board} · tills du byter",
+    "changePinned": "Byt sida…",
+    "stopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där.",
+    "substitutionSpace": "mellanslag",
+    "substitutionDropped": "{from} utelämnas"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Ryms inte",
     "fitReport": "Rad {line} är {widest} av {cols} kolumner",
     "nothingCut": "inget klipps",
-    "missingOff": "{plugin} är avstängt under Integrationer"
+    "missingOff": "{plugin} är avstängt under Integrationer",
+    "renderAtRowTitle": "Förhandsvisa kl."
   },
   "templateCard": {
+    "wrapsFits": "Radbryts bara på skärmen. Ryms i tavlans {cols} kolumner.",
+    "wrapsLonger": "Radbryts på skärmen. Längre än tavlans {cols} kolumner.",
+    "wrapsRow": "Rad {row}: {note}",
     "lines": "{used} / {max} rader",
     "rowsPastBoard": "{rows} > {max} rader",
     "caret": "Rad {line}, Kol {column}",

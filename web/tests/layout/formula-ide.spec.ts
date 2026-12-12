@@ -363,17 +363,18 @@ for (const width of [1280, 1440]) {
     await expect(header).toContainText("Live preview");
     expect(await height()).toBeLessThanOrEqual(40);
 
-    // D3 (DD-W159): a saved page's meta is plain text that truncates; no popup, no size row.
+    // D3 (DD-W159): a saved page's meta is plain text; no popup, no size row.
     await expect(page.getByRole("combobox", { name: "Change board size" })).toHaveCount(0);
     await expect(header.getByTestId("preview-target-trigger")).toHaveCount(0);
     const target = header.getByTestId("preview-target-meta");
     await expect(target).toHaveText("Kitchen board · Flagship 22 × 6");
     await expect(target).toHaveAttribute("title", "Kitchen board · Flagship 22 × 6");
-    const style = await target.evaluate((el) => {
+    // X-16: a drop order, not an ellipsis (editor-header.spec.ts measures it).
+    const style = await target.getByTestId("preview-target-model").evaluate((el) => {
       const cs = getComputedStyle(el);
       return { overflow: cs.textOverflow, size: cs.fontSize, family: cs.fontFamily };
     });
-    expect(style.overflow).toBe("ellipsis");
+    expect(style.overflow).not.toBe("ellipsis");
     // The header meta's 12 px mono (307:46094), not body text.
     expect(style.size).toBe("12px");
     expect(style.family).toMatch(/mono/i);
@@ -542,5 +543,47 @@ for (const width of [900, 1440]) {
     await expect(card).toHaveCount(0);
     await expect(template).toContainText("1 + 1");
     await expect(template).toBeFocused();
+  });
+}
+
+// Editor UX W4-A (FABLE-2661): an Esc pressed while the completion list is
+// still drawn but re-querying (just after typing "(") closes the list and keeps
+// the formula; a cancelled new formula comes back when New formula reopens on
+// the same line; the 640–1023 sheet has one cancel.
+for (const width of [900, 1440]) {
+  test(`formula Esc keeps the draft at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockEditorApi(page);
+    await page.goto(`/tests/layout/formula-ide.html?theme=light`);
+    const template = page.locator('[contenteditable="true"]');
+    await expect(template).toBeVisible();
+    await template.click();
+    await page.keyboard.press("Control+e");
+    const card = page.getByTestId("formula-code-card");
+    await expect(card.locator(".cm-content")).toBeFocused();
+
+    if (width < 1024) {
+      const sheet = page.getByTestId("formula-sheet");
+      await expect(sheet.getByRole("button", { name: "Close" })).toHaveCount(0);
+      await expect(sheet.getByRole("button", { name: "Cancel" })).toBeVisible();
+    }
+
+    await page.keyboard.type("FORMAT");
+    const completions = page.locator(".cm-tooltip-autocomplete");
+    await expect(completions).toBeVisible();
+    // "(" ends the word: the list stays drawn while completion asks again.
+    await page.keyboard.type("(");
+    await page.keyboard.press("Escape");
+    await expect(completions).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+
+    // A second Esc cancels; New formula on the same line brings the draft back.
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(template).toBeFocused();
+    await page.keyboard.press("Control+e");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
   });
 }

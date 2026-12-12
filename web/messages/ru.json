@@ -1663,8 +1663,7 @@
     "toastPaused": "Сохранено. «{page}» появится, когда вы возобновите {board}.",
     "toastNotSent": "Сохранено, но отправить на {board} не удалось.",
     "toastError": "Не удалось сменить страницу",
-    "showPageTitle": "Показать {page} на {board}",
-    "showPageDescription": "Как долго?"
+    "showPageTitle": "Показать {page} на {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Не удаётся подключиться к приложению. Проверьте сеть или запущен ли FiestaBoard.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Название страницы",
     "templateLabel": "Шаблон",
     "pageNamePlaceholder": "Моя страница",
-    "richEditorPlaceholder": "Введите шаблонный синтаксис, например '{{weather.temp}}' или '{{red}}' для цветных плиток",
     "plainEditorPlaceholder": "Введите текст шаблона, используя синтаксис '{{variable}}' для динамических данных",
     "lineCountWarning": "В шаблоне {lineCount} строк, но доска отображает только {maxLines}. Строки после {maxLines} будут проигнорированы.",
     "wrapBudgetWarning": "В строке {lineNumber} включён перенос, но помещается только одна строка. Включите перенос в следующей строке или оставьте её пустой, чтобы текст мог переноситься.",
     "charsetIssue": "Строка {line}, столбец {column}: это табло не может показать «{written}» и показывает вместо этого «{shown}».",
     "charsetIssuesMore": "…и ещё {count} ячеек, которые это табло показывает иначе.",
-    "drawModeHint": "Режим рисования включен — щелкните или проведите по предпросмотру, чтобы закрасить плитки. Esc для выхода.",
     "warningLabel": "Предупреждение:",
     "previewLabel": "Предпросмотр",
     "boardColorLabel": "Цвет доски",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Дисплеи продолжают показывать сохранённую версию.",
     "discardChangedLabel": "Изменено",
     "discardChangedLine": "Строка {line} ({text})",
-    "discardChangedLineEmpty": "Строка {line} (пустая)"
+    "discardChangedLineEmpty": "Строка {line} (пустая)",
+    "drawingCaption": "Рисование на табло · Esc — завершить",
+    "drawPaintHint": "Нажмите или проведите, чтобы закрасить",
+    "finishDrawingToReplay": "Завершите рисование, чтобы воспроизвести"
   },
   "displaySettings": {
     "unnamedBoard": "Доска без названия",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Префикс переноса: {wrap}",
     "templateSyntaxIntro": "Используйте синтаксис шаблона:",
     "alignmentPrefixesIntro": "Префиксы выравнивания:",
-    "wrapPrefixIntro": "Префикс переноса:"
+    "wrapPrefixIntro": "Префикс переноса:",
+    "syntaxTitle": "Синтаксис Plain"
   },
   "outputTarget": {
     "title": "Цель вывода",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Заменить шаблон тем, что табло показывает сейчас",
     "syncFromBoard": "Импорт с табло…",
     "alignment": "Выравнивание:",
+    "nothingToUndo": "Нечего отменять",
+    "nothingToRedo": "Нечего повторять",
     "undoAriaLabel": "Отменить",
     "redoAriaLabel": "Повторить",
     "cutAriaLabel": "Вырезать",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Переносить эту строку",
     "clipboard": "Буфер обмена",
     "colorsHint": "Нажмите на цвет, чтобы вставить плитку у курсора. Панель остаётся открытой для добавления нескольких плиток; смахните вниз, нажмите ✕ или Esc, чтобы закрыть её.",
-    "formattingHint": "Заполнение пространства сдвигает остаток строки к правому краю; перенос позволяет продолжить длинное значение на следующей строке. Применяется в позиции курсора."
+    "formattingHint": "Заполнение пространства сдвигает остаток строки к правому краю; перенос позволяет продолжить длинное значение на следующей строке. Применяется в позиции курсора.",
+    "worksInRich": "{tool} работает в режиме Rich",
+    "finishDrawingToUse": "Завершите рисование, чтобы использовать: {tool}",
+    "draw": "Рисовать",
+    "wrap": "Перенос"
   },
   "variablePicker": {
     "noVariablesAvailable": "Нет доступных переменных",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Цель предпросмотра",
     "previewTargetTrigger": "Предпросмотр на {target}",
     "discardDraft": "Отменить",
-    "lastSaved": "последнее сохранение {time}"
+    "lastSaved": "последнее сохранение {time}",
+    "moreGroupPreview": "Предпросмотр",
+    "moreGroupPage": "Страница"
   },
   "editorHeader": {
     "justNow": "только что",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "История отправок недоступна на этом хабе.",
     "sendFailed": "Не показана · отправка не удалась",
     "sendSilenced": "Не показана · был включён режим «Тишина»",
-    "timelineLabel": "Лента времени · {page} на этой неделе · {board}",
     "weekLabel": "Расписание этой страницы на эту неделю",
     "notThisWeek": "На этой неделе не запланирована.",
     "overlap": "Пересекается с другой записью",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Не сохранено · черновик с другого устройства ждёт в Истории"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} на {board}",
-    "nextAt": "следующий {when}",
     "consoleClear": "Проблем нет",
     "consoleWarnings": "{count, plural, one {# предупреждение} few {# предупреждения} many {# предупреждений} other {# предупреждения}}",
     "consoleSent": "Отправлено {time} на {board}",
     "weekLine": "{days} {window}",
     "weekMore": "ещё {count}",
-    "notThisWeek": "На этой неделе не запланировано",
     "addToSchedule": "Добавить в расписание",
     "fallbackHint": "Добавьте запасное значение в формулу, чтобы задать это",
     "displayGroup": "Дисплей",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Показывается сейчас",
     "overrideUntil": "На {board} до {time}",
     "overrideUntilCancel": "На {board}, пока вы не остановите",
-    "stopShowing": "Остановить"
+    "stopShowing": "Остановить",
+    "showingPinned": "Сейчас на {board} · пока вы её не смените",
+    "pinnedOn": "Закреплена на {board} · пока вы её не смените",
+    "changePinned": "Сменить страницу…",
+    "stopFailed": "Не удалось остановить на {board}. Страница всё ещё показывается.",
+    "substitutionSpace": "пробел",
+    "substitutionDropped": "{from} пропущен"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Не помещается",
     "fitReport": "Строка {line}: {widest} из {cols} столбцов",
     "nothingCut": "ничего не обрезано",
-    "missingOff": "{plugin} отключено в разделе «Интеграции»"
+    "missingOff": "{plugin} отключено в разделе «Интеграции»",
+    "renderAtRowTitle": "Предпросмотр на время"
   },
   "templateCard": {
+    "wrapsFits": "Перенос только на экране. Помещается в {cols} столбцов табло.",
+    "wrapsLonger": "Перенос на экране. Длиннее, чем {cols} столбцов табло.",
+    "wrapsRow": "Строка {row}: {note}",
     "lines": "{used} / {max} строк",
     "rowsPastBoard": "{rows} > {max} строк",
     "caret": "Стр {line}, Стлб {column}",

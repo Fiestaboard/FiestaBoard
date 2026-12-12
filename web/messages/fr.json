@@ -1663,8 +1663,7 @@
     "toastPaused": "Enregistré. {page} s’affichera à la reprise de {board}.",
     "toastNotSent": "Enregistré, mais l’envoi vers {board} a échoué.",
     "toastError": "Impossible de changer la page",
-    "showPageTitle": "Afficher {page} sur {board}",
-    "showPageDescription": "Pendant combien de temps ?"
+    "showPageTitle": "Afficher {page} sur {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Application inaccessible. Vérifiez votre réseau ou que FiestaBoard est en cours d'exécution.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Nom de la page",
     "templateLabel": "Modèle",
     "pageNamePlaceholder": "Ma page personnalisée",
-    "richEditorPlaceholder": "Tapez une syntaxe de modèle comme '{{weather.temp}}' ou '{{red}}' pour des tuiles de couleur",
     "plainEditorPlaceholder": "Tapez votre texte de modèle en utilisant la syntaxe '{{variable}}' pour les données dynamiques",
     "lineCountWarning": "Le modèle contient {lineCount} lignes mais le tableau n'en affiche que {maxLines}. Les lignes au-delà de {maxLines} seront ignorées.",
     "wrapBudgetWarning": "La ligne {lineNumber} a le retour à la ligne activé mais ne tient que sur une rangée. Activez le retour à la ligne suivante ou laissez-la vide pour que le texte puisse s'écouler.",
     "charsetIssue": "Ligne {line}, colonne {column} : ce tableau ne peut pas afficher « {written} » et affiche « {shown} » à la place.",
     "charsetIssuesMore": "…et {count} autres cases que ce tableau affiche autrement.",
-    "drawModeHint": "Le mode dessin est activé — cliquez ou faites glisser sur l'aperçu pour peindre les tuiles. Échap pour quitter.",
     "warningLabel": "Attention :",
     "previewLabel": "Aperçu",
     "boardColorLabel": "Couleur du tableau",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Les écrans continuent d’afficher la version enregistrée.",
     "discardChangedLabel": "Modifié",
     "discardChangedLine": "Ligne {line} ({text})",
-    "discardChangedLineEmpty": "Ligne {line} (vide)"
+    "discardChangedLineEmpty": "Ligne {line} (vide)",
+    "drawingCaption": "Dessin sur le tableau · Échap pour terminer",
+    "drawPaintHint": "Cliquez ou faites glisser pour peindre",
+    "finishDrawingToReplay": "Terminez le dessin pour rejouer"
   },
   "displaySettings": {
     "unnamedBoard": "Tableau sans nom",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Préfixe de retour à la ligne : {wrap}",
     "templateSyntaxIntro": "Syntaxe du modèle :",
     "alignmentPrefixesIntro": "Préfixes d'alignement :",
-    "wrapPrefixIntro": "Préfixe de retour à la ligne :"
+    "wrapPrefixIntro": "Préfixe de retour à la ligne :",
+    "syntaxTitle": "Syntaxe Plain"
   },
   "outputTarget": {
     "title": "Cible de sortie",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Remplacer le modèle par ce qu’affiche le tableau maintenant",
     "syncFromBoard": "Importer depuis le tableau…",
     "alignment": "Alignement :",
+    "nothingToUndo": "Rien à annuler",
+    "nothingToRedo": "Rien à rétablir",
     "undoAriaLabel": "Annuler",
     "redoAriaLabel": "Rétablir",
     "cutAriaLabel": "Couper",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Renvoyer cette ligne à la ligne",
     "clipboard": "Presse-papiers",
     "colorsHint": "Touchez une couleur pour insérer une tuile au curseur. Le panneau reste ouvert pour en ajouter plusieurs ; balayez vers le bas, touchez ✕ ou appuyez sur Échap pour le fermer.",
-    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur."
+    "formattingHint": "Remplir l’espace pousse le reste de la ligne vers le bord droit ; le renvoi à la ligne permet à une valeur longue de continuer sur la ligne suivante. S’applique au curseur.",
+    "worksInRich": "{tool} fonctionne en Rich",
+    "finishDrawingToUse": "Terminez le dessin pour utiliser {tool}",
+    "draw": "Dessiner",
+    "wrap": "Retour à la ligne"
   },
   "variablePicker": {
     "noVariablesAvailable": "Aucune variable disponible",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Cible de l’aperçu",
     "previewTargetTrigger": "Aperçu sur {target}",
     "discardDraft": "Ignorer",
-    "lastSaved": "dernier enregistrement {time}"
+    "lastSaved": "dernier enregistrement {time}",
+    "moreGroupPreview": "Aperçu",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "à l’instant",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "L’historique des envois n’est pas disponible sur ce hub.",
     "sendFailed": "Non affichée · l’envoi a échoué",
     "sendSilenced": "Non affichée · le mode Silence était activé",
-    "timelineLabel": "Chronologie · {page} cette semaine · {board}",
     "weekLabel": "Programmation de cette page pour la semaine",
     "notThisWeek": "Non planifiée cette semaine.",
     "overlap": "Chevauche une autre entrée",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Non enregistré · un brouillon venu d’ailleurs attend dans Historique"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} sur {board}",
-    "nextAt": "prochaine {when}",
     "consoleClear": "Aucun problème",
     "consoleWarnings": "{count, plural, one {# avertissement} other {# avertissements}}",
     "consoleSent": "Envoyée {time} à {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} de plus",
-    "notThisWeek": "Non programmée cette semaine",
     "addToSchedule": "Ajouter au planning",
     "fallbackHint": "Ajoutez une valeur de repli à une formule pour le définir",
     "displayGroup": "Écran",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Affichée en ce moment",
     "overrideUntil": "Sur {board} jusqu’à {time}",
     "overrideUntilCancel": "Sur {board} jusqu’à ce que vous l’arrêtiez",
-    "stopShowing": "Arrêter"
+    "stopShowing": "Arrêter",
+    "showingPinned": "Affichée sur {board} maintenant · jusqu’à ce que vous la changiez",
+    "pinnedOn": "Épinglée sur {board} · jusqu’à ce que vous la changiez",
+    "changePinned": "Changer de page…",
+    "stopFailed": "Impossible de l’arrêter sur {board}. Elle y est toujours affichée.",
+    "substitutionSpace": "espace",
+    "substitutionDropped": "{from} supprimé"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Ne tient pas",
     "fitReport": "La ligne {line} fait {widest} sur {cols} colonnes",
     "nothingCut": "rien de coupé",
-    "missingOff": "{plugin} est désactivé dans Intégrations"
+    "missingOff": "{plugin} est désactivé dans Intégrations",
+    "renderAtRowTitle": "Aperçu à"
   },
   "templateCard": {
+    "wrapsFits": "Retour à la ligne à l'écran seulement. Tient dans les {cols} colonnes du tableau.",
+    "wrapsLonger": "Retour à la ligne à l'écran. Plus longue que les {cols} colonnes du tableau.",
+    "wrapsRow": "Ligne {row} : {note}",
     "lines": "{used} / {max} lignes",
     "rowsPastBoard": "{rows} > {max} rangées",
     "caret": "Lig {line}, Col {column}",

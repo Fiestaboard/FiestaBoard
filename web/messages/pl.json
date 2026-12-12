@@ -1663,8 +1663,7 @@
     "toastPaused": "Zapisano. {page} pojawi się po wznowieniu {board}.",
     "toastNotSent": "Zapisano, ale wysyłanie na {board} się nie powiodło.",
     "toastError": "Nie udało się zmienić strony",
-    "showPageTitle": "Pokaż {page} na {board}",
-    "showPageDescription": "Jak długo?"
+    "showPageTitle": "Pokaż {page} na {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Nie można połączyć się z aplikacją. Sprawdź sieć lub czy FiestaBoard jest uruchomiony.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Nazwa strony",
     "templateLabel": "Szablon",
     "pageNamePlaceholder": "Moja strona",
-    "richEditorPlaceholder": "Wpisz składnię szablonu, np. '{{weather.temp}}' lub '{{red}}' dla kafelków kolorów",
     "plainEditorPlaceholder": "Wpisz tekst szablonu, używając składni '{{variable}}' dla danych dynamicznych",
     "lineCountWarning": "Szablon ma {lineCount} linii, ale tablica wyświetla tylko {maxLines}. Linie powyżej {maxLines} zostaną zignorowane.",
     "wrapBudgetWarning": "Wiersz {lineNumber} ma włączone zawijanie, ale mieści tylko jeden rząd. Włącz zawijanie w wierszu poniżej lub pozostaw go pustym, aby tekst mógł płynąć.",
     "charsetIssue": "Wiersz {line}, kolumna {column}: ta tablica nie może pokazać „{written}” i pokazuje zamiast tego „{shown}”.",
     "charsetIssuesMore": "…i jeszcze {count} pól, które ta tablica pokazuje inaczej.",
-    "drawModeHint": "Tryb rysowania jest włączony — kliknij lub przeciągnij na podglądzie, aby pomalować kafelki. Esc, aby wyjść.",
     "warningLabel": "Uwaga:",
     "previewLabel": "Podgląd",
     "boardColorLabel": "Kolor tablicy",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Wyświetlacze nadal pokazują zapisaną wersję.",
     "discardChangedLabel": "Zmieniono",
     "discardChangedLine": "Wiersz {line} ({text})",
-    "discardChangedLineEmpty": "Wiersz {line} (pusty)"
+    "discardChangedLineEmpty": "Wiersz {line} (pusty)",
+    "drawingCaption": "Rysowanie na tablicy · Esc, aby zakończyć",
+    "drawPaintHint": "Kliknij lub przeciągnij, aby malować",
+    "finishDrawingToReplay": "Zakończ rysowanie, aby odtworzyć"
   },
   "displaySettings": {
     "unnamedBoard": "Tablica bez nazwy",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Prefiks zawijania: {wrap}",
     "templateSyntaxIntro": "Użyj składni szablonu:",
     "alignmentPrefixesIntro": "Prefiksy wyrównania:",
-    "wrapPrefixIntro": "Prefiks zawijania:"
+    "wrapPrefixIntro": "Prefiks zawijania:",
+    "syntaxTitle": "Składnia Plain"
   },
   "outputTarget": {
     "title": "Cel wyjściowy",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Zastąp szablon tym, co tablica pokazuje teraz",
     "syncFromBoard": "Importuj z tablicy…",
     "alignment": "Wyrównanie:",
+    "nothingToUndo": "Nic do cofnięcia",
+    "nothingToRedo": "Nic do ponowienia",
     "undoAriaLabel": "Cofnij",
     "redoAriaLabel": "Ponów",
     "cutAriaLabel": "Wytnij",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Zawijaj ten wiersz",
     "clipboard": "Schowek",
     "colorsHint": "Dotknij koloru, aby wstawić kafelek przy kursorze. Panel pozostaje otwarty, aby można było dodać kolejne; przesuń w dół, dotknij ✕ lub naciśnij Esc, aby zamknąć.",
-    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora."
+    "formattingHint": "Wypełnienie przestrzeni przesuwa resztę wiersza do prawej krawędzi; zawijanie pozwala kontynuować długą wartość w następnym wierszu. Działa w miejscu kursora.",
+    "worksInRich": "{tool} działa w trybie Rich",
+    "finishDrawingToUse": "Zakończ rysowanie, aby użyć: {tool}",
+    "draw": "Rysuj",
+    "wrap": "Zawijanie"
   },
   "variablePicker": {
     "noVariablesAvailable": "Brak dostępnych zmiennych",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Cel podglądu",
     "previewTargetTrigger": "Podgląd na {target}",
     "discardDraft": "Odrzuć",
-    "lastSaved": "ostatni zapis {time}"
+    "lastSaved": "ostatni zapis {time}",
+    "moreGroupPreview": "Podgląd",
+    "moreGroupPage": "Strona"
   },
   "editorHeader": {
     "justNow": "przed chwilą",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Historia wysyłania nie jest dostępna na tym hubie.",
     "sendFailed": "Niewyświetlona · wysyłanie nie powiodło się",
     "sendSilenced": "Niewyświetlona · cisza była włączona",
-    "timelineLabel": "Oś czasu · {page} w tym tygodniu · {board}",
     "weekLabel": "Harmonogram tej strony na ten tydzień",
     "notThisWeek": "Niezaplanowana w tym tygodniu.",
     "overlap": "Nakłada się na inny wpis",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Niezapisane · szkic z innego miejsca czeka w Historii"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} na {board}",
-    "nextAt": "następnie {when}",
     "consoleClear": "Brak problemów",
     "consoleWarnings": "{count, plural, one {# ostrzeżenie} few {# ostrzeżenia} many {# ostrzeżeń} other {# ostrzeżenia}}",
     "consoleSent": "Wysłano {time} do {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} więcej",
-    "notThisWeek": "Nie zaplanowano w tym tygodniu",
     "addToSchedule": "Dodaj do harmonogramu",
     "fallbackHint": "Dodaj wartość zastępczą do formuły, aby to ustawić",
     "displayGroup": "Wyświetlacz",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Wyświetlane teraz",
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
-    "stopShowing": "Zatrzymaj"
+    "stopShowing": "Zatrzymaj",
+    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
+    "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
+    "changePinned": "Zmień stronę…",
+    "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",
+    "substitutionSpace": "spacja",
+    "substitutionDropped": "{from} pominięte"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Nie mieści się",
     "fitReport": "Linia {line} ma {widest} z {cols} kolumn",
     "nothingCut": "nic nie ucięto",
-    "missingOff": "{plugin} jest wyłączone w Integracjach"
+    "missingOff": "{plugin} jest wyłączone w Integracjach",
+    "renderAtRowTitle": "Podgląd o godzinie"
   },
   "templateCard": {
+    "wrapsFits": "Zawijane tylko na ekranie. Mieści się w {cols} kolumnach tablicy.",
+    "wrapsLonger": "Zawijane na ekranie. Dłuższe niż {cols} kolumn tablicy.",
+    "wrapsRow": "Wiersz {row}: {note}",
     "lines": "{used} / {max} wierszy",
     "rowsPastBoard": "{rows} > {max} wierszy",
     "caret": "Wiersz {line}, Kol {column}",

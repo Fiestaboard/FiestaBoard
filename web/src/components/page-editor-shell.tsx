@@ -86,6 +86,8 @@ export interface PageEditorShellProps {
   onSave: () => void;
   /** A new page was created by its first save (BB-B-9). */
   onCreated?: (pageId: string) => void;
+  /** The editor's unsaved state changed (PageBuilder `onDirtyChange`): the tab title's "• " (X-15). */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
@@ -101,6 +103,7 @@ export function PageEditorShell({
   onClose,
   onSave,
   onCreated,
+  onDirtyChange,
 }: PageEditorShellProps) {
   const builderRef = useRef<PageBuilderHandle>(null);
   const { register, unregister } = usePageEditorBridge();
@@ -108,12 +111,20 @@ export function PageEditorShell({
   const [blockedName, setBlockedName] = useState<string | null>(null);
   const [blockedTemplate, setBlockedTemplate] = useState<string[] | null>(null);
   const [blockedSettings, setBlockedSettings] = useState<PageSettings | null>(null);
+  const [draftState, setDraftState] = useState<PageBuilderDraftState | undefined>(undefined);
+  const draftStateRef = useRef(draftState);
+  useEffect(() => {
+    draftStateRef.current = draftState;
+  }, [draftState]);
   const shouldBlock = useCallback<BlockerFunction>(({ currentLocation, nextLocation }) => {
     // Query/hash updates within this editor do not discard its form state.
     const staysOnPage =
       currentLocation.pathname === nextLocation.pathname &&
       new URLSearchParams(currentLocation.search).get("id") === new URLSearchParams(nextLocation.search).get("id");
-    const block = !staysOnPage && (builderRef.current?.hasUnsavedChanges() ?? false);
+    // X-2: edits the hub draft already holds are not lost by leaving (the page
+    // reopens with "Draft restored · Discard"), so there is nothing to ask.
+    const block =
+      !staysOnPage && (builderRef.current?.hasUnsavedChanges() ?? false) && !draftStateRef.current?.draftHoldsEdits?.();
     // The phone sheet names the page it would discard (BB-B-22).
     if (block) {
       const current = builderRef.current?.getCurrentPage?.();
@@ -186,11 +197,6 @@ export function PageEditorShell({
     explorerSlot && desktop
       ? createPortal(<IdeExplorerPlaceholder toggle={explorer} saved={Boolean(editorPageId)} />, explorerSlot)
       : null;
-  const [draftState, setDraftState] = useState<PageBuilderDraftState | undefined>(undefined);
-  const draftStateRef = useRef(draftState);
-  useEffect(() => {
-    draftStateRef.current = draftState;
-  }, [draftState]);
   // What the desktop guard lists (BB-E-19): the changed lines and when the page was saved.
   const discardSummary = changedLinesSummary(
     blocker.state === "blocked" ? blockedTemplate : undefined,
@@ -344,6 +350,7 @@ export function PageEditorShell({
             workspaceSlots={workspaceSlots}
             explorerOpen={explorer.open}
             onDeviceTypeChange={setBuilderKind}
+            onDirtyChange={onDirtyChange}
           />
           {/* Until the IDE is up (a new page, or its chunk still loading), the
               Explorer column keeps its frame so nothing moves (BB-E-11). */}

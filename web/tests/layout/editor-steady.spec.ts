@@ -30,15 +30,12 @@ const templateColumn = (page: Page) => page.locator('[data-slot="page-editor-tem
 const previewColumn = (page: Page) => page.locator('[data-slot="page-editor-preview-column"]');
 const templateCard = (page: Page) => page.locator('[data-slot="page-editor-template-card"]');
 
-/** The tops of the template column, its card, the Console and the Timeline. */
+/** The tops of the template column, its card and the Console (no Timeline card until the WeekStrip, X-13). */
 async function leftColumnTops(page: Page) {
   return page.evaluate(() =>
-    [
-      '[data-slot="page-editor-template-column"]',
-      '[data-slot="template-card"]',
-      "#ide-console",
-      '[data-slot="ide-timeline"]',
-    ].map((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top)),
+    ['[data-slot="page-editor-template-column"]', '[data-slot="template-card"]', "#ide-console"].map((selector) =>
+      Math.round(document.querySelector(selector)!.getBoundingClientRect().top),
+    ),
   );
 }
 
@@ -227,21 +224,24 @@ for (const [name, deviceType] of [
   });
 }
 
-test("draw mode: the template title stays on screen and anchors the shortcut list (OPUS-2653)", async ({ page }) => {
+test("draw mode: the template card and its title stay, and the card anchors the shortcut list (OPUS-2653, X-6)", async ({
+  page,
+}) => {
   await mockHub(page);
   await open(page, 1440);
   await page.getByRole("button", { name: "Draw on board", exact: true }).click();
-  await expect(page.locator('[data-slot="template-card"]')).toBeHidden();
+  // X-6: drawing keeps the card (dimmed, read-only) and its title, rather than hiding them.
+  await expect(page.locator('[data-slot="template-card"]')).toBeVisible();
   const title = page.locator('[data-slot="page-editor-template-title"]');
   await expect(title).toBeVisible();
   await page.locator('[data-slot="page-editor-chrome"]').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press("?");
   const list = page.getByRole("dialog", { name: /keyboard shortcuts/i });
   await expect(list).toBeVisible();
-  const titleBox = await box(title);
+  const cardBox = await box(page.locator('[data-slot="page-editor-template-card"]'));
   const listBox = await box(list);
-  expect(listBox.x).toBeGreaterThanOrEqual(titleBox.x - 1);
-  expect(listBox.y).toBeGreaterThanOrEqual(titleBox.y);
+  expect(listBox.x).toBeGreaterThanOrEqual(cardBox.x - 1);
+  expect(listBox.y).toBeGreaterThanOrEqual(cardBox.y);
 });
 
 test("900px: the template and the preview side by side, the Inspector under both (UX-4-5, Figma 61:17544)", async ({

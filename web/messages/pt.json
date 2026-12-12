@@ -1663,8 +1663,7 @@
     "toastPaused": "Salvo. {page} aparece quando você retomar {board}.",
     "toastNotSent": "Salvo, mas o envio para {board} falhou.",
     "toastError": "Não foi possível trocar a página",
-    "showPageTitle": "Mostrar {page} em {board}",
-    "showPageDescription": "Por quanto tempo?"
+    "showPageTitle": "Mostrar {page} em {board}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Não é possível alcançar o aplicativo. Verifique sua rede ou se o FiestaBoard está em execução.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Nome da Página",
     "templateLabel": "Modelo",
     "pageNamePlaceholder": "Minha Página Personalizada",
-    "richEditorPlaceholder": "Digite sintaxe de template como '{{weather.temp}}' ou '{{red}}' para blocos de cor",
     "plainEditorPlaceholder": "Digite o texto do template usando a sintaxe '{{variable}}' para dados dinâmicos",
     "lineCountWarning": "O template tem {lineCount} linhas, mas o painel exibe apenas {maxLines}. As linhas além de {maxLines} serão ignoradas.",
     "wrapBudgetWarning": "A linha {lineNumber} tem quebra ativada mas só cabe numa linha. Ative a quebra na linha abaixo ou deixe-a vazia para o texto poder fluir.",
     "charsetIssue": "Linha {line}, coluna {column}: este painel não consegue mostrar “{written}” e mostra “{shown}” no lugar.",
     "charsetIssuesMore": "…e mais {count} células que este painel mostra de outro jeito.",
-    "drawModeHint": "O modo de desenho está ativo — clique ou arraste na pré-visualização para pintar os blocos. Esc para sair.",
     "warningLabel": "Aviso:",
     "previewLabel": "Pré-visualização",
     "boardColorLabel": "Cor do painel",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "As telas continuam mostrando a versão salva.",
     "discardChangedLabel": "Alterado",
     "discardChangedLine": "Linha {line} ({text})",
-    "discardChangedLineEmpty": "Linha {line} (vazia)"
+    "discardChangedLineEmpty": "Linha {line} (vazia)",
+    "drawingCaption": "Desenhando no quadro · Esc para terminar",
+    "drawPaintHint": "Clique ou arraste para pintar",
+    "finishDrawingToReplay": "Termine o desenho para reproduzir"
   },
   "displaySettings": {
     "unnamedBoard": "Painel Sem Nome",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Prefixo de quebra de linha: {wrap}",
     "templateSyntaxIntro": "Use a sintaxe de modelo:",
     "alignmentPrefixesIntro": "Prefixos de alinhamento:",
-    "wrapPrefixIntro": "Prefixo de quebra:"
+    "wrapPrefixIntro": "Prefixo de quebra:",
+    "syntaxTitle": "Sintaxe do Plain"
   },
   "outputTarget": {
     "title": "Destino da Saída",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Substituir o modelo pelo que o quadro mostra agora",
     "syncFromBoard": "Importar do quadro…",
     "alignment": "Alinhamento:",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
     "undoAriaLabel": "Anular",
     "redoAriaLabel": "Refazer",
     "cutAriaLabel": "Cortar",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Quebrar esta linha",
     "clipboard": "Área de transferência",
     "colorsHint": "Toque em uma cor para inserir um bloco no cursor. O painel permanece aberto para adicionar vários; deslize para baixo, toque em ✕ ou pressione Esc para fechar.",
-    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor."
+    "formattingHint": "Preencher espaço empurra o restante da linha para a borda direita; a quebra de linha permite que um valor longo continue na próxima linha. Aplica-se na posição do cursor.",
+    "worksInRich": "{tool} funciona no Rich",
+    "finishDrawingToUse": "Termine o desenho para usar {tool}",
+    "draw": "Desenhar",
+    "wrap": "Quebra"
   },
   "variablePicker": {
     "noVariablesAvailable": "Nenhuma variável disponível",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Destino da pré-visualização",
     "previewTargetTrigger": "Pré-visualizar em {target}",
     "discardDraft": "Descartar",
-    "lastSaved": "salvo pela última vez {time}"
+    "lastSaved": "salvo pela última vez {time}",
+    "moreGroupPreview": "Pré-visualização",
+    "moreGroupPage": "Página"
   },
   "editorHeader": {
     "justNow": "agora mesmo",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "O histórico de envios não está disponível neste hub.",
     "sendFailed": "Não exibida · falha no envio",
     "sendSilenced": "Não exibida · o Silêncio estava ativado",
-    "timelineLabel": "Linha do tempo · {page} nesta semana · {board}",
     "weekLabel": "Programação desta página para esta semana",
     "notThisWeek": "Não agendada nesta semana.",
     "overlap": "Sobrepõe outra entrada",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Não salvo · um rascunho de outro lugar aguarda no Histórico"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} em {board}",
-    "nextAt": "próxima {when}",
     "consoleClear": "Sem problemas",
     "consoleWarnings": "{count, plural, one {# aviso} other {# avisos}}",
     "consoleSent": "Enviada {time} para {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} mais",
-    "notThisWeek": "Não agendada esta semana",
     "addToSchedule": "Adicionar à programação",
     "fallbackHint": "Adicione um valor alternativo a uma fórmula para definir isto",
     "displayGroup": "Ecrã",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Em exibição agora",
     "overrideUntil": "Em {board} até {time}",
     "overrideUntilCancel": "Em {board} até você parar",
-    "stopShowing": "Parar"
+    "stopShowing": "Parar",
+    "showingPinned": "Em exibição em {board} agora · até você mudar",
+    "pinnedOn": "Fixada em {board} · até você mudar",
+    "changePinned": "Mudar página…",
+    "stopFailed": "Não foi possível parar em {board}. Ainda está em exibição lá.",
+    "substitutionSpace": "espaço",
+    "substitutionDropped": "{from} omitido"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Não cabe",
     "fitReport": "A linha {line} tem {widest} de {cols} colunas",
     "nothingCut": "nada cortado",
-    "missingOff": "{plugin} está desativado em Integrações"
+    "missingOff": "{plugin} está desativado em Integrações",
+    "renderAtRowTitle": "Pré-visualizar às"
   },
   "templateCard": {
+    "wrapsFits": "Quebra só na tela. Cabe nas {cols} colunas do quadro.",
+    "wrapsLonger": "Quebra na tela. Mais longa que as {cols} colunas do quadro.",
+    "wrapsRow": "Linha {row}: {note}",
     "lines": "{used} / {max} linhas",
     "rowsPastBoard": "{rows} > {max} linhas",
     "caret": "Lin {line}, Col {column}",

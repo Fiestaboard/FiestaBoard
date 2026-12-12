@@ -1663,8 +1663,7 @@
     "toastPaused": "已保存。继续 {board} 后将显示 {page}。",
     "toastNotSent": "已保存，但发送到 {board} 失败。",
     "toastError": "无法更换页面",
-    "showPageTitle": "在 {board} 上显示 {page}",
-    "showPageDescription": "显示多久?"
+    "showPageTitle": "在 {board} 上显示 {page}"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "无法连接应用。请检查网络或 FiestaBoard 是否在运行。",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "页面名称",
     "templateLabel": "模板",
     "pageNamePlaceholder": "我的自定义页面",
-    "richEditorPlaceholder": "输入模板语法，例如 '{{weather.temp}}' 或 '{{red}}' 表示颜色色块",
     "plainEditorPlaceholder": "使用 '{{variable}}' 语法输入模板文本以获取动态数据",
     "lineCountWarning": "模板有 {lineCount} 行，但看板仅显示 {maxLines} 行。超出 {maxLines} 行的内容将被忽略。",
     "wrapBudgetWarning": "第 {lineNumber} 行启用了换行但只能容纳一行。在下方行启用换行或保持其为空,以便文本可以流入。",
     "charsetIssue": "第 {line} 行第 {column} 列：此看板无法显示“{written}”，会改为显示“{shown}”。",
     "charsetIssuesMore": "……另有 {count} 个格子在此看板上显示不同。",
-    "drawModeHint": "绘制模式已开启 — 在预览上点击或拖动即可为色块上色。按 Esc 退出。",
     "warningLabel": "警告：",
     "previewLabel": "预览",
     "boardColorLabel": "看板颜色",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "显示屏会继续显示已保存的版本。",
     "discardChangedLabel": "已更改",
     "discardChangedLine": "第 {line} 行（{text}）",
-    "discardChangedLineEmpty": "第 {line} 行（空白）"
+    "discardChangedLineEmpty": "第 {line} 行（空白）",
+    "drawingCaption": "正在面板上绘制 · 按 Esc 完成",
+    "drawPaintHint": "点击或拖动以涂色",
+    "finishDrawingToReplay": "完成绘制后才能重播"
   },
   "displaySettings": {
     "unnamedBoard": "未命名看板",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "换行前缀：{wrap}",
     "templateSyntaxIntro": "使用模板语法:",
     "alignmentPrefixesIntro": "对齐前缀:",
-    "wrapPrefixIntro": "换行前缀:"
+    "wrapPrefixIntro": "换行前缀:",
+    "syntaxTitle": "Plain 语法"
   },
   "outputTarget": {
     "title": "输出目标",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "用展板当前显示的内容替换模板",
     "syncFromBoard": "从展板导入…",
     "alignment": "对齐:",
+    "nothingToUndo": "没有可撤销的操作",
+    "nothingToRedo": "没有可重做的操作",
     "undoAriaLabel": "撤销",
     "redoAriaLabel": "重做",
     "cutAriaLabel": "剪切",
@@ -2913,7 +2916,11 @@
     "wrapLine": "此行自动换行",
     "clipboard": "剪贴板",
     "colorsHint": "点击颜色即可在光标处插入色块。面板保持打开，方便连续添加；向下滑动、点击 ✕ 或按 Esc 关闭。",
-    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。"
+    "formattingHint": "填充空格会将该行的其余内容推至右边缘；自动换行可让较长的值在下一行继续显示。应用于光标位置。",
+    "worksInRich": "{tool} 仅在 Rich 中可用",
+    "finishDrawingToUse": "完成绘制后才能使用{tool}",
+    "draw": "绘制",
+    "wrap": "换行"
   },
   "variablePicker": {
     "noVariablesAvailable": "没有可用的变量",
@@ -3924,7 +3931,9 @@
     "previewTarget": "预览目标",
     "previewTargetTrigger": "在 {target} 上预览",
     "discardDraft": "放弃",
-    "lastSaved": "上次保存 {time}"
+    "lastSaved": "上次保存 {time}",
+    "moreGroupPreview": "预览",
+    "moreGroupPage": "页面"
   },
   "editorHeader": {
     "justNow": "刚刚",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "此 Hub 不提供发送历史。",
     "sendFailed": "未显示 · 发送失败",
     "sendSilenced": "未显示 · 静音时段已开启",
-    "timelineLabel": "时间线 · 本周 {page} · {board}",
     "weekLabel": "此页面本周的排程",
     "notThisWeek": "本周未排程。",
     "overlap": "与另一条排程重叠",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "未保存 · 来自别处的草稿在历史记录中等待"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "下次 {when}",
     "consoleClear": "没有问题",
     "consoleWarnings": "{count, plural, other {# 个警告}}",
     "consoleSent": "{time} 已发送到 {board}",
     "weekLine": "{days} {window}",
     "weekMore": "另 {count} 项",
-    "notThisWeek": "本周未安排",
     "addToSchedule": "添加到日程",
     "fallbackHint": "为公式添加备用值即可设置此项",
     "displayGroup": "显示屏",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "正在显示",
     "overrideUntil": "在 {board} 上显示至 {time}",
     "overrideUntilCancel": "在 {board} 上显示,直到你停止",
-    "stopShowing": "停止"
+    "stopShowing": "停止",
+    "showingPinned": "正在 {board} 上显示 · 直到你更改",
+    "pinnedOn": "固定在 {board} 上 · 直到你更改",
+    "changePinned": "更换页面…",
+    "stopFailed": "无法在 {board} 上停止，页面仍在显示。",
+    "substitutionSpace": "空格",
+    "substitutionDropped": "{from} 被省略"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "放不下",
     "fitReport": "第 {line} 行占 {cols} 列中的 {widest} 列",
     "nothingCut": "无截断",
-    "missingOff": "{plugin} 已在集成中关闭"
+    "missingOff": "{plugin} 已在集成中关闭",
+    "renderAtRowTitle": "预览时间"
   },
   "templateCard": {
+    "wrapsFits": "仅在屏幕上换行。可放入看板的 {cols} 列。",
+    "wrapsLonger": "在屏幕上换行。超出看板的 {cols} 列。",
+    "wrapsRow": "第 {row} 行：{note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "第 {line} 行，第 {column} 列",

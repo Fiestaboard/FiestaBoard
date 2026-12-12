@@ -1647,13 +1647,11 @@
     "pageNameLabel": "Page Name",
     "templateLabel": "Template",
     "pageNamePlaceholder": "My Custom Page",
-    "richEditorPlaceholder": "Type template syntax like '{{weather.temp}}' or '{{red}}' for color tiles",
     "plainEditorPlaceholder": "Type your template text using '{{variable}}' syntax for dynamic data",
     "lineCountWarning": "Template has {lineCount} lines but the board only displays {maxLines}. Lines beyond {maxLines} will be ignored.",
     "wrapBudgetWarning": "Line {lineNumber} has wrap enabled but only fits one row. Enable wrap on the line below or leave it empty so text can flow.",
     "charsetIssue": "Line {line}, column {column}: this board can't show “{written}” and draws “{shown}” instead.",
     "charsetIssuesMore": "…and {count} more cells this board draws differently.",
-    "drawModeHint": "Drawing mode is on — click or drag on the preview to paint tiles. Esc to exit.",
     "warningLabel": "Warning:",
     "previewLabel": "Preview",
     "boardColorLabel": "Board color",
@@ -1708,7 +1706,10 @@
     "discardChangesDisplaysKeep": "Displays keep showing the saved version.",
     "discardChangedLabel": "Changed",
     "discardChangedLine": "Line {line} ({text})",
-    "discardChangedLineEmpty": "Line {line} (blank)"
+    "discardChangedLineEmpty": "Line {line} (blank)",
+    "drawingCaption": "Drawing on the board · Esc to finish",
+    "drawPaintHint": "Click or drag to paint",
+    "finishDrawingToReplay": "Finish drawing to replay"
   },
   "displaySettings": {
     "unnamedBoard": "Unnamed Board",
@@ -2298,7 +2299,8 @@
     "wrapPrefix": "Wrap prefix: {wrap}",
     "templateSyntaxIntro": "Use template syntax:",
     "alignmentPrefixesIntro": "Alignment prefixes:",
-    "wrapPrefixIntro": "Wrap prefix:"
+    "wrapPrefixIntro": "Wrap prefix:",
+    "syntaxTitle": "Plain syntax"
   },
   "outputTarget": {
     "title": "Output Target",
@@ -2778,6 +2780,8 @@
     "syncFromBoardTooltip": "Replace the template with what the board shows now",
     "syncFromBoard": "Import from board…",
     "alignment": "Alignment:",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
     "undoAriaLabel": "Undo",
     "redoAriaLabel": "Redo",
     "cutAriaLabel": "Cut",
@@ -2824,7 +2828,11 @@
     "wrapLine": "Wrap this line",
     "clipboard": "Clipboard",
     "colorsHint": "Tap a color to insert a tile at the cursor. The sheet stays open so you can add several; swipe down, tap ✕ or press Esc to close.",
-    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor."
+    "formattingHint": "Fill space pushes the rest of the line to the right edge; Wrap lets a long value continue on the next line. Applies at the cursor.",
+    "worksInRich": "{tool} works in Rich",
+    "finishDrawingToUse": "Finish drawing to use {tool}",
+    "draw": "Draw",
+    "wrap": "Wrap"
   },
   "variablePicker": {
     "noVariablesAvailable": "No variables available",
@@ -3852,8 +3860,7 @@
     "toastPaused": "Saved. {page} shows when you resume {board}.",
     "toastNotSent": "Saved, but sending to {board} failed.",
     "toastError": "Couldn’t change the page",
-    "showPageTitle": "Show {page} on {board}",
-    "showPageDescription": "How long?"
+    "showPageTitle": "Show {page} on {board}"
   },
   "editorHeaderPhone": {
     "draftSaved": "Draft saved",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Preview target",
     "previewTargetTrigger": "Preview on {target}",
     "discardDraft": "Discard",
-    "lastSaved": "last saved {time}"
+    "lastSaved": "last saved {time}",
+    "moreGroupPreview": "Preview",
+    "moreGroupPage": "Page"
   },
   "editorHeader": {
     "justNow": "just now",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Send history isn’t available on this hub.",
     "sendFailed": "Not shown · the send failed",
     "sendSilenced": "Not shown · Silence was on",
-    "timelineLabel": "Timeline · {page} this week · {board}",
     "weekLabel": "This week’s schedule for this page",
     "notThisWeek": "Not scheduled this week.",
     "overlap": "Overlaps another entry",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Unsaved · a draft from elsewhere is waiting in History"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} on {board}",
-    "nextAt": "next {when}",
     "consoleClear": "No problems",
     "consoleWarnings": "{count, plural, one {# warning} other {# warnings}}",
     "consoleSent": "Sent {time} to {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} more",
-    "notThisWeek": "Not scheduled this week",
     "addToSchedule": "Add to schedule",
     "fallbackHint": "Add a fallback to a formula to set this",
     "displayGroup": "Display",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Showing now",
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
-    "stopShowing": "Stop"
+    "stopShowing": "Stop",
+    "showingPinned": "Showing on {board} now · until you change it",
+    "pinnedOn": "Pinned on {board} · until you change it",
+    "changePinned": "Change page…",
+    "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",
+    "substitutionSpace": "space",
+    "substitutionDropped": "{from} dropped"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Doesn't fit",
     "fitReport": "Line {line} is {widest} of {cols} columns",
     "nothingCut": "nothing cut",
-    "missingOff": "{plugin} is off in Integrations"
+    "missingOff": "{plugin} is off in Integrations",
+    "renderAtRowTitle": "Preview at"
   },
   "templateCard": {
+    "wrapsFits": "Wraps on screen only. Fits the board's {cols} columns.",
+    "wrapsLonger": "Wraps on screen. Longer than the board's {cols} columns.",
+    "wrapsRow": "Row {row}: {note}",
     "lines": "{used} / {max} lines",
     "rowsPastBoard": "{rows} > {max} rows",
     "caret": "Ln {line}, Col {column}",

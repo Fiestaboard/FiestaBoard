@@ -1663,8 +1663,7 @@
     "toastPaused": "Kaydedildi. {board} devam ettirildiğinde {page} gösterilir.",
     "toastNotSent": "Kaydedildi ama {board} cihazına gönderilemedi.",
     "toastError": "Sayfa değiştirilemedi",
-    "showPageTitle": "{page} sayfasını {board} üzerinde göster",
-    "showPageDescription": "Ne kadar süre?"
+    "showPageTitle": "{page} sayfasını {board} üzerinde göster"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Uygulamaya ulaşılamıyor. Ağınızı veya FiestaBoard'un çalışıp çalışmadığını kontrol edin.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Sayfa Adı",
     "templateLabel": "Şablon",
     "pageNamePlaceholder": "Özel Sayfam",
-    "richEditorPlaceholder": "'{{weather.temp}}' gibi şablon sözdizimi veya renk kareleri için '{{red}}' yazın",
     "plainEditorPlaceholder": "Dinamik veri için '{{değişken}}' sözdizimini kullanarak şablon metninizi yazın",
     "lineCountWarning": "Şablon {lineCount} satır içeriyor ancak pano yalnızca {maxLines} satır görüntüler. {maxLines} satırın ötesindeki satırlar göz ardı edilecektir.",
     "wrapBudgetWarning": "{lineNumber}. satırda kaydırma etkin ancak yalnızca tek satıra sığıyor. Aşağıdaki satırda kaydırmayı etkinleştirin veya metnin akabilmesi için boş bırakın.",
     "charsetIssue": "Satır {line}, sütun {column}: bu pano “{written}” karakterini gösteremez, yerine “{shown}” gösterir.",
     "charsetIssuesMore": "…ve bu panonun farklı gösterdiği {count} hücre daha.",
-    "drawModeHint": "Çizim modu açık — kareleri boyamak için önizlemeye tıklayın veya sürükleyin. Çıkmak için Esc.",
     "warningLabel": "Uyarı:",
     "previewLabel": "Önizleme",
     "boardColorLabel": "Pano rengi",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Ekranlar kayıtlı sürümü göstermeye devam eder.",
     "discardChangedLabel": "Değişti",
     "discardChangedLine": "Satır {line} ({text})",
-    "discardChangedLineEmpty": "Satır {line} (boş)"
+    "discardChangedLineEmpty": "Satır {line} (boş)",
+    "drawingCaption": "Panoya çiziliyor · Bitirmek için Esc",
+    "drawPaintHint": "Boyamak için tıklayın veya sürükleyin",
+    "finishDrawingToReplay": "Yeniden oynatmak için çizimi bitirin"
   },
   "displaySettings": {
     "unnamedBoard": "İsimsiz Pano",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Kaydırma öneki: {wrap}",
     "templateSyntaxIntro": "Şablon sözdizimini kullanın:",
     "alignmentPrefixesIntro": "Hizalama önekleri:",
-    "wrapPrefixIntro": "Kaydırma öneki:"
+    "wrapPrefixIntro": "Kaydırma öneki:",
+    "syntaxTitle": "Plain söz dizimi"
   },
   "outputTarget": {
     "title": "Çıktı Hedefi",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Şablonu panonun şu anda gösterdiğiyle değiştir",
     "syncFromBoard": "Panodan içe aktar…",
     "alignment": "Hizalama:",
+    "nothingToUndo": "Geri alınacak bir şey yok",
+    "nothingToRedo": "Yinelenecek bir şey yok",
     "undoAriaLabel": "Geri al",
     "redoAriaLabel": "Yinele",
     "cutAriaLabel": "Kes",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Bu satırı kaydır",
     "clipboard": "Pano",
     "colorsHint": "İmlece bir karo eklemek için bir renge dokunun. Birden fazla ekleyebilmeniz için panel açık kalır; kapatmak için aşağı kaydırın, ✕ simgesine dokunun veya Esc tuşuna basın.",
-    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır."
+    "formattingHint": "Boşluğu doldur, satırın kalanını sağ kenara iter; satır kaydırma, uzun bir değerin sonraki satırda devam etmesini sağlar. İmleç konumunda uygulanır.",
+    "worksInRich": "{tool} Rich modunda çalışır",
+    "finishDrawingToUse": "{tool} kullanmak için çizimi bitirin",
+    "draw": "Çiz",
+    "wrap": "Kaydırma"
   },
   "variablePicker": {
     "noVariablesAvailable": "Kullanılabilir değişken yok",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Önizleme hedefi",
     "previewTargetTrigger": "{target} üzerinde önizle",
     "discardDraft": "At",
-    "lastSaved": "son kayıt {time}"
+    "lastSaved": "son kayıt {time}",
+    "moreGroupPreview": "Önizleme",
+    "moreGroupPage": "Sayfa"
   },
   "editorHeader": {
     "justNow": "az önce",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Gönderim geçmişi bu hub’da kullanılamıyor.",
     "sendFailed": "Gösterilmedi · gönderim başarısız oldu",
     "sendSilenced": "Gösterilmedi · Sessiz mod açıktı",
-    "timelineLabel": "Zaman çizelgesi · bu hafta {page} · {board}",
     "weekLabel": "Bu sayfanın bu haftaki takvimi",
     "notThisWeek": "Bu hafta zamanlanmadı.",
     "overlap": "Başka bir girişle çakışıyor",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Kaydedilmedi · başka yerden bir taslak Geçmiş’te bekliyor"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} · {board}",
-    "nextAt": "sonraki {when}",
     "consoleClear": "Sorun yok",
     "consoleWarnings": "{count, plural, one {# uyarı} other {# uyarı}}",
     "consoleSent": "{time} {board} ekranına gönderildi",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} daha",
-    "notThisWeek": "Bu hafta planlanmadı",
     "addToSchedule": "Programa ekle",
     "fallbackHint": "Bunu ayarlamak için bir formüle yedek değer ekleyin",
     "displayGroup": "Ekran",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Şu an gösteriliyor",
     "overrideUntil": "{board} üzerinde {time} saatine kadar",
     "overrideUntilCancel": "{board} üzerinde sen durdurana kadar",
-    "stopShowing": "Durdur"
+    "stopShowing": "Durdur",
+    "showingPinned": "Şu an {board} üzerinde · siz değiştirene kadar",
+    "pinnedOn": "{board} üzerinde sabit · siz değiştirene kadar",
+    "changePinned": "Sayfayı değiştir…",
+    "stopFailed": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor.",
+    "substitutionSpace": "boşluk",
+    "substitutionDropped": "{from} atlandı"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Sığmıyor",
     "fitReport": "{line}. satır {cols} sütunun {widest} tanesi",
     "nothingCut": "hiçbir şey kesilmedi",
-    "missingOff": "{plugin}, Entegrasyonlar’da kapalı"
+    "missingOff": "{plugin}, Entegrasyonlar’da kapalı",
+    "renderAtRowTitle": "Önizleme saati"
   },
   "templateCard": {
+    "wrapsFits": "Yalnızca ekranda kaydırılır. Panonun {cols} sütununa sığar.",
+    "wrapsLonger": "Ekranda kaydırılır. Panonun {cols} sütunundan uzun.",
+    "wrapsRow": "Satır {row}: {note}",
     "lines": "{used} / {max} satır",
     "rowsPastBoard": "{rows} > {max} satır",
     "caret": "Sat {line}, Süt {column}",

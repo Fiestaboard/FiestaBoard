@@ -1663,8 +1663,7 @@
     "toastPaused": "Gespeichert. {page} erscheint, sobald {board} fortgesetzt wird.",
     "toastNotSent": "Gespeichert, aber das Senden an {board} ist fehlgeschlagen.",
     "toastError": "Seite konnte nicht gewechselt werden",
-    "showPageTitle": "{page} auf {board} zeigen",
-    "showPageDescription": "Wie lange?"
+    "showPageTitle": "{page} auf {board} zeigen"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "App nicht erreichbar. Netzwerk prüfen oder prüfen, ob FiestaBoard läuft.",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "Seitenname",
     "templateLabel": "Vorlage",
     "pageNamePlaceholder": "Meine Seite",
-    "richEditorPlaceholder": "Vorlagensyntax eingeben, z. B. '{{weather.temp}}' oder '{{red}}' für Farbkacheln",
     "plainEditorPlaceholder": "Vorlagentext mit '{{variable}}'-Syntax für dynamische Daten eingeben",
     "lineCountWarning": "Die Vorlage hat {lineCount} Zeilen, aber das Board zeigt nur {maxLines} an. Zeilen über {maxLines} hinaus werden ignoriert.",
     "wrapBudgetWarning": "Zeile {lineNumber} hat Umbruch aktiviert, passt aber nur in eine Zeile. Aktiviere Umbruch in der Zeile darunter oder lasse sie leer, damit der Text fließen kann.",
     "charsetIssue": "Zeile {line}, Spalte {column}: Dieses Board kann „{written}“ nicht anzeigen und zeigt stattdessen „{shown}“.",
     "charsetIssuesMore": "…und {count} weitere Felder, die dieses Board anders darstellt.",
-    "drawModeHint": "Der Zeichenmodus ist aktiv — in der Vorschau klicken oder ziehen, um Kacheln zu bemalen. Esc zum Beenden.",
     "warningLabel": "Warnung:",
     "previewLabel": "Vorschau",
     "boardColorLabel": "Boardfarbe",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "Displays zeigen weiter die gespeicherte Version.",
     "discardChangedLabel": "Geändert",
     "discardChangedLine": "Zeile {line} ({text})",
-    "discardChangedLineEmpty": "Zeile {line} (leer)"
+    "discardChangedLineEmpty": "Zeile {line} (leer)",
+    "drawingCaption": "Auf der Tafel zeichnen · Esc zum Beenden",
+    "drawPaintHint": "Klicken oder ziehen zum Malen",
+    "finishDrawingToReplay": "Zeichnen beenden, um erneut abzuspielen"
   },
   "displaySettings": {
     "unnamedBoard": "Unbenanntes Board",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "Umbruchpräfix: {wrap}",
     "templateSyntaxIntro": "Vorlagen-Syntax:",
     "alignmentPrefixesIntro": "Ausrichtungs-Präfixe:",
-    "wrapPrefixIntro": "Umbruch-Präfix:"
+    "wrapPrefixIntro": "Umbruch-Präfix:",
+    "syntaxTitle": "Plain-Syntax"
   },
   "outputTarget": {
     "title": "Ausgabeziel",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "Die Vorlage durch das ersetzen, was das Board gerade zeigt",
     "syncFromBoard": "Vom Board importieren…",
     "alignment": "Ausrichtung:",
+    "nothingToUndo": "Nichts rückgängig zu machen",
+    "nothingToRedo": "Nichts wiederherzustellen",
     "undoAriaLabel": "Rückgängig",
     "redoAriaLabel": "Wiederholen",
     "cutAriaLabel": "Ausschneiden",
@@ -2913,7 +2916,11 @@
     "wrapLine": "Diese Zeile umbrechen",
     "clipboard": "Zwischenablage",
     "colorsHint": "Tippe auf eine Farbe, um am Cursor eine Kachel einzufügen. Das Fenster bleibt für weitere Kacheln geöffnet. Zum Schließen nach unten wischen, auf ✕ tippen oder Esc drücken.",
-    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition."
+    "formattingHint": "Leerraum füllen schiebt den Rest der Zeile an den rechten Rand; Zeilenumbruch setzt lange Werte in der nächsten Zeile fort. Gilt an der Cursorposition.",
+    "worksInRich": "{tool} funktioniert in Rich",
+    "finishDrawingToUse": "Zeichnen beenden, um {tool} zu verwenden",
+    "draw": "Zeichnen",
+    "wrap": "Umbruch"
   },
   "variablePicker": {
     "noVariablesAvailable": "Keine Variablen verfügbar",
@@ -3924,7 +3931,9 @@
     "previewTarget": "Vorschauziel",
     "previewTargetTrigger": "Vorschau auf {target}",
     "discardDraft": "Verwerfen",
-    "lastSaved": "zuletzt gespeichert {time}"
+    "lastSaved": "zuletzt gespeichert {time}",
+    "moreGroupPreview": "Vorschau",
+    "moreGroupPage": "Seite"
   },
   "editorHeader": {
     "justNow": "gerade eben",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "Der Sendeverlauf ist auf diesem Hub nicht verfügbar.",
     "sendFailed": "Nicht angezeigt · Senden fehlgeschlagen",
     "sendSilenced": "Nicht angezeigt · Ruhezeiten waren aktiv",
-    "timelineLabel": "Zeitleiste · {page} diese Woche · {board}",
     "weekLabel": "Zeitplan dieser Seite für diese Woche",
     "notThisWeek": "Diese Woche nicht geplant.",
     "overlap": "Überschneidet sich mit einem anderen Eintrag",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "Nicht gespeichert · ein Entwurf von anderswo wartet im Verlauf"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window} auf {board}",
-    "nextAt": "nächste {when}",
     "consoleClear": "Keine Probleme",
     "consoleWarnings": "{count, plural, one {# Warnung} other {# Warnungen}}",
     "consoleSent": "Gesendet {time} an {board}",
     "weekLine": "{days} {window}",
     "weekMore": "+{count} weitere",
-    "notThisWeek": "Diese Woche nicht geplant",
     "addToSchedule": "Zum Zeitplan hinzufügen",
     "fallbackHint": "Füge einer Formel einen Ersatzwert hinzu, um dies festzulegen",
     "displayGroup": "Anzeige",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "Wird jetzt gezeigt",
     "overrideUntil": "Auf {board} bis {time}",
     "overrideUntilCancel": "Auf {board}, bis du es beendest",
-    "stopShowing": "Beenden"
+    "stopShowing": "Beenden",
+    "showingPinned": "Jetzt auf {board} · bis du sie änderst",
+    "pinnedOn": "Fest auf {board} · bis du sie änderst",
+    "changePinned": "Seite wechseln…",
+    "stopFailed": "Konnte auf {board} nicht gestoppt werden. Die Seite wird dort weiter angezeigt.",
+    "substitutionSpace": "Leerzeichen",
+    "substitutionDropped": "{from} entfällt"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "Passt nicht",
     "fitReport": "Zeile {line} ist {widest} von {cols} Spalten",
     "nothingCut": "nichts abgeschnitten",
-    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet"
+    "missingOff": "{plugin} ist unter Integrationen ausgeschaltet",
+    "renderAtRowTitle": "Vorschau um"
   },
   "templateCard": {
+    "wrapsFits": "Nur auf dem Bildschirm umbrochen. Passt in die {cols} Spalten der Tafel.",
+    "wrapsLonger": "Auf dem Bildschirm umbrochen. Länger als die {cols} Spalten der Tafel.",
+    "wrapsRow": "Zeile {row}: {note}",
     "lines": "{used} / {max} Zeilen",
     "rowsPastBoard": "{rows} > {max} Zeilen",
     "caret": "Z {line}, Sp {column}",

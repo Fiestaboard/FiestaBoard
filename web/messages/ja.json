@@ -1663,8 +1663,7 @@
     "toastPaused": "保存しました。{board} を再開すると {page} が表示されます。",
     "toastNotSent": "保存しましたが、{board} への送信に失敗しました。",
     "toastError": "ページを変更できませんでした",
-    "showPageTitle": "{page} を {board} に表示",
-    "showPageDescription": "表示する時間は?"
+    "showPageTitle": "{page} を {board} に表示"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "アプリに接続できません。ネットワークまたは FiestaBoard の起動を確認してください。",
@@ -1736,13 +1735,11 @@
     "pageNameLabel": "ページ名",
     "templateLabel": "テンプレート",
     "pageNamePlaceholder": "マイカスタムページ",
-    "richEditorPlaceholder": "'{{weather.temp}}' のようなテンプレート構文や '{{red}}' のようなカラータイルを入力してください",
     "plainEditorPlaceholder": "動的データには '{{variable}}' 構文を使用してテンプレートテキストを入力してください",
     "lineCountWarning": "テンプレートは {lineCount} 行ありますが、ボードの表示は {maxLines} 行までです。{maxLines} 行を超える部分は無視されます。",
     "wrapBudgetWarning": "行 {lineNumber} は折り返しが有効ですが 1 行しか収まりません。次の行で折り返しを有効にするか、空のままにしてテキストを流せるようにしてください。",
     "charsetIssue": "{line} 行目 {column} 列：このボードは「{written}」を表示できず、代わりに「{shown}」を表示します。",
     "charsetIssuesMore": "…ほか {count} 個のセルがこのボードでは異なって表示されます。",
-    "drawModeHint": "描画モードがオンです — プレビューをクリックまたはドラッグしてタイルを塗ります。Esc で終了します。",
     "warningLabel": "警告:",
     "previewLabel": "プレビュー",
     "boardColorLabel": "ボードカラー",
@@ -1797,7 +1794,10 @@
     "discardChangesDisplaysKeep": "ディスプレイには保存済みのバージョンが表示され続けます。",
     "discardChangedLabel": "変更",
     "discardChangedLine": "{line} 行目（{text}）",
-    "discardChangedLineEmpty": "{line} 行目（空白）"
+    "discardChangedLineEmpty": "{line} 行目（空白）",
+    "drawingCaption": "ボードに描画中 · Esc で終了",
+    "drawPaintHint": "クリックまたはドラッグで塗る",
+    "finishDrawingToReplay": "再生するには描画を終了してください"
   },
   "displaySettings": {
     "unnamedBoard": "名前未設定のボード",
@@ -2387,7 +2387,8 @@
     "wrapPrefix": "折り返しプレフィックス: {wrap}",
     "templateSyntaxIntro": "テンプレート構文を使用:",
     "alignmentPrefixesIntro": "配置プレフィックス:",
-    "wrapPrefixIntro": "折り返しプレフィックス:"
+    "wrapPrefixIntro": "折り返しプレフィックス:",
+    "syntaxTitle": "Plain の構文"
   },
   "outputTarget": {
     "title": "出力先",
@@ -2867,6 +2868,8 @@
     "syncFromBoardTooltip": "テンプレートをボードの現在の表示で置き換えます",
     "syncFromBoard": "ボードから取り込む…",
     "alignment": "配置:",
+    "nothingToUndo": "元に戻す操作はありません",
+    "nothingToRedo": "やり直す操作はありません",
     "undoAriaLabel": "元に戻す",
     "redoAriaLabel": "やり直し",
     "cutAriaLabel": "切り取り",
@@ -2913,7 +2916,11 @@
     "wrapLine": "この行を折り返す",
     "clipboard": "クリップボード",
     "colorsHint": "色をタップするとカーソル位置にタイルが挿入されます。複数追加できるようパネルは開いたままになります。下にスワイプ、✕ をタップ、または Esc キーで閉じます。",
-    "formattingHint": "空白を埋めると、行の残りが右端に移動します。折り返しを使うと、長い値が次の行に続きます。カーソル位置に適用されます。"
+    "formattingHint": "空白を埋めると、行の残りが右端に移動します。折り返しを使うと、長い値が次の行に続きます。カーソル位置に適用されます。",
+    "worksInRich": "{tool} は Rich で使えます",
+    "finishDrawingToUse": "{tool} を使うには描画を終了してください",
+    "draw": "描画",
+    "wrap": "折り返し"
   },
   "variablePicker": {
     "noVariablesAvailable": "利用可能な変数がありません",
@@ -3924,7 +3931,9 @@
     "previewTarget": "プレビュー先",
     "previewTargetTrigger": "{target} でプレビュー",
     "discardDraft": "破棄",
-    "lastSaved": "最終保存 {time}"
+    "lastSaved": "最終保存 {time}",
+    "moreGroupPreview": "プレビュー",
+    "moreGroupPage": "ページ"
   },
   "editorHeader": {
     "justNow": "たった今",
@@ -4212,7 +4221,6 @@
     "sentUnavailable": "このHubでは送信履歴を利用できません。",
     "sendFailed": "未表示 · 送信に失敗しました",
     "sendSilenced": "未表示 · サイレンスがオンでした",
-    "timelineLabel": "タイムライン · {page} 今週 · {board}",
     "weekLabel": "このページの今週のスケジュール",
     "notThisWeek": "今週はスケジュールされていません。",
     "overlap": "他の項目と重複しています",
@@ -4326,14 +4334,11 @@
     "autosavePaused": "未保存 · 別の場所の下書きが履歴にあります"
   },
   "ideQuiet": {
-    "scheduledWindow": "{days} {window}・{board}",
-    "nextAt": "次回 {when}",
     "consoleClear": "問題なし",
     "consoleWarnings": "{count, plural, other {警告 # 件}}",
     "consoleSent": "{time} に {board} へ送信",
     "weekLine": "{days} {window}",
     "weekMore": "ほか {count} 件",
-    "notThisWeek": "今週の予定なし",
     "addToSchedule": "スケジュールに追加",
     "fallbackHint": "設定するには数式にフォールバックを追加してください",
     "displayGroup": "ディスプレイ",
@@ -4349,7 +4354,13 @@
     "showingNowGroup": "表示中",
     "overrideUntil": "{board} に {time} まで",
     "overrideUntilCancel": "{board} に停止するまで",
-    "stopShowing": "停止"
+    "stopShowing": "停止",
+    "showingPinned": "{board}に表示中 · 変更するまで",
+    "pinnedOn": "{board}に固定 · 変更するまで",
+    "changePinned": "ページを変更…",
+    "stopFailed": "{board}で停止できませんでした。まだ表示されています。",
+    "substitutionSpace": "スペース",
+    "substitutionDropped": "{from}は省略"
   },
   "formulaIde": {
     "atomValue": "= {value}",
@@ -4492,9 +4503,13 @@
     "doesNotFit": "収まらない",
     "fitReport": "{line} 行目は {cols} 列中 {widest} 列",
     "nothingCut": "切り詰めなし",
-    "missingOff": "{plugin} は連携でオフになっています"
+    "missingOff": "{plugin} は連携でオフになっています",
+    "renderAtRowTitle": "プレビュー時刻"
   },
   "templateCard": {
+    "wrapsFits": "画面上でのみ折り返しています。ボードの {cols} 列に収まります。",
+    "wrapsLonger": "画面上で折り返しています。ボードの {cols} 列より長いです。",
+    "wrapsRow": "{row} 行目: {note}",
     "lines": "{used} / {max} 行",
     "rowsPastBoard": "{rows} > {max} 行",
     "caret": "{line} 行、{column} 列",
