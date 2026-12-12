@@ -145,9 +145,11 @@ describe("InstallPrompt (WEB-12)", () => {
     ]);
   });
 
-  // BB-B-10 (316:91196): saving in the editor shows the Saved toast; the
-  // install sheet waits until the editor is left.
-  it.each(["/pages/new", "/pages/edit/p1"])("waits until the editor is left to open the sheet (%s)", (path) => {
+  // BB-B-10 (316:91196): saving in the editor shows the Saved toast, not the
+  // install sheet. X-10 (FABLE-WALK-3) changed the contract: the sheet used to
+  // wait and then open over the library on the way back from the editor; now an
+  // offer earned in the editor never opens on a navigation back.
+  it.each(["/pages/new", "/pages/edit/p1"])("never opens the sheet on the way back from the editor (%s)", (path) => {
     setBrowser({ ua: IPHONE_SAFARI });
     route.pathname = path;
     const { rerender } = render(<InstallPrompt />);
@@ -155,7 +157,29 @@ describe("InstallPrompt (WEB-12)", () => {
     expect(screen.queryByRole("dialog", { name: /add to your home screen/i })).toBeNull();
     route.pathname = "/pages";
     rerender(<InstallPrompt />);
+    expect(screen.queryByRole("dialog", { name: /add to your home screen/i })).toBeNull();
+  });
+
+  it("keeps an offer earned in the editor for the next success outside it", () => {
+    setBrowser({ ua: IPHONE_SAFARI });
+    route.pathname = "/pages/edit/p1";
+    const { rerender } = render(<InstallPrompt />);
+    savePage();
+    route.pathname = "/";
+    rerender(<InstallPrompt />);
+    send();
     expect(screen.getByRole("dialog", { name: /add to your home screen/i })).toBeInTheDocument();
+  });
+
+  // Review S3 (FABLE-2678): a library Rename is a name-only PUT; it is not the
+  // "saved a page" moment, and opened the sheet over "Renamed to …".
+  it("does not count a page saved outside the editor (a library rename)", () => {
+    setBrowser({ ua: IPHONE_SAFARI });
+    route.pathname = "/pages";
+    render(<InstallPrompt />);
+    act(() => emitApiSuccess("PUT", "/v1/pages/p1"));
+    expect(screen.queryByRole("dialog", { name: /add to your home screen/i })).toBeNull();
+    expect(readInstallTrigger().saves).toBe(0);
   });
 
   it("does not spend the offer while it waits in the editor", () => {

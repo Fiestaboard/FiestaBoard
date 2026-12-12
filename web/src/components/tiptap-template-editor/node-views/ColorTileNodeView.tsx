@@ -52,10 +52,11 @@ export function ColorTileNodeView({ node }: ReactNodeViewProps) {
             data-drag-handle
             style={{
               backgroundColor: bgColor,
-              width: "1.5ch",
-              height: "1rem",
-              maxHeight: "1rem",
-              minHeight: "1rem",
+              // A board wider than 22 columns sizes tiles to its cell (Y-4): pitch − 2.
+              width: "var(--template-tile, 1.5ch)",
+              height: "var(--template-tile-h, 1rem)",
+              maxHeight: "var(--template-tile-h, 1rem)",
+              minHeight: "var(--template-tile-h, 1rem)",
               boxShadow,
               display: "inline-block",
               verticalAlign: "middle",

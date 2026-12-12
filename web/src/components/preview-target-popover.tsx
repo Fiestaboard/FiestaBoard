@@ -15,6 +15,12 @@ export interface PreviewTargetPopoverProps {
   children: ReactNode;
   /** Extra attributes for the trigger, e.g. the AI walkthrough's `page-editor.device` anchor. */
   triggerProps?: Record<string, string>;
+  /**
+   * F6-8: the target's parts for the `meta` trigger, the board's name and its
+   * model. The name leads and stays; the model drops whole first ("Kitch…" kept
+   * 46 of 175 px). Without them the trigger shows `target` cut at its end.
+   */
+  parts?: { name?: string | null; model?: string | null };
 }
 
 /**
@@ -23,7 +29,13 @@ export interface PreviewTargetPopoverProps {
  * that meta is the one place to change it: which board the preview and mirror
  * use, the page's board size, and the preview's board colour.
  */
-export function PreviewTargetPopover({ target, variant = "meta", children, triggerProps }: PreviewTargetPopoverProps) {
+export function PreviewTargetPopover({
+  target,
+  variant = "meta",
+  children,
+  triggerProps,
+  parts,
+}: PreviewTargetPopoverProps) {
   const t = useTranslations("editorTouch");
   const label = t("previewTargetTrigger", { target });
   return (
@@ -43,9 +55,28 @@ export function PreviewTargetPopover({ target, variant = "meta", children, trigg
           <MonitorCog aria-hidden className="size-5" />
         ) : (
           <>
-            <Text as="span" className="truncate font-mono text-xs">
-              {target}
-            </Text>
+            {parts?.name ? (
+              // A drop order, not an ellipsis (X-16, as the saved page's meta): the
+              // model carries its separator and wraps whole onto the line the fixed
+              // height clips. Only a name too long for the slot alone is cut.
+              <Text
+                as="span"
+                className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre font-mono text-xs leading-4"
+              >
+                <Text as="span" data-testid="preview-target-board" className="min-w-0 truncate font-mono text-xs">
+                  {parts.name}
+                </Text>
+                {parts.model && (
+                  <Text as="span" data-testid="preview-target-model" className="shrink-0 font-mono text-xs">
+                    {` · ${parts.model}`}
+                  </Text>
+                )}
+              </Text>
+            ) : (
+              <Text as="span" className="truncate font-mono text-xs">
+                {target}
+              </Text>
+            )}
             <ChevronDown aria-hidden className="size-3 shrink-0" />
           </>
         )}

@@ -51,6 +51,7 @@ const BINDING_PROOF: Record<string, string> = {
   closePicker: "editor-shortcut-bindings.test.tsx",
   exitDrawMode: "page-builder-draw-mode.test.tsx",
   insertFormula: "tiptap-template-card.test.tsx",
+  focusToolbar: "tiptap-template-card.test.tsx",
   save: "page-builder-draw-mode.test.tsx",
   saveAndShow: "page-builder-save-actions.test.tsx",
   inspect: "formula-ide-hook.test.tsx",

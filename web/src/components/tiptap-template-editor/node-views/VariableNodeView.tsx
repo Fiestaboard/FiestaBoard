@@ -14,6 +14,10 @@ import React from "react";
 import { atomValueText } from "@/components/formula-ide/atom-text";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
+import { cn } from "@/lib/utils";
+
+import { useChipsShow } from "../chips-show";
+import { ChipValue, NAME_ATOM_BESIDE_VALUE } from "./ChipValue";
 
 /** Attributes VariableNode declares (see extensions/variable-node.ts). */
 interface VariableAttrs {
@@ -32,6 +36,11 @@ export function VariableNodeView({ node }: ReactNodeViewProps) {
   const filterText = (filters ?? []).map((filter) => `${filter.name}${filter.arg ? `:${filter.arg}` : ""}`);
   const source = [path, ...filterText].join("|");
   const hint = useFormulaIdeBridge()?.variableHint?.(path);
+  // Z-2: Values (default) draws the value at tile width off the caret's line;
+  // Names draws the name everywhere, with no value box.
+  const show = useChipsShow();
+  const valueText = hint?.value.kind === "value" && hint.value.text !== '""' ? hint.value.text : null;
+  const drawValue = show === "values" && valueText !== null && hint?.state !== "error";
 
   return (
     <NodeViewWrapper
@@ -46,19 +55,28 @@ export function VariableNodeView({ node }: ReactNodeViewProps) {
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            {/* The template editor surface is uppercase; a chip shows its source as written (BB-FP-10). */}
-            {/* eslint-disable-next-line react/forbid-elements -- inline wrapper around the noninteractive kit FormulaAtom inside TipTap contentEditable */}
+            {/* eslint-disable-next-line react/forbid-elements -- inline wrapper around the chip's two drawings inside TipTap contentEditable */}
             <span
-              data-testid="variable-atom-chip"
-              className="mr-0.5 inline-flex cursor-grab normal-case active:cursor-grabbing"
+              className={cn(
+                "inline-flex cursor-grab active:cursor-grabbing",
+                drawValue ? "[[data-caret-line]_&]:mr-0.5" : "mr-0.5",
+              )}
             >
-              <FormulaAtom
-                kind="variable"
-                source={source}
-                // Outside the page editor nothing renders a value; the kit then draws no value segment.
-                value={hint ? atomValueText(hint.value, tIde) : undefined}
-                state={hint?.state ?? "ok"}
-              />
+              {drawValue && <ChipValue kind="variable" text={valueText} testId="variable-value-chip" />}
+              {/* The template editor surface is uppercase; a chip shows its source as written (BB-FP-10). */}
+              {/* eslint-disable-next-line react/forbid-elements -- inline wrapper around the noninteractive kit FormulaAtom inside TipTap contentEditable */}
+              <span
+                data-testid="variable-atom-chip"
+                className={cn("inline-flex normal-case", drawValue && NAME_ATOM_BESIDE_VALUE)}
+              >
+                <FormulaAtom
+                  kind="variable"
+                  source={source}
+                  // Outside the page editor nothing renders a value; the kit then draws no value segment.
+                  value={hint && show === "values" ? atomValueText(hint.value, tIde) : undefined}
+                  state={hint?.state ?? "ok"}
+                />
+              </span>
             </span>
           </TooltipTrigger>
           <TooltipContent>

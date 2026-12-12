@@ -11,6 +11,11 @@ import {
   AlertDialogTitle,
   Box,
   Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -18,51 +23,100 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
+  Input,
+  Label,
+  Text,
   useKbdPlatform,
 } from "@fiestaboard/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Copy, Ellipsis, FileText, LayoutGrid, Pause, Pencil, Play, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { CalendarPlus, Copy, Ellipsis, FileText, LayoutGrid, Pencil, TextCursorInput, Trash2 } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ShowNow } from "@/components/collection-show-now";
 import { useCurrentBoard } from "@/components/current-board-context";
 import { ExportPageDialog } from "@/components/pages/export-page-dialog";
-import { queryKeys } from "@/hooks/use-board";
+import { useRememberLibraryReturn } from "@/components/pages/library-return";
+import { queryKeys, usePages } from "@/hooks/use-board";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useViewTransition } from "@/hooks/use-view-transition";
 import { useTranslations } from "@/i18n/translations";
 import type { Page } from "@/lib/api";
 import { api } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { pageHistoryApi } from "@/lib/api/page-history";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
 import { clearPreviewCacheForPage } from "@/lib/preview-cache";
 
 /**
- * A library card with its menu (BB-B-8, BB-FP-3). On a fine pointer it is
- * Figma 299:6080: the page's name, then Edit (E) · Change Page… · Add to
- * Schedule · Duplicate (⌘D) · Export share string │ Pause <display>. On a
- * coarse pointer it is the phone's list (303:18724): no shortcut letters and
- * no Pause, and Delete page… last (on a desktop, Delete is in the editor). The ··· button
- * opens it, and so do right-click, Shift+F10 and a long-press on the card,
- * through FiestaUI's `DropdownMenu trigger="context"` (the Home board's menu),
- * which keeps the menu open when the finger lifts.
+ * A library card with its menu (BB-B-8, BB-FP-3, X-10). Everything in it is
+ * about the page: Open (E) · Show now… · Add to Schedule · Duplicate (⌘D) ·
+ * Rename… · Export… · Delete…. Show now… is the editor's page-scoped step
+ * (W-2), not Home's whole-library picker, and Delete… asks with the editor's
+ * words. There is no board action (the old Pause <display> paused the whole
+ * display, whatever page it showed). A coarse pointer drops the page-name
+ * label and the shortcut letters (303:18724). The ··· button opens it, and so
+ * do right-click, Shift+F10 and a long-press on the card, through FiestaUI's
+ * `DropdownMenu trigger="context"` (the Home board's menu), which keeps the
+ * menu open when the finger lifts.
  */
 export function PageCardMenu({ page, children }: { page: Page; children: ReactNode }) {
   const t = useTranslations("pages");
   const tCommon = useTranslations("common");
   const tBuilder = useTranslations("pageBuilder");
   const tTouch = useTranslations("editorTouch");
+  const tHeader = useTranslations("editorHeader");
   const { push } = useViewTransition();
   const queryClient = useQueryClient();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Review M1 (FABLE-2678): an item that opens a dialog must keep the menu from
+  // handing focus back to its trigger; for the context menu that trigger is the
+  // card, so the dialog's field lost the keys (E opened the editor). The
+  // dialog then returns focus to the card, or to ··· when that opened it.
+  const opensDialog = useRef(false);
+  // Set as Delete page is pressed: the delete hands focus to the next card
+  // once the library has refetched, so the closing dialog must not hand it
+  // back to this card's ··· (which is about to unmount, leaving focus on
+  // <body>). Whichever finished first used to win.
+  const deleting = useRef(false);
+  const returnFocusTo = useRef<"card" | "button">("button");
+  const menuFinalFocus = () => !opensDialog.current;
+  const dialogFinalFocus = () =>
+    returnFocusTo.current === "card"
+      ? (rootRef.current?.querySelector<HTMLElement>("[data-section-item]") ?? true)
+      : (rootRef.current?.querySelector<HTMLElement>("[data-page-card-actions]") ?? true);
+  // The dialog opens once the menu has finished closing: opened while the
+  // menu's own focus handling was still unwinding, the keys could end up on
+  // the menu's trigger instead of the field (flaky in tests, M1 in use).
+  const pendingDialog = useRef<(() => void) | null>(null);
+  const openDialog = (open: () => void) => {
+    opensDialog.current = true;
+    pendingDialog.current = open;
+  };
+  const menuClosed = (open: boolean) => {
+    if (open) return;
+    const pending = pendingDialog.current;
+    pendingDialog.current = null;
+    pending?.();
+  };
+  const menuOpened = (open: boolean, from: "card" | "button") => {
+    if (!open) return;
+    opensDialog.current = false;
+    returnFocusTo.current = from;
+  };
+
   const coarse = useCoarsePointer();
   const platform = useKbdPlatform();
-  const tHome = useTranslations("home.contextMenu");
   const { currentBoard } = useCurrentBoard();
   const [showNowOpen, setShowNowOpen] = useState(false);
   const [shareString, setShareString] = useState<string | null>(null);
+  const [renameTo, setRenameTo] = useState<string | null>(null);
+  const renameFieldId = useId();
+  // The dialog opens with the keys in the field, whatever its own focus
+  // management would pick once its open transition settles.
+  const renameFieldRef = useRef<HTMLInputElement>(null);
+  const rememberReturn = useRememberLibraryReturn();
 
   const refreshLibrary = () => queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
 
@@ -81,16 +135,61 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
     onError: () => toast.error(tBuilder("exportFailed")),
   });
 
-  const pause = useMutation({
-    mutationFn: (paused: boolean) => api.setBoardPaused(currentBoard!.id, paused),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.boardSettings });
-      queryClient.invalidateQueries({ queryKey: ["all-settings"] });
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const { data: library } = usePages();
+  const trimmed = renameTo?.trim() ?? "";
+  // Review S2: allowed (the hub allows it), but said, as Duplicate avoids it.
+  const nameTaken =
+    trimmed !== "" &&
+    library?.pages.find((other) => other.id !== page.id && other.name.toLowerCase() === trimmed.toLowerCase());
 
-  const edit = () => push(`/pages/edit/${page.id}`);
+  const rename = useMutation({
+    mutationFn: (name: string) => api.updatePage(page.id, { name, expected_revision: page.revision ?? undefined }),
+    onSuccess: async (data) => {
+      const cardSelector = `[data-section-item="${CSS.escape(page.id)}"]`;
+      const pageTop = () => {
+        const el = document.querySelector<HTMLElement>(cardSelector);
+        return el ? el.getBoundingClientRect().top + window.scrollY : null;
+      };
+      const before = pageTop();
+      setRenameTo(null);
+      queryClient.invalidateQueries({ queryKey: ["page", page.id] });
+      toast.success(t("toastRenamed", { name: data.page.name }));
+      await refreshLibrary();
+      // Review S4: the new name may sort the card off screen. The refetch
+      // resolves before the grid re-sorts and paints, so wait until the card
+      // has moved (or a moment has passed: the name kept its place), then
+      // centre it if it is out of view and put focus on its ···.
+      for (let frame = 0; frame < 30 && pageTop() === before; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const card = document.querySelector<HTMLElement>(cardSelector);
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) card.scrollIntoView({ block: "center" });
+      card.closest("[data-page-card-menu]")?.querySelector<HTMLElement>("[data-page-card-actions]")?.focus({
+        preventScroll: true,
+      });
+    },
+    onError: (error: Error) => {
+      // Review S1: a stale revision. Re-read the library so the retry carries
+      // the fresh revision; the dialog keeps what was typed.
+      if (error instanceof ApiError && error.status === 412) {
+        void refreshLibrary();
+        toast.error(t("renameConflict"));
+      } else toast.error(error.message || t("actionFailed"));
+    },
+  });
+  const submitRename = (event: FormEvent) => {
+    event.preventDefault();
+    const name = renameTo?.trim();
+    if (name && !rename.isPending) rename.mutate(name);
+  };
+
+  const edit = () => {
+    rememberReturn(page.id);
+    push(`/pages/edit/${page.id}`);
+  };
 
   // The shortcuts the menu shows (desktop only): E edits, ⌘D / Ctrl+D
   // duplicates, from the focused card or its open menu. React bubbles the
@@ -126,42 +225,60 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
         queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
         queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
       }
-      toast.success(tBuilder("toastPageDeleted"));
+      // The editor's own toasts for the same outcomes.
+      toast.success(
+        tBuilder(
+          data.default_page_created
+            ? "toastDeletedDefaultCreated"
+            : data.active_page_updated
+              ? "toastDeletedActiveUpdated"
+              : "toastPageDeleted",
+        ),
+      );
       await refreshLibrary();
       (
         next?.querySelector<HTMLElement>("[data-page-card-actions]") ??
         document.querySelector<HTMLElement>('input[type="search"]')
       )?.focus();
     },
-    onError: () => toast.error(t("actionFailed")),
+    onError: () => {
+      deleting.current = false;
+      toast.error(tBuilder("toastDeleteFailed"));
+    },
   });
 
-  const paused = currentBoard?.paused === true;
-  // Change Page… shows this page on the current display, so it is offered only
+  // Show now… shows this page on the current display, so it is offered only
   // for a page drawn for that display's size (FABLE-2603 M1).
   const fitsCurrent = !!currentBoard && pagesCompatibleWithBoard(page, currentBoard);
+  // Z-3 (Figma 466:76032): a finger gets 44 px rows in the popover, 48 px on a
+  // phone; a fine pointer keeps the dense 32 px rows.
+  const row = coarse ? "min-h-11 max-sm:min-h-12" : undefined;
   const items = (
     <>
       {!coarse && (
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{page.name}</DropdownMenuLabel>
       )}
       {/* The letters are drawn for sight; aria-keyshortcuts announces them. */}
-      <DropdownMenuItem onClick={edit} aria-keyshortcuts={coarse ? undefined : "E"}>
+      <DropdownMenuItem className={row} onClick={edit} aria-keyshortcuts={coarse ? undefined : "E"}>
         <Pencil aria-hidden="true" />
-        {tCommon("edit")}
+        {t("openPage")}
         {!coarse && <DropdownMenuShortcut aria-hidden="true">E</DropdownMenuShortcut>}
       </DropdownMenuItem>
       {fitsCurrent && (
-        <DropdownMenuItem onClick={() => setShowNowOpen(true)}>
+        <DropdownMenuItem className={row} onClick={() => openDialog(() => setShowNowOpen(true))}>
           <LayoutGrid aria-hidden="true" />
-          {tHome("changePage")}
+          {t("showNowMenu")}
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onClick={() => push(`/schedule?prefill_page_id=${encodeURIComponent(page.id)}`)}>
+      <DropdownMenuItem
+        className={row}
+        onClick={() => push(`/schedule?prefill_page_id=${encodeURIComponent(page.id)}`)}
+      >
         <CalendarPlus aria-hidden="true" />
         {tTouch("addToSchedule")}
       </DropdownMenuItem>
       <DropdownMenuItem
+        className={row}
         disabled={duplicate.isPending}
         onClick={() => duplicate.mutate()}
         aria-keyshortcuts={coarse ? undefined : platform === "apple" ? "Meta+D" : "Control+D"}
@@ -172,43 +289,46 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
           <DropdownMenuShortcut aria-hidden="true">{platform === "apple" ? "⌘D" : "Ctrl+D"}</DropdownMenuShortcut>
         )}
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={exportShare.isPending} onClick={() => exportShare.mutate()}>
-        <FileText aria-hidden="true" />
-        {t("exportShareString")}
+      <DropdownMenuItem className={row} onClick={() => openDialog(() => setRenameTo(page.name))}>
+        <TextCursorInput aria-hidden="true" />
+        {t("renameMenu")}
       </DropdownMenuItem>
-      {coarse ? (
-        <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
-          <Trash2 aria-hidden="true" />
-          {t("deletePage")}
-        </DropdownMenuItem>
-      ) : (
-        currentBoard && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={pause.isPending} onClick={() => pause.mutate(!paused)}>
-              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-              {tHome(paused ? "resume" : "pause", { board: currentBoard.name })}
-            </DropdownMenuItem>
-          </>
-        )
-      )}
+      <DropdownMenuItem
+        className={row}
+        disabled={exportShare.isPending}
+        onClick={() => openDialog(() => exportShare.mutate())}
+      >
+        <FileText aria-hidden="true" />
+        {t("exportMenu")}
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem className={row} variant="destructive" onClick={() => openDialog(() => setConfirmDelete(true))}>
+        <Trash2 aria-hidden="true" />
+        {t("deletePage")}
+      </DropdownMenuItem>
     </>
   );
 
   return (
     <Box ref={rootRef} data-page-card-menu="" className="group/card relative h-full min-w-0" onKeyDown={onShortcut}>
-      <DropdownMenu trigger="context">
+      <DropdownMenu
+        trigger="context"
+        onOpenChange={(open) => menuOpened(open, "card")}
+        onOpenChangeComplete={menuClosed}
+      >
         <DropdownMenuTrigger
           render={<Box className="h-full min-w-0 select-none [-webkit-touch-callout:none] [&>button]:w-full" />}
         >
           {children}
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-56">{items}</DropdownMenuContent>
+        <DropdownMenuContent className="min-w-56" finalFocus={menuFinalFocus}>
+          {items}
+        </DropdownMenuContent>
       </DropdownMenu>
       {/* A grid card's ··· sits beside its meta block (Figma 297:1824, 40 × 40);
           a list row's at its top right. */}
       <Box className="absolute right-1.5 top-1.5 group-has-[[data-card-meta]]/card:top-auto group-has-[[data-card-meta]]/card:bottom-4">
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => menuOpened(open, "button")} onOpenChangeComplete={menuClosed}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -219,28 +339,77 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
               <Ellipsis aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuContent align="end" className="min-w-56" finalFocus={menuFinalFocus}>
             {items}
           </DropdownMenuContent>
         </DropdownMenu>
       </Box>
-      {showNowOpen && <ShowNow itemId={page.id} onClose={() => setShowNowOpen(false)} />}
+      {showNowOpen && (
+        <ShowNow
+          itemId={page.id}
+          pageScoped
+          pageName={page.name}
+          onClose={() => setShowNowOpen(false)}
+          // The library cards read each board's H8 answer under the editor's
+          // keys: re-read them after a send or a Stop (FABLE-2686 M2).
+          onShown={() => void queryClient.invalidateQueries({ queryKey: ["ide", "active"] })}
+        />
+      )}
       <ExportPageDialog shareString={shareString} onOpenChange={(open) => !open && setShareString(null)} />
+      <Dialog open={renameTo !== null} onOpenChange={(open) => !open && setRenameTo(null)}>
+        <DialogContent className="sm:max-w-md" initialFocus={renameFieldRef} finalFocus={dialogFinalFocus}>
+          <Box as="form" onSubmit={submitRename} className="contents">
+            <DialogHeader>
+              <DialogTitle>{t("renameDialogTitle")}</DialogTitle>
+            </DialogHeader>
+            <Box className="grid gap-2">
+              <Label htmlFor={renameFieldId}>{t("renameLabel")}</Label>
+              <Input
+                ref={renameFieldRef}
+                id={renameFieldId}
+                value={renameTo ?? ""}
+                onChange={(event) => setRenameTo(event.target.value)}
+                onFocus={(event) => event.target.select()}
+                aria-describedby={nameTaken ? `${renameFieldId}-taken` : undefined}
+                // 16 px: iOS zooms the page into a smaller field (review S5).
+                className="text-base sm:text-sm"
+                enterKeyHint="done"
+                autoFocus
+              />
+              {nameTaken && (
+                <Text id={`${renameFieldId}-taken`} size="xs" tone="muted">
+                  {t("renameNameTaken", { name: nameTaken.name })}
+                </Text>
+              )}
+            </Box>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRenameTo(null)}>
+                {tCommon("cancel")}
+              </Button>
+              <Button type="submit" disabled={!trimmed || rename.isPending}>
+                {t("renameAction")}
+              </Button>
+            </DialogFooter>
+          </Box>
+        </DialogContent>
+      </Dialog>
+      {/* The editor's delete confirmation, word for word (UX-8-4). */}
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
+        <AlertDialogContent finalFocus={() => (deleting.current ? false : dialogFinalFocus())}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{tBuilder("deletePageTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {tBuilder("deletePageConfirmation", { pageName: page.name })}
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tHeader("deleteTitle", { name: page.name })}</AlertDialogTitle>
+            <AlertDialogDescription>{tHeader("deleteDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => remove.mutate()}
+              onClick={() => {
+                deleting.current = true;
+                remove.mutate();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {tCommon("delete")}
+              {remove.isPending ? tCommon("deleting") : tHeader("deleteAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

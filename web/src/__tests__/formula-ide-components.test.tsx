@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FormulaInspectorPane } from "@/components/formula-ide/formula-inspector-pane";
 import { InspectSheet } from "@/components/formula-ide/inspect-sheet";
-import { LineProducesCard } from "@/components/formula-ide/line-produces-card";
 import { MissingValuesCard, PreviewCaption } from "@/components/formula-ide/missing-values-card";
 import {
   PreviewDataControls,
@@ -236,12 +235,66 @@ describe("PreviewDataControls (the dock's More, UX-10-2)", () => {
 
 describe("PreviewCaption (UX-4-4)", () => {
   const caption = { reserved: true, inspecting: false, mode: "live" as const, atLabel: null, unsampled: [] };
-  it("keeps its one line on desktop even when it has nothing to say", () => {
-    wrap(<PreviewCaption {...caption} />);
+  // Z-4 (Figma 463:75965): the desktop line is always there and names the data.
+  it("keeps its one 18 px line on desktop and names live data", () => {
+    wrap(<PreviewCaption {...caption} asOf="9:55 AM" />);
     const slot = document.querySelector('[data-slot="preview-caption"]');
-    expect(slot).not.toBeNull();
-    expect(slot).toHaveClass("h-4", "truncate");
-    expect(slot).toBeEmptyDOMElement();
+    expect(slot).toHaveClass("h-[18px]", "@max-[480px]/preview:h-[34px]");
+    expect(slot).toHaveTextContent(/^Live data · as of 9:55 AM$/);
+  });
+  it("says Sample data is not what the board has now", () => {
+    wrap(<PreviewCaption {...caption} mode="sample" board="Kitchen" />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Sample data · not what Kitchen has now/,
+    );
+  });
+  it("says a page that reads no integration has nothing for Missing to blank", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={1} readsIntegrations={false} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      /^Missing data · this page reads no integrations/,
+    );
+  });
+  it("opens Missing's card from the caption's Details", async () => {
+    wrap(
+      <PreviewCaption {...caption} mode="missing" missingCount={2} missingDetails={<p>Add a fallback on line 10</p>} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(await screen.findByText("Add a fallback on line 10")).toBeVisible();
+  });
+  // Re-review of #2688: an action that takes the reader elsewhere closes the popover.
+  it("closes the Details popover as See Problems navigates", async () => {
+    wrap(
+      <PreviewCaption
+        {...caption}
+        mode="missing"
+        missingCount={1}
+        missingDetails={
+          <button type="button" data-navigates>
+            See Problems
+          </button>
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await userEvent.click(await screen.findByRole("button", { name: "See Problems" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "See Problems" })).toBeNull());
+  });
+  it("says how many values Missing blanks", () => {
+    wrap(<PreviewCaption {...caption} mode="missing" missingCount={2} />);
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Missing data · 2 values are blank, as when a source is down",
+    );
+  });
+  it("adds a big board's zoom note after the data", () => {
+    wrap(
+      <PreviewCaption
+        {...caption}
+        zoom={{ node: "actual size · columns 1–28 of 34", text: "actual size · columns 1–28 of 34" }}
+      />,
+    );
+    expect(document.querySelector('[data-slot="preview-caption"]')).toHaveTextContent(
+      "Live data · actual size · columns 1–28 of 34",
+    );
   });
   it("renders nothing on the dock when empty", () => {
     wrap(<PreviewCaption {...caption} reserved={false} />);
@@ -275,12 +328,37 @@ describe("MissingValuesCard", () => {
   it("lists each missing value with where it shows ??? and #REF", () => {
     wrap(<MissingValuesCard {...base} mode="missing" onAddFallback={vi.fn()} />);
     const card = screen.getByTestId("missing-values");
-    expect(within(card).getByText("1 missing")).toBeInTheDocument();
-    expect(card).toHaveTextContent(
-      "weather.temp — has no data right now → line 2 shows ??? → line 3 can't decide → #REF",
-    );
+    // F6-8: one row per blank, by line (it was one row per integration), and the badge counts them.
+    expect(within(card).getByText("2 missing")).toBeInTheDocument();
+    expect(card).toHaveTextContent("weather.temp — has no data right now → line 2 shows ???");
+    expect(card).toHaveTextContent("weather.temp — has no data right now → line 3 can't decide → #REF");
     expect(card).toHaveTextContent('Tip: DEFAULT(weather.temp, "--") shows -- instead of ???');
   });
+  // F6-8 (FABLE-WALK-6): Den TV's caption said 4 blanks and Details listed 3, one
+  // per integration: date_time.date on line 8 was not in the list.
+  it("lists every blank value, one row each in line order, two on one line included", () => {
+    wrap(
+      <MissingValuesCard
+        {...base}
+        template={["DEN TV", "{{date_time.day_of_week}} {{date_time.date}}", "COUNTDOWN: {{countdown.days}} DAYS"]}
+        roots={["countdown", "date_time"]}
+        formulas={[]}
+        sources={{}}
+        count={3}
+        mode="missing"
+        onAddFallback={vi.fn()}
+      />,
+    );
+    const card = screen.getByTestId("missing-values");
+    expect(within(card).getByText("3 missing")).toBeInTheDocument();
+    const rows = [...card.querySelectorAll("[data-missing-blank]")].map((row) => row.textContent);
+    expect(rows).toEqual([
+      "date_time.day_of_week — has no data right now → line 2 shows ???",
+      "date_time.date — has no data right now → line 2 shows ???",
+      "countdown.days — has no data right now → line 3 shows ???",
+    ]);
+  });
+
   it("keeps the heading outline: its titles are level 2 under the editor's h1", () => {
     const { unmount } = wrap(<MissingValuesCard {...base} mode="missing" onAddFallback={vi.fn()} />);
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(0);
@@ -320,30 +398,6 @@ describe("MissingValuesCard", () => {
   it("reports a failed preview instead of stale data", () => {
     wrap(<MissingValuesCard {...base} failed mode="missing" onAddFallback={vi.fn()} />);
     expect(screen.getByTestId("preview-context-error")).toBeInTheDocument();
-  });
-});
-
-describe("LineProducesCard", () => {
-  it("shows each row a FOREACH line produced and what it hid", () => {
-    const line: LineDiagnostic = {
-      line: 2,
-      first_row: 2,
-      rows_wanted: 7,
-      rows_shown: 3,
-      clip: "stopped_by_line",
-      clip_line: 5,
-      widest: 10,
-      cut: false,
-      hidden: ["J  15M", "14  21M"],
-    };
-    wrap(<LineProducesCard line={line} rendered={["24TH", "J DUE", "14 7M", "49 12M", "62 FOG"]} />);
-    const card = screen.getByTestId("line-produces");
-    expect(card).toHaveTextContent("Line 2 produces");
-    expect(card).toHaveTextContent("row 3");
-    expect(card).toHaveTextContent("14 7M");
-    expect(card).toHaveTextContent("rows 5–6");
-    expect(card).toHaveTextContent("J 15M · 14 21M".replace(/ /g, " "));
-    expect(card).toHaveTextContent("3 of 7 rows shown · line 5 stops the list");
   });
 });
 

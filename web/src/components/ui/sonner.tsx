@@ -42,16 +42,44 @@ function useMatchesDesktop(): boolean {
 /** Clears the phone editor's bottom touch toolbar. */
 const EDITOR_PHONE_OFFSET = { bottom: "calc(64px + env(safe-area-inset-bottom))" };
 
+/**
+ * Z-6 (FABLE-WALK-5, Figma 453:74799): in the editor a toast with one action is
+ * one line, the action inline and the close button last in the row, instead of
+ * the kit's block action under the words (a 374 × 106 card that covered the
+ * overflow card's Wrap on a phone). Two actions ("Saved to Pages · Show now ·
+ * Add to schedule") keep the kit's second row. The selector outweighs the kit's
+ * own `has-[[data-button]]` classes on the toast.
+ */
+// Written out whole: Tailwind only builds class names it finds literally in the source.
+const EDITOR_ONE_LINE_TOAST = [
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!flex-nowrap",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!items-center",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!gap-3",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))]:!py-0.5",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!basis-auto",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!flex-1",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!min-w-0",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-content]]:!pr-0",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!ms-0",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!h-11",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!px-3",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-button]]:!shrink-0",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!static",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!order-last",
+  "[&_[data-sonner-toast]:has([data-action]):not(:has([data-cancel]))_[data-close-button]]:!shrink-0",
+];
+
 /** The page editor (a new page, or one being edited). */
 const EDITOR_ROUTE = /\/pages\/(new|edit)(\/|$)/;
+/** The Pages area: the library and its editor. */
+const PAGES_ROUTE = /\/pages(\/|$)/;
 
 /**
- * Whether the page editor is on screen. Read from the router's context
- * without `useLocation`, which throws outside a router (Storybook, tests).
+ * The current path. Read from the router's context without `useLocation`,
+ * which throws outside a router (Storybook, tests).
  */
-function useOnEditorRoute(): boolean {
-  const pathname = useContext(UNSAFE_LocationContext)?.location?.pathname ?? "";
-  return EDITOR_ROUTE.test(pathname);
+function usePathname(): string {
+  return useContext(UNSAFE_LocationContext)?.location?.pathname ?? "";
 }
 
 /** Public kit props, plus the existing app live-region label alias.
@@ -107,12 +135,16 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
   // UX-8-2 (306:30304): in the page editor a toast is a bottom-right card, clear
   // of Export · Save · Show now in the header, and under the modal layer so it
   // never sits on a dialog's scrim.
-  const onEditor = useOnEditorRoute();
+  const pathname = usePathname();
+  const onEditor = EDITOR_ROUTE.test(pathname);
+  // X-18: the whole Pages area shares the editor's corner, so a toast raised as
+  // the editor closes ("Page deleted") lands where every editor toast does.
+  const onPages = PAGES_ROUTE.test(pathname);
   const position: ToasterProps["position"] =
     props.position ??
     (walkthroughOnScreen || aiPanel?.isMinimized || (drawerOpen && !isDesktop)
       ? "top-center"
-      : belowRail || onEditor
+      : belowRail || onPages
         ? "bottom-right"
         : "top-right");
   // The drawer's live width plus its inset and a gap of the same size.
@@ -120,7 +152,7 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
     props.offset ??
     (drawerOpen && isDesktop && !walkthroughOnScreen
       ? { right: "calc(var(--ai-drawer-width, 384px) + 1.5rem)" }
-      : onEditor && !belowRail && position === "bottom-right"
+      : onPages && !belowRail && position === "bottom-right"
         ? 24
         : onEditor && belowRail && position === "bottom-right"
           ? EDITOR_PHONE_OFFSET
@@ -141,7 +173,8 @@ const Toaster = ({ containerAriaLabel, labels, ...props }: ToasterProps) => {
       offset={offset}
       mobileOffset={mobileOffset}
       // Sonner's own layer is above everything; the editor's sits just under --z-modal.
-      className={cn(props.className, onEditor && "z-[calc(var(--z-modal)-1)]!")}
+      // The one-line toast covers the whole Pages area: the library's "… kept as a draft · Open" too (review of #2688).
+      className={cn(props.className, onEditor && "z-[calc(var(--z-modal)-1)]!", onPages && EDITOR_ONE_LINE_TOAST)}
     />
   );
 };

@@ -83,8 +83,10 @@ describe("An integration that is switched off", () => {
   it("Live explains why it shows ??? and links to Integrations", async () => {
     renderHarness();
     const card = await screen.findByTestId("missing-values");
-    expect(within(card).getByText("1 missing")).toBeInTheDocument();
-    expect(card).toHaveTextContent("date_time.day_of_week — Date & Time is off in Integrations → line 1, 2 shows ???");
+    // F6-8: one row per blank value, and the badge counts the rows.
+    expect(within(card).getByText("2 missing")).toBeInTheDocument();
+    expect(card).toHaveTextContent("date_time.day_of_week — Date & Time is off in Integrations → line 1 shows ???");
+    expect(card).toHaveTextContent("date_time.time — Date & Time is off in Integrations → line 2 shows ???");
     expect(within(card).getByRole("link", { name: "Open Integrations" })).toBeInTheDocument();
     expect(card).not.toHaveTextContent("Spotify");
   });
