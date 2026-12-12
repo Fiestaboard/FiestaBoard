@@ -282,3 +282,68 @@ describe("the empty template, more (W-4)", () => {
     expect(editor.getJSON()).toEqual(before);
   });
 });
+
+// FABLE-WALK-4 Y-4 (07c 445:69216, 445:72720): the data bands live in the
+// card's gutter, beside the line numbers, not in a 144 px column outside it.
+describe("Template card bands (Y-4)", () => {
+  const value = "DEN TV\n\n{{blue}}{{blue}}{{blue}}\n\n{{date_time.day_of_week}}\n\n\n\n\n\n\n\n\n";
+
+  it("draws a data band inside the card, named for its integration and line", async () => {
+    renderEditor({ value, boardLines: 14, boardWidth: 34, rowBands: { onChange: vi.fn() } });
+    await editorOf();
+    const card = document.querySelector('[data-slot="template-card"]')!;
+    const bands = card.querySelectorAll('[data-testid="row-band"]');
+    expect(bands).toHaveLength(1);
+    expect(bands[0]).toHaveAccessibleName("date_time · line 5");
+  });
+
+  it("draws no band without the host's say-so", async () => {
+    renderEditor({ value, boardLines: 14, boardWidth: 34 });
+    await editorOf();
+    expect(document.querySelectorAll('[data-testid="row-band"]')).toHaveLength(0);
+  });
+});
+
+// FABLE-WALK-4 Y-7 (07c 451:73581, strip 451:75178): after Wrap, a line draws
+// its board rows: broken where the board breaks, the rows it flows into tied
+// to it and not numbered, the count in lines and rows.
+describe("Wrapped lines draw their board rows (Y-7)", () => {
+  const HELLO = "HELLO WORLD AND WELCOME TO EVERYONE IN THE OFFICE";
+  const numbers = () =>
+    Array.from(document.querySelectorAll('[data-slot="template-line-numbers"] > *')).map((row) =>
+      (row.firstChild?.textContent ?? "").trim(),
+    );
+
+  it("breaks a wrapped line where the board does and does not number the rows it flows into", async () => {
+    renderEditor({
+      value: `${HELLO}\n\n\nLUNCH AT NOON\n\nBACK BY 2`,
+      lineWrapEnabled: [true, false, false, false, false, false],
+    });
+    await editorOf();
+    await waitFor(() => expect(document.querySelectorAll('[data-slot="board-break"]')).toHaveLength(2));
+    expect(numbers()).toEqual(["1", "", "", "4", "5", "6"]);
+    expect(screen.getByTestId("template-line-count")).toHaveTextContent("4 lines · 6 of 6 rows");
+  });
+
+  it("shows a variable line's rest as read-only value text from the preview", async () => {
+    renderEditor({
+      value: "GOOD MORNING\n\nN JUDAH {{weather.temp}}\n\nBACK BY 2\n",
+      lineWrapEnabled: [false, false, true, false, false, false],
+      previewRows: ["GOOD MORNING", "", "N JUDAH 4 MIN, 12 MIN", "AND 21 MIN", "BACK BY 2", ""],
+    });
+    await editorOf();
+    const rest = await screen.findByText("AND 21 MIN");
+    expect(rest.closest('[contenteditable="false"]')).not.toBeNull();
+    expect(numbers()).toEqual(["1", "2", "3", "", "5", "6"]);
+  });
+
+  it("draws a variable line as it is when the preview has not rendered it", async () => {
+    renderEditor({
+      value: "GOOD MORNING\n\nN JUDAH {{weather.temp}}\n\nBACK BY 2\n",
+      lineWrapEnabled: [false, false, true, false, false, false],
+    });
+    await editorOf();
+    expect(numbers()).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(document.querySelectorAll('[data-slot="board-continuation"]')).toHaveLength(0);
+  });
+});

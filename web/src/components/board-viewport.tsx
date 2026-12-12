@@ -46,6 +46,12 @@ export type BoardViewportProps = Omit<
    * still follows the user's animation and reduced-motion settings.
    */
   animate?: boolean;
+  /**
+   * `false` drops the keyboard / "swipe" hint after the indicator: one caption
+   * line, "Columns 1–28 of 34" (X-16, the editor preview, whose keys the
+   * shortcut list already teaches).
+   */
+  showHint?: boolean;
 };
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -133,6 +139,7 @@ export const BoardViewport = memo(function BoardViewport({
   flapSpeed,
   regionLabel,
   animate = true,
+  showHint = true,
   ...props
 }: BoardViewportProps) {
   const chrome = useBoardChrome(flapSpeed);
@@ -147,7 +154,7 @@ export const BoardViewport = memo(function BoardViewport({
         {...chrome}
         animationsEnabled={chrome.animationsEnabled && animate}
         labels={labels}
-        hint={<BoardViewportHint deviceType={props.deviceType} />}
+        hint={showHint ? <BoardViewportHint deviceType={props.deviceType} /> : undefined}
       />
     </Box>
   );

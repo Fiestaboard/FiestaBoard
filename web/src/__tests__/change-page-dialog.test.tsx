@@ -214,7 +214,8 @@ describe("ChangePageDialog (desktop)", () => {
     const onShown = vi.fn();
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday", onShown });
     const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
-    expect(within(dialog).getByText("How long?")).toBeInTheDocument();
+    // X-11: the question is asked once, by the duration step, not again under the title.
+    expect(within(dialog).queryByText("How long?")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("searchbox")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("radio", { name: "Collections" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Good night/ })).not.toBeInTheDocument();
@@ -222,6 +223,60 @@ describe("ChangePageDialog (desktop)", () => {
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]).toMatchObject({ board_id: "kitchen", page_id: "taco" });
     await waitFor(() => expect(onShown).toHaveBeenCalledTimes(1));
+  });
+
+  // FABLE-WALK-4 Y-9 (Figma 453:74799): the editor's Show now toast says until when and offers Stop.
+  it("from the editor, the toast says where and until when, and its Stop ends the hold", async () => {
+    captureOverride();
+    const cleared: string[] = [];
+    server.use(
+      http.delete(`${API}/settings/temporary-override`, ({ request }) => {
+        cleared.push(new URL(request.url).searchParams.get("board_id") ?? "");
+        return HttpResponse.json({ active: false });
+      }),
+    );
+    const success = vi.spyOn(toast, "success");
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    const [message, options] = success.mock.lastCall as [string, { action: { label: string; onClick: () => void } }];
+    expect(message).toMatch(/^On Kitchen board now/);
+    expect(options.action.label).toBe("Stop");
+    options.action.onClick();
+    await waitFor(() => expect(cleared).toEqual(["kitchen"]));
+  });
+
+  // FABLE-2684 should-fix 2: the one-tap Stop stays long enough to reach, and lands focus on Show now.
+  it("from the editor, keeps the Show now toast up for 10 s and puts focus on Show now after Stop", async () => {
+    captureOverride();
+    server.use(http.delete(`${API}/settings/temporary-override`, () => HttpResponse.json({ active: false })));
+    const showNow = document.createElement("button");
+    showNow.setAttribute("data-slot", "page-editor-primary-action");
+    document.body.append(showNow);
+    const success = vi.spyOn(toast, "success");
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    const options = success.mock.lastCall![1] as unknown as { duration: number; action: { onClick: () => void } };
+    expect(options.duration).toBe(10_000);
+    options.action.onClick();
+    await waitFor(() => expect(document.activeElement).toBe(showNow));
+    showNow.remove();
+  });
+
+  it("previews the page at Fit with no zoom pills: the whole board it is about to show (X-11)", async () => {
+    setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
+    const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+    const viewport = await waitFor(() => {
+      const root = dialog.querySelector<HTMLElement>("[data-mode]");
+      expect(root).not.toBeNull();
+      return root!;
+    });
+    expect(viewport).toHaveAttribute("data-mode", "fit");
+    expect(within(dialog).queryByRole("radio", { name: "Actual size" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Actual size" })).not.toBeInTheDocument();
   });
 
   it("from the editor, can show a page the cached list does not have yet (a page just saved)", async () => {
@@ -310,7 +365,7 @@ describe("ChangePageDialog (phone, two steps)", () => {
     asPhone();
     setup({ initialPageId: "taco", pageScoped: true, pageName: "Taco Tuesday" });
     const sheet = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
-    expect(within(sheet).getByText("How long?")).toBeInTheDocument();
+    expect(within(sheet).queryByText("How long?")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Show now" })).toBeEnabled();
   });

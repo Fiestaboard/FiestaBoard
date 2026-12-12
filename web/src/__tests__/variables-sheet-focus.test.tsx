@@ -51,7 +51,8 @@ async function openVariables() {
       <TemplateEditorToolbar editor={null} />
     </QueryClientProvider>,
   );
-  const button = await screen.findByRole("button", { name: "Variables" });
+  // Desktop names it "Variable" (X-7); the phone's kit tool still reads "Variables".
+  const button = await screen.findByRole("button", { name: /^Variables?$/ });
   await vi.waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
   await screen.findByText("picker");

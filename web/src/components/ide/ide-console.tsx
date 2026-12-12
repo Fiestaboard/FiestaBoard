@@ -13,14 +13,14 @@ import {
   TabsTrigger,
   Text,
 } from "@fiestaboard/ui";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo } from "react";
 
 import { useTranslations } from "@/i18n/translations";
 import { useFormatEditTime } from "@/lib/edit-time";
 import { jumpToTemplateLine } from "@/lib/ide/jump-to-line";
 import type { IdeProblem } from "@/lib/ide/problems";
-import { problemTitleParts, substitutionSummary } from "@/lib/ide/problems";
+import { problemTitleParts, splitCarded, substitutionSummary } from "@/lib/ide/problems";
 import { sendLogModel } from "@/lib/ide/sends";
 
 import type { CreatorIdeState } from "./use-creator-ide";
@@ -190,6 +190,8 @@ export function IdeConsole({
     );
   }
   const substitutions = substitutionSummary(ide.warnings);
+  // Y-8: the cards above own what they show; the list keeps only the rest.
+  const { carded, rest } = splitCarded(ide.problems, ide.builder?.carded);
   const sentLine = latest
     ? [
         t("sentSummary", {
@@ -234,7 +236,38 @@ export function IdeConsole({
         </Flex>
         <TabsContent value="problems" className="pt-2">
           <Stack gap="2">
-            <IdeProblemList problems={ide.problems} emptyLabel={t("noProblems")} layout="inline" />
+            {carded.length > 0 && (
+              <Flex align="center" gap="2" data-slot="ide-problems-above" className="px-1.5">
+                <ArrowUp aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto shrink-0 p-0 text-sm font-medium text-foreground"
+                  onClick={() => {
+                    const cards = document.querySelector<HTMLElement>('[data-slot="line-overflow-warnings"]');
+                    cards?.scrollIntoView({ block: "nearest" });
+                    const target = cards?.querySelector<HTMLElement>("button:not(:disabled)");
+                    // FABLE-2684 S1: no fix to press, so the cards themselves take focus.
+                    if (target) target.focus();
+                    else if (cards) {
+                      cards.tabIndex = -1;
+                      cards.focus();
+                    }
+                  }}
+                >
+                  {t("problemsAbove", { count: carded.length })}
+                </Button>
+                {/* Only overflow cards offer a fix (Wrap); past-the-board cards don't. */}
+                {carded.some((problem) => problem.kind === "line_too_long") && (
+                  <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
+                    {`· ${t("problemsAboveHint")}`}
+                  </Text>
+                )}
+              </Flex>
+            )}
+            {(rest.length > 0 || carded.length === 0) && (
+              <IdeProblemList problems={rest} emptyLabel={t("noProblems")} layout="inline" />
+            )}
             {sentLine && (
               <Text size="sm" tone="muted" data-slot="ide-sent-summary">
                 {sentLine}

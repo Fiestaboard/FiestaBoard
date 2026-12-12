@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FormulaInspectorPane } from "@/components/formula-ide/formula-inspector-pane";
 import { InspectSheet } from "@/components/formula-ide/inspect-sheet";
-import { LineProducesCard } from "@/components/formula-ide/line-produces-card";
 import { MissingValuesCard, PreviewCaption } from "@/components/formula-ide/missing-values-card";
 import {
   PreviewDataControls,
@@ -320,30 +319,6 @@ describe("MissingValuesCard", () => {
   it("reports a failed preview instead of stale data", () => {
     wrap(<MissingValuesCard {...base} failed mode="missing" onAddFallback={vi.fn()} />);
     expect(screen.getByTestId("preview-context-error")).toBeInTheDocument();
-  });
-});
-
-describe("LineProducesCard", () => {
-  it("shows each row a FOREACH line produced and what it hid", () => {
-    const line: LineDiagnostic = {
-      line: 2,
-      first_row: 2,
-      rows_wanted: 7,
-      rows_shown: 3,
-      clip: "stopped_by_line",
-      clip_line: 5,
-      widest: 10,
-      cut: false,
-      hidden: ["J  15M", "14  21M"],
-    };
-    wrap(<LineProducesCard line={line} rendered={["24TH", "J DUE", "14 7M", "49 12M", "62 FOG"]} />);
-    const card = screen.getByTestId("line-produces");
-    expect(card).toHaveTextContent("Line 2 produces");
-    expect(card).toHaveTextContent("row 3");
-    expect(card).toHaveTextContent("14 7M");
-    expect(card).toHaveTextContent("rows 5–6");
-    expect(card).toHaveTextContent("J 15M · 14 21M".replace(/ /g, " "));
-    expect(card).toHaveTextContent("3 of 7 rows shown · line 5 stops the list");
   });
 });
 

@@ -19,6 +19,22 @@ interface ToolbarDropdownProps {
   closeOnOutsideClick?: boolean;
   /** Disables the trigger button and prevents opening. */
   disabled?: boolean;
+  /**
+   * The label as visible text beside the icon from 1280 px (X-7, 07c 435:58992);
+   * below that it stays the tooltip and the accessible name.
+   */
+  showLabel?: boolean;
+  /** Where focus goes when Esc closes the panel (the template, so the caret is back). */
+  returnFocus?: () => void;
+  /** Told when the panel opens and closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Close when Tab moves focus out of the trigger and panel (a panel that stays open after a pick). */
+  closeOnTabOut?: boolean;
+  /**
+   * With `closeOnTabOut`: focus may also rest in this element (the template a
+   * pick hands focus to) without closing; focus anywhere else closes the panel.
+   */
+  keepOpenWithin?: () => Element | null;
   "data-testid"?: string;
 }
 
@@ -30,11 +46,21 @@ export function ToolbarDropdown({
   onClose,
   closeOnOutsideClick = true,
   disabled = false,
+  showLabel = false,
+  returnFocus,
+  onOpenChange,
+  closeOnTabOut = false,
+  keepOpenWithin,
   "data-testid": dataTestId,
 }: ToolbarDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpenState] = useState(false);
+  const setIsOpen = (open: boolean) => {
+    setIsOpenState(open);
+    onOpenChange?.(open);
+  };
   const dropdownRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const tabbing = useRef(false);
   const [panelShift, setPanelShift] = useState(0);
 
   // The panel is plain `absolute top-full left-0` with no collision handling,
@@ -98,7 +124,23 @@ export function ToolbarDropdown({
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, closeOnOutsideClick, onClose]);
+
+  // A panel that stays open after a pick closes once focus is somewhere that
+  // is neither it nor the element it hands focus to.
+  useEffect(() => {
+    if (!isOpen || !closeOnTabOut) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node;
+      if (dropdownRef.current?.contains(target) || keepOpenWithin?.()?.contains(target)) return;
+      setIsOpen(false);
+      onClose?.();
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, closeOnTabOut, keepOpenWithin, onClose]);
 
   // Always close on Escape
   useEffect(() => {
@@ -108,15 +150,33 @@ export function ToolbarDropdown({
         event.stopPropagation();
         setIsOpen(false);
         onClose?.();
+        returnFocus?.();
       }
     }
     document.addEventListener("keydown", handleKeyDown, true);
     return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [isOpen, onClose]);
+    // setIsOpen is a fresh closure each render; it only wraps state + onOpenChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, onClose, returnFocus]);
 
   return (
     <TooltipProvider>
-      <Box ref={dropdownRef} className="relative">
+      <Box
+        ref={dropdownRef}
+        className="relative"
+        // Tab or Shift+Tab out of the trigger and panel closes a panel that stays
+        // open after a pick; a pick that hands focus to the template does not.
+        onKeyDown={(event: React.KeyboardEvent) => {
+          tabbing.current = event.key === "Tab";
+        }}
+        onBlur={(event: React.FocusEvent) => {
+          const viaTab = tabbing.current;
+          tabbing.current = false;
+          if (!closeOnTabOut || !isOpen || !viaTab) return;
+          const next = event.relatedTarget as Node | null;
+          if (!next || !dropdownRef.current?.contains(next)) handleClose();
+        }}
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -128,9 +188,11 @@ export function ToolbarDropdown({
                 setIsOpen(!isOpen);
               }}
               className={cn(
-                "flex items-center justify-center p-1.5 rounded-md",
+                "flex items-center justify-center gap-1 p-1.5 rounded-md",
                 "hover:bg-muted/50 transition-colors",
                 "border border-transparent",
+                "pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                showLabel && "xl:px-2 text-sm font-medium",
                 isOpen && "bg-muted/70 border-border",
                 disabled && "opacity-60 cursor-not-allowed",
                 className,
@@ -138,14 +200,15 @@ export function ToolbarDropdown({
               aria-expanded={isOpen}
               aria-haspopup="dialog"
               aria-label={label || "Menu"}
+              data-toolbar-item=""
             >
               {icon && (
-                <Text as="span" className="w-4 h-4">
+                <Text as="span" className="flex w-4 h-4 items-center justify-center">
                   {icon}
                 </Text>
               )}
-              {label && (
-                <Text as="span" className="sr-only">
+              {label && showLabel && (
+                <Text as="span" className="hidden xl:inline">
                   {label}
                 </Text>
               )}
