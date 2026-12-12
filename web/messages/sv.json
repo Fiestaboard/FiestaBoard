@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} av {maxColumns} kolumner nu · kan bli {longest} lång, då {cut, plural, one {klipps den sista} other {klipps de sista #}}",
     "overflowGrowWrap": "Radbryt ifall den växer",
     "overflowGrowCaption": "Inget flyttas förrän den gör det",
+    "overflowGrowInTheWay": "Rad {line} är i vägen · det visas inte om detta växer",
     "overflowGrowConsole": "{now} av {maxColumns} kolumner nu, upp till {longest}",
     "overflowGrowFull": "{board} har {rows} rader · en radbruten rad {line} skulle behöva {count}",
     "overflowGrowFullNoBoard": "Tavlan har {rows} rader · en radbruten rad {line} skulle behöva {count}",

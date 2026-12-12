@@ -182,3 +182,104 @@ test("a value the board wraps at its chip's edge is printed once", async ({ page
   await expect(page.locator(".ProseMirror [data-slot=board-break]")).toHaveCount(1);
   await expect(page.locator(".ProseMirror [data-slot=board-continuation]")).toHaveCount(0);
 });
+
+const REPRO = "NOW {{countdown.event_name}} {{date_time.year}}";
+
+/** A page holding these rows; the render answers with these board rows and H5 line reports. */
+async function openReported(
+  page: Page,
+  {
+    template,
+    wraps,
+    board,
+    reports,
+    width,
+  }: { template: string[]; wraps: boolean[]; board: string[]; reports: object[]; width: number },
+) {
+  await mockHub(page, { notScheduled: true });
+  await page.route(
+    (url) => url.pathname === `/api/v1/pages/${kitchenMorning.id}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ...kitchenMorning,
+          template,
+          line_metadata: template.map((_, i) => ({ alignment: "left", wrap: wraps[i] ?? false })),
+        },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/render",
+    (route) => {
+      const body = route.request().postDataJSON() as { template: string[] };
+      if (body.template[0] !== template[0]) return route.fallback();
+      return route.fulfill({
+        json: {
+          rendered: board.join("\n"),
+          lines: board,
+          line_count: board.length,
+          diagnostics: { formulas: [], lines: reports },
+        },
+      });
+    },
+  );
+  await page.route(
+    (url) => url.pathname === "/api/templates/validate",
+    (route) =>
+      route.fulfill({
+        json: wraps[0]
+          ? { valid: true, rows: 6, cols: 22, errors: [] }
+          : {
+              valid: false,
+              rows: 6,
+              cols: 22,
+              errors: [{ line: 1, column: 22, code: "line_too_long", message: "Line may be too long", max_length: 31 }],
+            },
+      }),
+  );
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue(kitchenMorning.name);
+}
+
+const report = (line: number, widest: number, wanted = 1, shown = 1, hidden: string[] = []) => ({
+  line,
+  first_row: line,
+  rows_wanted: wanted,
+  rows_shown: shown,
+  clip: shown < wanted ? "stopped_by_line" : null,
+  clip_line: shown < wanted ? line + shown : null,
+  widest,
+  cut: false,
+  hidden,
+});
+
+// FABLE-2687 A: the ↪ on the repro line reads the render's width, not a chip-count guess.
+test("the wrap glyph on a line that fits today says it fits the board", async ({ page }) => {
+  await openReported(page, {
+    template: [REPRO, "", "", "", "", ""],
+    wraps: [],
+    board: ["NOW LAUNCH 2026", "", "", "", "", ""],
+    reports: [report(1, 15)],
+    width: 1024,
+  });
+  const glyph = page.getByTestId("template-row-wraps").first();
+  await expect(glyph).toHaveAttribute("title", /Fits the board/);
+});
+
+// FABLE-2687 B: Wrap in case it grows over a used row, then the value grows:
+// the board drops the year, and the editor says so.
+test("a wrapped value that grew past its rows is a red card, a marker and a problem", async ({ page }) => {
+  await openReported(page, {
+    template: [REPRO, "OK", "", "", "", ""],
+    wraps: [true],
+    board: ["NOW LAST DAY OF SCHOOL", "OK", "", "", "", ""],
+    reports: [report(1, 22, 2, 1, ["2026"]), report(2, 2)],
+    width: 1440,
+  });
+  const card = page.locator('[data-slot="line-overflow-warnings"] [data-slot="editor-warning"]');
+  await expect(card).toContainText("Wrap cut short · “2026” won’t show");
+  await expect(card.getByRole("button", { name: "Wrap line 1 again" })).toBeVisible();
+  await expect(page.getByTestId("preview-cut-marker")).toHaveCount(1);
+  await expect(page.locator('[data-slot="preview-status"]').getByRole("button", { name: "1 problem" })).toBeVisible();
+});

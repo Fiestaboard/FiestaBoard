@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "现在 {maxColumns} 列中占 {now} 列 · 最长可达 {longest}，届时最后 {cut, plural, other {# 列}}会被截掉",
     "overflowGrowWrap": "以防变长先换行",
     "overflowGrowCaption": "变长之前不会移动任何内容",
+    "overflowGrowInTheWay": "第 {line} 行挡住了 · 变长后将不会显示",
     "overflowGrowConsole": "现在 {maxColumns} 列中占 {now} 列，最多 {longest} 列",
     "overflowGrowFull": "{board} 有 {rows} 行 · 换行后的第 {line} 行需要 {count} 行",
     "overflowGrowFullNoBoard": "显示板有 {rows} 行 · 换行后的第 {line} 行需要 {count} 行",

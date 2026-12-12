@@ -189,7 +189,13 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { measuredNowWidth, seamStraddles, splitOverflows, usedLineCount } from "@/lib/complex-editing";
+import {
+  measuredNowWidth,
+  seamStraddles,
+  splitOverflows,
+  stoppedDataWraps,
+  usedLineCount,
+} from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -3855,12 +3861,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
+    const stopped = stoppedDataWraps(templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports);
     cardedLinesRef.current = {
       overflow: overflowsNow.cut.map((overflow) => overflow.line),
-      pastBoard: lineOverflow.pastBoard.map((row) => row.line),
+      pastBoard: [...lineOverflow.pastBoard.map((row) => row.line), ...stopped.map((short) => short.line)],
       grow: overflowsNow.grow.map((line) => ({ line: line.line, now: line.now })),
+      stopped: stopped.map((short) => ({ line: short.line, hidden: short.hidden })),
     };
-  }, [overflowsNow, lineOverflow.pastBoard]);
+  }, [overflowsNow, lineOverflow.pastBoard, templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);
@@ -4506,6 +4514,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
                                 rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
                                 previewRows={renderedRows}
+                                previewLineReports={shownLineReports}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />

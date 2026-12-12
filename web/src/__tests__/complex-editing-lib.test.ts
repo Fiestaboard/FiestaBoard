@@ -18,6 +18,7 @@ import {
   rowsPastBoard,
   seamStraddles,
   splitOverflows,
+  stoppedDataWraps,
   templateGrid,
   usedLineCount,
   wrapAgain,
@@ -702,5 +703,27 @@ describe("boardWrapRows · a break at a value's edge (FABLE-2687 M4)", () => {
     );
     expect(layout.breaks[0]).toBeUndefined();
     expect(layout.values).toEqual({ 1: "SCHOOL" });
+  });
+});
+
+describe("a wrapped value that grew past its rows (FABLE-2687 B)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const lines = [LINE, "OK", "", "", "", ""];
+  const wraps = [true, false, false, false, false, false];
+  const report = { line: 1, widest: 22, rows_wanted: 2, rows_shown: 1, hidden: ["2026"] };
+
+  it("is cut short when the shown render could not land its rows", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [report])).toEqual([
+      { line: 1, needs: 2, has: 1, hidden: "2026", pageNeeds: 3 },
+    ]);
+  });
+
+  it("is not cut short when every row landed", () => {
+    expect(stoppedDataWraps(lines, wraps, 6, 22, [{ ...report, rows_shown: 2, hidden: [] }])).toEqual([]);
+  });
+
+  it("wraps again by pushing the line below down", () => {
+    const state = { lines, alignments: lines.map(() => "left"), wraps };
+    expect(wrapAgain(state, 1, 6, 22, "left", report)?.state.lines).toEqual([LINE, "", "OK", "", "", ""]);
   });
 });

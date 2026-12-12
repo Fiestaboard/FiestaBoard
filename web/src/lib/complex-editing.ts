@@ -262,6 +262,11 @@ export interface MeasuredLine {
   line: number;
   /** The widest row the line showed, in drawn tiles, before the board cut it. */
   widest: number;
+  /** Rows the line wanted and the rows the board showed (a wrap stopped short shows fewer). */
+  rows_wanted?: number;
+  rows_shown?: number;
+  /** What the rows that did not land would show. */
+  hidden?: readonly string[];
 }
 
 /** The text after a line's last `{{…}}` part: what the board draws at its end. */
@@ -672,6 +677,8 @@ export type MeasuredWidth = ((text: string) => number | undefined) & {
    * anyway and pushes the lines below past the last row (wrapAgain).
    */
   again?: boolean;
+  /** With `again` on a line with variables: the shown render's report of it. */
+  report?: MeasuredLine | null;
 };
 
 /** Rows a line takes when it wraps: its text's, or for data parts the measured width's. */
@@ -839,29 +846,39 @@ export interface WrapCutShort {
   pageNeeds: number;
 }
 
-/** Null when the line wraps whole into its rows, or is not plain text. */
+/**
+ * Null when the line wraps whole into its rows. A line with variables or a
+ * formula is measured by the shown render's line report (FABLE-2687 B: a
+ * value that grew past the rows a wrap has); without one, null.
+ */
 export function wrapCutShort(
   lines: readonly string[],
   wraps: readonly boolean[],
   line: number,
   rows: number,
   cols: number,
+  report?: MeasuredLine | null,
 ): WrapCutShort | null {
   const index = line - 1;
   const text = lines[index] ?? "";
-  if (!wraps[index] || isBlank(text) || hasDataParts(text)) return null;
+  if (!wraps[index] || isBlank(text)) return null;
+  const data = hasDataParts(text);
+  if (data && (!report?.rows_wanted || report.rows_shown === undefined || report.rows_shown >= report.rows_wanted))
+    return null;
   const tiles = lineTiles(text);
-  const breaks = boardBreaks(tiles, cols);
-  const needs = breaks.length + 1;
+  const breaks = data ? [] : boardBreaks(tiles, cols);
+  const needs = data ? (report?.rows_wanted ?? 1) : breaks.length + 1;
   const taken = takenRows(lines, wraps, Math.max(rows, lines.length), cols, index);
   let free = 0;
   while (index + 1 + free < rows && isBlank(lines[index + 1 + free]) && !taken.has(index + 1 + free)) free++;
-  const has = Math.min(needs, 1 + free);
+  const has = data ? Math.min(needs, report?.rows_shown ?? 1) : Math.min(needs, 1 + free);
   if (has >= needs) return null;
-  const hidden = tiles
-    .slice(breaks[has - 1])
-    .join("")
-    .trim();
+  const hidden = data
+    ? (report?.hidden ?? []).join(" ").replace(/\s+/g, " ").trim()
+    : tiles
+        .slice(breaks[has - 1])
+        .join("")
+        .trim();
   return {
     line,
     needs,
@@ -884,8 +901,15 @@ export function wrapAgain<A>(
   rows: number,
   cols: number,
   blankAlignment: A,
-): { state: TemplateRowsState<A>; at: number; pastBoard: number[] } | null {
-  const short = wrapCutShort(state.lines, state.wraps, line, rows, cols);
+  report?: MeasuredLine | null,
+): {
+  state: TemplateRowsState<A>;
+  at: number;
+  pastBoard: number[];
+  /** Lines with text, one-based as they stood, pushed down but still on the board, and by how many rows. */
+  movedDown: { lines: number[]; rows: number };
+} | null {
+  const short = wrapCutShort(state.lines, state.wraps, line, rows, cols, report);
   if (!short) return null;
   const index = line - 1;
   const n = Math.max(rows, state.lines.length);
@@ -903,6 +927,12 @@ export function wrapAgain<A>(
   const pastBoard = order.flatMap((from, to) =>
     from >= 0 && from < rows && to >= rows && !isBlank(lines[from]) ? [from + 1] : [],
   );
+  const movedDown = { lines: [] as number[], rows: 0 };
+  order.forEach((from, to) => {
+    if (from < 0 || to <= from || to >= rows || isBlank(lines[from])) return;
+    movedDown.lines.push(from + 1);
+    movedDown.rows = Math.max(movedDown.rows, to - from);
+  });
   return {
     state: {
       lines: order.map((from) => (from < 0 ? "" : lines[from])),
@@ -911,6 +941,7 @@ export function wrapAgain<A>(
     },
     at: line,
     pastBoard,
+    movedDown,
   };
 }
 
@@ -961,4 +992,23 @@ export function seamStraddles(rendered: readonly string[], notesWide: number): S
     }
   });
   return found;
+}
+
+/**
+ * Wrapped lines with variables or a formula that the shown render stopped
+ * short (FABLE-2687 B): the hub's validate cannot see a value grow, so the
+ * editor says it from the render's line report.
+ */
+export function stoppedDataWraps(
+  lines: readonly string[],
+  wraps: readonly boolean[],
+  rows: number,
+  cols: number,
+  reports: readonly MeasuredLine[] | null | undefined,
+): WrapCutShort[] {
+  return (reports ?? []).flatMap((report) => {
+    if (!hasDataParts(lines[report.line - 1] ?? "")) return [];
+    const short = wrapCutShort(lines, wraps, report.line, rows, cols, report);
+    return short ? [short] : [];
+  });
 }

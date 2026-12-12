@@ -641,3 +641,54 @@ describe("LineOverflowWarnings · wrap cut short (Z-5)", () => {
     expect(measure.again).toBe(true);
   });
 });
+
+describe("LineOverflowWarnings · a wrapped value that grew past its rows (FABLE-2687 B)", () => {
+  const LINE = "NOW {{countdown.event_name}} {{date_time.year}}";
+  const report = { line: 1, widest: 22, rows_wanted: 2, rows_shown: 1, hidden: ["2026"] };
+
+  it("says the grown value won't show, with Wrap line 1 again and what it moves", async () => {
+    const onWrapLines = vi.fn(() => true);
+    render(
+      <LineOverflowWarnings
+        overflows={[]}
+        lines={[LINE, "OK", "", "", "", ""]}
+        rows={6}
+        cols={22}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[true, false, false, false, false, false]}
+        onWrap={vi.fn()}
+        onWrapLines={onWrapLines}
+        lineReports={[report]}
+      />,
+    );
+    expect(screen.getByText("Wrap cut short · “2026” won’t show")).toBeInTheDocument();
+    const again = screen.getByRole("button", { name: "Wrap line 1 again" });
+    expect(again).toHaveAccessibleDescription("Moves line 2 down one row");
+    await userEvent.click(again);
+    const [, measure] = onWrapLines.mock.calls[0] as unknown as [number[], { again?: boolean; report?: unknown }];
+    expect(measure.again).toBe(true);
+    expect(measure.report).toEqual(report);
+  });
+
+  it("says a used row under a can-grow line will hide it, instead of 'Nothing moves'", () => {
+    render(
+      <LineOverflowWarnings
+        overflows={[{ line: 1, columns: 31, maxColumns: 22, cut: 9 }]}
+        lines={[LINE, "OK", "", "", "", ""]}
+        rows={6}
+        boardName="Kitchen"
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+        lineReports={[{ line: 1, widest: 15 }]}
+        previewRows={["NOW LAUNCH 2026", "OK", "", "", "", ""]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Wrap in case it grows" })).toHaveAccessibleDescription(
+      "Line 2 is in the way · it won’t show if this grows",
+    );
+  });
+});

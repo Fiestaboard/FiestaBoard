@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "Jetzt {now} von {maxColumns} Spalten · kann bis zu {longest} lang werden, dann {cut, plural, one {wird das letzte abgeschnitten} other {werden die letzten # abgeschnitten}}",
     "overflowGrowWrap": "Vorsorglich umbrechen",
     "overflowGrowCaption": "Nichts verschiebt sich, bis es so weit ist",
+    "overflowGrowInTheWay": "Zeile {line} ist im Weg · es wird nicht angezeigt, wenn das wächst",
     "overflowGrowConsole": "Jetzt {now} von {maxColumns} Spalten, bis zu {longest}",
     "overflowGrowFull": "{board} hat {rows} Zeilen · eine umbrochene Zeile {line} bräuchte {count}",
     "overflowGrowFullNoBoard": "Das Board hat {rows} Zeilen · eine umbrochene Zeile {line} bräuchte {count}",

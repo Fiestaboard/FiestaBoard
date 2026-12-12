@@ -291,7 +291,19 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
   const growing = validated.filter(
     (problem) => problem.kind === "line_too_long" && problem.line !== null && grow.has(problem.line),
   );
-  const problems = validated.filter((problem) => !growing.includes(problem));
+  // FABLE-2687 B: a wrapped value the shown render stopped short is a problem
+  // the card owns, though the hub's validate cannot see a value grow.
+  const tc = useTranslations("complexEditing");
+  const stoppedProblems = (builder.carded?.stopped ?? [])
+    .filter((short) => !validated.some((problem) => problem.kind === "wrap_stopped" && problem.line === short.line))
+    .map((short) => ({
+      id: `stopped-${short.line}`,
+      severity: "error" as const,
+      kind: "wrap_stopped" as const,
+      line: short.line,
+      message: tc("wrapCutShortTitle", { text: short.hidden }),
+    }));
+  const problems = [...validated.filter((problem) => !growing.includes(problem)), ...stoppedProblems];
   const tq = useTranslations("ideQuiet");
   // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
   const warnings = [

@@ -25,6 +25,8 @@ export interface CardedLines {
   pastBoard: readonly number[];
   /** Lines that fit today and can grow (Z-1's amber row), with today's width: warnings, not problems. */
   grow?: readonly { line: number; now: number }[];
+  /** Wrapped lines with variables the shown render stopped short, with what doesn't show (FABLE-2687 B). */
+  stopped?: readonly { line: number; hidden: string }[];
 }
 
 /**

@@ -80,7 +80,6 @@ function CompactToggle() {
             variant="outline"
             data-slot="chips-show-compact"
             aria-label={label}
-            aria-pressed={show === "values"}
             onClick={() => setChipsShow(show === "values" ? "names" : "values")}
             className={cn("shrink-0", COMPACT_IN_HEADER)}
           >

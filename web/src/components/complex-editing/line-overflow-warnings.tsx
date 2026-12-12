@@ -19,8 +19,10 @@ import {
   overflowCutText,
   type RowsPastBoard,
   splitOverflows,
+  stoppedDataWraps,
   usedLineCount,
   wrapAgain,
+  type WrapCutShort as WrapCutShortModel,
   wrapCutShort,
   type WrapPlan,
   wrapPlan,
@@ -145,11 +147,19 @@ export function LineOverflowWarnings({
   const pastLines = pastBoard.filter((past) => past.kind === "beyond_board" && past.line > rows);
   // Z-5 (464:75980): a plain-text wrap a full board stops short says what it
   // cannot show, and offers to take its rows anyway ("Wrap line 1 again").
-  const cutShort = pastBoard.flatMap((past) => {
-    if (past.kind !== "wrap_stopped") return [];
-    const short = cols > 0 ? wrapCutShort(lines, wrapped, past.line, rows, cols) : null;
-    return short ? [{ past, short }] : [];
-  });
+  const cutShort: { past: RowsPastBoard | null; short: WrapCutShortModel; report?: MeasuredLine }[] = pastBoard.flatMap(
+    (past) => {
+      if (past.kind !== "wrap_stopped") return [];
+      const short = cols > 0 ? wrapCutShort(lines, wrapped, past.line, rows, cols) : null;
+      return short ? [{ past, short }] : [];
+    },
+  );
+  // FABLE-2687 B: a wrapped value that grew past its rows, as the shown render measured it.
+  if (cols > 0)
+    for (const short of stoppedDataWraps(lines, wrapped, rows, cols, lineReports)) {
+      if (cutShort.some((entry) => entry.short.line === short.line)) continue;
+      cutShort.push({ past: null, short, report: lineReports?.find((report) => report.line === short.line) });
+    }
   const [firstPast, ...morePast] = pastBoard.filter(
     (past) => !pastLines.includes(past) && !cutShort.some((entry) => entry.past === past),
   );
@@ -352,21 +362,41 @@ export function LineOverflowWarnings({
                 {t("overflowGrowWrap")}
               </Button>
               <Text as="span" id={growCaptionId} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
-                {growPlan.fits ? t("overflowGrowCaption") : growFull(line.line, growPlan)}
+                {!growPlan.fits
+                  ? growFull(line.line, growPlan)
+                  : line.line < rows && (lines[line.line] ?? "").trim()
+                    ? // FABLE-2687 B: a used row under it stays put; say what that costs.
+                      t("overflowGrowInTheWay", { line: line.line + 1 })
+                    : t("overflowGrowCaption")}
               </Text>
             </Text>
           </Alert>
         );
       })}
-      {cutShort.map(({ short }) => {
+      {cutShort.map(({ short, report }) => {
         const again = wrapAgain(
           { lines: [...lines], alignments: lines.map(() => null), wraps: [...wrapped] },
           short.line,
           rows,
           cols,
           null,
+          report,
         );
         const gone = again?.pastBoard ?? [];
+        const pushed = again?.movedDown ?? { lines: [], rows: 0 };
+        const againCaption =
+          gone.length > 0
+            ? gone.length === 1
+              ? t("wrapAgainMovesLine", { line: gone[0] })
+              : t("wrapAgainMovesLines", { from: gone[0], to: gone[gone.length - 1] })
+            : pushed.lines.length > 0
+              ? moves({
+                  from: pushed.lines[0],
+                  to: pushed.lines[pushed.lines.length - 1],
+                  rows: pushed.rows,
+                  direction: "down",
+                })
+              : null;
         const againCaptionId = `${reasonId}-again-${short.line}`;
         const counts = { line: short.line, needs: short.needs, has: short.has, rows, count: short.pageNeeds };
         return (
@@ -385,21 +415,19 @@ export function LineOverflowWarnings({
             actions={
               <Text as="span" className="inline-flex flex-wrap items-center gap-2">
                 <EditorWarningAction
-                  aria-describedby={gone.length > 0 ? againCaptionId : undefined}
+                  aria-describedby={againCaption ? againCaptionId : undefined}
                   onClick={() =>
                     wrap(
                       [short.line],
-                      Object.assign(() => undefined, { again: true }),
+                      Object.assign(() => undefined, { again: true, report }),
                     )
                   }
                 >
                   {t("wrapAgain", { line: short.line })}
                 </EditorWarningAction>
-                {gone.length > 0 && (
+                {againCaption && (
                   <Text as="span" id={againCaptionId} size="xs" tone="muted" data-slot="line-overflow-wrap-reason">
-                    {gone.length === 1
-                      ? t("wrapAgainMovesLine", { line: gone[0] })
-                      : t("wrapAgainMovesLines", { from: gone[0], to: gone[gone.length - 1] })}
+                    {againCaption}
                   </Text>
                 )}
               </Text>

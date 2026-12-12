@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "현재 {maxColumns}열 중 {now}열 · 최대 {longest}열까지 길어질 수 있으며, 그러면 마지막 {cut, plural, other {#열}}이 잘립니다",
     "overflowGrowWrap": "길어질 경우에 대비해 줄 바꿈",
     "overflowGrowCaption": "길어지기 전까지는 아무것도 움직이지 않습니다",
+    "overflowGrowInTheWay": "{line}번 줄이 막고 있습니다 · 길어지면 표시되지 않습니다",
     "overflowGrowConsole": "현재 {maxColumns}열 중 {now}열, 최대 {longest}열",
     "overflowGrowFull": "{board}에는 {rows}행이 있습니다 · 줄 바꿈한 {line}번 줄에는 {count}행이 필요합니다",
     "overflowGrowFullNoBoard": "보드에는 {rows}행이 있습니다 · 줄 바꿈한 {line}번 줄에는 {count}행이 필요합니다",

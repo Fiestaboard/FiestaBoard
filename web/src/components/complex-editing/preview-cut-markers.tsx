@@ -11,7 +11,14 @@ import { Box, Text } from "@fiestaboard/ui";
 import { useLayoutEffect, useState } from "react";
 
 import { useTranslations } from "@/i18n/translations";
-import { type LineOverflow, type MeasuredLine, measuredNowWidth, splitOverflows } from "@/lib/complex-editing";
+import {
+  type LineOverflow,
+  lineTiles,
+  type MeasuredLine,
+  measuredNowWidth,
+  splitOverflows,
+  stoppedDataWraps,
+} from "@/lib/complex-editing";
 
 interface Marker {
   line: number;
@@ -38,6 +45,27 @@ export function cutCells(
   return splitOverflows(overflows, now)
     .cut.filter((overflow) => overflow.line <= rows && !wrapped[overflow.line - 1])
     .map((overflow) => ({ line: overflow.line, cut: overflow.cut, row: overflow.line - 1, col: cols - 1 }));
+}
+
+/**
+ * FABLE-2687 B: a wrapped value that grew past its rows is cut too: a marker
+ * on the last tile of the last row it has, counting the tiles that don't show.
+ */
+export function stoppedCells(
+  lines: readonly string[],
+  wrapped: readonly boolean[],
+  rows: number,
+  cols: number,
+  reports: readonly MeasuredLine[] | null | undefined,
+): { line: number; cut: number; row: number; col: number }[] {
+  return stoppedDataWraps(lines, wrapped, rows, cols, reports)
+    .filter((short) => short.line - 1 + short.has - 1 < rows)
+    .map((short) => ({
+      line: short.line,
+      cut: lineTiles(short.hidden).length,
+      row: short.line - 1 + short.has - 1,
+      col: cols - 1,
+    }));
 }
 
 function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker[] {
@@ -86,7 +114,10 @@ export function PreviewCutMarkers({
   const t = useTranslations("complexEditing");
   const [markers, setMarkers] = useState<Marker[]>([]);
   const now = measuredNowWidth(lines ?? [], previewRows, lineReports, cols);
-  const key = JSON.stringify(cutCells(overflows, rows, cols, wrapped, now));
+  const key = JSON.stringify([
+    ...cutCells(overflows, rows, cols, wrapped, now),
+    ...stoppedCells(lines ?? [], wrapped, rows, cols, lineReports),
+  ]);
 
   useLayoutEffect(() => {
     const cells = JSON.parse(key) as ReturnType<typeof cutCells>;

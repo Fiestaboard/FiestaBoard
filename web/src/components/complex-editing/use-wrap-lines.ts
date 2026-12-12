@@ -63,7 +63,7 @@ export function useWrapLines<A>({
     const before = read();
     if (measure?.again) {
       // Z-5: a full board; the wrap takes its rows and pushes lines past the last row.
-      const pushed = wrapAgain(before, lineNumbers[0], rows, cols, blankAlignment);
+      const pushed = wrapAgain(before, lineNumbers[0], rows, cols, blankAlignment, measure.report);
       if (!pushed) return;
       const revertAgain = replaceRows(pushed.state) ? undo : () => applyRows(before);
       if (revertAgain !== undo) applyRows(pushed.state);

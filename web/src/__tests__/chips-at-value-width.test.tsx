@@ -130,7 +130,9 @@ describe("Names | Values", () => {
   it("is one toggle in a squeezed header that switches Values to Names (FABLE-2687 M6)", async () => {
     render(<ChipsShowSwitch />);
     await userEvent.click(screen.getByRole("button", { name: "Chips show · Values" }));
-    expect(screen.getByRole("button", { name: "Chips show · Names" })).toHaveAttribute("aria-pressed", "false");
+    // One way to say the state: the name, not aria-pressed too (FABLE-2687 re-review).
+    const toggle = screen.getByRole("button", { name: "Chips show · Names" });
+    expect(toggle).not.toHaveAttribute("aria-pressed");
   });
 
   it("is off in Plain, saying chips show in Rich", () => {

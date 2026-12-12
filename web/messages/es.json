@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} de {maxColumns} columnas ahora · puede llegar a {longest}, y entonces {cut, plural, one {se corta el último} other {se cortan los últimos #}}",
     "overflowGrowWrap": "Ajustar por si crece",
     "overflowGrowCaption": "Nada se mueve hasta que crezca",
+    "overflowGrowInTheWay": "La línea {line} estorba · no se mostrará si esto crece",
     "overflowGrowConsole": "{now} de {maxColumns} columnas ahora, hasta {longest}",
     "overflowGrowFull": "{board} tiene {rows} filas · la línea {line} ajustada necesitaría {count}",
     "overflowGrowFullNoBoard": "El tablero tiene {rows} filas · la línea {line} ajustada necesitaría {count}",

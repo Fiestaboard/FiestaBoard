@@ -32,6 +32,7 @@ import {
   deriveRowBands,
   GUTTER_GAP,
   GUTTER_NUMBERS,
+  type MeasuredLine,
   measuredNowWidth,
   type MeasuredWidth,
   templateGrid,
@@ -270,6 +271,8 @@ interface TipTapTemplateEditorProps {
    * of its value from them, read-only, in the rows it flows into (Y-7).
    */
   previewRows?: readonly string[] | null;
+  /** The shown render's H5 line report: what a line with variables measures today (FABLE-2687 A). */
+  previewLineReports?: readonly MeasuredLine[] | null;
 }
 
 /** Marks the row push an edit's wrap plan made, so it does not plan again (Z-5). */
@@ -357,6 +360,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       cutLines,
       rowBands,
       previewRows,
+      previewLineReports,
     },
     ref,
   ) {
@@ -1883,9 +1887,10 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const wrappedRows = lineHeights.flatMap((_, i) => (i < totalRows && softWraps(i) ? [i] : []));
     // Z-1: a line with variables is "longer" only when it measures past the
     // board today (the preview's row), not at a guessed 10 per chip.
-    const nowWidth = measuredNowWidth(templateLines, previewRows, null, boardWidth);
+    const nowWidth = measuredNowWidth(templateLines, previewRows, previewLineReports, boardWidth);
     const boardCuts = (i: number) => {
-      const today = (templateLines[i] ?? "").includes("{{") && previewRows ? nowWidth(i + 1) : undefined;
+      const today =
+        (templateLines[i] ?? "").includes("{{") && (previewRows || previewLineReports) ? nowWidth(i + 1) : undefined;
       return today !== undefined ? today > boardWidth : (rowTiles[i] ?? 0) > boardWidth;
     };
     const wrapNote = (i: number) =>

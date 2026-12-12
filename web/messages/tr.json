@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "Şu an {maxColumns} sütunun {now} kadarı · {longest} kadar uzayabilir, o zaman son {cut, plural, other {# sütun}} kesilir",
     "overflowGrowWrap": "Uzarsa diye kaydır",
     "overflowGrowCaption": "Uzayana kadar hiçbir şey kaymaz",
+    "overflowGrowInTheWay": "{line}. satır engel · bu uzarsa gösterilmez",
     "overflowGrowConsole": "Şu an {maxColumns} sütunun {now} kadarı, en fazla {longest}",
     "overflowGrowFull": "{board} {rows} satır · kaydırılmış {line}. satır {count} satır gerektirir",
     "overflowGrowFullNoBoard": "Pano {rows} satır · kaydırılmış {line}. satır {count} satır gerektirir",

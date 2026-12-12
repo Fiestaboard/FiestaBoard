@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "{now} de {maxColumns} colunas agora · pode chegar a {longest}, e então {cut, plural, one {o último é cortado} other {os últimos # são cortados}}",
     "overflowGrowWrap": "Quebrar caso cresça",
     "overflowGrowCaption": "Nada se move até que cresça",
+    "overflowGrowInTheWay": "A linha {line} está no caminho · não vai aparecer se isso crescer",
     "overflowGrowConsole": "{now} de {maxColumns} colunas agora, até {longest}",
     "overflowGrowFull": "{board} tem {rows} linhas · a linha {line} quebrada precisaria de {count}",
     "overflowGrowFullNoBoard": "O quadro tem {rows} linhas · a linha {line} quebrada precisaria de {count}",

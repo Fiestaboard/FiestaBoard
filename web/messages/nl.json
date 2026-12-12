@@ -4164,6 +4164,7 @@
     "overflowGrowMetaNoName": "Nu {now} van {maxColumns} kolommen · kan {longest} lang worden, dan {cut, plural, one {valt de laatste weg} other {vallen de laatste # weg}}",
     "overflowGrowWrap": "Terugloop voor als het groeit",
     "overflowGrowCaption": "Er verschuift niets tot het zover is",
+    "overflowGrowInTheWay": "Regel {line} zit in de weg · het wordt niet getoond als dit groeit",
     "overflowGrowConsole": "Nu {now} van {maxColumns} kolommen, tot {longest}",
     "overflowGrowFull": "{board} heeft {rows} rijen · een teruggelopen regel {line} zou er {count} nodig hebben",
     "overflowGrowFullNoBoard": "Het bord heeft {rows} rijen · een teruggelopen regel {line} zou er {count} nodig hebben",
