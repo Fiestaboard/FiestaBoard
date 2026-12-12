@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Reemplazar la plantilla por lo que muestra ahora el tablero",
     "syncFromBoard": "Importar del tablero…",
     "alignment": "Alineación:",
+    "nothingToUndo": "Nada que deshacer",
+    "nothingToRedo": "Nada que rehacer",
     "undoAriaLabel": "Deshacer",
     "redoAriaLabel": "Rehacer",
     "cutAriaLabel": "Cortar",

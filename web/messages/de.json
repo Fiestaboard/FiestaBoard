@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Die Vorlage durch das ersetzen, was das Board gerade zeigt",
     "syncFromBoard": "Vom Board importieren…",
     "alignment": "Ausrichtung:",
+    "nothingToUndo": "Nichts rückgängig zu machen",
+    "nothingToRedo": "Nichts wiederherzustellen",
     "undoAriaLabel": "Rückgängig",
     "redoAriaLabel": "Wiederholen",
     "cutAriaLabel": "Ausschneiden",

@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "De sjabloon vervangen door wat het bord nu toont",
     "syncFromBoard": "Importeren van bord…",
     "alignment": "Uitlijning:",
+    "nothingToUndo": "Niets om ongedaan te maken",
+    "nothingToRedo": "Niets om opnieuw te doen",
     "undoAriaLabel": "Ongedaan maken",
     "redoAriaLabel": "Opnieuw",
     "cutAriaLabel": "Knippen",

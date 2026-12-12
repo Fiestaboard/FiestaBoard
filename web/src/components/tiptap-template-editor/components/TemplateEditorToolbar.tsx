@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcuts";
 
 import type { DrawBrush } from "../utils/draw-mode";
+import { DisabledToolReasons } from "./disabled-tool-reasons";
 
 const VariablePickerContent = lazy(() =>
   import("./VariablePickerContent").then((m) => ({ default: m.VariablePickerContent })),
@@ -115,6 +116,18 @@ export function TemplateEditorToolbar(
     layout: touch ? "docked" : "row",
     pickerPresentation: sheets ? "sheet" : "popover",
   };
-  const toolbar = touch && !sheets ? <EditorTabletTools {...toolbarProps} /> : <KitToolbar {...toolbarProps} />;
+  // A disabled Undo or Redo says why on hover, as Word does (W-12); touch has no hover.
+  const toolbar =
+    touch && !sheets ? (
+      <EditorTabletTools {...toolbarProps} />
+    ) : touch ? (
+      <KitToolbar {...toolbarProps} />
+    ) : (
+      <DisabledToolReasons
+        reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
+      >
+        <KitToolbar {...toolbarProps} />
+      </DisabledToolReasons>
+    );
   return !touch && props.container ? createPortal(toolbar, props.container) : toolbar;
 }

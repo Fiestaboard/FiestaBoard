@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Substituir o modelo pelo que o quadro mostra agora",
     "syncFromBoard": "Importar do quadro…",
     "alignment": "Alinhamento:",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
     "undoAriaLabel": "Anular",
     "redoAriaLabel": "Refazer",
     "cutAriaLabel": "Cortar",

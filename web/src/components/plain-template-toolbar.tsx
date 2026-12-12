@@ -26,6 +26,7 @@ import { lazy, type ReactElement, type ReactNode, Suspense, useId, useRef, useSt
 import { createPortal } from "react-dom";
 
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
+import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { useEditorToolbarPortal } from "@/hooks/use-editor-toolbar-portal";
 import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -203,7 +204,16 @@ export function PlainTemplateToolbar({
   );
   return (
     <>
-      {touch ? portal && createPortal(toolbar, portal) : toolbar}
+      {touch ? (
+        portal && createPortal(toolbar, portal)
+      ) : (
+        // A disabled Undo or Redo says why on hover, as Word does (W-12).
+        <DisabledToolReasons
+          reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
+        >
+          {toolbar}
+        </DisabledToolReasons>
+      )}
       <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
         <DialogContent
           finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}

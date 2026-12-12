@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Заменить шаблон тем, что табло показывает сейчас",
     "syncFromBoard": "Импорт с табло…",
     "alignment": "Выравнивание:",
+    "nothingToUndo": "Нечего отменять",
+    "nothingToRedo": "Нечего повторять",
     "undoAriaLabel": "Отменить",
     "redoAriaLabel": "Повторить",
     "cutAriaLabel": "Вырезать",

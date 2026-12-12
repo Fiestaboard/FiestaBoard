@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "Zastąp szablon tym, co tablica pokazuje teraz",
     "syncFromBoard": "Importuj z tablicy…",
     "alignment": "Wyrównanie:",
+    "nothingToUndo": "Nic do cofnięcia",
+    "nothingToRedo": "Nic do ponowienia",
     "undoAriaLabel": "Cofnij",
     "redoAriaLabel": "Ponów",
     "cutAriaLabel": "Wytnij",

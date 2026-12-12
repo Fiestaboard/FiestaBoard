@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "テンプレートをボードの現在の表示で置き換えます",
     "syncFromBoard": "ボードから取り込む…",
     "alignment": "配置:",
+    "nothingToUndo": "元に戻す操作はありません",
+    "nothingToRedo": "やり直す操作はありません",
     "undoAriaLabel": "元に戻す",
     "redoAriaLabel": "やり直し",
     "cutAriaLabel": "切り取り",

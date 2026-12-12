@@ -2867,6 +2867,8 @@
     "syncFromBoardTooltip": "템플릿을 보드가 지금 표시하는 내용으로 바꿉니다",
     "syncFromBoard": "보드에서 가져오기…",
     "alignment": "정렬:",
+    "nothingToUndo": "실행 취소할 항목 없음",
+    "nothingToRedo": "다시 실행할 항목 없음",
     "undoAriaLabel": "실행 취소",
     "redoAriaLabel": "다시 실행",
     "cutAriaLabel": "잘라내기",
