@@ -118,7 +118,7 @@ describe("TemplateEditorToolbar Home Assistant entity picker", () => {
     renderToolbar();
 
     // Wait for the toolbar to have consumed the variables response.
-    expect(await screen.findByLabelText("Variables")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Variable")).toBeInTheDocument();
     expect(screen.queryByLabelText(HA_BUTTON_LABEL)).toBeNull();
   });
 

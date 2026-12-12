@@ -202,7 +202,7 @@ describe("PageBuilder — pixel canvases", () => {
       expect(textMode).toHaveAttribute("aria-pressed", "true");
       expect(screen.queryByRole("button", { name: "Add canvas" })).not.toBeInTheDocument();
       await screen.findByRole("textbox", { name: "Template editor" });
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       const plainEditor = screen.getByRole("textbox", { name: "Template" });
       fireEvent.change(plainEditor, { target: { value: "Draft text" } });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
@@ -213,7 +213,7 @@ describe("PageBuilder — pixel canvases", () => {
       expect(screen.getByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
       await user.click(textMode);
       expect(screen.getByRole("textbox", { name: "Template" })).toHaveValue("Draft text");
-      await user.click(screen.getByRole("button", { name: "Rich Editor" }));
+      await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       const retainedEditor = screen.getByRole("textbox", { name: "Template editor" });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
@@ -298,9 +298,9 @@ describe("PageBuilder — pixel canvases", () => {
       await user.keyboard("{Control>}a{/Control}3");
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(await screen.findByRole("button", { name: /Edit canvas sky.*rows 3–4/ })).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       expect(screen.queryByRole("button", { name: /Edit canvas sky.*rows/ })).toBeNull();
-      await user.click(screen.getByRole("button", { name: "Rich Editor" }));
+      await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       expect(await screen.findByRole("button", { name: /Edit canvas sky.*rows 3–4/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       await user.click(screen.getByRole("button", { name: "Delete canvas sky" }));
@@ -535,7 +535,7 @@ describe("PageBuilder — pixel canvases", () => {
       const user = userEvent.setup();
       renderExisting();
       await screen.findByTestId("canvases-panel", {}, { timeout: 5000 });
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       const markers = await screen.findByTestId("line-markers");
       expect(markers).toHaveTextContent("{canvas:sky}");
       expect(screen.getByRole("textbox", { name: "Template" })).not.toHaveValue(expect.stringContaining("{canvas:"));

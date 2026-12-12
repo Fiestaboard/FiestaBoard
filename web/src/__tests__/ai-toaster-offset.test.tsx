@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
+import { MemoryRouter } from "react-router";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -184,6 +185,20 @@ describe("Toaster beside the FiestaBot drawer", () => {
 describe("Toaster placement and dismiss (BB-FS-7)", () => {
   afterEach(() => {
     act(() => toast.dismiss());
+  });
+
+  // X-18: "Page deleted" lands on the library as the editor closes; the Pages
+  // area keeps the editor's corner, so the toast doesn't jump to the top.
+  it("keeps the Pages library's toasts bottom-right, where the editor's are", async () => {
+    setViewport(true);
+    render(
+      <MemoryRouter initialEntries={["/pages"]}>
+        <Toaster />
+      </MemoryRouter>,
+    );
+    const element = await toaster();
+    expect(element).toHaveAttribute("data-y-position", "bottom");
+    expect(element).toHaveAttribute("data-x-position", "right");
   });
 
   it("gives every toast a close button", async () => {

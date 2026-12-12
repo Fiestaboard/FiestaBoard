@@ -17,6 +17,8 @@ export interface FormulaPreviewTarget {
   context: RenderPreviewContext | null;
   /** Board width in tiles, for "4 of 22 columns". */
   boardCols: number;
+  /** The board's rows, for "Line 8 is past the board’s 6 rows" (FABLE-2685 M4). */
+  boardRows: number;
 }
 
 export interface OpenFormulaRequest {
@@ -26,6 +28,11 @@ export interface OpenFormulaRequest {
   apply: (expression: string) => void;
   /** Called when the editor closes without applying. */
   cancel: () => void;
+  /**
+   * The 1-based template line a new formula goes on. A new formula cancelled
+   * with something typed comes back when New formula reopens on that line.
+   */
+  line?: number;
 }
 
 export interface FormulaIdeBridge {

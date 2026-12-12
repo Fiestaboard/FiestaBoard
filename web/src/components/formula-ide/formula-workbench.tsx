@@ -1,5 +1,5 @@
 // The formula workbench (04c §C). Docked on desktop ≥1024: the left column gets
-// the Builder form or "Line N produces"; the right column gets the Code
+// the Builder form; the right column gets the Code
 // editor, the generated code, or the Inspector pane. From 640 to 1023 the same
 // Code / Builder editor sits in a bottom sheet (W-5). Lazy-loaded with
 // CodeMirror so the page editor's own chunk does not grow.
@@ -9,18 +9,18 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, Stack } from "@fiestaboard/ui";
 
 import { useTranslations } from "@/i18n/translations";
-import { findLine } from "@/lib/formula-ide/hints";
 
 import { FormulaBuilderCard, GeneratedCodeCard } from "./formula-builder-card";
 import { FormulaCodeCard } from "./formula-code-card";
 import { FormulaInspectorPane } from "./formula-inspector-pane";
-import { LineProducesCard } from "./line-produces-card";
 import type { WorkbenchProps } from "./workbench-types";
 
+/**
+ * Under the template only the Builder form; Code says what the formula puts on
+ * the board in its own result row, so nothing pushes the Console (Y-6).
+ */
 export function FormulaWorkbenchLeft(props: WorkbenchProps) {
-  if (props.open?.tab === "builder") return <FormulaBuilderCard {...props} />;
-  const line = props.formula ? findLine(props.diagnostics, props.formula.line) : undefined;
-  return line ? <LineProducesCard line={line} rendered={props.rendered} /> : null;
+  return props.open?.tab === "builder" ? <FormulaBuilderCard {...props} /> : null;
 }
 
 export function FormulaWorkbenchRight(props: WorkbenchProps) {
@@ -33,7 +33,8 @@ export function FormulaWorkbenchRight(props: WorkbenchProps) {
     )
   ) : null;
   return (
-    <Stack gap="3" className="min-w-0">
+    // As tall as the Inspector it stands in for (Y-6): the last card fills the rect.
+    <Stack gap="3" className="h-full min-w-0 [&>:last-child]:flex-1">
       {inspector}
       {editor}
     </Stack>
@@ -45,6 +46,8 @@ export function FormulaWorkbenchRight(props: WorkbenchProps) {
  * board above stays in view, holding Code or Builder exactly as docked. It
  * closes on Cancel, Insert/Update, Esc or its own ×, not on a press outside:
  * the docked editor doesn't either, and the opening tap ends outside it.
+ * Cancel is its one close: the kit's × would be a second control for the same
+ * thing (W4-A, FABLE-2661), so it is not drawn.
  */
 export function FormulaWorkbenchSheet(props: WorkbenchProps) {
   const t = useTranslations("formulaIde");
@@ -79,7 +82,9 @@ export function FormulaWorkbenchSheet(props: WorkbenchProps) {
           if (event.defaultPrevented) (event as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
         }}
         data-testid="formula-sheet"
+        className="[&>[data-slot=sheet-close]]:hidden"
       >
+        {/* The sheet's name; the workbench header shows the same words and is hidden from screen readers. */}
         <SheetHeader className="sr-only">
           <SheetTitle>{props.formula ? t("formulaLine", { line: props.formula.line }) : t("formulaNew")}</SheetTitle>
         </SheetHeader>

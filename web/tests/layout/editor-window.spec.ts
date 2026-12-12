@@ -199,21 +199,24 @@ test.describe("D2: the Explorer", () => {
     await expect(page.getByRole("button", { name: "Explorer", exact: true, pressed: false })).toBeFocused();
   });
 
-  test("a big-board (FiestaPanel) page opens it; closing it there leaves Flagship pages alone", async ({ page }) => {
+  // Z-7 (FABLE-WALK-5): a FiestaPanel's one big board needs the width more than the list.
+  test("a big-board (FiestaPanel) page opens it closed; opening it there leaves Flagship pages alone", async ({
+    page,
+  }) => {
     await mockHub(page, { deviceType: "panel" });
     await openApp(page, 1440);
     await expect(pageName(page)).toHaveValue("Kitchen morning");
-    await expect(explorer(page)).toBeVisible();
-    await page.getByRole("button", { name: "Explorer", exact: true, pressed: true }).click();
     await expect(explorer(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Explorer", exact: true, pressed: false }).click();
+    await expect(explorer(page)).toBeVisible();
     await page.reload();
     await expect(pageName(page)).toHaveValue("Kitchen morning");
-    await expect(explorer(page)).toHaveCount(0);
+    await expect(explorer(page)).toBeVisible();
     expect(
       await page.evaluate(() => [
         localStorage.getItem("fiestaboard_ide_explorer:panel"),
         localStorage.getItem("fiestaboard_ide_explorer:flagship"),
       ]),
-    ).toEqual(["closed", null]);
+    ).toEqual(["open", null]);
   });
 });

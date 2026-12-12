@@ -152,6 +152,9 @@ test("a FiestaPanel board at Fit is no Tab stop; at Actual size it is one, with 
   page,
 }) => {
   await mockHub(page, { deviceType: "panel" });
+  // With the Explorer open the 34 columns are wider than the bezel at Fit.
+  // The reader left the Explorer open for panel pages (Z-7: they open with it closed).
+  await page.addInitScript(() => localStorage.setItem("fiestaboard_ide_explorer:panel", "open"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
@@ -169,3 +172,22 @@ test("a FiestaPanel board at Fit is no Tab stop; at Actual size it is one, with 
   expect(scrollerStops).toHaveLength(1);
   expect(scrollerStops[0].ring, "the scrolling board shows a focus ring").toBe(true);
 });
+
+// X-4 (a), Z-7: a FiestaPanel page arrives with its Explorer closed: at 1024
+// it would lie over the template card, and at 1440 the board needs the width.
+for (const [width, open] of [
+  [1440, false],
+  [1024, false],
+] as const) {
+  test(`${width}px: a FiestaPanel page arrives with the Explorer ${open ? "open" : "closed"} (X-4 a)`, async ({
+    page,
+  }) => {
+    await mockHub(page, { deviceType: "panel" });
+    await page.setViewportSize({ width, height: width >= 1440 ? 900 : 768 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+    await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
+    await expect(toggle(page)).toHaveAttribute("aria-pressed", String(open));
+    await expect(explorer(page)).toHaveCount(open ? 1 : 0);
+  });
+}

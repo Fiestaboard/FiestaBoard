@@ -22,6 +22,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
   Flex,
+  ListRow,
   Text,
 } from "@fiestaboard/ui";
 import { Clock, Ellipsis, X } from "lucide-react";
@@ -366,38 +367,49 @@ export function PreviewHeaderControls({ data, zoom, ruler, boardColor, size }: P
 /** The dock's data controls (< 1024 px), in its ⋯ More instead of a row over the board (UX-10-2). */
 export function PreviewDataControls({ data }: { data: PreviewDataView }) {
   const t = useTranslations("formulaIde");
+  // Two More rows (W-12): each control under a visible title, never a bare `🕓 Now`.
   return (
-    <Flex align="center" gap="2" wrap data-testid="preview-data-controls">
-      <DataSourceSwitch
-        aria-label={t("dataSourceLabel")}
-        value={data.mode}
-        onValueChange={data.onModeChange}
-        size="touch"
-        options={[
-          { value: "live", label: t("live") },
-          { value: "sample", label: t("sample") },
-          { value: "missing", label: t("missing") },
-        ]}
+    <>
+      <ListRow
+        data-testid="preview-data-controls"
+        title={t("dataSourceLabel")}
+        trailing={
+          <DataSourceSwitch
+            aria-label={t("dataSourceLabel")}
+            value={data.mode}
+            onValueChange={data.onModeChange}
+            size="touch"
+            options={[
+              { value: "live", label: t("live") },
+              { value: "sample", label: t("sample") },
+              { value: "missing", label: t("missing") },
+            ]}
+          />
+        }
       />
-      <Flex align="center" gap="1">
-        <Clock aria-hidden className="size-4 text-muted-foreground" />
-        <TimePicker
-          value={data.atTime}
-          onChange={data.onAtTimeChange}
-          placeholder={t("atNow")}
-          aria-label={t("renderAtLabel")}
-        />
-        {data.atTime && (
-          <Button
-            variant="ghost"
-            size="icon-touch"
-            aria-label={t("renderAtReset")}
-            onClick={() => data.onAtTimeChange("")}
-          >
-            <X aria-hidden />
-          </Button>
-        )}
-      </Flex>
-    </Flex>
+      <ListRow
+        title={t("renderAtRowTitle")}
+        trailing={
+          <Flex align="center" gap="1">
+            <TimePicker
+              value={data.atTime}
+              onChange={data.onAtTimeChange}
+              placeholder={t("atNow")}
+              aria-label={t("renderAtLabel")}
+            />
+            {data.atTime && (
+              <Button
+                variant="ghost"
+                size="icon-touch"
+                aria-label={t("renderAtReset")}
+                onClick={() => data.onAtTimeChange("")}
+              >
+                <X aria-hidden />
+              </Button>
+            )}
+          </Flex>
+        }
+      />
+    </>
   );
 }

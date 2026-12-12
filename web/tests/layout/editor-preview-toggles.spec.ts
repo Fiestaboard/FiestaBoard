@@ -1,0 +1,231 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { mockHub } from "./creator-ide-hub";
+
+// Z-4 (FABLE-WALK-5, Figma 463:75965): Live, Sample, Missing, Fit and Actual
+// size all draw in the same preview box, with one reserved caption line under
+// the board that says which data and how to read it. Switching any of them
+// moves nothing below the preview: the Console and the Inspector keep their rects.
+
+async function open(page: Page, width: number, deviceType?: "panel", template?: string[]) {
+  await mockHub(page, { ...(deviceType && { deviceType }), ...(template && { template }) });
+  // The hub measures the given template: its long lines are cut at 34 columns.
+  if (template)
+    await page.route(
+      (url) => url.pathname === "/api/templates/validate",
+      (route) =>
+        route.fulfill({
+          json: {
+            valid: false,
+            rows: 14,
+            cols: 34,
+            errors: template.flatMap((line, i) =>
+              line.length > 34
+                ? [{ line: i + 1, column: 34, code: "line_too_long", message: "Too long", max_length: line.length }]
+                : [],
+            ),
+          },
+        }),
+    );
+  await page.setViewportSize({ width, height: width >= 1440 ? 900 : width >= 1024 ? 768 : 1100 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
+  await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
+  await settled(page);
+}
+
+/** The rects of what sits under and beside the preview. */
+const rects = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      ["#ide-console", "#ide-inspector", '[data-slot="preview-status"]', '[data-slot="page-editor-template-card"]'].map(
+        (selector) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return [selector, r ? [r.x, r.y, r.width, r.height].map(Math.round).join(",") : "-"];
+        },
+      ),
+    ),
+  );
+
+/** The editor holds still for 400 ms: the late Console and Inspector have arrived. */
+async function settled(page: Page) {
+  let previous = JSON.stringify(await rects(page));
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(400);
+        const now = JSON.stringify(await rects(page));
+        const still = now === previous;
+        previous = now;
+        return still;
+      },
+      { timeout: 10_000, intervals: [0] },
+    )
+    .toBe(true);
+}
+
+const caption = (page: Page) => page.locator('#page-editor-preview [data-slot="preview-caption"]');
+
+/** Below 1024 the data sources are in the dock's ⋯ More (UX-10-2). */
+async function pickSource(page: Page, width: number, mode: "Live" | "Sample" | "Missing") {
+  if (width < 1024) await page.getByRole("button", { name: "More", exact: true }).last().click();
+  await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: mode }).click();
+  if (width < 1024) await page.keyboard.press("Escape");
+}
+
+/** The View menu from 1024, the Fit | Actual size pills under it. */
+async function pickZoom(page: Page, width: number, zoom: "Fit" | "Actual size") {
+  if (width >= 1024) {
+    await page.getByTestId("preview-view-menu").click();
+    await page.getByRole("menuitemradio", { name: zoom === "Fit" ? /^Fit/ : /Actual size/ }).click();
+  } else {
+    await page.locator('[data-slot="board-preview-mode-toggle"]').getByRole("button", { name: zoom }).click();
+  }
+}
+
+// A 34 × 14 panel whose bottom line is cut: the badge hangs under the board.
+const CUT_LAST = [...Array.from({ length: 13 }, () => ""), "A REALLY LONG LINE AT THE BOTTOM THAT RUNS PAST THE EDGE"];
+
+const overlaps = (a: DOMRect | null, b: DOMRect | null) =>
+  !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const width of [1440, 1024, 900]) {
+  test(`${width}px: Live, Sample and Missing move nothing, and the caption line says which (Z-4)`, async ({ page }) => {
+    await open(page, width);
+    // The Console settles from its quiet line once the first check answers.
+    await page.waitForTimeout(2500);
+    await settled(page);
+    const before = await rects(page);
+    await expect(caption(page)).toContainText("Live data");
+    for (const [mode, words] of [
+      ["Sample", "Sample data"],
+      ["Missing", "Missing data"],
+      ["Live", "Live data"],
+    ] as const) {
+      await pickSource(page, width, mode);
+      await expect(caption(page)).toContainText(words);
+      await settled(page);
+      expect(await rects(page), `after ${mode}`).toEqual(before);
+    }
+  });
+
+  test(`${width}px: Fit and Actual size on a 34 × 14 panel move nothing, columns said once (Z-4)`, async ({ page }) => {
+    await open(page, width, "panel");
+    // The Console settles from its quiet line once the first check answers.
+    await page.waitForTimeout(2500);
+    await settled(page);
+    const before = await rects(page);
+    await pickZoom(page, width, "Actual size");
+    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/i);
+    await settled(page);
+    expect(await rects(page), "after Actual size").toEqual(before);
+    // "Columns 1–28 of 34" was printed twice: once is enough.
+    // Printed: drawn on screen, not a screen reader's live region.
+    const said = await page.locator("#page-editor-preview").evaluate((root) => {
+      let count = 0;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const el = walker.currentNode.parentElement!;
+        if (!/of 34/.test(walker.currentNode.textContent ?? "")) continue;
+        if (el.closest(".sr-only") || !el.checkVisibility()) continue;
+        count += 1;
+      }
+      return count;
+    });
+    expect(said).toBe(1);
+    await pickZoom(page, width, "Fit");
+    await settled(page);
+    expect(await rects(page), "after Fit").toEqual(before);
+  });
+
+  // Review of #2688 M3: the "+51 cut off" badge hangs 9 px under the board; the
+  // box keeps room for it, so it never lies on the caption or is clipped.
+  test(`${width}px: the cut-off badge stays in the board box, off the caption, at Fit and Actual size`, async ({
+    page,
+  }) => {
+    await open(page, width, "panel", CUT_LAST);
+    for (const zoom of ["Fit", "Actual size"] as const) {
+      await pickZoom(page, width, zoom);
+      const badge = page.getByTestId("preview-cut-marker").locator("span").first();
+      await expect(badge).toBeVisible();
+      await settled(page);
+      const [badgeBox, captionBox, box] = await Promise.all([
+        badge.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+        caption(page).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+        page
+          .locator('[data-slot="preview-board-box"]')
+          .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+      ]);
+      expect(overlaps(badgeBox, captionBox), `${zoom}: badge on the caption`).toBe(false);
+      // The caption starts under the badge, whatever its words' width.
+      expect(badgeBox.y + badgeBox.height, `${zoom}: caption under the badge`).toBeLessThanOrEqual(captionBox.y + 0.5);
+      expect(badgeBox.y + badgeBox.height, `${zoom}: badge inside the box`).toBeLessThanOrEqual(
+        box.y + box.height + 0.5,
+      );
+    }
+  });
+
+  // Review of #2688 M5: under 480 px of preview the caption is two lines, 34 px in
+  // every mode: the data, then the zoom note. Nothing is cut; the title holds both.
+  test(`${width}px: the caption keeps every word, on two lines when the preview is narrow`, async ({ page }) => {
+    await open(page, width, "panel");
+    await pickZoom(page, width, "Actual size");
+    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/);
+    const report = await caption(page).evaluate((el) => {
+      const preview = el.closest<HTMLElement>("#page-editor-preview")!;
+      const narrow = preview.getBoundingClientRect().width < 480;
+      const lines = [...el.querySelectorAll<HTMLElement>("[data-caption-line]")];
+      return {
+        narrow,
+        height: Math.round(el.getBoundingClientRect().height),
+        cut: lines.filter((line) => line.scrollWidth > line.clientWidth + 1).map((line) => line.textContent),
+        titleHasZoom: /columns 1–\d+ of 34/.test(el.getAttribute("title") ?? ""),
+      };
+    });
+    expect(report.cut).toEqual([]);
+    expect(report.titleHasZoom).toBe(true);
+    expect(report.height).toBe(report.narrow ? 34 : 18);
+  });
+
+  // Review of #2688 M4: at Actual size the map is the map, 110 × 50, not a card of text over the board.
+  test(`${width}px: the Actual-size map is 110 × 50 and nothing else`, async ({ page }) => {
+    await open(page, width, "panel");
+    await pickZoom(page, width, "Actual size");
+    if (width >= 1024) {
+      // The largest tiles crop the board, so there is something to pan.
+      await page.getByTestId("preview-view-menu").click();
+      await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
+      await expect(caption(page)).toContainText(/columns 1–([1-9]|[12]\d|3[0-3]) of 34/);
+    }
+    const map = page.locator('[data-slot="preview-minimap-overlay"] [data-slot="board-minimap"]');
+    // Cropped (the caption's range ends before 34), there is a map to measure.
+    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/);
+    const last = Number((await caption(page).textContent())!.match(/columns 1–(\d+) of 34/)![1]);
+    if (last === 34) return;
+    await expect(map).toBeVisible();
+    // 110 wide; a 34 × 14 board at that width, with the map's own 8 px frame, is 61 tall.
+    await expect.poll(async () => (await map.boundingBox())!.height, { message: "map height" }).toBeLessThanOrEqual(64);
+    expect((await map.boundingBox())!.width).toBeLessThanOrEqual(112);
+    // Drawn words only: the caption says the title, the range and the hint.
+    expect(await map.evaluate((el) => (el as HTMLElement).innerText)).not.toMatch(/Drag|Overview|Cols/i);
+  });
+
+  // Re-review of #2688: the caption's Details is a 39 × 16 word; its hit area is
+  // at least 24 px tall (44 on a coarse pointer) without growing the caption.
+  test(`${width}px: Details takes a press 10 px above and below its word`, async ({ page }) => {
+    await open(page, width);
+    await pickSource(page, width, "Missing");
+    const details = caption(page).getByRole("button", { name: "Details" });
+    await expect(details).toBeVisible();
+    const box = (await details.boundingBox())!;
+    const hits = await page.evaluate(
+      ({ x, y }) =>
+        [y - 10, y + 10].map(
+          (at) => !!document.elementFromPoint(x, at)?.closest('[data-slot="preview-caption"] button'),
+        ),
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(hits).toEqual([true, true]);
+  });
+}

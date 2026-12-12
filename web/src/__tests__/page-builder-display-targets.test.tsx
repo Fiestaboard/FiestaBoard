@@ -30,7 +30,7 @@ import { server } from "./mocks/server";
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), getToasts: () => [] },
 }));
 
 vi.mock("@/lib/api", async () => {
@@ -246,6 +246,8 @@ describe("PageBuilder — any custom-grid display is a page target", () => {
 
       // An existing page of the Pixoo's grid previews as the Pixoo.
       await expectMeta("Pixoo");
+      // An edit to save: an unchanged page writes nothing (Z-8).
+      fireEvent.change(screen.getByLabelText(/page name/i), { target: { value: "Renamed" } });
       await user.click(await screen.findByRole("button", { name: /^Save/ }));
       await waitFor(() => expect(api.updatePage).toHaveBeenCalled());
       expect(vi.mocked(api.updatePage).mock.calls[0][1]).toMatchObject({
@@ -320,7 +322,8 @@ describe("PageBuilder — any custom-grid display is a page target", () => {
       const user = userEvent.setup();
       const { container } = renderExisting();
       await waitFor(() => expect(api.renderTemplate).toHaveBeenCalled(), { timeout: 5000 });
-      await user.click(await screen.findByRole("button", { name: "Colors" }, { timeout: 5000 }));
+      // Split-flap pages get the labelled desktop toolbar: "Color" (X-7).
+      await user.click(await screen.findByRole("button", { name: "Color" }, { timeout: 5000 }));
 
       await screen.findByLabelText("Color picker");
       expect(screen.queryByRole("group", { name: "Text colour" })).not.toBeInTheDocument();

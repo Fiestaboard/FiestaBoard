@@ -71,8 +71,8 @@ describe("ImportPageDialog", () => {
 
   it("renders title and description when open", () => {
     renderDialog();
-    expect(screen.getByText("Import Page")).toBeInTheDocument();
-    expect(screen.getByText("Paste a share string to add a page to your collection.")).toBeInTheDocument();
+    expect(screen.getByText("Import page")).toBeInTheDocument();
+    expect(screen.getByText("Paste a page code to add it to Pages.")).toBeInTheDocument();
   });
 
   it("renders textarea and buttons", () => {
@@ -84,7 +84,7 @@ describe("ImportPageDialog", () => {
 
   it("does not render when closed", () => {
     renderDialog({ open: false });
-    expect(screen.queryByText("Import Page")).not.toBeInTheDocument();
+    expect(screen.queryByText("Import page")).not.toBeInTheDocument();
   });
 
   // ---------------------------------------------------------------------------

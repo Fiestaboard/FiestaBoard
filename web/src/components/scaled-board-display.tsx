@@ -45,6 +45,7 @@ const ThumbnailBoard = memo(function ThumbnailBoard({
   persist: _persist,
   showModeToggle: _showModeToggle,
   animate: _animate,
+  showHint: _showHint,
   ...props
 }: BoardViewportProps & { bezel?: boolean }) {
   const t = useTranslations("boardDisplay");
