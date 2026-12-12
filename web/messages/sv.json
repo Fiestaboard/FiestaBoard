@@ -4242,7 +4242,6 @@
       "saved": "Sparad"
     },
     "draftAt": "Utkast {time}",
-    "showingUntil": "Visas nu på {board} · till {time}",
     "showingNow": "Visas nu på {board}",
     "scheduledOn": "Schemalagd på {board}",
     "problemsLink": "{count, plural, one {# problem} other {# problem}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "På {board} till {time}",
     "overrideUntilCancel": "På {board} tills du stoppar den",
     "stopShowing": "Stoppa",
-    "showingPinned": "Visas på {board} nu · tills du byter",
     "pinnedOn": "Fäst på {board} · tills du byter",
     "changePinned": "Byt sida…",
     "stopFailed": "Kunde inte stoppa på {board}. Den visas fortfarande där.",

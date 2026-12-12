@@ -41,6 +41,7 @@ import { useLocale, useTranslations } from "@/i18n/translations";
 import type { BoardInstance, Collection, Page, SetTemporaryOverrideRequest } from "@/lib/api";
 import { api, isCollectionId } from "@/lib/api";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { showNowToastId } from "@/lib/ide/state-toasts";
 
 import { defaultDurationChoice, DurationStep } from "./duration-step";
 import { boardGeometry, deviceFamilyLabel, HomeBoard } from "./home-board";
@@ -272,6 +273,8 @@ export function ChangePageDialog({
         toast.success(
           time ? t("toastShownUntil", { board: displayName, time }) : t("toastShownNow", { board: displayName }),
           {
+            // Z-6: whatever ends the hold (Shows on's Stop, More's Stop, its end) takes this down.
+            id: showNowToastId(board?.id),
             // FABLE-2684 S2: the only one-tap Stop stays up long enough to reach.
             duration: 10_000,
             action: {

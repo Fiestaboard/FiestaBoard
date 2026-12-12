@@ -24,8 +24,8 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
-import type { PageBuilderDraftState, PageBuilderHandle } from "@/components/page-builder";
 import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
+import type { PageBuilderDraftState, PageBuilderHandle } from "@/components/page-builder";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "@/hooks/use-router";
 import { useLocale, useTranslations } from "@/i18n/translations";
@@ -35,6 +35,7 @@ import { explorerFitsBeside } from "@/lib/ide/explorer-pref";
 import { IDE_DESKTOP_QUERY, type IdeTabId, inspectorTabIds, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
 import { OPEN_PROBLEMS_EVENT } from "@/lib/ide/open-problems";
 import { templateReferences } from "@/lib/ide/references";
+import { endShowNowToast } from "@/lib/ide/state-toasts";
 
 import { type ConsoleTab, IdeConsole, IdeProblemList, IdeSentPanel } from "./ide-console";
 import { type ExplorerToggle, IdeExplorer, useExplorerToggle } from "./ide-explorer";
@@ -94,15 +95,14 @@ function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageI
   const locale = useLocale();
   const showing = ide.showsOn.showingNow[0];
   let text = "";
+  // Z-7: what the line may drop whole when it does not fit ("until 4:00 PM").
+  let tail = "";
   let action: ReactNode = null;
   if (showing) {
     // A Manual Mode pin has no end: it stays until another page is chosen.
     const until = formatWallTime(showing.until, locale);
-    text = showing.pinned
-      ? tq("showingPinned", { board: showing.boardName })
-      : until
-        ? t("showingUntil", { board: showing.boardName, time: until })
-        : t("showingNow", { board: showing.boardName });
+    text = t("showingNow", { board: showing.boardName });
+    tail = showing.pinned ? t("phoneUntilChange") : until ? t("phoneUntil", { time: until }) : "";
   } else {
     const enabled = ide.showsOn.entries.filter((candidate) => candidate.schedule.enabled);
     const next = nextShowing(ide.showsOn.entries, ide.pages, ide.collections);
@@ -127,8 +127,11 @@ function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageI
       );
     }
   }
-  // One line at every width (X-13): the sentence truncates and the action
-  // keeps its place, instead of the row wrapping to two lines at 1024.
+  // One line at every width (X-13), the action keeping its place. Z-7: a drop
+  // order, not an ellipsis (as the preview meta, X-16): the sentence that names
+  // the board leads and stays; its "· until …" wraps whole onto a second line
+  // the fixed height clips, and the title keeps the whole sentence. Only a
+  // sentence too long for the line alone is cut, as a last resort.
   return (
     <Text
       as="span"
@@ -138,8 +141,21 @@ function IdeStatusMessage({ ide, pageId, onMore }: { ide: CreatorIdeState; pageI
       className="flex min-w-0 items-center gap-1 whitespace-nowrap"
     >
       {text && (
-        <Text as="span" size="xs" tone="muted" className="min-w-0 truncate">
-          {text}
+        <Text
+          as="span"
+          size="xs"
+          tone="muted"
+          title={tail ? `${text} · ${tail}` : undefined}
+          className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre leading-4"
+        >
+          <Text as="span" size="xs" tone="muted" className="min-w-0 truncate leading-4">
+            {text}
+          </Text>
+          {tail && (
+            <Text as="span" size="xs" tone="muted" className="shrink-0 leading-4">
+              {` · ${tail}`}
+            </Text>
+          )}
         </Text>
       )}
       {text && action && (
@@ -236,6 +252,15 @@ export default function CreatorIde({
       ? formatWindow(scheduledEntry.schedule, locale)
       : undefined;
   const stopBoardId = showing?.override && !showing.pinned ? showing.boardId : null;
+  // Z-6: a display that stops showing the page, by any route (a Stop elsewhere,
+  // the hold's end, another page chosen at Home), takes its Show now toast with it.
+  const showingBoardIds = ide.showsOn.showingNow.map((now) => now.boardId).join("\n");
+  const shownBoardsRef = useRef<string[]>([]);
+  useEffect(() => {
+    const now = showingBoardIds ? showingBoardIds.split("\n") : [];
+    for (const boardId of shownBoardsRef.current) if (!now.includes(boardId)) endShowNowToast(boardId);
+    shownBoardsRef.current = now;
+  }, [showingBoardIds]);
   const stopBoardName = showing?.boardName;
   useEffect(() => {
     if (!onDraftStateChange) return;
@@ -258,6 +283,7 @@ export default function CreatorIde({
           void api
             .clearTemporaryOverride(stopBoardId)
             .then(() => {
+              endShowNowToast(stopBoardId);
               nudgeDisplay(stopBoardId);
               refreshHome();
               void queryClient.invalidateQueries({ queryKey: ["ide", "active"] });

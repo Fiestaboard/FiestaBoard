@@ -17,7 +17,14 @@ vi.mock("@/hooks/use-router", () => ({
 }));
 
 const toastMock = vi.hoisted(() =>
-  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
+  Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+    dismiss: vi.fn(),
+    getToasts: vi.fn((): { id: string | number }[] => []),
+  }),
 );
 vi.mock("sonner", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: toastMock }));
 
@@ -42,6 +49,8 @@ let puts: Record<string, unknown>[];
 beforeEach(() => {
   puts = [];
   toastMock.mockClear();
+  toastMock.dismiss.mockClear();
+  toastMock.getToasts.mockReset().mockReturnValue([]);
   server.use(
     http.put("/api/v1/pages/page-1", async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
@@ -140,7 +149,9 @@ describe("save with nothing to save (Z-8)", () => {
   it("says the page is already saved, with its time", async () => {
     await renderSaved();
     fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
-    await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith(expect.stringMatching(/^Already saved · Jan 1, 2024/)));
+    await waitFor(() =>
+      expect(toastMock.info).toHaveBeenCalledWith(expect.stringMatching(/^Already saved · Jan 1, 2024/)),
+    );
   });
 
   it("sends no PUT for ⌘S on an unchanged page", async () => {
@@ -162,6 +173,38 @@ describe("save with nothing to save (Z-8)", () => {
     key({ key: "S", metaKey: true, shiftKey: true });
     await settle();
     expect(puts).toHaveLength(0);
+  });
+});
+
+// Z-6 (FABLE-WALK-5): "Line 1 wrapped · Undo" was still up beside "Saved to Pages"
+// after the save. A save ends what the editing toasts said; the states a save does
+// not end (a page showing on a display, a failed Stop, another page's kept draft) stay.
+describe("a save ends the editing toasts (Z-6)", () => {
+  async function saveWithToastsUp() {
+    const { ref } = await renderSaved();
+    toastMock.getToasts.mockReturnValue([
+      { id: "wrap-line-1" },
+      { id: "show-now-den" },
+      { id: "stop-den" },
+      { id: "draft-kept-page-2" },
+    ]);
+    act(() => ref.current!.applyContent({ ...ref.current!.getCurrentPage()!, template: ["EDITED"] } as never));
+    fireEvent.click(screen.getByRole("button", { name: /^Save page$/i }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    await waitFor(() => expect(saveState()).toHaveTextContent("Saved just now"));
+  }
+
+  it("dismisses an editing toast once the save lands", async () => {
+    await saveWithToastsUp();
+    expect(toastMock.dismiss).toHaveBeenCalledWith("wrap-line-1");
+  });
+
+  it("leaves the toasts whose state a save does not end", async () => {
+    await saveWithToastsUp();
+    const dismissed = toastMock.dismiss.mock.calls.map(([id]) => id);
+    expect(dismissed).not.toContain("show-now-den");
+    expect(dismissed).not.toContain("stop-den");
+    expect(dismissed).not.toContain("draft-kept-page-2");
   });
 });
 

@@ -10,6 +10,7 @@ import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-d
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { endShowNowToast } from "@/lib/ide/state-toasts";
 
 import { formatDays, formatWallTime, formatWindow } from "./ide-format";
 import { IdeWeek } from "./ide-timeline";
@@ -104,6 +105,8 @@ function IdeShowingNow({ ide, pageId }: { ide: CreatorIdeState; pageId: string }
     onSuccess: (_result, boardId) => {
       // A retry that works takes the earlier failure's toast with it (FABLE-2675).
       toast.dismiss(`stop-${boardId}`);
+      // Z-6: and the Show now toast, whose Stop this was.
+      endShowNowToast(boardId);
       nudgeDisplay(boardId);
       refresh();
       // Y-13: the row goes with the hold; focus goes to a neighbour, not <body>:

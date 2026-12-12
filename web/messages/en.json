@@ -4242,7 +4242,6 @@
       "saved": "Saved"
     },
     "draftAt": "Draft {time}",
-    "showingUntil": "Showing on {board} now · until {time}",
     "showingNow": "Showing on {board} now",
     "scheduledOn": "Scheduled on {board}",
     "problemsLink": "{count, plural, one {# problem} other {# problems}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "On {board} until {time}",
     "overrideUntilCancel": "On {board} until you stop it",
     "stopShowing": "Stop",
-    "showingPinned": "Showing on {board} now · until you change it",
     "pinnedOn": "Pinned on {board} · until you change it",
     "changePinned": "Change page…",
     "stopFailed": "Couldn’t stop it on {board}. It’s still showing there.",

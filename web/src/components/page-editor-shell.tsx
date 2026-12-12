@@ -45,6 +45,7 @@ import type { DeviceType } from "@/lib/api";
 import { api } from "@/lib/api";
 import { IDE_DESKTOP_QUERY } from "@/lib/ide/inspector-tabs";
 import { changedPageSettings, type PageSettings } from "@/lib/ide/page-settings";
+import { draftKeptToastId, endDraftKeptToast } from "@/lib/ide/state-toasts";
 import { cn } from "@/lib/utils";
 
 // The Creator IDE (web 2.11) only exists for a saved page; its chunk loads
@@ -139,7 +140,7 @@ export function PageEditorShell({
       if (kept.pageId) {
         const board = draftStateRef.current?.liveBoardMeta;
         toast(t("draftKeptTitle", { name: kept.name ?? "" }), {
-          id: `draft-kept-${kept.pageId}`,
+          id: draftKeptToastId(kept.pageId),
           duration: 8000,
           description: board ? t("draftKeptBoard", { board }) : t("draftKeptUnchanged"),
           action: { label: t("draftKeptOpen"), onClick: () => navigateRef.current(`/pages/edit/${kept.pageId}`) },
@@ -192,6 +193,11 @@ export function PageEditorShell({
   useEffect(() => {
     keptDraftRef.current = { pageId: editorPageId, name: loadedPage?.name };
   }, [editorPageId, loadedPage?.name]);
+  // Z-6: the page is open again, by the toast's Open or any other way, so its
+  // "kept as a draft · Open" goes instead of following the reader into it.
+  useEffect(() => {
+    if (editorPageId) endDraftKeptToast(editorPageId);
+  }, [editorPageId]);
   // The workspace columns' slots (page-builder.tsx): the IDE portals into them.
   const [explorerSlot, setExplorerSlot] = useState<HTMLElement | null>(null);
   const [templateSlot, setTemplateSlot] = useState<HTMLElement | null>(null);

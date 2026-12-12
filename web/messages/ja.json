@@ -4242,7 +4242,6 @@
       "saved": "保存済み"
     },
     "draftAt": "下書き {time}",
-    "showingUntil": "{board}に表示中 · {time}まで",
     "showingNow": "{board}に表示中",
     "scheduledOn": "{board}にスケジュール済み",
     "problemsLink": "{count, plural, other {#件の問題}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "{board} に {time} まで",
     "overrideUntilCancel": "{board} に停止するまで",
     "stopShowing": "停止",
-    "showingPinned": "{board}に表示中 · 変更するまで",
     "pinnedOn": "{board}に固定 · 変更するまで",
     "changePinned": "ページを変更…",
     "stopFailed": "{board}で停止できませんでした。まだ表示されています。",

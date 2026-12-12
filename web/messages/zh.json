@@ -4242,7 +4242,6 @@
       "saved": "已保存"
     },
     "draftAt": "草稿 {time}",
-    "showingUntil": "正在 {board} 上显示 · 直到 {time}",
     "showingNow": "正在 {board} 上显示",
     "scheduledOn": "已在 {board} 上排程",
     "problemsLink": "{count, plural, other {# 个问题}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "在 {board} 上显示至 {time}",
     "overrideUntilCancel": "在 {board} 上显示,直到你停止",
     "stopShowing": "停止",
-    "showingPinned": "正在 {board} 上显示 · 直到你更改",
     "pinnedOn": "固定在 {board} 上 · 直到你更改",
     "changePinned": "更换页面…",
     "stopFailed": "无法在 {board} 上停止，页面仍在显示。",

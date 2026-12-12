@@ -4242,7 +4242,6 @@
       "saved": "Guardado"
     },
     "draftAt": "Borrador {time}",
-    "showingUntil": "Se muestra ahora en {board} · hasta {time}",
     "showingNow": "Se muestra ahora en {board}",
     "scheduledOn": "Programada en {board}",
     "problemsLink": "{count, plural, one {# problema} other {# problemas}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "En {board} hasta {time}",
     "overrideUntilCancel": "En {board} hasta que lo detengas",
     "stopShowing": "Detener",
-    "showingPinned": "Mostrándose en {board} ahora · hasta que la cambies",
     "pinnedOn": "Fijada en {board} · hasta que la cambies",
     "changePinned": "Cambiar página…",
     "stopFailed": "No se pudo detener en {board}. Se sigue mostrando allí.",

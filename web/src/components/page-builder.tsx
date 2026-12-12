@@ -201,6 +201,7 @@ import {
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
 import type { CardedLines } from "@/lib/ide/problems";
+import { endEditToasts } from "@/lib/ide/state-toasts";
 import { sameTemplate } from "@/lib/ide/template-compare";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
@@ -2191,6 +2192,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // mutationFn — reading `data.id` here was undefined and silently skipped
       // every id-keyed cleanup below when creating a new page (issue #1586).
       const targetPageId = data.page.id;
+      // Z-6: the editing toasts ("Line 1 wrapped · Undo") said what the save now settles.
+      endEditToasts();
       const newerEdits = JSON.stringify(snapshotForm()) !== JSON.stringify(data.submitted);
       hasUnsavedChangesRef.current = newerEdits;
 
@@ -3258,11 +3261,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 : "";
   const saveStateLabel = saveStateText(true);
   // The dirty compare is the one Unsaved changes uses (#2684 Y-2): nothing it counts, nothing to save.
-  alreadySavedRef.current = () => {
-    if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
-    toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"));
-    return true;
-  };
+  // Set after each commit, never during render; a key or a click always follows one.
+  useEffect(() => {
+    alreadySavedRef.current = () => {
+      if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
+      toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"));
+      return true;
+    };
+  });
   const geometryMeta = boardMeta(previewBoard ?? undefined, {
     deviceType,
     notesWide,

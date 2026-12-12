@@ -4242,7 +4242,6 @@
       "saved": "Сохранено"
     },
     "draftAt": "Черновик {time}",
-    "showingUntil": "Сейчас показывается на {board} · до {time}",
     "showingNow": "Сейчас показывается на {board}",
     "scheduledOn": "Запланирована на {board}",
     "problemsLink": "{count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблемы}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "На {board} до {time}",
     "overrideUntilCancel": "На {board}, пока вы не остановите",
     "stopShowing": "Остановить",
-    "showingPinned": "Сейчас на {board} · пока вы её не смените",
     "pinnedOn": "Закреплена на {board} · пока вы её не смените",
     "changePinned": "Сменить страницу…",
     "stopFailed": "Не удалось остановить на {board}. Страница всё ещё показывается.",

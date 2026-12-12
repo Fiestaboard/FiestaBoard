@@ -4242,7 +4242,6 @@
       "saved": "Enregistré"
     },
     "draftAt": "Brouillon {time}",
-    "showingUntil": "Affichée sur {board} en ce moment · jusqu’à {time}",
     "showingNow": "Affichée sur {board} en ce moment",
     "scheduledOn": "Planifiée sur {board}",
     "problemsLink": "{count, plural, one {# problème} other {# problèmes}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "Sur {board} jusqu’à {time}",
     "overrideUntilCancel": "Sur {board} jusqu’à ce que vous l’arrêtiez",
     "stopShowing": "Arrêter",
-    "showingPinned": "Affichée sur {board} maintenant · jusqu’à ce que vous la changiez",
     "pinnedOn": "Épinglée sur {board} · jusqu’à ce que vous la changiez",
     "changePinned": "Changer de page…",
     "stopFailed": "Impossible de l’arrêter sur {board}. Elle y est toujours affichée.",

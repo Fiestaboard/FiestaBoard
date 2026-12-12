@@ -4242,7 +4242,6 @@
       "saved": "Zapisano"
     },
     "draftAt": "Szkic {time}",
-    "showingUntil": "Teraz wyświetlana na {board} · do {time}",
     "showingNow": "Teraz wyświetlana na {board}",
     "scheduledOn": "Zaplanowana na {board}",
     "problemsLink": "{count, plural, one {# problem} few {# problemy} many {# problemów} other {# problemu}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "Na {board} do {time}",
     "overrideUntilCancel": "Na {board}, dopóki nie zatrzymasz",
     "stopShowing": "Zatrzymaj",
-    "showingPinned": "Teraz na {board} · dopóki jej nie zmienisz",
     "pinnedOn": "Przypięta na {board} · dopóki jej nie zmienisz",
     "changePinned": "Zmień stronę…",
     "stopFailed": "Nie udało się zatrzymać na {board}. Nadal jest tam wyświetlana.",

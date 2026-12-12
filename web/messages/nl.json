@@ -4242,7 +4242,6 @@
       "saved": "Opgeslagen"
     },
     "draftAt": "Concept {time}",
-    "showingUntil": "Nu te zien op {board} · tot {time}",
     "showingNow": "Nu te zien op {board}",
     "scheduledOn": "Ingepland op {board}",
     "problemsLink": "{count, plural, one {# probleem} other {# problemen}}",
@@ -4426,7 +4425,6 @@
     "overrideUntil": "Op {board} tot {time}",
     "overrideUntilCancel": "Op {board} tot je het stopt",
     "stopShowing": "Stoppen",
-    "showingPinned": "Nu op {board} · tot je hem wijzigt",
     "pinnedOn": "Vastgezet op {board} · tot je hem wijzigt",
     "changePinned": "Pagina wijzigen…",
     "stopFailed": "Kon niet stoppen op {board}. Hij wordt daar nog getoond.",

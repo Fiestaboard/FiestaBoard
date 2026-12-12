@@ -152,3 +152,49 @@ test("a Manual Mode pin has a Shows on row that agrees with the state line (FABL
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "pinned-change-1440.png") });
 });
+
+// Z-6 (FABLE-WALK-5): a toast says a state, so it goes when the state ends. Stop
+// from Shows on took the page back to Not scheduled while "On Kitchen now ·
+// until 4:00 PM · Stop" stayed up for its full 10 s, offering a Stop already done.
+test("Stop from Shows on takes the Show now toast down with the state it described (Z-6)", async ({ page }) => {
+  const state = fresh();
+  await openEditor(page, state);
+  await showNowForAnHour(page);
+  const shown = page.locator("[data-sonner-toast]").filter({ hasText: "On Kitchen board now" });
+  await expect(shown).toBeVisible();
+
+  await openShowsOn(page);
+  await showingNow(page).getByRole("button", { name: "Stop" }).click();
+  await expect(status(page)).toContainText("Not scheduled");
+  // The toast would stay 10 s; it goes with the state instead (an exit animation, not seconds).
+  await expect(shown).toHaveCount(0, { timeout: 1_000 });
+});
+
+// Z-7 (FABLE-WALK-5): at 1024 and 900 the state line read "Showing on Den TV
+// (Panel) now · until you c…". A drop order, as the preview meta has (X-16):
+// the "· until …" goes whole onto a clipped second line; the board never cuts.
+for (const width of [900, 1024]) {
+  test(`the state line drops its until whole at ${width}, never cutting a word (Z-7)`, async ({ page }) => {
+    const state = fresh();
+    state.pinned = true;
+    await openEditor(page, state, width);
+    const line = page.locator('[data-slot="ide-status-message"]');
+    await expect(line).toContainText("Showing on Kitchen board now");
+    const report = await line.evaluate((root) => {
+      const leaves = [...root.querySelectorAll<HTMLElement>("span")].filter((el) => el.childElementCount === 0);
+      const cut = leaves.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent);
+      const box = root.getBoundingClientRect();
+      // Each leaf is either all inside the line or all outside it (dropped), never part-shown.
+      const partial = leaves
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const inside = r.left >= box.left - 1 && r.right <= box.right + 1 && r.bottom <= box.bottom + 1;
+          const outside = r.top >= box.bottom - 1;
+          return !inside && !outside;
+        })
+        .map((el) => el.textContent);
+      return { cut, partial };
+    });
+    expect(report).toEqual({ cut: [], partial: [] });
+  });
+}
