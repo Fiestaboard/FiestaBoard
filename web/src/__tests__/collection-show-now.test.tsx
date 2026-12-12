@@ -153,3 +153,26 @@ describe("Page-scoped Show now", () => {
     expect(screen.queryByRole("button", { name: /back/i })).toBeNull();
   });
 });
+
+// FABLE-2686 M2: the library card hears that Show now sent, so its cards re-read.
+describe("Show now's onShown", () => {
+  it("is called once the page is sent", async () => {
+    server.use(
+      http.delete("/api/settings/temporary-override", () => HttpResponse.json({ active: false })),
+      http.put("/api/settings/active-page", () => HttpResponse.json({ status: "ok" })),
+      http.post("/api/settings/temporary-override", () => HttpResponse.json({ active: true })),
+      http.post("/api/v1/boards/:board/override", () => HttpResponse.json({ active: true })),
+    );
+    const onShown = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ShowNow itemId="p1" pageScoped pageName="Morning" onClose={vi.fn()} onShown={onShown} />
+      </QueryClientProvider>,
+    );
+    const button = await screen.findByRole("button", { name: "Show now" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    await waitFor(() => expect(onShown).toHaveBeenCalled());
+  });
+});

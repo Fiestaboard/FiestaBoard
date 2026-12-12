@@ -683,7 +683,9 @@ describe("Pages library card", () => {
     // The hub's H8 answer puts Alpha on Main now.
     await waitFor(() => expect(meta).toHaveTextContent(/Live on Main/));
     await waitFor(() =>
-      expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(/Scheduled\s*7:00\s*AM–9:00\s*AM/),
+      expect(card("Beta").querySelector("[data-card-meta]")).toHaveTextContent(
+        /Scheduled\s*(?:\w{3} )?7:00\s*AM–9:00\s*AM/,
+      ),
     );
   });
 

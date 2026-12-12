@@ -9,6 +9,8 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentBoardProvider } from "@/components/current-board-context";
+import { LibraryCardStatus } from "@/components/pages/library-card-status";
+import type { ScheduleEntry } from "@/lib/api";
 
 import PagesPage from "../../app/routes/pages._index";
 import { server } from "./mocks/server";
@@ -50,8 +52,9 @@ let activeCalls: string[];
 let draftCalls: number;
 let scheduleCalls: number;
 
-function renderLibrary() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+function renderLibrary(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
+) {
   return render(
     <QueryClientProvider client={client}>
       <CurrentBoardProvider>
@@ -149,7 +152,7 @@ describe("Pages library card state (Z-3)", () => {
   it("says Scheduled with the window for a page a schedule shows", async () => {
     renderLibrary();
     await screen.findByText("Kitchen morning");
-    await waitFor(() => expect(meta("sched")).toHaveTextContent(/Scheduled\s*7:00\s*AM–9:00\s*AM/));
+    await waitFor(() => expect(meta("sched")).toHaveTextContent(/Scheduled\s*(?:\w{3} )?7:00\s*AM–9:00\s*AM/));
   });
 
   it("says Not scheduled with the edit date for a page nothing shows", async () => {
@@ -189,5 +192,92 @@ describe("Pages library card state (Z-3)", () => {
     expect(draftCalls).toBe(1);
     expect(scheduleCalls).toBe(1);
     expect([...activeCalls].sort()).toEqual(["den", "kitchen"]);
+  });
+
+  // FABLE-2686 M1: back from the editor is a remount on the app's cache (the
+  // app's queries stay fresh for 60 s); the Draft chip must follow the hub.
+  function appClient() {
+    return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+  }
+
+  it("shows a draft made in the editor on the way back", async () => {
+    const client = appClient();
+    let drafts: { page_id: string; saved_at: string; stale: boolean }[] = [];
+    server.use(http.get("/api/pages/drafts", () => HttpResponse.json({ drafts })));
+    const first = renderLibrary(client);
+    await screen.findByText("Pizza");
+    await waitFor(() => expect(meta("idle")).toHaveTextContent(/Not scheduled/));
+    first.unmount();
+    drafts = [{ page_id: "idle", saved_at: "2024-01-04T00:00:00Z", stale: false }];
+    renderLibrary(client);
+    await waitFor(() => expect(within(meta("idle")).getByText("Draft")).toBeInTheDocument());
+  });
+
+  it("drops the Draft chip once the draft was saved or discarded in the editor", async () => {
+    const client = appClient();
+    let drafts = [{ page_id: "idle", saved_at: "2024-01-04T00:00:00Z", stale: false }];
+    server.use(http.get("/api/pages/drafts", () => HttpResponse.json({ drafts })));
+    const first = renderLibrary(client);
+    await screen.findByText("Pizza");
+    await waitFor(() => expect(within(meta("idle")).getByText("Draft")).toBeInTheDocument());
+    first.unmount();
+    drafts = [];
+    renderLibrary(client);
+    await screen.findByText("Pizza");
+    await waitFor(() => expect(within(meta("idle")).queryByText("Draft")).not.toBeInTheDocument());
+  });
+
+  // FABLE-2686 S5: the Draft hint is part of the card's name, not hover-only.
+  it("names the card's draft for a screen reader", async () => {
+    renderLibrary();
+    await screen.findByText("Kitchen morning");
+    await waitFor(() =>
+      expect(card("sched")).toHaveAccessibleName(expect.stringMatching(/Unsaved edits · open to keep or discard/)),
+    );
+  });
+});
+
+// FABLE-2686 S2: a window that is not today leads with its day.
+describe("Library card window day", () => {
+  it("names the day of a next window that is not today", () => {
+    const at = new Date();
+    at.setDate(at.getDate() + 2);
+    at.setHours(6, 0, 0, 0);
+    const day = at.toLocaleDateString("en", { weekday: "short" });
+    render(
+      <LibraryCardStatus
+        edited={null}
+        state={{
+          display: "scheduled",
+          liveBoard: null,
+          liveUntil: null,
+          pinned: false,
+          window: { id: "s", page_id: "p", start_time: "06:00", end_time: "09:00", enabled: true } as ScheduleEntry,
+          windowAt: at,
+          hasDraft: false,
+        }}
+      />,
+    );
+    expect(screen.getByText(`${day} 6:00 AM–9:00 AM`)).toBeInTheDocument();
+  });
+
+  it("leaves today's window without a day", () => {
+    const at = new Date();
+    at.setHours(23, 0, 0, 0);
+    render(
+      <LibraryCardStatus
+        edited={null}
+        state={{
+          display: "scheduled",
+          liveBoard: null,
+          liveUntil: null,
+          pinned: false,
+          window: { id: "s", page_id: "p", start_time: "23:00", end_time: null, enabled: true } as ScheduleEntry,
+          windowAt: at,
+          hasDraft: false,
+        }}
+      />,
+    );
+    expect(screen.getByText("11:00 PM")).toBeInTheDocument();
   });
 });

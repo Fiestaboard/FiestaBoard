@@ -27,7 +27,13 @@ vi.mock("@/components/current-board-context", () => ({
 
 const showNow = vi.fn();
 vi.mock("@/components/collection-show-now", () => ({
-  ShowNow: (props: { itemId: string; pageScoped?: boolean; pageName?: string; onClose: () => void }) => {
+  ShowNow: (props: {
+    itemId: string;
+    pageScoped?: boolean;
+    pageName?: string;
+    onClose: () => void;
+    onShown?: () => void;
+  }) => {
     showNow(props);
     return <div data-testid="show-now" />;
   },
@@ -42,8 +48,10 @@ const page = {
   revision: "r7",
 } as unknown as Page;
 
+let lastClient: QueryClient;
 function renderMenu() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  lastClient = client;
   return render(
     <QueryClientProvider client={client}>
       <PageCardMenu page={page}>
@@ -109,6 +117,19 @@ describe("PageCardMenu (X-10)", () => {
     expect(showNow).toHaveBeenLastCalledWith(
       expect.objectContaining({ itemId: "p1", pageScoped: true, pageName: "Morning briefing" }),
     );
+  });
+
+  // FABLE-2686 M2: a Show now (or its toast's Stop) from the card re-reads the
+  // boards' H8 answers the library cards are drawn from, not a minute later.
+  it("re-reads what the boards show once Show now has sent or stopped", async () => {
+    const { user, menu } = await openMenu();
+    lastClient.setQueryData(["ide", "active", "b1"], { page_id: "other" });
+    await user.click(within(menu).getByRole("menuitem", { name: "Show now…" }));
+    await screen.findByTestId("show-now");
+    const { onShown } = showNow.mock.lastCall![0] as { onShown?: () => void };
+    expect(onShown).toBeTypeOf("function");
+    onShown!();
+    expect(lastClient.getQueryState(["ide", "active", "b1"])?.isInvalidated).toBe(true);
   });
 
   it("asks before deleting with the editor's words, then deletes", async () => {

@@ -66,6 +66,8 @@ interface ShowNowProps {
   pageScoped?: boolean;
   /** The page's name for the scoped title. */
   pageName?: string;
+  /** After a send, and after the toast's Stop: callers re-read what boards show. */
+  onShown?: () => void;
 }
 
 /**
@@ -73,7 +75,7 @@ interface ShowNowProps {
  * item's duration step for the current display. Resolves the intended display
  * before mounting any actionable send controls.
  */
-export function ShowNow({ itemId, onClose, pageScoped, pageName }: ShowNowProps) {
+export function ShowNow({ itemId, onClose, pageScoped, pageName, onShown }: ShowNowProps) {
   const { currentBoardId, currentBoard, boards, isLoading } = useCurrentBoard();
   const settings = useBoardSettings();
   const allBoards = settings.data?.boards ?? boards;
@@ -97,11 +99,19 @@ export function ShowNow({ itemId, onClose, pageScoped, pageName }: ShowNowProps)
       onClose={onClose}
       pageScoped={pageScoped}
       pageName={pageName}
+      onShown={onShown}
     />
   );
 }
 
-function ReadyShowNow({ board, itemId, onClose, pageScoped, pageName }: ShowNowProps & { board: BoardInstance }) {
+function ReadyShowNow({
+  board,
+  itemId,
+  onClose,
+  pageScoped,
+  pageName,
+  onShown,
+}: ShowNowProps & { board: BoardInstance }) {
   const tn = useTranslations("home.nowShowing");
   // Entry reads are fresh and explicitly scoped even for the primary board.
   // Unknown override/silence state must never become a guessed false value.
@@ -162,6 +172,7 @@ function ReadyShowNow({ board, itemId, onClose, pageScoped, pageName }: ShowNowP
       initialPageId={itemId}
       pageScoped={pageScoped}
       pageName={pageName}
+      onShown={onShown}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { kitchenMorning, mockHub } from "./creator-ide-hub";
+import { board, kitchenMorning, mockHub } from "./creator-ide-hub";
 
 // X-10 / X-15 (FABLE-WALK-3): Back from the editor finds the library where the
 // reader left it, focus on the card they opened; the tab says where they are.
@@ -171,6 +171,55 @@ for (const width of [1440, 390]) {
   });
 }
 
+// FABLE-2686 M3: with Live, a detail and Draft on one line, the detail gives
+// way first; the state chip's words are never cut.
+for (const width of [1440, 1024, 390]) {
+  test(`at ${width} a long Live chip with Draft stays whole while the detail gives way (Z-3)`, async ({ page }) => {
+    await mockHub(page);
+    await page.route(
+      (url) => url.pathname === "/api/settings/board",
+      (route) =>
+        route.fulfill({
+          json: {
+            boards: [{ ...board, name: "Den TV (Panel) living room" }],
+            devices: ["flagship", "panel"],
+            board_type: "black",
+          },
+        }),
+    );
+    await page.route(
+      (url) => url.pathname === "/api/v1/pages",
+      (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({ json: { pages: [kitchenMorning], total: 1 } })
+          : route.fallback(),
+    );
+    await page.route(
+      (url) => url.pathname === "/api/pages/drafts",
+      (route) =>
+        route.fulfill({
+          json: { drafts: [{ page_id: kitchenMorning.id, saved_at: "2026-11-18T09:00:00Z", stale: false }] },
+        }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tests/layout/pages-library.html");
+    const chip = card(page).locator("[data-card-state-chip]");
+    await expect(chip).toContainText("Live on Den TV (Panel) living room");
+    await expect(card(page).locator("[data-card-draft-chip]")).toBeVisible();
+    const label = chip.locator("span").last();
+    const cut = await label.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(cut).toBeLessThanOrEqual(0);
+    // FABLE-2686 S1: a detail left a few letters (`unti…`) is hidden instead.
+    const detail = card(page).locator("[data-card-state-detail]");
+    const shown = await detail.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => getComputedStyle(node).display !== "none")
+        .map((node) => node.getBoundingClientRect().width),
+    );
+    for (const width of shown) expect(width).toBeGreaterThanOrEqual(56);
+  });
+}
+
 test("a panel thumbnail is drawn whole with its bezel, 12 px or more inside the card (Z-3)", async ({ page }) => {
   await openStates(page, 1440);
   const slot = page.locator(`[data-section-item="${denPanel.id}"] [data-card-preview]`);
@@ -198,6 +247,26 @@ test("a panel thumbnail is drawn whole with its bezel, 12 px or more inside the 
       { timeout: 3000 },
     )
     .toBeGreaterThanOrEqual(12);
+});
+
+// FABLE-2686 S4: every thumbnail sits centred in its slot, not high.
+test("thumbnails are centred vertically in the slot (Z-3)", async ({ page }) => {
+  await openStates(page, 1440);
+  for (const id of [kitchenMorning.id, denPanel.id]) {
+    const slot = page.locator(`[data-section-item="${id}"] [data-card-preview]`);
+    const bezel = slot.locator('[data-slot="board-display"]').first();
+    await expect(bezel).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          const outer = (await slot.boundingBox())!;
+          const inner = (await bezel.boundingBox())!;
+          return Math.abs(inner.y - outer.y - (outer.y + outer.height - (inner.y + inner.height)));
+        },
+        { timeout: 3000 },
+      )
+      .toBeLessThanOrEqual(2);
+  }
 });
 
 test.describe("on a coarse pointer", () => {

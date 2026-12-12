@@ -27,6 +27,8 @@ export interface LibraryPageState {
   pinned: boolean;
   /** The entry whose window the card names when the page is scheduled and not live. */
   window: ScheduleEntry | null;
+  /** When that window next opens; null when only the first enabled entry is known. */
+  windowAt: Date | null;
   /** `GET /pages/drafts` lists the page. */
   hasDraft: boolean;
 }
@@ -58,11 +60,11 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
   });
   const showing = model.showingNow[0];
   const display = derivePreviewDisplay(model.showingNow.length > 0, model.scheduled);
+  const next =
+    display === "scheduled" ? nextShowing(model.entries, input.pages, [...input.collections], input.now) : null;
   const window =
     display === "scheduled"
-      ? (nextShowing(model.entries, input.pages, [...input.collections], input.now)?.entry.schedule ??
-        model.entries.find((entry) => entry.schedule.enabled)?.schedule ??
-        null)
+      ? (next?.entry.schedule ?? model.entries.find((entry) => entry.schedule.enabled)?.schedule ?? null)
       : null;
   return {
     display,
@@ -70,6 +72,7 @@ export function libraryPageState(pageId: string, input: LibraryStateInput): Libr
     liveUntil: showing?.until ?? null,
     pinned: !!showing?.pinned,
     window,
+    windowAt: next?.at ?? null,
     hasDraft: input.draftPageIds.has(pageId),
   };
 }
@@ -99,6 +102,10 @@ export function useLibraryPageStates(enabled: boolean): Record<string, LibraryPa
     queryFn: () => pageHistoryApi.listDrafts(),
     enabled,
     retry: false,
+    // Back from the editor remounts the library on the app's cache; a draft
+    // made, saved or discarded there must show at once (FABLE-2686 M1).
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const active = useQueries({
     queries: boards.map((board) => ({

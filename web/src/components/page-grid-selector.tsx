@@ -170,6 +170,9 @@ const PageButtonPreview = memo(
     // The width that makes the bezel fit the slot both ways. The board scales
     // linearly with this width, so one measurement gives the exact answer.
     const [fitWidth, setFitWidth] = useState<number | null>(null);
+    // The kit pads the board more below than above (its shadow): this moves
+    // the board down by half the difference so it sits centred in the slot.
+    const [shift, setShift] = useState(0);
     const loadingSkeleton = isLoading && !preview;
     useLayoutEffect(() => {
       const el = ref.current;
@@ -181,14 +184,16 @@ const PageButtonPreview = memo(
         const box = bezel.getBoundingClientRect();
         const { width, height } = box;
         if (!width || !height) return;
-        // The kit pads the board more below than above (its shadow), so a
-        // centred thumbnail sits that much high: leave room for the offset.
         const frame = slot.getBoundingClientRect();
-        const offset = Math.abs(box.top - frame.top - (frame.bottom - box.bottom));
-        const room = Math.min(
-          (slot.clientWidth - 2 * inset) / width,
-          (slot.clientHeight - 2 * inset - offset) / height,
-        );
+        // Gaps as laid out before the shift the DOM carries now (read from the
+        // element, not from state, so a pending update cannot make it flip-flop).
+        const applied = Number(/translateY\((-?[\d.]+)px\)/.exec(el.style.transform)?.[1] ?? 0);
+        const above = box.top - applied - frame.top;
+        const below = frame.bottom - (box.bottom - applied);
+        const nextShift = Math.round((below - above) / 2);
+        setShift((previous) => (previous === nextShift ? previous : nextShift));
+        // One pixel of slack each way absorbs sub-pixel scaling and the rounded shift.
+        const room = Math.min((slot.clientWidth - 2 * inset - 2) / width, (slot.clientHeight - 2 * inset - 2) / height);
         // Scale from the width the kit last fitted the board to (its clip's
         // width), not this box's: the two differ until the kit re-measures.
         const clip = el.querySelector<HTMLElement>('[data-slot="scaled-board-clip"]');
@@ -244,7 +249,11 @@ const PageButtonPreview = memo(
       <Box
         ref={ref}
         className="w-full hover-stable overflow-hidden"
-        style={inset !== undefined && fitWidth !== null ? { maxWidth: fitWidth } : undefined}
+        style={
+          inset !== undefined && fitWidth !== null
+            ? { maxWidth: fitWidth, transform: shift ? `translateY(${shift}px)` : undefined }
+            : undefined
+        }
       >
         {isVisible ? (
           // ScaledBoardDisplay, not StaticBoardDisplay: a 22-column flagship
@@ -313,7 +322,15 @@ export interface PageCardMeta {
 /** A stable comparison key for a card's state, so the memoized card redraws only when it changes. */
 const stateKey = (state: LibraryPageState | null | undefined) =>
   state
-    ? [state.display, state.liveBoard, state.liveUntil, state.pinned, state.window?.id, state.hasDraft].join("|")
+    ? [
+        state.display,
+        state.liveBoard,
+        state.liveUntil,
+        state.pinned,
+        state.window?.id,
+        state.windowAt?.getTime(),
+        state.hasDraft,
+      ].join("|")
     : "";
 
 // Memoized page button component to prevent unnecessary re-renders
@@ -390,7 +407,9 @@ const PageButton = memo(
             whether or not the preview has rendered (BB-B-28). Figma's
             Thumbnail is 155 px tall; the kit has no token for it (DD-W151). */}
         <Box
-          className="hover-stable flex h-[155px] w-full items-center justify-center overflow-hidden bg-muted"
+          // overflow-anchor: the thumbnail resizes its board as it fits it; the
+          // browser must not anchor the page's scroll to a tile inside it.
+          className="hover-stable flex h-[155px] w-full items-center justify-center overflow-hidden bg-muted [overflow-anchor:none]"
           aria-hidden="true"
           data-card-preview=""
         >

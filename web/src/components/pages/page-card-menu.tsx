@@ -345,7 +345,15 @@ export function PageCardMenu({ page, children }: { page: Page; children: ReactNo
         </DropdownMenu>
       </Box>
       {showNowOpen && (
-        <ShowNow itemId={page.id} pageScoped pageName={page.name} onClose={() => setShowNowOpen(false)} />
+        <ShowNow
+          itemId={page.id}
+          pageScoped
+          pageName={page.name}
+          onClose={() => setShowNowOpen(false)}
+          // The library cards read each board's H8 answer under the editor's
+          // keys: re-read them after a send or a Stop (FABLE-2686 M2).
+          onShown={() => void queryClient.invalidateQueries({ queryKey: ["ide", "active"] })}
+        />
       )}
       <ExportPageDialog shareString={shareString} onOpenChange={(open) => !open && setShareString(null)} />
       <Dialog open={renameTo !== null} onOpenChange={(open) => !open && setRenameTo(null)}>
