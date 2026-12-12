@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} обрезано",
     "bandLine": "строка {line}",
-    "bandLines": "строки {start}–{end}"
+    "bandLines": "строки {start}–{end}",
+    "pastBoardTitle": "За последним рядом · не появится",
+    "pastBoardDetail": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
+    "pastBoardDetailNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}} · на этой странице {lines, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",

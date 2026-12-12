@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} abgeschnitten",
     "bandLine": "Zeile {line}",
-    "bandLines": "Zeilen {start}–{end}"
+    "bandLines": "Zeilen {start}–{end}",
+    "pastBoardTitle": "Hinter der letzten Reihe · wird nicht angezeigt",
+    "pastBoardDetail": "{board} hat {rows, plural, one {# Reihe} other {# Reihen}} · diese Seite hat {lines, plural, one {# Zeile} other {# Zeilen}}",
+    "pastBoardDetailNoBoard": "Das Board hat {rows, plural, one {# Reihe} other {# Reihen}} · diese Seite hat {lines, plural, one {# Zeile} other {# Zeilen}}"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

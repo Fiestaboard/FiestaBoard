@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} tagliati",
     "bandLine": "riga {line}",
-    "bandLines": "righe {start}–{end}"
+    "bandLines": "righe {start}–{end}",
+    "pastBoardTitle": "Oltre l’ultima fila · non verrà mostrata",
+    "pastBoardDetail": "{board} ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}",
+    "pastBoardDetailNoBoard": "La bacheca ha {rows, plural, one {# fila} other {# file}} · questa pagina ha {lines, plural, one {# riga} other {# righe}}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creatore",

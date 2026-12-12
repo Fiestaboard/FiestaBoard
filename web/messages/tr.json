@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} kesildi",
     "bandLine": "{line}. satır",
-    "bandLines": "{start}–{end}. satırlar"
+    "bandLines": "{start}–{end}. satırlar",
+    "pastBoardTitle": "Son sıranın ötesinde · gösterilmeyecek",
+    "pastBoardDetail": "{board} {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}",
+    "pastBoardDetailNoBoard": "Pano {rows, plural, other {# sıralı}} · bu sayfa {lines, plural, other {# satır}}"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",

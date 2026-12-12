@@ -12,6 +12,7 @@ import {
   type MeasuredWidth,
   overflowCutText,
   type RowsPastBoard,
+  usedLineCount,
   type WrapPlan,
   wrapPlan,
 } from "@/lib/complex-editing";
@@ -103,8 +104,12 @@ export function LineOverflowWarnings({
     undo: () => {},
   });
   const [first, ...more] = overflows;
-  const [firstPast, ...morePast] = pastBoard;
-  if (!first && !firstPast) return null;
+  // Y-8 (452:73710): lines past the board's last row are one card in the
+  // template's words; a wrap that runs past it or is stopped keeps the hub's.
+  const pastLines = pastBoard.filter((past) => past.kind === "beyond_board" && past.line > rows);
+  const [firstPast, ...morePast] = pastBoard.filter((past) => !pastLines.includes(past));
+  if (!first && !firstPast && pastLines.length === 0) return null;
+  const pageLines = usedLineCount(lines);
   const time = checkedAt?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   // W-11 (M2): who checked it and when is the card's tooltip, not a caption in it.
   const checked = time
@@ -238,6 +243,31 @@ export function LineOverflowWarnings({
             ))}
           </EditorWarning>
         </Box>
+      )}
+      {pastLines.length > 0 && (
+        <EditorWarning
+          kind="line-overflow"
+          size={touch ? "touch" : "default"}
+          data-problem="beyond_board"
+          line={pastLines[0].line}
+          columns={pageLines}
+          maxColumns={rows}
+          labels={{ line: (line) => t("overflowLine", { line }), lineOverflow: () => t("pastBoardTitle") }}
+        >
+          {pastLines.slice(1).map((past) => (
+            <Text as="span" key={past.line} className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge variant="destructive">{t("overflowLine", { line: past.line })}</Badge>
+              <Text as="span" size="sm" weight="semibold">
+                {t("pastBoardTitle")}
+              </Text>
+            </Text>
+          ))}
+          <Text as="span" size="xs" tone="muted" className="mt-2 block">
+            {boardName
+              ? t("pastBoardDetail", { board: boardName, rows, lines: pageLines })
+              : t("pastBoardDetailNoBoard", { rows, lines: pageLines })}
+          </Text>
+        </EditorWarning>
       )}
       {firstPast && (
         <EditorWarning

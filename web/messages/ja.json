@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} 切り捨て",
     "bandLine": "{line} 行目",
-    "bandLines": "{start}–{end} 行目"
+    "bandLines": "{start}–{end} 行目",
+    "pastBoardTitle": "最後の段より後 · 表示されません",
+    "pastBoardDetail": "{board} は {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}",
+    "pastBoardDetailNoBoard": "ボードは {rows, plural, other {# 段}} · このページは {lines, plural, other {# 行}}"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",

@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} afgekapt",
     "bandLine": "regel {line}",
-    "bandLines": "regels {start}–{end}"
+    "bandLines": "regels {start}–{end}",
+    "pastBoardTitle": "Na de laatste rij · wordt niet getoond",
+    "pastBoardDetail": "{board} heeft {rows, plural, one {# rij} other {# rijen}} · deze pagina heeft {lines, plural, one {# regel} other {# regels}}",
+    "pastBoardDetailNoBoard": "Het bord heeft {rows, plural, one {# rij} other {# rijen}} · deze pagina heeft {lines, plural, one {# regel} other {# regels}}"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

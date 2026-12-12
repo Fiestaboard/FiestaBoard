@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} cortados",
     "bandLine": "linha {line}",
-    "bandLines": "linhas {start}–{end}"
+    "bandLines": "linhas {start}–{end}",
+    "pastBoardTitle": "Depois da última fileira · não vai aparecer",
+    "pastBoardDetail": "{board} tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}",
+    "pastBoardDetailNoBoard": "O quadro tem {rows, plural, one {# fileira} other {# fileiras}} · esta página tem {lines, plural, one {# linha} other {# linhas}}"
   },
   "creatorIde": {
     "regionLabel": "IDE do criador",

@@ -393,6 +393,46 @@ describe("LineOverflowWarnings", () => {
     expect(onWrap).not.toHaveBeenCalled();
   });
 
+  // FABLE-WALK-4 Y-8 (452:73710): lines past the last row are one card, one row
+  // per line in the template's words, with the board's rows against the page's lines.
+  const EIGHT = ["WEEKEND PLANS", "SAT", "SUN", "", "", "LUNCH AT NOON", "CALL GRANDMA", "TAKE OUT THE BINS"];
+  const pastLines = [
+    { line: 7, message: "Line 7 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
+    { line: 8, message: "Line 8 is past the board's 6 rows · it won't show", kind: "beyond_board" as const },
+  ];
+  function renderPast(boardName?: string) {
+    return render(
+      <LineOverflowWarnings
+        overflows={[]}
+        pastBoard={pastLines}
+        lines={EIGHT}
+        rows={6}
+        boardName={boardName}
+        checkedAt={null}
+        touch={false}
+        wrapped={[]}
+        onWrap={vi.fn()}
+      />,
+    );
+  }
+
+  it("lists each line past the last row as Line N · Past the last row · it won’t show (Y-8)", () => {
+    const { container } = renderPast("Kitchen");
+    const card = container.querySelector('[data-slot="editor-warning"]') as HTMLElement;
+    expect(within(card).getByText("Line 7")).toBeInTheDocument();
+    expect(within(card).getByText("Line 8")).toBeInTheDocument();
+    expect(within(card).getAllByText("Past the last row · it won’t show")).toHaveLength(2);
+    expect(card).toHaveTextContent("Kitchen has 6 rows · this page has 8 lines");
+    expect(card).not.toHaveTextContent("Line 7 is past");
+  });
+
+  it("says “The board” when it has no name (Y-8)", () => {
+    const { container } = renderPast();
+    expect(container.querySelector('[data-slot="editor-warning"]')).toHaveTextContent(
+      "The board has 6 rows · this page has 8 lines",
+    );
+  });
+
   it("names a row past the board as the Problems console does (W-1)", () => {
     const message = "Line 5 wraps past the board's 6 rows · 1 row won't show";
     const { container } = render(

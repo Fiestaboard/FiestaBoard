@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} 잘림",
     "bandLine": "{line}번째 줄",
-    "bandLines": "{start}–{end}번째 줄"
+    "bandLines": "{start}–{end}번째 줄",
+    "pastBoardTitle": "마지막 행 다음 · 표시되지 않습니다",
+    "pastBoardDetail": "{board}에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다",
+    "pastBoardDetailNoBoard": "보드에는 {rows, plural, other {#행}}이 있습니다 · 이 페이지는 {lines, plural, other {#줄}}입니다"
   },
   "creatorIde": {
     "regionLabel": "크리에이터 IDE",

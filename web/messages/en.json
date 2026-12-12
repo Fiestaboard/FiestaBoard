@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} cut off",
     "bandLine": "line {line}",
-    "bandLines": "lines {start}–{end}"
+    "bandLines": "lines {start}–{end}",
+    "pastBoardTitle": "Past the last row · it won’t show",
+    "pastBoardDetail": "{board} has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}",
+    "pastBoardDetailNoBoard": "The board has {rows, plural, one {# row} other {# rows}} · this page has {lines, plural, one {# line} other {# lines}}"
   },
   "creatorIde": {
     "regionLabel": "Creator IDE",

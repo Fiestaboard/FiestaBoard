@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} avklippta",
     "bandLine": "rad {line}",
-    "bandLines": "rader {start}–{end}"
+    "bandLines": "rader {start}–{end}",
+    "pastBoardTitle": "Efter sista raden · visas inte",
+    "pastBoardDetail": "{board} har {rows, plural, one {# rad} other {# rader}} · sidan har {lines, plural, one {# textrad} other {# textrader}}",
+    "pastBoardDetailNoBoard": "Tavlan har {rows, plural, one {# rad} other {# rader}} · sidan har {lines, plural, one {# textrad} other {# textrader}}"
   },
   "creatorIde": {
     "regionLabel": "Skaparens IDE",

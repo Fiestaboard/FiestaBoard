@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} 被截断",
     "bandLine": "第 {line} 行",
-    "bandLines": "第 {start}–{end} 行"
+    "bandLines": "第 {start}–{end} 行",
+    "pastBoardTitle": "超出最后一排 · 不会显示",
+    "pastBoardDetail": "{board} 有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}",
+    "pastBoardDetailNoBoard": "面板有 {rows, plural, other {# 排}} · 此页面有 {lines, plural, other {# 行}}"
   },
   "creatorIde": {
     "regionLabel": "创作者 IDE",

@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} coupés",
     "bandLine": "ligne {line}",
-    "bandLines": "lignes {start}–{end}"
+    "bandLines": "lignes {start}–{end}",
+    "pastBoardTitle": "Après la dernière rangée · ne s’affichera pas",
+    "pastBoardDetail": "{board} a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}",
+    "pastBoardDetailNoBoard": "Le tableau a {rows, plural, one {# rangée} other {# rangées}} · cette page a {lines, plural, one {# ligne} other {# lignes}}"
   },
   "creatorIde": {
     "regionLabel": "IDE du créateur",

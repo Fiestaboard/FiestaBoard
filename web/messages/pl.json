@@ -4184,7 +4184,10 @@
     "layerMetaGradient": "{from} → {to}",
     "cutMarker": "+{count} uciętych",
     "bandLine": "wiersz {line}",
-    "bandLines": "wiersze {start}–{end}"
+    "bandLines": "wiersze {start}–{end}",
+    "pastBoardTitle": "Za ostatnim rzędem · nie zostanie pokazany",
+    "pastBoardDetail": "{board} ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "pastBoardDetailNoBoard": "Tablica ma {rows, plural, one {# rząd} few {# rzędy} many {# rzędów} other {# rzędu}} · ta strona ma {lines, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}"
   },
   "creatorIde": {
     "regionLabel": "IDE twórcy",
