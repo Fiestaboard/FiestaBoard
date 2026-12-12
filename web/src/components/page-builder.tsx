@@ -4409,6 +4409,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         touch={useTouchToolbar}
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
+                        onWrapLines={(lines) => tipTapRef.current?.wrapLines(lines) ?? false}
                       />
                       {complexEditing.noteArray && (
                         <Suspense fallback={null}>
