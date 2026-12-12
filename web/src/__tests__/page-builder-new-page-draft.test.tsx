@@ -137,3 +137,43 @@ describe("new page local draft (Y-3)", () => {
     }
   });
 });
+
+// FABLE-2684 must-fix 1: nothing typed is nothing kept, and nothing restored.
+describe("an empty new page (FABLE-2684 M1)", () => {
+  const seed = (line: string) =>
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        name: "",
+        templateLines: [line, "", "", "", "", ""],
+        lineAlignments: left.map((l) => l.alignment),
+        lineWrapEnabled: left.map((l) => l.wrap),
+        timestamp: Date.now(),
+      }),
+    );
+
+  it("keeps nothing for a page nothing was typed on", async () => {
+    const ref = renderNewPage();
+    await waitFor(() => expect(ref.current).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("says nothing was restored from a kept draft with nothing in it", async () => {
+    seed("");
+    renderNewPage();
+    await screen.findByPlaceholderText("My Custom Page");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.queryByText(/Restored what you were typing/)).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("drops the notice and the kept text once the restored text is all removed", async () => {
+    seed("REMEMBER ME");
+    const ref = renderNewPage();
+    expect(await screen.findByText(/Restored what you were typing/)).toBeInTheDocument();
+    type(ref, "");
+    await waitFor(() => expect(screen.queryByText(/Restored what you were typing/)).toBeNull());
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull(), { timeout: 2500 });
+  });
+});

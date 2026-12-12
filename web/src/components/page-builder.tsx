@@ -538,6 +538,17 @@ function geometryFields(
   return {};
 }
 
+/** A new page with nothing in it: no name of its own, no text, no canvases (FABLE-2684 M1). */
+function isBlankNewPage(
+  name: string | undefined,
+  lines: readonly string[],
+  canvases: readonly unknown[],
+  untitled: string,
+) {
+  const unnamed = !name?.trim() || name === untitled;
+  return unnamed && lines.every((line) => !line.trim()) && canvases.length === 0;
+}
+
 interface DraftData {
   name: string;
   templateLines: string[];
@@ -1857,7 +1868,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             const draftAge = Date.now() - draft.timestamp;
             const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-            if (draftAge < maxAge) {
+            // FABLE-2684 M1: a kept draft with nothing in it is not a draft.
+            if (isBlankNewPage(draft.name, draft.templateLines ?? [], draft.canvases ?? [], untitledName)) {
+              localStorage.removeItem(draftKey);
+            } else if (draftAge < maxAge) {
               const restoredLines = draft.templateLines || ["", "", "", "", "", ""];
               setName(draft.name || untitledName);
               setTemplateLines(restoredLines);
@@ -1974,6 +1988,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // Debounce draft saving
     const timeoutId = setTimeout(() => {
       if (localDraftDiscardedRef.current) return;
+      // FABLE-2684 M1: nothing typed is nothing kept. Emptying the page is "start fresh".
+      if (isBlankNewPage(name, templateLines, canvases, untitledName)) {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // Storage unavailable: nothing kept.
+        }
+        localDraftCurrentRef.current = true;
+        setDraftRestored(false);
+        return;
+      }
       try {
         const draft: DraftData = {
           name,
@@ -1992,7 +2017,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     }, 1000); // Save draft 1 second after last change
 
     return () => clearTimeout(timeoutId);
-  }, [name, templateLines, lineAlignments, lineWrapEnabled, canvases, pageId, existingPage, stagingActive]);
+  }, [
+    name,
+    templateLines,
+    lineAlignments,
+    lineWrapEnabled,
+    canvases,
+    pageId,
+    existingPage,
+    stagingActive,
+    untitledName,
+  ]);
 
   // Auto-resize textareas when content changes
   useEffect(() => {
