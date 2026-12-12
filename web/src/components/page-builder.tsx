@@ -3940,11 +3940,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               className={cn(
                 "bg-background flex-shrink-0 gap-0 px-2 lg:px-4",
                 dockedPreview && "sticky top-0 z-20",
-                // Docked: one fixed height, so the preview docks right under it.
-                dockedPreview ? "h-16 py-1" : "h-14 lg:min-h-16 py-0",
+                // Docked: one fixed height, so the preview docks right under it. A phone's
+                // second row is the page's state at full width (FABLE-2684 M3).
+                dockedPreview ? (sheetPickers ? "h-21 py-1" : "h-16 py-1") : "h-14 lg:min-h-16 py-0",
               )}
             >
-              <Flex align="center" className="h-full min-w-0 flex-nowrap gap-1.5">
+              <Flex
+                align="center"
+                className={cn("min-w-0 flex-nowrap gap-1.5", dockedPreview && sheetPickers ? "h-14" : "h-full")}
+              >
                 {/* The editor's own way back: the section draws no breadcrumb
                 around it (BB-B-4, BB-B-19). "‹ Pages" on desktop (184:159319). */}
                 {dockedPreview ? (
@@ -4041,15 +4045,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     )}
                   />
                   {dockedPreview ? (
-                    <Text
-                      size="xs"
-                      tone="muted"
-                      className="pointer-events-none block truncate font-mono"
-                      title={sheetPickers ? phoneStateTitle : headerStateTitle}
-                      data-testid="page-editor-save-state"
-                    >
-                      {sheetPickers ? phoneState : headerState}
-                    </Text>
+                    // FABLE-2684 M3: on a phone the state has its own full-width row below.
+                    !sheetPickers && (
+                      <Text
+                        size="xs"
+                        tone="muted"
+                        className="pointer-events-none block truncate font-mono"
+                        title={headerStateTitle}
+                        data-testid="page-editor-save-state"
+                      >
+                        {headerState}
+                      </Text>
+                    )
                   ) : (
                     // BB-E-13: the mono meta line under the name (Figma 53:137378).
                     <Flex
@@ -4175,6 +4182,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Flex>
                 </TooltipProvider>
               </Flex>
+              {dockedPreview && sheetPickers && (
+                <Text
+                  size="xs"
+                  tone="muted"
+                  className="pointer-events-none block h-5 truncate px-1.5 font-mono leading-5"
+                  title={phoneStateTitle}
+                  data-testid="page-editor-save-state"
+                >
+                  {phoneState}
+                </Text>
+              )}
             </CardHeader>
             <Box className="px-0 lg:px-4">
               {pixelBoard && (
@@ -4689,7 +4707,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       className={cn(
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
-                          ? "top-16 scroll-mt-16 px-0"
+                          ? sheetPickers
+                            ? "top-21 scroll-mt-21 px-0"
+                            : "top-16 scroll-mt-16 px-0"
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).

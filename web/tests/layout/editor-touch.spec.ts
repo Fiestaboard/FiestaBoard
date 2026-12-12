@@ -190,7 +190,8 @@ for (const theme of ["light", "dark"] as const) {
                 };
               }),
             });
-          expect.soft(headerBounds!.height).toBeLessThanOrEqual(64);
+          // A phone's header has the state line as a second row (FABLE-2684 M3): 84 px.
+          expect.soft(headerBounds!.height).toBeLessThanOrEqual(width < 640 ? 84 : 64);
           expect.soft(Math.abs(previewBounds!.y - (headerBounds!.y + headerBounds!.height))).toBeLessThanOrEqual(8);
           // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1); a Flagship
           // at 390 fits either way (57:64661 draws Actual, where the two coincide).
