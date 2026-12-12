@@ -152,6 +152,7 @@ export default function CreatorIde({
   // elsewhere that autosave leaves alone says so instead (FABLE-2583).
   const draftSavedAt = ide.draft && ide.builder.unsaved && ide.draftInStep ? ide.draft.saved_at : null;
   const autosavePaused = ide.autosavePaused;
+  const autosaveFailed = ide.autosaveFailed;
   // D6: Save draft lives in the header (page-builder); the IDE supplies its action.
   const draftOffered = offersDraft(ide.display);
   const { mutate: saveDraftMutate, isPending: savingDraft } = ide.saveDraft;
@@ -161,7 +162,7 @@ export default function CreatorIde({
   const scheduledBoard = liveBoard
     ? null
     : (ide.showsOn.entries.find((entry) => entry.schedule.enabled)?.boardName ?? null);
-  const { discardRestored, discardOwnedDraft } = ide;
+  const { discardRestored, discardOwnedDraft, draftHoldsEdits } = ide;
   useEffect(() => {
     if (!onDraftStateChange) return;
     const live = liveBoard
@@ -169,13 +170,15 @@ export default function CreatorIde({
       : scheduledBoard
         ? t("scheduledOn", { board: scheduledBoard })
         : undefined;
-    const label = restoredDraft
-      ? restoredDraft.stale
-        ? t("draftRestoredStale")
-        : t("draftRestored")
-      : autosavePaused
-        ? t("autosavePaused")
-        : undefined;
+    const label = autosaveFailed
+      ? t("autosaveFailed")
+      : restoredDraft
+        ? restoredDraft.stale
+          ? t("draftRestoredStale")
+          : t("draftRestored")
+        : autosavePaused
+          ? t("autosavePaused")
+          : undefined;
     onDraftStateChange({
       live,
       liveBoard: liveBoard ?? undefined,
@@ -184,18 +187,25 @@ export default function CreatorIde({
       draftSavedAt: draftSavedAt ?? undefined,
       savingDraft,
       saveDraft: draftOffered ? () => saveDraftMutate({}) : undefined,
-      onDiscard: restoredDraft ? () => discardRestored() : undefined,
+      // X-3: "Draft saved 8:41 AM · Discard" as well as "Draft restored · Discard".
+      onDiscard: restoredDraft || draftSavedAt ? () => discardRestored() : undefined,
       discardDraft: discardOwnedDraft,
+      draftHoldsEdits,
+      // The rename ruling: the page's revision moved under the draft, so the draft
+      // this session owns goes and autosave writes it again on the renamed page.
+      onRenamed: discardOwnedDraft,
     });
   }, [
     onDraftStateChange,
     restoredDraft,
     draftSavedAt,
     autosavePaused,
+    autosaveFailed,
     liveBoard,
     scheduledBoard,
     discardRestored,
     discardOwnedDraft,
+    draftHoldsEdits,
     draftOffered,
     savingDraft,
     saveDraftMutate,

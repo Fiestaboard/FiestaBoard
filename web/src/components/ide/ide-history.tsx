@@ -165,7 +165,10 @@ export function IdeHistory({ ide, pageId }: { ide: CreatorIdeState; pageId: stri
           <Text size="sm" weight="medium">
             {ide.draft.stale
               ? t("draftStale", { time: editTime(ide.draft.saved_at) })
-              : t("draftSaved", { time: editTime(ide.draft.saved_at), board: boardName })}
+              : // Should-fix 3: with no board showing or scheduling it, no board "keeps" anything.
+                ide.display === "not-scheduled"
+                ? t("draftSavedUnchanged", { time: editTime(ide.draft.saved_at) })
+                : t("draftSaved", { time: editTime(ide.draft.saved_at), board: boardName })}
           </Text>
           {/* W-8: publishing the draft is the header's Save & update board (one
             place for it); History keeps the one action only it offers. */}

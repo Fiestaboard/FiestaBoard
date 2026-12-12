@@ -314,6 +314,14 @@ interface PageBuilderProps {
    * it, so the first save never changes it.
    */
   onDeviceTypeChange?: (deviceType: DeviceType) => void;
+  /**
+   * The editor holds edits the published page doesn't (the header's "Unsaved
+   * changes" / "Draft saved"): fired on every change of that state, false once
+   * saved or discarded. An autosaved draft still counts as dirty here — it is
+   * not published; only the leave guards treat it as safe (X-2). For the tab
+   * title's "• " (X-15).
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export interface PageBuilderWorkspaceSlots {
@@ -335,8 +343,18 @@ export interface PageBuilderDraftState {
   liveBoard?: string;
   /** The board `live` names ("Live on Kitchen", "Scheduled on Kitchen"): the meta then doesn't name it twice. */
   liveBoardMeta?: string;
-  /** Drop the restored draft and its edits. */
+  /**
+   * Drop the hub draft and its edits: the published page back in the editor,
+   * with an Undo (X-3). Offered beside "Draft restored" and "Draft saved".
+   */
   onDiscard?: () => void | Promise<void>;
+  /**
+   * The hub draft holds exactly what the editor holds now (X-2): nothing would
+   * be lost by leaving, so neither the browser nor the editor asks.
+   */
+  draftHoldsEdits?: () => boolean;
+  /** The page's name was saved on its own: the page's revision moved under the draft. */
+  onRenamed?: () => void;
   /** Drop the hub draft this session owns (the leave guard's Discard changes). */
   discardDraft?: () => Promise<void>;
   /** When the hub draft that holds exactly these edits was written ("Draft saved 6:15 AM"). */
@@ -516,6 +534,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     workspaceSlots,
     explorerOpen = false,
     onDeviceTypeChange,
+    onDirtyChange,
   },
   ref,
 ) {
@@ -1676,6 +1695,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
   }, [hasUnsavedChanges]);
+  // Reported once per change of the state, not per render (a new callback identity is no change).
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  }, [onDirtyChange]);
+  useEffect(() => {
+    onDirtyChangeRef.current?.(hasUnsavedChanges);
+  }, [hasUnsavedChanges]);
   const seededPageIdRef = useRef<string | null>(null);
   const [seededPageId, setSeededPageId] = useState<string | null>(null);
   // A reload the walkthrough asked for re-seeds even though staging left
@@ -2162,7 +2189,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (hasUnsavedChangesRef.current) {
+      // X-2: edits the hub draft already holds come back as "Draft restored".
+      if (hasUnsavedChangesRef.current && !draftState?.draftHoldsEdits?.()) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -2191,6 +2219,44 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   // Delete mutation
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // The rename ruling (review of #2679): a name is a label, not board content.
+  // It saves itself, name only, when editing ends (Docs); the template and any
+  // draft are untouched, so the Library, Schedule and Collections show it at once.
+  const renameMutation = useMutation({
+    mutationFn: ({ next }: { next: string; previous: string }) =>
+      api.updatePage(pageId!, { expected_revision: seededRevisionRef.current, name: next }),
+    onSuccess: ({ page: saved }) => {
+      seededRevisionRef.current = saved.revision;
+      setSavedSnapshot((previous) => (previous ? { ...previous, name: saved.name } : previous));
+      // Only the name and revision: the published template is what it was.
+      queryClient.setQueryData<Page>(["page", saved.id], (previous) =>
+        previous ? { ...previous, name: saved.name, revision: saved.revision, updated_at: saved.updated_at } : previous,
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
+      setSavedAt(new Date());
+      draftState?.onRenamed?.();
+    },
+    // The name stays in the field, an unsaved change again, for Save or the draft.
+    onError: (_error, { previous }) => {
+      setSavedSnapshot((current) => (current ? { ...current, name: previous } : current));
+      toast.error(tHeader("renameFailed"));
+    },
+  });
+  const renameCancelledRef = useRef(false);
+  const commitRename = () => {
+    if (renameCancelledRef.current) {
+      renameCancelledRef.current = false;
+      return;
+    }
+    const next = name.trim();
+    if (!pageId || !savedSnapshot || !next || next === savedSnapshot.name) return;
+    if (saveMutation.isPending || renameMutation.isPending || stagingActive) return;
+    // Counted as saved at once, so a link clicked to leave (the click that
+    // ended the edit) finds nothing to guard; a failure puts it back.
+    setSavedSnapshot((current) => (current ? { ...current, name: next } : current));
+    renameMutation.mutate({ next, previous: savedSnapshot.name });
+  };
+
   const deleteMutation = useMutation({
     mutationFn: () => api.deletePage(pageId!, seededRevisionRef.current),
     onSuccess: (data) => {
@@ -2982,8 +3048,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The header's mono meta line (BB-E-13, Figma 53:137378): "Flagship 22 × 6 ·
   // Kitchen · Live on Kitchen · Saved 2 min ago". D6 (DD-W158): it is the one
   // place for the save state — Unsaved changes → Saving draft… → Draft saved
-  // 6:15 AM while a display shows the page, Unsaved changes → Saved 2 min ago
-  // otherwise — with relative times (UX-1-3).
+  // 6:15 AM on every saved page, live or not, since autosave keeps every one's
+  // edits in the hub draft (X-2); Saved 2 min ago once saved — with relative
+  // times (UX-1-3).
   const now = useNow();
   const editTime = (at: Date | string) =>
     formatEditTime(at, {
@@ -3001,7 +3068,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     ? null
     : saveMutation.isPending || draftState?.savingDraft
       ? null
-      : draftState?.draftSavedAt && draftState.saveDraft
+      : draftState?.draftSavedAt
         ? draftState.draftSavedAt
         : hasUnsavedChanges
           ? null
@@ -3012,9 +3079,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       ? tHeader("saving")
       : !pageId
         ? tHeader("unsaved")
-        : draftState?.savingDraft && draftState.saveDraft
+        : draftState?.savingDraft
           ? tHeader("savingDraft")
-          : draftState?.draftSavedAt && draftState.saveDraft
+          : draftState?.draftSavedAt
             ? timed
               ? tHeader("draftSaved", { time: editTime(draftState.draftSavedAt) })
               : tPhone("draftSaved")
@@ -3051,21 +3118,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const phoneStateTitle = draftState?.label
     ? undefined
     : [saveStateLabel, headerStateTitle].filter(Boolean).join(" · ") || undefined;
-  // UX-1-7: discarding a restored draft can be undone for a few seconds (Gmail/Docs).
-  const discardRestoredDraft = draftState?.onDiscard
-    ? async () => {
-        // The whole content (text, geometry, transition, canvases, duration), not
-        // just the text; the toast comes once the discard has landed, so an Undo
-        // can't be overwritten by it.
-        const kept = getCurrentPageSnapshot();
-        await draftState.onDiscard?.();
-        if (!kept) return;
-        toast(tHeader("draftDiscarded"), {
-          duration: 8000,
-          action: { label: tHeader("undo"), onClick: () => applyContent(kept as unknown as PageContent) },
-        });
-      }
-    : undefined;
 
   // Web 2.10 (04c): formula values, Live/Sample/Missing, Inspect and the
   // docked formula workbench. Inert for canvases and plain-text-only boards.
@@ -3177,7 +3229,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <button
                   type="button"
                   aria-label={tPhone("saveDraftNow")}
-                  disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
+                  disabled={
+                    saveMutation.isPending || stagingActive || !!draftState?.savingDraft || !!draftState?.draftSavedAt
+                  }
                 />
               }
               leading={<Save aria-hidden className="size-4" />}
@@ -3728,6 +3782,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     // and both hand the caret back to the template.
                     onFocus={(event) => {
                       nameBeforeEditRef.current = name;
+                      renameCancelledRef.current = false;
                       // A new page's "Untitled page" is selected, so typing replaces it (UX-8-1).
                       if (!pageId && name === untitledName) event.currentTarget.select();
                     }}
@@ -3735,7 +3790,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       if (event.nativeEvent.isComposing) return;
                       if (event.key !== "Enter" && event.key !== "Escape") return;
                       event.preventDefault();
-                      if (event.key === "Escape") setName(nameBeforeEditRef.current);
+                      if (event.key === "Escape") {
+                        // The blur that follows sees the edited name still: it must not save it.
+                        renameCancelledRef.current = true;
+                        setName(nameBeforeEditRef.current);
+                      }
                       focusTemplate();
                     }}
                     // Show the name from its start again once editing ends; a blank name
@@ -3744,6 +3803,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       event.currentTarget.scrollTop = 0;
                       event.currentTarget.scrollLeft = 0;
                       if (!name.trim()) setName(nameBeforeEditRef.current.trim() || untitledName);
+                      else commitRename();
                     }}
                     placeholder={t("pageNamePlaceholder")}
                     enterKeyHint="done"
@@ -3807,7 +3867,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           variant="link"
                           size="sm"
                           className="h-auto shrink-0 p-0 font-mono text-xs"
-                          onClick={discardRestoredDraft}
+                          // The IDE's one discard (History's too): it says "Draft discarded · Undo" (UX-1-7, X-3).
+                          onClick={() => void draftState.onDiscard?.()}
                         >
                           {tTouch("discardDraft")}
                         </Button>
@@ -3845,7 +3906,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           hidden={phoneDraftInMore || undefined}
                           {...(!draftState?.saveDraft && anchorProps("page-editor.save"))}
                           onClick={draftState?.saveDraft ?? requestSave}
-                          disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
+                          // Review of #2679 should-fix 4: nothing to save while the draft holds the edits.
+                          disabled={
+                            saveMutation.isPending ||
+                            stagingActive ||
+                            !!draftState?.savingDraft ||
+                            (!!draftState?.saveDraft && !!draftState.draftSavedAt)
+                          }
                           aria-label={draftState?.saveDraft ? tIde("saveDraft") : t("savePageAriaLabel")}
                           aria-keyshortcuts={ariaKeyShortcuts(EDITOR_SHORTCUTS.save)}
                         >
@@ -4095,11 +4162,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return next;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 boardWidth={dims.cols}
                                 boardLines={numLines}
                                 deviceType={deviceType}
@@ -4132,11 +4198,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return newWrapStates;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 showAlignmentControls={true}
                                 showToolbar={true}
                                 boardWidth={dims.cols}
