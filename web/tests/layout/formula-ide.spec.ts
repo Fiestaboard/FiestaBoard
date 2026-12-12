@@ -584,5 +584,8 @@ for (const width of [900, 1440]) {
     await expect(template).toBeFocused();
     await page.keyboard.press("Control+e");
     await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+    // Typing carries on after the draft (FABLE-2676).
+    await page.keyboard.type("1");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(1");
   });
 }

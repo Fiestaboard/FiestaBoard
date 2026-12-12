@@ -278,6 +278,9 @@ export function FormulaCodeCard(props: WorkbenchProps) {
       parent: host.current,
       state: EditorState.create({
         doc: text,
+        // A new formula reopened with its cancelled draft resumes at the end, so
+        // typing carries on (FABLE-2676); an existing chip opens at the start.
+        ...(!open?.expression && open?.draft ? { selection: { anchor: text.length } } : {}),
         extensions: [
           lineNumbers(),
           formulaLanguage,

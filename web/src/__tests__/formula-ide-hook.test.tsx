@@ -376,6 +376,19 @@ describe("useFormulaIde", () => {
     expect(again.querySelector(".cm-content")).toHaveTextContent("FORMAT(");
   });
 
+  // FABLE-2676 should-fix 1: typing on carries on after the draft, not before it.
+  it("puts the caret at the end of a restored draft (W4-A)", async () => {
+    renderHarness(true);
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const card = await screen.findByTestId("formula-code-card");
+    typeFormula(card, "FORMAT(");
+    await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
+    const again = await screen.findByTestId("formula-code-card");
+    const view = EditorView.findFromDOM(again.querySelector<HTMLElement>(".cm-editor")!)!;
+    expect(view.state.selection.main.head).toBe(view.state.doc.length);
+  });
+
   it("opens New formula empty on another line than the cancelled draft's (W4-A)", async () => {
     renderHarness(true);
     await userEvent.click(screen.getByRole("button", { name: "new on line 2" }));
