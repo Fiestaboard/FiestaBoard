@@ -339,6 +339,19 @@ describe("LineOverflowWarnings", () => {
     expect(wrap).toHaveAccessibleDescription("Kitchen has 6 rows · this needs 7");
   });
 
+  // F7-6: a disabled Wrap that is the card's only control says the other fix.
+  it("beside a Wrap the full board stops, says how much shorter the line must be", () => {
+    renderCard({ lines: [KITCHEN[0], "B", "C", "D", "E", "F"] });
+    expect(screen.getByRole("button", { name: "Wrap line 1" })).toBeDisabled();
+    expect(screen.getByText("or shorten it by 20")).toBeVisible();
+  });
+
+  it("says no other fix while Wrap can act", () => {
+    renderCard();
+    expect(screen.getByRole("button", { name: "Wrap line 1" })).toBeEnabled();
+    expect(screen.queryByText(/or shorten it by/)).toBeNull();
+  });
+
   // FABLE-2680 M3: a line with variables cannot push past text under it.
   // FABLE-WALK-4 Y-7 overrules the old contract (a line with variables could
   // only wrap into blank rows): it plans from the card's measured width.

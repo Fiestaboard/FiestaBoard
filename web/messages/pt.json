@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} tem {rows, plural, one {# fila} other {# filas}}.",
     "pastBoardRowsNoBoard": "O painel tem {rows, plural, one {# fila} other {# filas}}.",
     "pastBoardDelete": "Excluir linhas {start}–{end}",
-    "pastBoardDeleteOne": "Excluir linha {line}"
+    "pastBoardDeleteOne": "Excluir linha {line}",
+    "overflowShortenBy": "ou encurte em {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE do criador",

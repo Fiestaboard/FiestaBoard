@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}.",
     "pastBoardRowsNoBoard": "Tablica ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}.",
     "pastBoardDelete": "Usuń linie {start}–{end}",
-    "pastBoardDeleteOne": "Usuń linię {line}"
+    "pastBoardDeleteOne": "Usuń linię {line}",
+    "overflowShortenBy": "lub skróć o {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE twórcy",

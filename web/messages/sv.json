@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} har {rows, plural, one {# rad} other {# rader}}.",
     "pastBoardRowsNoBoard": "Tavlan har {rows, plural, one {# rad} other {# rader}}.",
     "pastBoardDelete": "Ta bort rader {start}–{end}",
-    "pastBoardDeleteOne": "Ta bort rad {line}"
+    "pastBoardDeleteOne": "Ta bort rad {line}",
+    "overflowShortenBy": "eller korta den med {cut}"
   },
   "creatorIde": {
     "regionLabel": "Skaparens IDE",

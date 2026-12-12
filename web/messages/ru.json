@@ -4243,7 +4243,8 @@
     "pastBoardRows": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
     "pastBoardRowsNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
     "pastBoardDelete": "Удалить строки {start}–{end}",
-    "pastBoardDeleteOne": "Удалить строку {line}"
+    "pastBoardDeleteOne": "Удалить строку {line}",
+    "overflowShortenBy": "или сократите на {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",

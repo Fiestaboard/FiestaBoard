@@ -157,13 +157,25 @@ for (const width of [1440, 1280, 390]) {
 }
 
 // F7-5
-test("900px, Den TV: the header names the board and size whole, without Live preview (F7-5)", async ({ page }) => {
+test("900px, Den TV: the header names the board whole, without Live preview (F7-5)", async ({ page }) => {
   await openSaved(page, 900, true);
   const header = preview(page).locator('[data-slot="editor-preview-header"]');
-  await expect(header).not.toContainText("Live preview");
   const title = header.getByTestId("preview-dock-title");
   await expect(title).toHaveText("Kitchen board · 34 × 14");
-  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // Drawn: the dot and the board, not the words; a screen reader still hears them.
+  const drawn = await header.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".sr-only").forEach((node) => node.remove());
+    return copy.textContent ?? "";
+  });
+  expect(drawn).not.toContain("Live preview");
+  await expect(page.getByRole("region", { name: "Live preview · Kitchen board · 34 × 14" })).toBeVisible();
+  // The name is whole: the line may cut the size, never the name.
+  const whole = await header.getByTestId("preview-dock-board").evaluate((el) => {
+    const line = el.closest("[id]")!.getBoundingClientRect();
+    return el.getBoundingClientRect().right <= line.right;
+  });
+  expect(whole).toBe(true);
   // Fit is smaller than actual size: the pills act, so they show.
   await expect(header.getByRole("group", { name: "Preview size" })).toBeVisible();
 });
@@ -181,4 +193,50 @@ test("900px, a new page: the header has the board's name from the first paint (F
   const header = preview(page).locator('[data-slot="editor-preview-header"]');
   await expect(header.getByTestId("preview-dock-title")).toHaveText("Kitchen board · 22 × 6");
   await expect(header.getByRole("group", { name: "Preview size" })).toHaveCount(0);
+});
+
+// F7-4 (c): the board's live region says the caption's words.
+for (const width of [900, 1024]) {
+  test(`${width}px, Den TV: the board's live region reads the caption's words (F7-4)`, async ({ page }) => {
+    await openSaved(page, width, true);
+    const live = preview(page).locator('[data-slot="board-viewport-live"]');
+    await expect(live).toHaveText(
+      width >= 1024
+        ? "overview, 34 columns · View › Actual size to read"
+        : "overview, 34 columns · Actual size to read",
+    );
+  });
+}
+
+// F7-6: the caption's second dot has its space ("as of 9:55 AM · overview").
+test("1440px, Den TV: the caption keeps the space before its second dot (F7-6)", async ({ page }) => {
+  await openSaved(page, 1440, true);
+  const caption = preview(page).locator('[data-slot="preview-caption"]');
+  await expect(caption).toContainText("overview, 34 columns");
+  const drawn = await caption.evaluate((el) => (el as HTMLElement).innerText);
+  expect(drawn).toMatch(/ · overview, 34 columns/);
+});
+
+// F7-6: the phone's More draws its two switches in one style.
+test("390px: More draws Names | Values in Live | Sample | Missing's style (F7-6)", async ({ page }) => {
+  await openSaved(page, 390);
+  await page.getByRole("button", { name: "More", exact: true }).last().click();
+  const more = page.getByTestId("editor-more");
+  const data = more.getByRole("radiogroup", { name: "Preview data" });
+  const chips = more.getByRole("group", { name: "Chips show" });
+  await expect(chips).toBeVisible();
+  const look = (track: import("@playwright/test").Locator, on: string) =>
+    track.evaluate((el, selector) => {
+      const pick = el.querySelector<HTMLElement>(selector)!;
+      const style = (node: Element) => getComputedStyle(node);
+      return {
+        track: style(el).backgroundColor,
+        on: style(pick).backgroundColor,
+        onText: style(pick).color,
+        height: Math.round(pick.getBoundingClientRect().height),
+      };
+    }, on);
+  const dataLook = await look(data, "[data-checked]");
+  const chipsLook = await look(chips, '[aria-pressed="true"]');
+  expect(chipsLook).toEqual(dataLook);
 });

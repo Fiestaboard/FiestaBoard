@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} 有 {rows, plural, other {# 排}}。",
     "pastBoardRowsNoBoard": "看板有 {rows, plural, other {# 排}}。",
     "pastBoardDelete": "删除第 {start}–{end} 行",
-    "pastBoardDeleteOne": "删除第 {line} 行"
+    "pastBoardDeleteOne": "删除第 {line} 行",
+    "overflowShortenBy": "或缩短 {cut} 个字符"
   },
   "creatorIde": {
     "regionLabel": "创作者 IDE",

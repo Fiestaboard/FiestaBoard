@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} heeft {rows, plural, one {# rij} other {# rijen}}.",
     "pastBoardRowsNoBoard": "Het bord heeft {rows, plural, one {# rij} other {# rijen}}.",
     "pastBoardDelete": "Regels {start}–{end} verwijderen",
-    "pastBoardDeleteOne": "Regel {line} verwijderen"
+    "pastBoardDeleteOne": "Regel {line} verwijderen",
+    "overflowShortenBy": "of maak hem {cut} korter"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

@@ -105,6 +105,7 @@ import {
 import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
+import { useFitShrinks } from "@/components/board-viewport";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { PreviewCutMarkers } from "@/components/complex-editing/preview-cut-markers";
@@ -119,8 +120,8 @@ import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
 import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
 import {
   PreviewDataControls,
-  previewHeaderHoldsModes,
   PreviewHeaderControls,
+  previewHeaderHoldsModes,
   type PreviewZoom,
 } from "@/components/formula-ide/preview-data-controls";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
@@ -4057,6 +4058,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           node: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
           text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
         };
+  // F7-5: Fit | Actual size only where Fit is smaller than actual size; on a
+  // board that fits (Kitchen, a Note) Actual size changes no rect and no tile.
+  const fitShrinks = useFitShrinks(previewStage);
+  // Under 1024 the header leads with the board, whole: "Kitchen · 22 × 6".
+  const dockTitle = (
+    <>
+      <Text as="span" className="sr-only">
+        {`${tTouch("livePreview")} · `}
+      </Text>
+      {/* The size goes first, then the name ends in "…": one truncating line, name first. */}
+      <Text as="span" size="xs" weight="medium" data-testid="preview-dock-title">
+        {previewBoard?.name && (
+          <Text as="span" size="xs" weight="medium" data-testid="preview-dock-board">
+            {previewBoard.name}
+          </Text>
+        )}
+        {`${previewBoard?.name ? " · " : ""}${dims.cols} × ${dims.rows}`}
+      </Text>
+    </>
+  );
+  // F7-4 (c): the board's live region says the caption's words, not the kit's
+  // "Overview · 34 columns · tap Actual size to read".
+  const viewportLabels = useMemo(
+    () => ({
+      overview: (_notes: number | null, columns: number) =>
+        `${tView("zoomOverview", { columns })} · ${tView(zoomReadKey)}`,
+      columns: (first: number, last: number, total: number) => tView("zoomActual", { first, last, total }),
+    }),
+    [tView, zoomReadKey],
+  );
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
     ? {
@@ -5058,14 +5089,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).
                         dockedPreview && "[@media(max-height:500px)]:static",
+                        // F7-5: the board's name keeps 14 characters before the controls give way.
+                        dockedPreview && "[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
                       )}
                       // One stable title (BB-E-5): Sample shows in the switch and the dot, not
-                      // by renaming the card, so the header never reflows.
-                      title={baselineDisplay ? tTouch("plainText") : tTouch("livePreview")}
+                      // by renaming the card, so the header never reflows. F7-5 (482:79136):
+                      // under 1024 the words give way to the board, "Den TV (Panel) · 34 × 14";
+                      // the dot stays and a screen reader still hears "Live preview".
+                      title={
+                        dockedPreview && !baselineDisplay
+                          ? // Kit ask (KIT-ASKS W9-A): EditorPreview's `title` as a ReactNode.
+                            (dockTitle as unknown as string)
+                          : baselineDisplay
+                            ? tTouch("plainText")
+                            : tTouch("livePreview")
+                      }
                       dotStatus={baselineDisplay ? "warning" : (formulaIde.dotStatus ?? "success")}
                       // D3 (DD-W159): a saved page's meta is plain text (its display is
                       // Inspector › Shows on's); a new page's is the target popover. The dock keeps the name.
-                      boardName={dockedPreview ? previewBoard?.name : undefined}
+                      boardName={dockedPreview && baselineDisplay ? previewBoard?.name : undefined}
                       details={
                         dockedPreview ? undefined : pageId || drawMode ? (
                           <Text
@@ -5163,7 +5205,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {!baselineDisplay && (
                             <PreviewHeaderControls
                               data={switchesInMenu ? formulaIde.dataView : formulaIde.view}
-                              zoom={previewZoom}
+                              zoom={complexEditing.ownsZoom || fitShrinks ? previewZoom : null}
                               ruler={
                                 complexEditing.bigBoard
                                   ? { on: complexEditing.rulerOpen, onChange: complexEditing.setRulerOpen }
@@ -5309,6 +5351,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     showModeToggle={false}
                                     // X-16: one caption line at Actual size; the keys are in the shortcut list.
                                     showHint={false}
+                                    labelOverrides={viewportLabels}
                                     boardType={effectiveBoardColor}
                                     deviceType={deviceType}
                                     code62Glyph={effectiveCode62Glyph}

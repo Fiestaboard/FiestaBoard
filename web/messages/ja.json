@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} は {rows, plural, other {# 段}}です。",
     "pastBoardRowsNoBoard": "ボードは {rows, plural, other {# 段}}です。",
     "pastBoardDelete": "行 {start}–{end} を削除",
-    "pastBoardDeleteOne": "行 {line} を削除"
+    "pastBoardDeleteOne": "行 {line} を削除",
+    "overflowShortenBy": "または {cut} 文字短くする"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",

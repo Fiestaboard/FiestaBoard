@@ -326,6 +326,13 @@ export function LineOverflowWarnings({
                       {caption}
                     </Text>
                   )}
+                  {/* F7-6: when the full board leaves Wrap as the only control, and off,
+                      the card says the other fix (`or shorten it by 27`). */}
+                  {!plan.fits && plan.blockedBy === null && !all && (
+                    <Text as="span" size="xs" tone="muted" data-slot="line-overflow-other-fix">
+                      {t("overflowShortenBy", { cut: target.cut })}
+                    </Text>
+                  )}
                 </Text>
               )
             }

@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} has {rows, plural, one {# row} other {# rows}}.",
     "pastBoardRowsNoBoard": "The board has {rows, plural, one {# row} other {# rows}}.",
     "pastBoardDelete": "Delete lines {start}–{end}",
-    "pastBoardDeleteOne": "Delete line {line}"
+    "pastBoardDeleteOne": "Delete line {line}",
+    "overflowShortenBy": "or shorten it by {cut}"
   },
   "creatorIde": {
     "regionLabel": "Creator IDE",

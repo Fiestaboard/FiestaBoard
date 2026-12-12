@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} hat {rows, plural, one {# Reihe} other {# Reihen}}.",
     "pastBoardRowsNoBoard": "Die Tafel hat {rows, plural, one {# Reihe} other {# Reihen}}.",
     "pastBoardDelete": "Zeilen {start}–{end} löschen",
-    "pastBoardDeleteOne": "Zeile {line} löschen"
+    "pastBoardDeleteOne": "Zeile {line} löschen",
+    "overflowShortenBy": "oder um {cut} kürzen"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

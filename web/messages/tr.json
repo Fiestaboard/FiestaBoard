@@ -4243,7 +4243,8 @@
     "pastBoardRows": "{board} {rows, plural, other {# sıra}} içerir.",
     "pastBoardRowsNoBoard": "Pano {rows, plural, other {# sıra}} içerir.",
     "pastBoardDelete": "{start}–{end}. satırları sil",
-    "pastBoardDeleteOne": "{line}. satırı sil"
+    "pastBoardDeleteOne": "{line}. satırı sil",
+    "overflowShortenBy": "ya da {cut} kısaltın"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",

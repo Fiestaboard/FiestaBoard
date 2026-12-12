@@ -23,7 +23,15 @@ import { cn } from "@/lib/utils";
 import { type ChipsShow, setChipsShow, useChipsShow } from "../chips-show";
 import { SegmentSwitch } from "./SegmentSwitch";
 
-function Segments({ plain, className }: { plain: boolean; className?: string }) {
+function Segments({
+  plain,
+  className,
+  appearance,
+}: {
+  plain: boolean;
+  className?: string;
+  appearance?: "filled" | "muted";
+}) {
   const t = useTranslations("templateCard");
   const show = useChipsShow();
   return (
@@ -31,6 +39,7 @@ function Segments({ plain, className }: { plain: boolean; className?: string }) 
       aria-label={t("chipsShow")}
       data-slot="chips-show-switch"
       className={className}
+      appearance={appearance}
       disabled={plain}
       value={plain ? null : show}
       onValueChange={setChipsShow}
@@ -136,7 +145,8 @@ export function ChipsShowMoreRow({ plain = false }: { plain?: boolean }) {
       <ListRow
         title={t("chipsShow")}
         description={plain ? t("chipsShowInRich") : t("chipsShowHint")}
-        trailing={<Segments plain={plain} />}
+        // F7-6: More draws its two switches in one style, Live | Sample | Missing's.
+        trailing={<Segments plain={plain} appearance="muted" />}
       />
     </ListRowItem>
   );
