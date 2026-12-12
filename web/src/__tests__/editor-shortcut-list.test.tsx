@@ -131,6 +131,7 @@ describe("EditorShortcutList", () => {
       "Apply a formula (formula editor)",
       "Close a picker",
       "Leave draw mode",
+      "Go to the toolbar · Esc comes back",
       "Save",
       "Show now / Save & update board",
       "Inspect the preview",

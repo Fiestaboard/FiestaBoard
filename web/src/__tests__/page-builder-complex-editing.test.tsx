@@ -153,10 +153,10 @@ describe("page editor complex editing (2.9)", () => {
     expect(screen.queryByText("Where lines are cut")).toBeNull();
     // The template's line numbers keep AA contrast on a tall board (axe in the
     // 2.9 layout spec): muted colour, not muted colour at 40 % opacity.
-    const editor = await screen.findByRole("textbox", { name: "Template editor" }, { timeout: 5000 });
-    let node: Element | null = editor;
-    while (node && node.previousElementSibling?.getAttribute("aria-hidden") !== "true") node = node.parentElement;
-    const gutter = node!.previousElementSibling!;
+    // The numbers are the card gutter's first column (Y-4: the bands sit beside them).
+    await screen.findByRole("textbox", { name: "Template editor" }, { timeout: 5000 });
+    const gutter = document.querySelector('[data-slot="template-line-numbers"]')!;
+    expect(gutter).toHaveAttribute("aria-hidden", "true");
     const numbers = Array.from(gutter.children) as HTMLElement[];
     expect(numbers.length).toBeGreaterThanOrEqual(24);
     for (const number of numbers) expect(number.style.opacity).toBe("");

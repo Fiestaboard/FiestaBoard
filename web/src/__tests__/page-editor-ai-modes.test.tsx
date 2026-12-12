@@ -110,7 +110,7 @@ async function setup() {
   );
   const user = userEvent.setup();
   await screen.findByDisplayValue("Pixel page");
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await waitFor(() => expect(bridge.staging.isMounted()).toBe(true));
   const shown: Array<{ caption: string; visible: boolean }> = [];
   const pulses: boolean[] = [];

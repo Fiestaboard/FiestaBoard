@@ -237,7 +237,7 @@ describe("PageBuilder", () => {
   it("gives the editor's small controls 44px touch targets on a coarse pointer", async () => {
     render(<PageBuilder onClose={mockOnClose} onSave={mockOnSave} />, { wrapper: TestWrapper });
     await screen.findByPlaceholderText("My Custom Page");
-    for (const name of ["Rich Editor", "Plain Text"]) {
+    for (const name of [/^Rich$/, /^Plain$/]) {
       expect(screen.getByRole("button", { name })).toHaveClass("pointer-coarse:h-11");
     }
     for (const name of [/preview.*black/i, /preview.*white/i]) {

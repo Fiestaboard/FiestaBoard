@@ -21,14 +21,12 @@ import {
 } from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, FilePlus, GalleryHorizontalEnd, LayoutTemplate } from "lucide-react";
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
-import { deviceFamilyLabel } from "@/components/home/home-board";
-import { formatClock } from "@/components/home/home-status";
-import { BOARD_DETAIL_KEY } from "@/components/home/use-home-data";
+import { LibraryCardStatus } from "@/components/pages/library-card-status";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import Link from "@/components/smart-link";
@@ -46,8 +44,9 @@ import type {
   PagePreviewResponse,
 } from "@/lib/api";
 import { api, isCollectionId } from "@/lib/api";
-import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { dimensionsOf, pagesCompatibleWithBoard } from "@/lib/board-dimensions";
 import { boardForShape, isLedModel, resolveBoardModel } from "@/lib/device-preview";
+import { type LibraryPageState, useLibraryPageStates } from "@/lib/library-page-state";
 import { type PageLibraryQuery, selectLibraryPages } from "@/lib/page-library-query";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
@@ -136,11 +135,19 @@ const PageButtonPreview = memo(
     model = null,
     ledLayout = null,
     size = "sm",
+    inset,
   }: {
     preview: PagePreviewResponse | null;
     isLoading: boolean;
     /** Tile scale before the fit: a library card draws `md` so the board fills its thumbnail (BB-FP-2). */
     size?: "sm" | "md";
+    /**
+     * Draw the board whole, bezel and all, with at least this many pixels
+     * between it and every edge of the parent slot (Z-3: one thumbnail
+     * treatment, nothing runs edge to edge). The kit fits a thumbnail to its
+     * width only, so a tall panel overflowed the card's 155 px thumbnail.
+     */
+    inset?: number;
     boardType?: "black" | "white" | null;
     deviceType?: DeviceType;
     /** The page's grid: notes for a note array, characters for a panel. */
@@ -160,6 +167,49 @@ const PageButtonPreview = memo(
     // mount effect, which cost a whole extra render pass per tile there
     // (react-hooks/set-state-in-effect, issue #1568).
     const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === "undefined");
+    // The width that makes the bezel fit the slot both ways. The board scales
+    // linearly with this width, so one measurement gives the exact answer.
+    const [fitWidth, setFitWidth] = useState<number | null>(null);
+    // The kit pads the board more below than above (its shadow): this moves
+    // the board down by half the difference so it sits centred in the slot.
+    const [shift, setShift] = useState(0);
+    const loadingSkeleton = isLoading && !preview;
+    useLayoutEffect(() => {
+      const el = ref.current;
+      const slot = el?.parentElement;
+      if (inset === undefined || !isVisible || !el || !slot || typeof ResizeObserver === "undefined") return;
+      const measure = () => {
+        const bezel = el.querySelector<HTMLElement>('[data-slot="board-display"]');
+        if (!bezel) return;
+        const box = bezel.getBoundingClientRect();
+        const { width, height } = box;
+        if (!width || !height) return;
+        const frame = slot.getBoundingClientRect();
+        // Gaps as laid out before the shift the DOM carries now (read from the
+        // element, not from state, so a pending update cannot make it flip-flop).
+        const applied = Number(/translateY\((-?[\d.]+)px\)/.exec(el.style.transform)?.[1] ?? 0);
+        const above = box.top - applied - frame.top;
+        const below = frame.bottom - (box.bottom - applied);
+        const nextShift = Math.round((below - above) / 2);
+        setShift((previous) => (previous === nextShift ? previous : nextShift));
+        // One pixel of slack each way absorbs sub-pixel scaling and the rounded shift.
+        const room = Math.min((slot.clientWidth - 2 * inset - 2) / width, (slot.clientHeight - 2 * inset - 2) / height);
+        // Scale from the width the kit last fitted the board to (its clip's
+        // width), not this box's: the two differ until the kit re-measures.
+        const clip = el.querySelector<HTMLElement>('[data-slot="scaled-board-clip"]');
+        const fitted = parseFloat(clip?.style.width ?? "") || el.offsetWidth;
+        const next = Math.floor(Math.min(slot.clientWidth, fitted * room));
+        setFitWidth((previous) => (previous !== null && Math.abs(previous - next) <= 1 ? previous : next));
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      observer.observe(slot);
+      const clip = el.querySelector('[data-slot="scaled-board-clip"]');
+      if (clip) observer.observe(clip);
+      return () => observer.disconnect();
+      // The skeleton swaps for the board's own element once the preview loads.
+    }, [inset, isVisible, loadingSkeleton, deviceType, notesWide, notesTall, gridRows, gridCols, model]);
 
     useEffect(() => {
       const el = ref.current;
@@ -180,7 +230,7 @@ const PageButtonPreview = memo(
       return () => observer.disconnect();
     }, []);
 
-    if (isLoading && !preview) {
+    if (loadingSkeleton) {
       return (
         <Box ref={ref} className="w-full py-4" role="status" aria-label={t("loadingPreviewAriaLabel")}>
           <Skeleton className="h-20 w-full rounded-md" />
@@ -196,7 +246,15 @@ const PageButtonPreview = memo(
       // (slice 2.4), but a scroll region cannot live inside this <button>.
       // The right-fade mask and the `-mr-3` bleed that used to sit here are
       // gone — they disguised a board that never fitted this card.
-      <Box ref={ref} className="w-full hover-stable overflow-hidden">
+      <Box
+        ref={ref}
+        className="w-full hover-stable overflow-hidden"
+        style={
+          inset !== undefined && fitWidth !== null
+            ? { maxWidth: fitWidth, transform: shift ? `translateY(${shift}px)` : undefined }
+            : undefined
+        }
+      >
         {isVisible ? (
           // ScaledBoardDisplay, not StaticBoardDisplay: a 22-column flagship
           // board is ~349px at the `sm` tile scale and this card is ~315px on a
@@ -247,20 +305,35 @@ const PageButtonPreview = memo(
       prevProps.gridCols === nextProps.gridCols &&
       prevProps.model === nextProps.model &&
       prevProps.ledLayout === nextProps.ledLayout &&
-      prevProps.size === nextProps.size
+      prevProps.size === nextProps.size &&
+      prevProps.inset === nextProps.inset
     );
   },
 );
 
-/** The library card's meta lines (Figma 297:1824 PageCard › Meta). */
+/** The library card's meta lines (Figma 297:1824 PageCard › Meta, 466:76032). */
 export interface PageCardMeta {
   /** The display the page is drawn for, when one is known. */
   displayName: string | null;
-  /** Today's start on that display's Schedule, already formatted ("7:00 AM"). */
-  scheduledAt: string | null;
-  /** The page is what that display shows right now. */
-  nowShowing: boolean;
+  /** The editor's state for the page (Z-3); null until the hub has answered. */
+  state: LibraryPageState | null;
 }
+
+/** A stable comparison key for a card's state, so the memoized card redraws only when it changes. */
+const stateKey = (state: LibraryPageState | null | undefined) =>
+  state
+    ? [
+        state.display,
+        state.liveBoard,
+        state.liveUntil,
+        state.pinned,
+        state.window?.id,
+        state.windowAt?.getTime(),
+        state.windowToday,
+        state.hasDraft,
+        state.showing.map((now) => `${now.boardId}:${now.held}:${now.pinned}:${now.until}`).join(","),
+      ].join("|")
+    : "";
 
 // Memoized page button component to prevent unnecessary re-renders
 const PageButton = memo(
@@ -294,7 +367,6 @@ const PageButton = memo(
     meta?: PageCardMeta | null;
   }) {
     const t = useTranslations("pages");
-    const tNow = useTranslations("home.nowShowing");
     const locale = useLocale();
 
     // Figma 297:1824 PageCard: the board full-bleed on top, then the meta
@@ -319,8 +391,7 @@ const PageButton = memo(
     // was made dates from its creation (FABLE-2608 M1).
     const editedAt = page.updated_at ?? page.created_at;
     const edited = editedAt ? t("cardEdited", { when: formatRelativeTime(editedAt, locale) }) : null;
-    const scheduled = meta?.scheduledAt ? t("cardScheduled", { time: meta.scheduledAt }) : null;
-    const lineTwo = [edited, scheduled].filter(Boolean).join(" · ");
+    const size = dimensionsOf(page);
 
     return (
       <button
@@ -338,7 +409,9 @@ const PageButton = memo(
             whether or not the preview has rendered (BB-B-28). Figma's
             Thumbnail is 155 px tall; the kit has no token for it (DD-W151). */}
         <Box
-          className="hover-stable flex h-[155px] w-full items-center justify-center overflow-hidden bg-muted"
+          // overflow-anchor: the thumbnail resizes its board as it fits it; the
+          // browser must not anchor the page's scroll to a tile inside it.
+          className="hover-stable flex h-[155px] w-full items-center justify-center overflow-hidden bg-muted [overflow-anchor:none]"
           aria-hidden="true"
           data-card-preview=""
         >
@@ -354,56 +427,28 @@ const PageButton = memo(
             model={model}
             ledLayout={ledLayout}
             size="md"
+            inset={12}
           />
         </Box>
 
         <Stack gap="0.5" className={cn("min-w-0 px-3.5 py-2.5", hasActions && "pr-12")} data-card-meta="">
-          <Flex align="center" gap="2" className="min-w-0">
-            <Text as="span" size="sm" weight="semibold" className="truncate text-foreground">
-              {page.name}
-            </Text>
-            {meta?.nowShowing && (
-              <Badge variant="success" className="shrink-0">
-                {tNow("label")}
-              </Badge>
-            )}
-          </Flex>
-          <Text as="span" size="xs" tone="muted" className="flex min-w-0 items-center gap-1 truncate">
-            {meta?.displayName && (
-              <>
-                <Text as="span" size="xs" tone="muted" className="truncate">
-                  {meta.displayName}
-                </Text>
-                <Text as="span" size="xs" tone="muted" className="shrink-0" aria-hidden="true">
-                  ·
-                </Text>
-              </>
-            )}
-            <Text as="span" size="xs" tone="muted" className="shrink-0">
-              {deviceFamilyLabel(deviceType)}
-            </Text>
-            <BoardSizeIndicator
-              deviceType={deviceType}
-              notesWide={page.notes_wide}
-              notesTall={page.notes_tall}
-              gridRows={page.grid_rows}
-              gridCols={page.grid_cols}
-              className="shrink-0"
-            />
+          <Text as="span" size="sm" weight="semibold" className="truncate text-foreground">
+            {page.name}
           </Text>
-          {/* Which FiestaPanel this page's grid fits, if any. */}
-          <PanelFitNote
-            deviceType={deviceType}
-            notesWide={page.notes_wide}
-            notesTall={page.notes_tall}
-            gridRows={page.grid_rows}
-            gridCols={page.grid_cols}
-            className="block truncate text-xs"
-          />
-          {lineTwo && (
-            <Text as="span" size="xs" tone="muted" className="truncate">
-              {lineTwo}
-            </Text>
+          {/* Z-3 line 1: the display and the size, nothing else ("Den TV · 34 × 14"). */}
+          <Text as="span" size="xs" tone="muted" className="truncate" data-card-line-one="">
+            {meta?.displayName ? `${meta.displayName} · ` : ""}
+            {size.cols} × {size.rows}
+          </Text>
+          {/* Z-3 line 2: the editor's state chip and detail, and Draft. */}
+          {meta?.state ? (
+            <LibraryCardStatus state={meta.state} edited={edited} />
+          ) : (
+            edited && (
+              <Text as="span" size="xs" tone="muted" className="truncate">
+                {edited}
+              </Text>
+            )
           )}
         </Stack>
 
@@ -429,8 +474,7 @@ const PageButton = memo(
       prevProps.ledLayout === nextProps.ledLayout &&
       prevProps.hasActions === nextProps.hasActions &&
       prevProps.meta?.displayName === nextProps.meta?.displayName &&
-      prevProps.meta?.scheduledAt === nextProps.meta?.scheduledAt &&
-      prevProps.meta?.nowShowing === nextProps.meta?.nowShowing
+      stateKey(prevProps.meta?.state) === stateKey(nextProps.meta?.state)
     );
   },
 );
@@ -443,12 +487,15 @@ const PageListItem = memo(
     isPending,
     onSelect,
     hasActions = false,
+    meta = null,
   }: {
     page: Page;
     isActive: boolean;
     isPending: boolean;
     onSelect: (pageId: string) => void;
     hasActions?: boolean;
+    /** The library's card state (#2686 follow-up S3): the row carries the grid's chips. */
+    meta?: PageCardMeta | null;
   }) {
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -497,27 +544,53 @@ const PageListItem = memo(
         {...anchorProps(`page.${page.id}`)}
       >
         <LayoutTemplate className={iconClassName} aria-hidden="true" />
-        <Text as="span" className={nameClassName}>
-          {page.name}
-        </Text>
-        <PanelFitNote
-          deviceType={page.device_type || "flagship"}
-          notesWide={page.notes_wide}
-          notesTall={page.notes_tall}
-          gridRows={page.grid_rows}
-          gridCols={page.grid_cols}
-          className="min-w-0 truncate"
-        />
+        {meta?.state ? (
+          // The library's row says what its grid card says (#2686 follow-up
+          // S3, 466:76032): the name, then the state chip, its detail and
+          // Draft. The row's date is the card's Edited detail. On a phone the
+          // size joins the name, as on the card's line 1, so the chips keep
+          // the row's width.
+          <Stack gap="0.5" className="min-w-0 flex-1" data-row-meta="">
+            <Text as="span" className="flex min-w-0 items-baseline gap-1.5">
+              <Text as="span" className={cn(nameClassName, "min-w-0 max-w-full shrink")}>
+                {page.name}
+              </Text>
+              <Text as="span" size="xs" tone="muted" className="shrink-0 sm:hidden">
+                {`${dimensionsOf(page).cols} × ${dimensionsOf(page).rows}`}
+              </Text>
+            </Text>
+            <LibraryCardStatus state={meta.state} edited={null} />
+          </Stack>
+        ) : (
+          <>
+            <Text as="span" className={nameClassName}>
+              {page.name}
+            </Text>
+            <PanelFitNote
+              deviceType={page.device_type || "flagship"}
+              notesWide={page.notes_wide}
+              notesTall={page.notes_tall}
+              gridRows={page.grid_rows}
+              gridCols={page.grid_cols}
+              className="min-w-0 truncate"
+            />
+          </>
+        )}
         <BoardSizeIndicator
           deviceType={page.device_type || "flagship"}
           notesWide={page.notes_wide}
           notesTall={page.notes_tall}
           gridRows={page.grid_rows}
           gridCols={page.grid_cols}
-          className="ml-auto shrink-0"
+          className={cn("ml-auto shrink-0", meta?.state && "max-sm:hidden")}
         />
         {formattedDate && (
-          <Text as="span" size="xs" tone="muted" className="ml-auto flex items-center gap-1 shrink-0">
+          <Text
+            as="span"
+            size="xs"
+            tone="muted"
+            className={cn("ml-auto flex items-center gap-1 shrink-0", meta?.state && "max-sm:hidden")}
+          >
             <Clock className="h-3 w-3" aria-hidden="true" />
             {formattedDate}
           </Text>
@@ -531,7 +604,8 @@ const PageListItem = memo(
       prevProps.isActive === nextProps.isActive &&
       prevProps.isPending === nextProps.isPending &&
       prevProps.page.updated_at === nextProps.page.updated_at &&
-      prevProps.hasActions === nextProps.hasActions
+      prevProps.hasActions === nextProps.hasActions &&
+      stateKey(prevProps.meta?.state) === stateKey(nextProps.meta?.state)
     );
   },
 );
@@ -713,23 +787,25 @@ export interface PageGridSelectorProps {
   libraryQuery?: PageLibraryQuery;
   /**
    * The library's per-card menu (BB-B-8): given the card, returns it wrapped
-   * with its menu (a ··· button, right-click and long-press). Pickers leave
-   * it out.
+   * with its menu (a ··· button, right-click and long-press), and the card's
+   * state, which the menu's Stop and Delete read (F6-4). Pickers leave it out.
    */
-  renderPageActions?: (page: Page, card: ReactNode) => ReactNode;
+  renderPageActions?: (page: Page, card: ReactNode, state: LibraryPageState | null) => ReactNode;
 }
 
 /** A card, wrapped with the library's menu when there is one. */
 function WithPageActions({
   page,
   render,
+  state = null,
   children,
 }: {
   page: Page;
   render?: PageGridSelectorProps["renderPageActions"];
+  state?: LibraryPageState | null;
   children: ReactNode;
 }) {
-  return <>{render ? render(page, children) : children}</>;
+  return <>{render ? render(page, children, state) : children}</>;
 }
 
 export function PageGridSelector({
@@ -828,57 +904,23 @@ export function PageGridSelector({
     return out;
   }, [pages, currentBoard, currentBoardModel, boards, compatibleBoard]);
 
-  // The library card's meta lines (BB-FP-2, Figma 297:1824): the display a
-  // page is drawn for, today's start on that display's Schedule and whether it
-  // is on screen now. Schedule and on-screen are read for the current display
-  // only, with the keys Home and Change Page already cache.
+  // The library card's meta lines (BB-FP-2, Figma 297:1824; Z-3, 466:76032):
+  // the display a page is drawn for, and the editor's state for it, derived
+  // from one read of schedules, collections and drafts and one H8 answer per
+  // board (never a request per card).
   const libraryCards = !!renderPageActions;
-  const metaBoardId = libraryCards ? currentBoard?.id : undefined;
-  const { data: schedulesData } = useQuery({
-    queryKey: ["schedules", "list", metaBoardId ?? "primary"],
-    queryFn: () => api.getSchedules(metaBoardId),
-    enabled: !!metaBoardId,
-    staleTime: 30_000,
-  });
-  const { data: boardDetail } = useQuery({
-    queryKey: [BOARD_DETAIL_KEY, metaBoardId || "primary"],
-    queryFn: () => api.getBoardDetail(metaBoardId),
-    enabled: !!metaBoardId,
-  });
-  const { data: activeSchedule } = useQuery({
-    queryKey: ["schedules", "active", metaBoardId],
-    queryFn: () => api.getActiveSchedule(metaBoardId),
-    enabled: !!metaBoardId,
-  });
+  const pageStates = useLibraryPageStates(libraryCards);
   const cardMeta = useMemo(() => {
     const out: Record<string, PageCardMeta> = {};
     if (!libraryCards) return out;
-    const scheduledAt = new Map<string, string>();
-    for (const entry of schedulesData?.schedules ?? []) {
-      if (!entry.enabled || scheduledAt.has(entry.page_id)) continue;
-      const match = /^(\d{1,2}):(\d{2})/.exec(entry.resolved_start_time ?? entry.start_time ?? "");
-      if (!match) continue;
-      const today = new Date();
-      today.setHours(Number(match[1]), Number(match[2]), 0, 0);
-      scheduledAt.set(entry.page_id, formatClock(today, locale));
-    }
-    const override = activeSchedule?.temporary_override;
-    const onScreen = override?.active
-      ? override.page_id
-      : boardDetail
-        ? (boardDetail.resolved_page_id ?? boardDetail.active_page_id)
-        : null;
     for (const page of pages) {
-      const board = previewTargets[page.id]?.board ?? null;
-      const onCurrent = !!board && board.id === metaBoardId;
       out[page.id] = {
-        displayName: board?.name ?? null,
-        scheduledAt: onCurrent ? (scheduledAt.get(page.id) ?? null) : null,
-        nowShowing: onCurrent && onScreen === page.id,
+        displayName: previewTargets[page.id]?.board?.name ?? null,
+        state: pageStates[page.id] ?? null,
       };
     }
     return out;
-  }, [libraryCards, schedulesData, activeSchedule, boardDetail, pages, previewTargets, metaBoardId, locale]);
+  }, [libraryCards, pages, previewTargets, pageStates]);
 
   // State for batch preview data — only what the network produced. Both
   // outcomes are kept: a failed entry is still an answer for that page, and
@@ -1136,8 +1178,9 @@ export function PageGridSelector({
     viewMode === "list" ? (
       <Stack gap="3" role="group" aria-label={t("pagesAriaLabel")}>
         {pages.map((page) => (
-          <WithPageActions key={page.id} page={page} render={renderPageActions}>
+          <WithPageActions key={page.id} page={page} render={renderPageActions} state={cardMeta[page.id]?.state}>
             <PageListItem
+              meta={cardMeta[page.id] ?? null}
               page={page}
               isActive={page.id === activePageId}
               isPending={isPending}
@@ -1156,7 +1199,7 @@ export function PageGridSelector({
         aria-label={t("pagesAriaLabel")}
       >
         {pages.map((page) => (
-          <WithPageActions key={page.id} page={page} render={renderPageActions}>
+          <WithPageActions key={page.id} page={page} render={renderPageActions} state={cardMeta[page.id]?.state}>
             <PageButton
               meta={cardMeta[page.id] ?? null}
               hasActions={!!renderPageActions}

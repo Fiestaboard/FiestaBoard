@@ -2,15 +2,17 @@
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import type { PageBuilderHandle } from "@/components/page-builder";
 import { useCollections, usePages } from "@/hooks/use-board";
+import { useTranslations } from "@/i18n/translations";
 import type { CurrentPageSnapshot } from "@/lib/ai-chat-types";
 import { api, ApiError, type PageUpdate } from "@/lib/api";
 import { type IdeTemplateTarget, type PageContent, type PageDraft, pageHistoryApi } from "@/lib/api/page-history";
 import { deriveEditState, derivePreviewDisplay } from "@/lib/ide/edit-state";
-import { problemsFromValidation, warningsFromCharset } from "@/lib/ide/problems";
+import { type CardedLines, problemsFromValidation, warningsFromCharset } from "@/lib/ide/problems";
 import { pageDisplayIds, showsOnModel } from "@/lib/ide/shows-on";
 
 export const ideKeys = {
@@ -23,6 +25,9 @@ export const ideKeys = {
   validate: (key: string) => ["ide", "validate", key] as const,
   render: (key: string) => ["ide", "render", key] as const,
 };
+
+/** The one "Draft discarded · Undo" toast of a page's editor. */
+const discardedToastId = (pageId: string) => `draft-discarded-${pageId}`;
 
 /** How often the IDE re-reads the editor's state (unsaved, mirroring, content). */
 export const BUILDER_POLL_MS = 1000;
@@ -39,6 +44,8 @@ interface BuilderState {
   snapshot: CurrentPageSnapshot | null;
   /** The display the editor previews the page as: the page's own display (UX-6-1). */
   previewBoardId: string | null;
+  /** The lines the editor shows a problem card for (Y-8): the Console doesn't list them again. */
+  carded: CardedLines | null;
 }
 
 /** The content a draft and the editor are compared on. */
@@ -128,6 +135,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     mirroring: false,
     snapshot: null,
     previewBoardId: null,
+    carded: null,
   });
 
   useEffect(() => {
@@ -139,11 +147,13 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
         mirroring: handle.isMirroring(),
         snapshot: handle.getCurrentPage() ?? null,
         previewBoardId: handle.getPreviewBoardId(),
+        carded: handle.getCardedLines?.() ?? null,
       };
       setBuilder((previous) =>
         previous.unsaved === next.unsaved &&
         previous.mirroring === next.mirroring &&
         previous.previewBoardId === next.previewBoardId &&
+        JSON.stringify(previous.carded) === JSON.stringify(next.carded) &&
         JSON.stringify(previous.snapshot) === JSON.stringify(next.snapshot)
           ? previous
           : next,
@@ -275,8 +285,39 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     mirroring: builder.mirroring,
   });
   const display = derivePreviewDisplay(showsOn.showingNow.length > 0, showsOn.scheduled);
-  const problems = problemsFromValidation(validation.data?.errors ?? []);
-  const warnings = warningsFromCharset(render.data?.charset_issues);
+  // Z-1: a line that fits today and can grow is a warning (the amber row), not a problem.
+  const grow = new Map((builder.carded?.grow ?? []).map((entry) => [entry.line, entry.now] as const));
+  const validated = problemsFromValidation(validation.data?.errors ?? []);
+  const growing = validated.filter(
+    (problem) => problem.kind === "line_too_long" && problem.line !== null && grow.has(problem.line),
+  );
+  // FABLE-2687 B: a wrapped value the shown render stopped short is a problem
+  // the card owns, though the hub's validate cannot see a value grow.
+  const tc = useTranslations("complexEditing");
+  const stoppedProblems = (builder.carded?.stopped ?? [])
+    .filter((short) => !validated.some((problem) => problem.kind === "wrap_stopped" && problem.line === short.line))
+    .map((short) => ({
+      id: `stopped-${short.line}`,
+      severity: "error" as const,
+      kind: "wrap_stopped" as const,
+      line: short.line,
+      message: tc("wrapCutShortTitle", { text: short.hidden }),
+    }));
+  const problems = [...validated.filter((problem) => !growing.includes(problem)), ...stoppedProblems];
+  const tq = useTranslations("ideQuiet");
+  // An open `{{token` at a line end is being completed, not drawn (FABLE-2681 S4).
+  const warnings = [
+    ...growing.map((problem) => ({
+      ...problem,
+      severity: "warning" as const,
+      grow: { now: grow.get(problem.line as number) ?? 0 },
+    })),
+    ...warningsFromCharset(
+      render.data?.charset_issues,
+      { space: tq("substitutionSpace"), dropped: (from) => tq("substitutionDropped", { from }) },
+      snapshot?.template,
+    ),
+  ];
 
   const invalidateHistory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });
@@ -294,6 +335,9 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     [],
   );
   const [draftConflict, setDraftConflict] = useState(false);
+  // Review of #2679 should-fix 1: autosave failed and is retrying; the header
+  // holds one line instead of flickering Unsaved ↔ Saving draft….
+  const [autosaveFailed, setAutosaveFailed] = useState(false);
   const saveDraft = useMutation({
     /** `overwrite` drops the revision guard: only after the reader chose Replace. */
     mutationFn: ({ overwrite = false }: { overwrite?: boolean } = {}) => {
@@ -307,7 +351,10 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     },
     onSuccess: (saved) => {
       own(saved.revision);
+      // Y-13: the hub now holds these edits, not the draft that was restored: "Draft saved".
+      setRestored((current) => (current && current.revision !== saved.revision ? null : current));
       setDraftConflict(false);
+      setAutosaveFailed(false);
       queryClient.setQueryData(ideKeys.draft(pageId), saved);
     },
     onError: (error) => {
@@ -315,12 +362,8 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
       if (error instanceof ApiError && error.status === 412) {
         setDraftConflict(true);
         void queryClient.invalidateQueries({ queryKey: ideKeys.draft(pageId) });
-      }
+      } else setAutosaveFailed(true);
     },
-  });
-  const discardDraft = useMutation({
-    mutationFn: () => pageHistoryApi.discardDraft(pageId, hubDraft?.revision),
-    onSuccess: () => queryClient.setQueryData(ideKeys.draft(pageId), null),
   });
 
   // D4 (BB-E-17): a draft the hub holds when the page opens is restored into
@@ -350,14 +393,60 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     builderRef.current?.applyContent(pending.content);
   }, [restored, queryClient, pageId, builderRef]);
 
+  // X-3: the one Discard draft (History, and the header beside "Draft restored"
+  // or "Draft saved"). It discards what is on screen too: the published page
+  // goes back in the editor (one undo step there), the hub draft goes, and with
+  // the editor clean again autosave has nothing to write back. UX-1-7: it can
+  // be undone for a few seconds (Gmail/Docs); the toast comes once the discard
+  // has landed, so an Undo can't be overwritten by it.
+  const tHeader = useTranslations("editorHeader");
+  const discardDraft = useMutation({
+    mutationFn: async () => {
+      // The whole content (text, geometry, transition, canvases, duration).
+      const kept = builderRef.current?.getCurrentPage() ?? null;
+      const pending = queryClient.getQueryData<PageDraft | null>(ideKeys.draft(pageId));
+      // A draft the hub could not delete is not discarded: say so and keep the
+      // edits (should-fix 2). One already gone (404) is what was asked.
+      if (pending) {
+        await pageHistoryApi.discardDraft(pageId, pending.revision).catch((error: unknown) => {
+          if (!(error instanceof ApiError && error.status === 404)) throw error;
+        });
+      }
+      queryClient.setQueryData(ideKeys.draft(pageId), null);
+      setRestored(null);
+      invalidateHistory();
+      await builderRef.current?.discardContent();
+      return kept;
+    },
+    onError: () => toast.error(tHeader("discardFailed")),
+    onSuccess: (kept) => {
+      if (!kept) return;
+      toast(tHeader("draftDiscarded"), {
+        // M2: one per page, and gone with the editor its Undo writes into.
+        id: discardedToastId(pageId),
+        duration: 8000,
+        action: {
+          label: tHeader("undo"),
+          onClick: () => builderRef.current?.applyContent(kept as unknown as PageContent),
+        },
+      });
+    },
+  });
+  useEffect(() => () => void toast.dismiss(discardedToastId(pageId)), [pageId]);
+  const { mutateAsync: discardDraftAsync } = discardDraft;
   const discardRestored = useCallback(async () => {
+    await discardDraftAsync().catch(() => undefined);
+  }, [discardDraftAsync]);
+
+  /**
+   * X-2: the hub draft holds exactly the editor's content right now (read at
+   * call time, not from the last poll), so leaving loses nothing.
+   */
+  const draftHoldsEdits = useCallback(() => {
     const pending = queryClient.getQueryData<PageDraft | null>(ideKeys.draft(pageId));
-    if (pending) await pageHistoryApi.discardDraft(pageId, pending.revision).catch(() => undefined);
-    queryClient.setQueryData(ideKeys.draft(pageId), null);
-    setRestored(null);
-    invalidateHistory();
-    await builderRef.current?.discardContent();
-  }, [queryClient, pageId, builderRef, invalidateHistory]);
+    const current = builderRef.current?.getCurrentPage();
+    return !!pending && !!current && draftContentKey(pending.content) === draftContentKey(current);
+  }, [queryClient, pageId, builderRef]);
 
   /** The leave guard's "Discard changes": drop the draft this session owns, if any. */
   const discardOwnedDraft = useCallback(async () => {
@@ -437,6 +526,8 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     editState,
     display,
     problems,
+    /** Z-9: the first check has answered, so the problem count is a count (not a 0 that turns into 2). */
+    problemsChecked: validation.data !== undefined,
     warnings,
     validationError: validation.isError,
     saveDraft,
@@ -450,8 +541,11 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     draftInStep,
     /** Unsaved edits that autosave leaves alone: a draft from elsewhere is waiting (History). */
     autosavePaused: builder.unsaved && !!hubDraft && !draftInStep && !ownsDraft,
+    /** Autosave's last write failed and it is retrying ("Couldn't save draft · retrying"). */
+    autosaveFailed: autosaveFailed && builder.unsaved && !draftInStep,
     discardRestored,
     discardOwnedDraft,
+    draftHoldsEdits,
   };
 }
 

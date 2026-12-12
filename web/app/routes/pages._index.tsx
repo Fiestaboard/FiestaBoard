@@ -29,6 +29,7 @@ import { toast } from "sonner";
 
 import { LibraryViewToggle } from "@/components/library-view-toggle";
 import type { ViewMode } from "@/components/page-grid-selector";
+import { useRememberLibraryReturn, useRestoreLibraryReturn } from "@/components/pages/library-return";
 import { PageCardMenu } from "@/components/pages/page-card-menu";
 import { useBoardSettings, usePages } from "@/hooks/use-board";
 import { queryKeys } from "@/hooks/use-board";
@@ -186,11 +187,15 @@ export default function PagesPage() {
     } catch {}
   }, []);
 
+  // Back from the editor finds the library where it was, focus on the card (X-10).
+  const rememberReturn = useRememberLibraryReturn();
+  useRestoreLibraryReturn();
   const handleSelectPage = useCallback(
     (pageId: string) => {
+      rememberReturn(pageId);
       push(`/pages/edit/${pageId}`);
     },
-    [push],
+    [push, rememberReturn],
   );
 
   const handleCreateNew = useCallback(() => {
@@ -300,7 +305,11 @@ export default function PagesPage() {
       <PageSection {...anchorProps("pages.root")}>
         <PageGridSelector
           onSelectPage={handleSelectPage}
-          renderPageActions={(page, card) => <PageCardMenu page={page}>{card}</PageCardMenu>}
+          renderPageActions={(page, card, state) => (
+            <PageCardMenu page={page} state={state}>
+              {card}
+            </PageCardMenu>
+          )}
           label={null}
           showActiveIndicator={false}
           showCollections={false}
