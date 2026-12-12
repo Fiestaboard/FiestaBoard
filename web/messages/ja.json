@@ -4349,7 +4349,13 @@
     "showingNowGroup": "表示中",
     "overrideUntil": "{board} に {time} まで",
     "overrideUntilCancel": "{board} に停止するまで",
-    "stopShowing": "停止"
+    "stopShowing": "停止",
+    "showingPinned": "{board}に表示中 · 変更するまで",
+    "pinnedOn": "{board}に固定 · 変更するまで",
+    "changePinned": "ページを変更…",
+    "stopFailed": "{board}で停止できませんでした。まだ表示されています。",
+    "substitutionSpace": "スペース",
+    "substitutionDropped": "{from}は省略"
   },
   "formulaIde": {
     "atomValue": "= {value}",

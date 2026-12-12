@@ -4349,7 +4349,13 @@
     "showingNowGroup": "Şu an gösteriliyor",
     "overrideUntil": "{board} üzerinde {time} saatine kadar",
     "overrideUntilCancel": "{board} üzerinde sen durdurana kadar",
-    "stopShowing": "Durdur"
+    "stopShowing": "Durdur",
+    "showingPinned": "Şu an {board} üzerinde · siz değiştirene kadar",
+    "pinnedOn": "{board} üzerinde sabit · siz değiştirene kadar",
+    "changePinned": "Sayfayı değiştir…",
+    "stopFailed": "{board} üzerinde durdurulamadı. Hâlâ orada gösteriliyor.",
+    "substitutionSpace": "boşluk",
+    "substitutionDropped": "{from} atlandı"
   },
   "formulaIde": {
     "atomValue": "= {value}",

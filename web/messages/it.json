@@ -4349,7 +4349,13 @@
     "showingNowGroup": "In mostra ora",
     "overrideUntil": "Su {board} fino alle {time}",
     "overrideUntilCancel": "Su {board} finché non la interrompi",
-    "stopShowing": "Interrompi"
+    "stopShowing": "Interrompi",
+    "showingPinned": "In mostra su {board} ora · finché non la cambi",
+    "pinnedOn": "Fissata su {board} · finché non la cambi",
+    "changePinned": "Cambia pagina…",
+    "stopFailed": "Impossibile fermarla su {board}. È ancora in mostra lì.",
+    "substitutionSpace": "spazio",
+    "substitutionDropped": "{from} omesso"
   },
   "formulaIde": {
     "atomValue": "= {value}",
