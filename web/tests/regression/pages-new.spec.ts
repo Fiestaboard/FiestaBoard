@@ -64,7 +64,7 @@ test.describe("regression: pages.new", () => {
   });
 
   /** UX node: pages.new.draft-restored */
-  test("pages.new.draft-restored — saved draft restores banner", async ({ page }) => {
+  test("pages.new.draft-restored — a saved draft says so in the state line", async ({ page }) => {
     await page.addInitScript(() => {
       const draft = {
         name: "Restored Draft",
@@ -76,7 +76,12 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeVisible({ timeout: 10_000 });
+    // F7-2 (483:79151): the notice is the state line, with its way out; no banner.
+    await expect(page.getByTestId("page-editor-save-state").locator("visible=true")).toContainText(
+      "Restored what you were typing",
+      { timeout: 10_000 },
+    );
+    await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
   });
 
   /** UX node: pages.new.fresh-skips-draft */
@@ -92,7 +97,9 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new?fresh=1");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('[contenteditable="true"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Restored what you were typing")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start fresh" })).toHaveCount(0);
   });
 
   /** UX node: pages.new.live-output-on */

@@ -299,6 +299,8 @@ test.describe("coarse pointer (FABLE-2698 M3)", () => {
       await openNew(page, width, "SECOND TRY");
       await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
       expect(await cardTop(page)).toBe(freshTop);
+      // BB-B-4 (editor-phone-layout): on a phone the preview still docks under 100 px.
+      if (width < 640) expect((await page.locator("#page-editor-preview").boundingBox())!.y).toBeLessThan(100);
     });
   }
 });

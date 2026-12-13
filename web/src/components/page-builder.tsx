@@ -3947,18 +3947,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       else focusTemplate();
     });
   };
-  // `line`: the desktop meta line (24 px box, 44 to a finger). `row`: the docked
-  // state rows, which are 44 px to a finger and hold the whole target; to a mouse
-  // the box grows down (24 px), never up into the name (FABLE-2698 M3).
-  const startFreshButton = (fit: "line" | "row") => (
+  // `line`: the desktop meta line (24 px box, 44 to a finger). `row`: the tablet
+  // state row, 44 px to a finger, holding the whole target. `phone`: the phone's
+  // 32 px row; to a finger the target is 44 px from 2 px under Show now to 4 px
+  // into the dock's padding, so the preview still docks under 100 px (BB-B-4).
+  // To a mouse the docked box grows down (24 px), never up into the name
+  // (FABLE-2698 M3).
+  const startFreshButton = (fit: "line" | "row" | "phone") => (
     <button
       type="button"
       onClick={startFresh}
       data-testid="page-editor-start-fresh"
       // A text button in the line: underlined, one Tab stop, 44 px tall to a finger.
       className={cn(
-        "pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:-inset-y-3.5",
-        fit === "line" ? "before:-inset-y-1" : "before:top-0 before:-bottom-2",
+        "pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        fit === "line"
+          ? "before:-inset-y-1 pointer-coarse:before:-inset-y-3.5"
+          : fit === "row"
+            ? "before:top-0 before:-bottom-2 pointer-coarse:before:-inset-y-3.5"
+            : "before:top-0 before:-bottom-2 pointer-coarse:before:-top-3 pointer-coarse:before:-bottom-4",
       )}
     >
       {tHeader("startFresh")}
@@ -4308,7 +4315,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 // in every state, so the notice coming or going moves nothing.
                 dockedPreview
                   ? sheetPickers
-                    ? "h-21 py-1 pointer-coarse:h-27"
+                    ? "h-21 py-1 pointer-coarse:h-24"
                     : "h-16 py-1 pointer-coarse:h-23"
                   : "h-14 lg:min-h-16 py-0",
               )}
@@ -4589,7 +4596,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   // A finger's 44 px row in every state (FABLE-2698 M3); with the notice the
                   // row does not clip, so Start fresh's target is whole.
                   className={cn(
-                    "pointer-events-none block h-5 px-1.5 font-mono leading-5 pointer-coarse:h-11 pointer-coarse:leading-11",
+                    "pointer-events-none block h-5 px-1.5 font-mono leading-5 pointer-coarse:h-8 pointer-coarse:leading-8",
                     restoredNotice && !draftState?.label ? "overflow-visible" : "truncate",
                   )}
                   title={phoneStateTitle}
@@ -4608,7 +4615,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
                         {" · "}
                       </Text>
-                      {startFreshButton("row")}
+                      {startFreshButton("phone")}
                     </Text>
                   ) : (
                     phoneState
@@ -5123,7 +5130,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
                           ? sheetPickers
-                            ? "top-21 scroll-mt-21 px-0 pointer-coarse:top-27 pointer-coarse:scroll-mt-27"
+                            ? "top-21 scroll-mt-21 px-0 pointer-coarse:top-24 pointer-coarse:scroll-mt-24"
                             : "top-16 scroll-mt-16 px-0 pointer-coarse:top-23 pointer-coarse:scroll-mt-23"
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
