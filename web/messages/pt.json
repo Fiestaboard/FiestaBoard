@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Explorar as Seleções da equipa",
     "replay": "Repetir",
     "replayHint": "Reproduzir a animação das palhetas",
+    "replayHintLed": "Reproduzir a transição do ecrã",
     "previewTarget": "Destino da pré-visualização",
     "previewTargetTrigger": "Pré-visualizar em {target}",
     "discardDraft": "Descartar",

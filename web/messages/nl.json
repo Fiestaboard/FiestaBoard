@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Aanbevolen inhoud bekijken",
     "replay": "Afspelen",
     "replayHint": "Split-flap-animatie afspelen",
+    "replayHintLed": "Overgang van het scherm afspelen",
     "previewTarget": "Voorbeelddoel",
     "previewTargetTrigger": "Voorbeeld op {target}",
     "discardDraft": "Verwerpen",

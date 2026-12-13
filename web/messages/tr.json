@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Ekip Seçimlerine göz at",
     "replay": "Yeniden oynat",
     "replayHint": "Kanatçık animasyonunu oynat",
+    "replayHintLed": "Ekranın geçişini oynat",
     "previewTarget": "Önizleme hedefi",
     "previewTargetTrigger": "{target} üzerinde önizle",
     "discardDraft": "At",

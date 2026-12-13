@@ -43,11 +43,14 @@ vi.mock("@/lib/api", async () => {
 
 // What the editor hands its board: the message and the canvas layers.
 const shown: Array<{ message?: string | null; layers?: unknown }> = [];
+// And whether it may animate the change, with the board's transition.
+const motion: Array<{ message?: string | null; animate?: boolean; transition?: string | null }> = [];
 vi.mock("@/components/device-preview", async () => {
   const actual = await vi.importActual<typeof import("@/components/device-preview")>("@/components/device-preview");
   return {
     DevicePreview: (props: Parameters<typeof actual.DevicePreview>[0]) => {
       shown.push({ message: props.message, layers: props.layers });
+      motion.push({ message: props.message, animate: props.animate, transition: props.transition });
       return <actual.DevicePreview {...props} />;
     },
   };
@@ -373,5 +376,60 @@ describe("PageBuilder's pinned LED preview on a phone (LED-A · L1-4)", () => {
     await waitFor(() => expect(shown.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
     expect(screen.queryByRole("button", { name: "Enlarge the board" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("led-preview-cap-caption")).not.toBeInTheDocument();
+  });
+});
+
+describe("PageBuilder's LED preview motion (D7)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    motion.length = 0;
+    localStorage.clear();
+    // A desktop: the phone describe's matchMedia spy must not carry over.
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  // D7 on an LED board: the kit plays the device's flip on every message
+  // change unless told not to, which scrambled the preview on each keystroke.
+  it("snaps the LED preview while editing", async () => {
+    renderEditor();
+    await waitFor(() => expect(motion.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
+    expect(motion.filter((m) => m.message === RENDERED).every((m) => m.animate === false)).toBe(true);
+  });
+
+  it("Replay plays the board's own transition on the LED preview", async () => {
+    vi.mocked(api.getBoardSettings).mockResolvedValue({ ...settings, boards: [{ ...PIXOO, transition: "cascade" }] });
+    const user = userEvent.setup();
+    renderEditor();
+    await waitFor(() => expect(motion.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
+    const replay = await screen.findByRole("button", { name: "Replay" });
+    // An LED board has no flaps: the hint names what plays.
+    expect(replay).toHaveAttribute("title", "Play the display's transition");
+    await user.click(replay);
+    await waitFor(() => expect(motion.at(-1)).toEqual({ message: RENDERED, animate: true, transition: "cascade" }));
+    // It starts from a blank board, so every cell plays.
+    expect(motion.some((m) => m.message === "" && m.animate === false)).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { memo } from "react";
 import { DevicePreview } from "@/components/device-preview";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { resolveCode62Glyph, useBoardCurrentMessage } from "@/hooks/use-board";
+import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useTranslations } from "@/i18n/translations";
 import type { BoardInstance } from "@/lib/api";
 import { resolveBoardModel } from "@/lib/device-preview";
@@ -38,6 +39,9 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
   // board would replay the animation on each poll; once a read has failed,
   // it stays a still (empty) board. A paused board never animates.
   const loading = isLoading && !paused && errorUpdateCount === 0;
+  // An LED display plays its transition on its own page only; the list's
+  // thumbnails snap, as its split-flap thumbnails are static.
+  const animationsOn = useBoardAnimationsEnabled();
   const message = state?.message ?? null;
   // A rich board's frame as its cells (colour, case, icons), when it was sent with them.
   const cells = message !== null ? (state?.cells as BoardCellGrid | undefined) : undefined;
@@ -48,6 +52,8 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
       message={message}
       cells={cells}
       size={size}
+      animate={size !== "sm" && animationsOn}
+      transition={board.transition}
     >
       <ScaledBoardDisplay
         // The /displays list ("sm") is a wall of thumbnails: static tiles, no

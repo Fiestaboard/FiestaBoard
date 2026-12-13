@@ -218,7 +218,13 @@ import {
   usedLineCount,
 } from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
-import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
+import {
+  boardForShape,
+  isLedModel,
+  ledEditorCharacterSet,
+  ledTransitionPlays,
+  resolveBoardModel,
+} from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
 import {
   ariaKeyShortcuts,
@@ -3879,7 +3885,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const boardAnimationsEnabled = useBoardAnimationsEnabled();
   // Nothing to replay when the user's settings (or reduced motion) turn the flaps off.
   // While drawing Replay stays, disabled with a reason, so the card keeps its height (X-6, 437:72076).
-  const showsReplay = boardAnimationsEnabled && !baselineDisplay && !isLedModel(previewModel);
+  // An LED board replays its own transition (Displays › Transition); one set to
+  // (or only able to) snap has nothing to replay.
+  const showsReplay =
+    boardAnimationsEnabled &&
+    !baselineDisplay &&
+    (!isLedModel(previewModel) || ledTransitionPlays(previewModel, previewBoard?.transition));
   const canReplay = showsReplay && !drawMode;
   const previewTargetModel = boardMeta(previewBoard ?? undefined, {
     deviceType,
@@ -5571,7 +5582,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             size="sm"
                             onClick={previewReplay.replay}
                             disabled={!canReplay}
-                            title={canReplay ? tTouch("replayHint") : undefined}
+                            title={
+                              canReplay ? tTouch(isLedModel(previewModel) ? "replayHintLed" : "replayHint") : undefined
+                            }
                             data-testid="preview-replay"
                             // The disabled Replay still takes the hover that says why (DisabledToolReasons).
                             className="disabled:pointer-events-auto disabled:cursor-not-allowed"
@@ -5738,7 +5751,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     model={drawMode ? null : previewModel}
                                     ledLayout={previewBoard?.led_layout}
                                     layers={drawMode ? undefined : previewLayers}
-                                    message={shownPreviewMessage}
+                                    // D7 on an LED board too: edits snap, only Replay plays.
+                                    message={drawMode ? shownPreviewMessage : previewReplay.message}
+                                    animate={!drawMode && previewReplay.animate}
+                                    transition={previewBoard?.transition}
                                     size={dockedPreview ? "sm" : "md"}
                                   >
                                     <ScaledBoardDisplay

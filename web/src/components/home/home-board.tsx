@@ -73,6 +73,12 @@ export interface HomeBoardProps {
    * about (X-11). A scrolling preview there cropped the very board in question.
    */
   fit?: boolean;
+  /**
+   * An LED board: play the display's transition on a message change. Only the
+   * live board asks (with the user's board animations on); a dialog's preview
+   * snaps. A split-flap board keeps its own animation setting.
+   */
+  animate?: boolean;
 }
 
 /**
@@ -100,6 +106,7 @@ export function HomeBoard({
   layout,
   announceUpdates = false,
   fit = false,
+  animate = false,
 }: HomeBoardProps) {
   return (
     <DevicePreview
@@ -111,6 +118,8 @@ export function HomeBoard({
       size={size}
       previewLabel={previewLabel}
       announceUpdates={announceUpdates}
+      animate={animate}
+      transition={board?.transition}
     >
       <ScaledBoardDisplay
         message={message}

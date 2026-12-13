@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "浏览团队精选",
     "replay": "重播",
     "replayHint": "播放翻牌动画",
+    "replayHintLed": "播放显示屏的过渡效果",
     "previewTarget": "预览目标",
     "previewTargetTrigger": "在 {target} 上预览",
     "discardDraft": "放弃",

@@ -1,6 +1,6 @@
 "use client";
 
-import { type BoardCellGrid, type DeviceModel, DisplayPreview } from "@fiestaboard/ui";
+import { type BoardCellGrid, type DeviceModel, DisplayPreview, type LedTransitionId } from "@fiestaboard/ui";
 import { memo, type ReactNode, useCallback } from "react";
 
 import { useTranslations } from "@/i18n/translations";
@@ -32,6 +32,18 @@ export interface DevicePreviewProps {
    */
   /** Announce changes through a polite live region (the live board only). */
   announceUpdates?: boolean;
+  /**
+   * An LED board: let a message change play `transition`. Off by default, so
+   * the change snaps — a preview that is being edited, or a thumbnail, never
+   * scrambles through a flip (D7). Ignored for a split-flap board, whose
+   * `children` keep their own animation setting.
+   */
+  animate?: boolean;
+  /**
+   * The board's transition choice (`transition` from the API, Displays ›
+   * Transition); `null` or unset plays the device's default. Only with `animate`.
+   */
+  transition?: string | null;
   children: ReactNode;
 }
 
@@ -55,6 +67,8 @@ export const DevicePreview = memo(function DevicePreview({
   previewLabel,
   ledLayout,
   announceUpdates,
+  animate = false,
+  transition,
   children,
 }: DevicePreviewProps) {
   const t = useTranslations("boardDisplay");
@@ -73,6 +87,8 @@ export const DevicePreview = memo(function DevicePreview({
       messageLabel={messageLabel}
       emptyLabel={t("empty")}
       announceUpdates={announceUpdates}
+      // Unset lets the kit play the device's default; a stale id falls back there too.
+      transition={animate ? ((transition || undefined) as LedTransitionId | undefined) : "none"}
     />
   );
 });

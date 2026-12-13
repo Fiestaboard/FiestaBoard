@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Посмотреть подборку команды",
     "replay": "Повтор",
     "replayHint": "Воспроизвести анимацию табло",
+    "replayHintLed": "Воспроизвести переход дисплея",
     "previewTarget": "Цель предпросмотра",
     "previewTargetTrigger": "Предпросмотр на {target}",
     "discardDraft": "Отменить",
