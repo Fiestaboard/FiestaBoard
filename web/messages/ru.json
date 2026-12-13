@@ -4020,7 +4020,10 @@
     "deleteDescription": "Это нельзя отменить.",
     "deleteAction": "Удалить страницу",
     "alreadySaved": "Уже сохранено · {time}",
-    "alreadySavedNoTime": "Уже сохранено"
+    "alreadySavedNoTime": "Уже сохранено",
+    "restoredTyping": "Восстановлено то, что вы вводили",
+    "restoredShort": "Восстановлено",
+    "startFresh": "Начать заново"
   },
   "phonePairing": {
     "title": "Подключить телефон",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "У {board} {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
     "pastBoardRowsNoBoard": "У табло {rows, plural, one {# ряд} few {# ряда} many {# рядов} other {# ряда}}.",
     "pastBoardDelete": "Удалить строки {start}–{end}",
-    "pastBoardDeleteOne": "Удалить строку {line}"
+    "pastBoardDeleteOne": "Удалить строку {line}",
+    "overflowShortenBy": "или сократите на {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE создателя",

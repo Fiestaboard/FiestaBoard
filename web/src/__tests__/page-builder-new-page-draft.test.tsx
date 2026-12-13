@@ -177,3 +177,74 @@ describe("an empty new page (FABLE-2684 M1)", () => {
     await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull(), { timeout: 2500 });
   });
 });
+
+// F7-2 (Figma 483:79151): the notice is the state line, with its way out.
+// No banner row; "Start fresh" empties the template in one step and drops the
+// kept text; the next edit ends the notice.
+describe("a restored new page (F7-2)", () => {
+  const seed = (line: string) =>
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        name: "",
+        templateLines: [line, "", "", "", "", ""],
+        lineAlignments: left.map((l) => l.alignment),
+        lineWrapEnabled: left.map((l) => l.wrap),
+        timestamp: Date.now(),
+      }),
+    );
+  const stateLine = () => screen.getAllByTestId("page-editor-save-state")[0];
+
+  it("says it in the state line, not in a banner", async () => {
+    seed("REMEMBER ME");
+    renderNewPage();
+    await waitFor(() => expect(stateLine()).toHaveTextContent("Restored what you were typing"));
+    expect(screen.queryByText(/It isn.t saved yet/)).toBeNull();
+    expect(screen.getAllByText(/Restored what you were typing/)).toHaveLength(1);
+  });
+
+  it("offers Start fresh, which drops the kept text and says Unsaved", async () => {
+    seed("REMEMBER ME");
+    const confirm = vi.spyOn(window, "confirm");
+    renderNewPage();
+    const startFresh = await screen.findByRole("button", { name: "Start fresh" });
+    act(() => startFresh.click());
+    await waitFor(() => expect(stateLine()).toHaveTextContent(/^Unsaved$/));
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start fresh" })).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it("goes back to Unsaved on the next edit, keeping the text", async () => {
+    seed("REMEMBER ME");
+    const ref = renderNewPage();
+    await waitFor(() => expect(stateLine()).toHaveTextContent("Restored what you were typing"));
+    type(ref, "REMEMBER ME TOO");
+    await waitFor(() => expect(stateLine()).toHaveTextContent(/^Unsaved$/));
+    expect(screen.queryByRole("button", { name: "Start fresh" })).toBeNull();
+  });
+
+  it("asks nothing on a reload straight after the restore", async () => {
+    seed("REMEMBER ME");
+    renderNewPage();
+    await waitFor(() => expect(stateLine()).toHaveTextContent("Restored what you were typing"));
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+// F7-4 (d): a new page's meta is the saved page's, in the saved order.
+describe("a new page's meta (F7-4)", () => {
+  it("reads size, then the board, then the state", async () => {
+    vi.mocked(api.getBoardSettings).mockResolvedValue({
+      board_type: "black",
+      boards: [{ id: "kitchen", name: "Kitchen", device_type: "flagship", enabled: true }],
+      devices: ["flagship"],
+    } as never);
+    renderNewPage();
+    const meta = await screen.findByTestId("page-editor-meta");
+    await waitFor(() => expect(meta).toHaveTextContent(/^Flagship 22 × 6 · Kitchen · Unsaved$/));
+  });
+});

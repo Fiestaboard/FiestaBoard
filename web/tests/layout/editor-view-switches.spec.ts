@@ -181,9 +181,15 @@ for (const width of [900, 768]) {
       const card = (await preview(page).boundingBox())!;
       const more = (await preview(page).getByRole("button", { name: "More", exact: true }).boundingBox())!;
       const view = (await viewButton(page).boundingBox())!;
-      const pills = (await preview(page).locator('[data-slot="board-preview-mode-toggle"]').boundingBox())!;
       expect(more.x + more.width, "More's right edge").toBeLessThanOrEqual(card.x + card.width + 0.5);
-      expect(view.x, "View after the pills").toBeGreaterThanOrEqual(pills.x + pills.width - 0.5);
+      // F7-5: the pills only where Fit is smaller than actual size (always Den TV;
+      // Kitchen only where the preview is narrower than its 22 columns).
+      const pillsLocator = preview(page).locator('[data-slot="board-preview-mode-toggle"]');
+      if (kind === "panel") await expect(pillsLocator).toHaveCount(1);
+      if ((await pillsLocator.count()) > 0) {
+        const pills = (await pillsLocator.boundingBox())!;
+        expect(view.x, "View after the pills").toBeGreaterThanOrEqual(pills.x + pills.width - 0.5);
+      }
       // A fine pointer keeps the 1024 size.
       expect(Math.round(view.height)).toBe(32);
     });

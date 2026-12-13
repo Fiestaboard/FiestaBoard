@@ -271,7 +271,8 @@ for (const theme of ["light", "dark"] as const) {
       await view.click();
       await page.getByRole("menuitemradio", { name: "Tile md" }).click();
       await expect(viewport).toHaveAttribute("data-mode", "actual");
-      await expect(indicator(page)).toContainText(/Columns 1–\d+ of 96/);
+      // F7-4 (c): the board says the caption's words ("actual size · columns 1–16 of 96").
+      await expect(indicator(page)).toContainText(/columns 1–\d+ of 96/);
       await expect(preview.locator('[data-slot="complex-preview-overview"]')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       await view.click();
@@ -298,14 +299,18 @@ for (const theme of ["light", "dark"] as const) {
         ]);
         expect(metaBox!.y).toBeGreaterThan(cardBox!.y);
         expect(metaBox!.y + metaBox!.height).toBeLessThanOrEqual(rowBox!.y);
-        await expect(meta).toHaveText("4 / 6 lines · Ln 1, Col 1");
+        // F7-3 (481:79121): the count is in the card's last row; the header keeps Ln, Col.
+        await expect(meta).toHaveText("Ln 1, Col 1");
+        await expect(page.locator('[data-slot="chip-readout"]').getByTestId("template-line-count")).toHaveText(
+          "4 / 6 lines",
+        );
         await page.locator('[contenteditable="true"]').click();
         await page.keyboard.press("Control+Home");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("End");
-        await expect(meta).toHaveText(/4 \/ 6 lines · Ln 4, Col \d+/);
+        await expect(meta).toHaveText(/^Ln 4, Col \d+$/);
         // The header never changes height as the caret moves.
         expect((await meta.boundingBox())!.height).toBe(metaBox!.height);
       });
@@ -443,7 +448,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByRole("textbox", { name: "Go to row and column" })).toHaveCount(0);
         const viewport = page.locator('[data-slot="editor-preview"] [data-slot="board-viewport"]');
         await expect(viewport).toHaveAttribute("data-mode", "fit");
-        await expect(indicator(page)).toContainText("Overview · 96 columns");
+        // F7-4 (c): the caption's words, not the kit's "Overview · 96 columns · tap …".
+        await expect(indicator(page)).toContainText("overview, 96 columns · Actual size to read");
         await finish(page, testInfo, `impl-${width}-${theme}-big-board`);
         await actualSize(page).click();
         await expect(viewport).toHaveAttribute("data-mode", "actual");
@@ -471,10 +477,11 @@ for (const theme of ["light", "dark"] as const) {
           "data-mode",
           "fit",
         );
-        await expect(indicator(page)).toContainText("Overview · 29 columns");
+        // F7-4 (c): the caption's words.
+        await expect(indicator(page)).toContainText("overview, 29 columns · Actual size to read");
         await finish(page, testInfo, `impl-${width}-${theme}-den-tv`);
         await actualSize(page).click();
-        await expect(indicator(page)).toContainText(/Columns 1–\d+ of 29/);
+        await expect(indicator(page)).toContainText(/columns 1–\d+ of 29/);
       });
     }
 

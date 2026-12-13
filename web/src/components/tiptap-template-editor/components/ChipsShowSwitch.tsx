@@ -23,7 +23,15 @@ import { cn } from "@/lib/utils";
 import { type ChipsShow, setChipsShow, useChipsShow } from "../chips-show";
 import { SegmentSwitch } from "./SegmentSwitch";
 
-function Segments({ plain, className }: { plain: boolean; className?: string }) {
+function Segments({
+  plain,
+  className,
+  appearance,
+}: {
+  plain: boolean;
+  className?: string;
+  appearance?: "filled" | "muted";
+}) {
   const t = useTranslations("templateCard");
   const show = useChipsShow();
   return (
@@ -31,6 +39,7 @@ function Segments({ plain, className }: { plain: boolean; className?: string }) 
       aria-label={t("chipsShow")}
       data-slot="chips-show-switch"
       className={className}
+      appearance={appearance}
       disabled={plain}
       value={plain ? null : show}
       onValueChange={setChipsShow}
@@ -90,24 +99,32 @@ function CompactToggle({ always }: { always: boolean }) {
 export function ChipsShowSwitch({
   plain = false,
   alwaysInHeader = false,
+  placed = false,
 }: {
   plain?: boolean;
   /** Keep the one toggle at every header width (the host sets it from 1280 px). */
   alwaysInHeader?: boolean;
+  /**
+   * F7-3: the host has measured the header and decided it holds the segments
+   * (one test for both view switches), so they draw whatever the container
+   * query would say, and there is no compact toggle.
+   */
+  placed?: boolean;
 }) {
   const t = useTranslations("templateCard");
+  const inHeader = placed ? "flex" : IN_HEADER;
   if (!plain)
     return (
       <>
-        <Segments plain={false} className={IN_HEADER} />
-        <CompactToggle always={alwaysInHeader} />
+        <Segments plain={false} className={inHeader} />
+        {!placed && <CompactToggle always={alwaysInHeader} />}
       </>
     );
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Flex tabIndex={0} aria-label={t("chipsShowInRich")} className={cn("rounded-md", IN_HEADER)}>
+          <Flex tabIndex={0} aria-label={t("chipsShowInRich")} className={cn("rounded-md", inHeader)}>
             <Segments plain />
           </Flex>
         </TooltipTrigger>
@@ -128,7 +145,8 @@ export function ChipsShowMoreRow({ plain = false }: { plain?: boolean }) {
       <ListRow
         title={t("chipsShow")}
         description={plain ? t("chipsShowInRich") : t("chipsShowHint")}
-        trailing={<Segments plain={plain} />}
+        // F7-6: More draws its two switches in one style, Live | Sample | Missing's.
+        trailing={<Segments plain={plain} appearance="muted" />}
       />
     </ListRowItem>
   );

@@ -4020,7 +4020,10 @@
     "deleteDescription": "You can’t undo this.",
     "deleteAction": "Delete page",
     "alreadySaved": "Already saved · {time}",
-    "alreadySavedNoTime": "Already saved"
+    "alreadySavedNoTime": "Already saved",
+    "restoredTyping": "Restored what you were typing",
+    "restoredShort": "Restored",
+    "startFresh": "Start fresh"
   },
   "phonePairing": {
     "title": "Connect a phone",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} has {rows, plural, one {# row} other {# rows}}.",
     "pastBoardRowsNoBoard": "The board has {rows, plural, one {# row} other {# rows}}.",
     "pastBoardDelete": "Delete lines {start}–{end}",
-    "pastBoardDeleteOne": "Delete line {line}"
+    "pastBoardDeleteOne": "Delete line {line}",
+    "overflowShortenBy": "or shorten it by {cut}"
   },
   "creatorIde": {
     "regionLabel": "Creator IDE",

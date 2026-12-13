@@ -4020,7 +4020,10 @@
     "deleteDescription": "Das lässt sich nicht rückgängig machen.",
     "deleteAction": "Seite löschen",
     "alreadySaved": "Bereits gespeichert · {time}",
-    "alreadySavedNoTime": "Bereits gespeichert"
+    "alreadySavedNoTime": "Bereits gespeichert",
+    "restoredTyping": "Wiederhergestellt, was du getippt hast",
+    "restoredShort": "Wiederhergestellt",
+    "startFresh": "Neu beginnen"
   },
   "phonePairing": {
     "title": "Smartphone verbinden",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} hat {rows, plural, one {# Reihe} other {# Reihen}}.",
     "pastBoardRowsNoBoard": "Die Tafel hat {rows, plural, one {# Reihe} other {# Reihen}}.",
     "pastBoardDelete": "Zeilen {start}–{end} löschen",
-    "pastBoardDeleteOne": "Zeile {line} löschen"
+    "pastBoardDeleteOne": "Zeile {line} löschen",
+    "overflowShortenBy": "oder um {cut} kürzen"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

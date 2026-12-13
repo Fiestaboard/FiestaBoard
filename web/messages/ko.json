@@ -4020,7 +4020,10 @@
     "deleteDescription": "되돌릴 수 없습니다.",
     "deleteAction": "페이지 삭제",
     "alreadySaved": "이미 저장됨 · {time}",
-    "alreadySavedNoTime": "이미 저장됨"
+    "alreadySavedNoTime": "이미 저장됨",
+    "restoredTyping": "입력하던 내용을 복원했습니다",
+    "restoredShort": "복원됨",
+    "startFresh": "새로 시작"
   },
   "phonePairing": {
     "title": "휴대폰 연결",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board}에는 {rows, plural, other {#행}}이 있습니다.",
     "pastBoardRowsNoBoard": "보드에는 {rows, plural, other {#행}}이 있습니다.",
     "pastBoardDelete": "{start}–{end}줄 삭제",
-    "pastBoardDeleteOne": "{line}줄 삭제"
+    "pastBoardDeleteOne": "{line}줄 삭제",
+    "overflowShortenBy": "또는 {cut}자 줄이기"
   },
   "creatorIde": {
     "regionLabel": "크리에이터 IDE",

@@ -4020,7 +4020,10 @@
     "deleteDescription": "Geri alınamaz.",
     "deleteAction": "Sayfayı sil",
     "alreadySaved": "Zaten kaydedildi · {time}",
-    "alreadySavedNoTime": "Zaten kaydedildi"
+    "alreadySavedNoTime": "Zaten kaydedildi",
+    "restoredTyping": "Yazdıklarınız geri yüklendi",
+    "restoredShort": "Geri yüklendi",
+    "startFresh": "Baştan başla"
   },
   "phonePairing": {
     "title": "Telefon bağla",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} {rows, plural, other {# sıra}} içerir.",
     "pastBoardRowsNoBoard": "Pano {rows, plural, other {# sıra}} içerir.",
     "pastBoardDelete": "{start}–{end}. satırları sil",
-    "pastBoardDeleteOne": "{line}. satırı sil"
+    "pastBoardDeleteOne": "{line}. satırı sil",
+    "overflowShortenBy": "ya da {cut} kısaltın"
   },
   "creatorIde": {
     "regionLabel": "Oluşturucu IDE",

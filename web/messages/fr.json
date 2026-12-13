@@ -4020,7 +4020,10 @@
     "deleteDescription": "Action irréversible.",
     "deleteAction": "Supprimer la page",
     "alreadySaved": "Déjà enregistré · {time}",
-    "alreadySavedNoTime": "Déjà enregistré"
+    "alreadySavedNoTime": "Déjà enregistré",
+    "restoredTyping": "Votre saisie a été restaurée",
+    "restoredShort": "Restauré",
+    "startFresh": "Repartir de zéro"
   },
   "phonePairing": {
     "title": "Connecter un téléphone",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} a {rows, plural, one {# rangée} other {# rangées}}.",
     "pastBoardRowsNoBoard": "Le tableau a {rows, plural, one {# rangée} other {# rangées}}.",
     "pastBoardDelete": "Supprimer les lignes {start}–{end}",
-    "pastBoardDeleteOne": "Supprimer la ligne {line}"
+    "pastBoardDeleteOne": "Supprimer la ligne {line}",
+    "overflowShortenBy": "ou raccourcissez-la de {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE du créateur",

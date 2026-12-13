@@ -4020,7 +4020,10 @@
     "deleteDescription": "元に戻せません。",
     "deleteAction": "ページを削除",
     "alreadySaved": "保存済み · {time}",
-    "alreadySavedNoTime": "保存済み"
+    "alreadySavedNoTime": "保存済み",
+    "restoredTyping": "入力中の内容を復元しました",
+    "restoredShort": "復元済み",
+    "startFresh": "最初からやり直す"
   },
   "phonePairing": {
     "title": "スマートフォンを接続",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} は {rows, plural, other {# 段}}です。",
     "pastBoardRowsNoBoard": "ボードは {rows, plural, other {# 段}}です。",
     "pastBoardDelete": "行 {start}–{end} を削除",
-    "pastBoardDeleteOne": "行 {line} を削除"
+    "pastBoardDeleteOne": "行 {line} を削除",
+    "overflowShortenBy": "または {cut} 文字短くする"
   },
   "creatorIde": {
     "regionLabel": "クリエイターIDE",

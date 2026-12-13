@@ -4020,7 +4020,10 @@
     "deleteDescription": "Dit kun je niet ongedaan maken.",
     "deleteAction": "Pagina verwijderen",
     "alreadySaved": "Al opgeslagen · {time}",
-    "alreadySavedNoTime": "Al opgeslagen"
+    "alreadySavedNoTime": "Al opgeslagen",
+    "restoredTyping": "Hersteld wat je aan het typen was",
+    "restoredShort": "Hersteld",
+    "startFresh": "Opnieuw beginnen"
   },
   "phonePairing": {
     "title": "Een telefoon verbinden",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} heeft {rows, plural, one {# rij} other {# rijen}}.",
     "pastBoardRowsNoBoard": "Het bord heeft {rows, plural, one {# rij} other {# rijen}}.",
     "pastBoardDelete": "Regels {start}–{end} verwijderen",
-    "pastBoardDeleteOne": "Regel {line} verwijderen"
+    "pastBoardDeleteOne": "Regel {line} verwijderen",
+    "overflowShortenBy": "of maak hem {cut} korter"
   },
   "creatorIde": {
     "regionLabel": "Creator-IDE",

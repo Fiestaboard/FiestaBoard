@@ -4020,7 +4020,10 @@
     "deleteDescription": "Non si può annullare.",
     "deleteAction": "Elimina pagina",
     "alreadySaved": "Già salvato · {time}",
-    "alreadySavedNoTime": "Già salvato"
+    "alreadySavedNoTime": "Già salvato",
+    "restoredTyping": "Ripristinato ciò che stavi scrivendo",
+    "restoredShort": "Ripristinato",
+    "startFresh": "Ricomincia da capo"
   },
   "phonePairing": {
     "title": "Collega un telefono",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} ha {rows, plural, one {# fila} other {# file}}.",
     "pastBoardRowsNoBoard": "Il tabellone ha {rows, plural, one {# fila} other {# file}}.",
     "pastBoardDelete": "Elimina righe {start}–{end}",
-    "pastBoardDeleteOne": "Elimina riga {line}"
+    "pastBoardDeleteOne": "Elimina riga {line}",
+    "overflowShortenBy": "oppure accorciala di {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE del creatore",

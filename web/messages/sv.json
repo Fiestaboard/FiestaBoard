@@ -4020,7 +4020,10 @@
     "deleteDescription": "Det går inte att ångra.",
     "deleteAction": "Ta bort sida",
     "alreadySaved": "Redan sparad · {time}",
-    "alreadySavedNoTime": "Redan sparad"
+    "alreadySavedNoTime": "Redan sparad",
+    "restoredTyping": "Återställde det du skrev",
+    "restoredShort": "Återställt",
+    "startFresh": "Börja om"
   },
   "phonePairing": {
     "title": "Anslut en telefon",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} har {rows, plural, one {# rad} other {# rader}}.",
     "pastBoardRowsNoBoard": "Tavlan har {rows, plural, one {# rad} other {# rader}}.",
     "pastBoardDelete": "Ta bort rader {start}–{end}",
-    "pastBoardDeleteOne": "Ta bort rad {line}"
+    "pastBoardDeleteOne": "Ta bort rad {line}",
+    "overflowShortenBy": "eller korta den med {cut}"
   },
   "creatorIde": {
     "regionLabel": "Skaparens IDE",

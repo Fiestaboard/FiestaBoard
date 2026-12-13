@@ -237,7 +237,9 @@ test("Wrap on a line with variables pushes the line under it, as one undo step (
   await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
   await page.locator(".ProseMirror").first().focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
+  // Cached validate (30 s) for the original rows: the card is the evidence, not a new request.
+  await expect(card(page).getByText("Moves line 2 down 2 rows")).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Wrap line 1" })).toBeEnabled();
 });
 
 // FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.

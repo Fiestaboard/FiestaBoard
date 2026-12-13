@@ -4020,7 +4020,10 @@
     "deleteDescription": "Não é possível desfazer.",
     "deleteAction": "Excluir página",
     "alreadySaved": "Já guardado · {time}",
-    "alreadySavedNoTime": "Já guardado"
+    "alreadySavedNoTime": "Já guardado",
+    "restoredTyping": "Restaurado o que você estava digitando",
+    "restoredShort": "Restaurado",
+    "startFresh": "Começar do zero"
   },
   "phonePairing": {
     "title": "Conectar um celular",
@@ -4243,7 +4246,8 @@
     "pastBoardRows": "{board} tem {rows, plural, one {# fila} other {# filas}}.",
     "pastBoardRowsNoBoard": "O painel tem {rows, plural, one {# fila} other {# filas}}.",
     "pastBoardDelete": "Excluir linhas {start}–{end}",
-    "pastBoardDeleteOne": "Excluir linha {line}"
+    "pastBoardDeleteOne": "Excluir linha {line}",
+    "overflowShortenBy": "ou encurte em {cut}"
   },
   "creatorIde": {
     "regionLabel": "IDE do criador",
