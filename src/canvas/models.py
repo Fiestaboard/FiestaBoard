@@ -18,8 +18,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, ValidationInfo, field_validator, model_validator
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from src.led.matrix import BOARD_COLORS
 
@@ -145,51 +145,73 @@ _FIELD_LABELS: dict[str, str] = {
     "width": "Line width",
     "angle": "Angle",
     "fill": "Fill",
-    "stroke": "Stroke",
+    "stroke": "Outline",
     "color": "Colour",
-    "from": "From",
-    "to": "To",
+    "from": "From colour",
+    "to": "To colour",
+    "points": "Points",
     "background": "Background",
 }
 
 
-def _field_error(name: str, sentence: str) -> PydanticCustomError:
+def _field_error(name: str, sentence: str, **ctx: Any) -> PydanticCustomError:
     """A refused canvas field, shaped for the editor to show under that field (L1-7).
 
-    Its ``type`` is ``canvas_field``; ``msg`` is one sentence that starts
-    with the field's label and carries no ``Value error,`` prefix; ``ctx``
-    is ``{"field", "label"}``. FastAPI's 422 passes all three through with
-    the ``loc`` that places the field (``…, "shapes", 1, "circle", "r"``).
+    Its ``type`` is ``canvas_field``; ``msg`` is one clause that starts with
+    the field's label, never echoes what was typed and carries no
+    ``Value error,`` prefix; ``ctx`` is ``{"field", "label"}`` plus anything
+    that places it further (a polygon point's ``index`` and ``axis``).
+    FastAPI's 422 passes all of it through with the ``loc`` that places the
+    field (``…, "shapes", 1, "circle", "r"``).
     """
-    return PydanticCustomError("canvas_field", sentence, {"field": name, "label": _FIELD_LABELS.get(name, name)})
+    return PydanticCustomError("canvas_field", sentence, {"field": name, "label": _FIELD_LABELS.get(name, name), **ctx})
+
+
+def _number_error(name: str, label: str, value: Any, **ctx: Any) -> PydanticCustomError | None:
+    """The refusal for *value* in a number field, or ``None`` when it is allowed."""
+    if isinstance(value, bool):
+        return _field_error(name, f"{label} needs a number or one {{{{…}}}} value, not true/false", **ctx)
+    if isinstance(value, int | float):
+        if not math.isfinite(value) or abs(value) > MAX_COORD:
+            return _field_error(name, f"{label} must be between -{MAX_COORD} and {MAX_COORD}", **ctx)
+        return None
+    if is_expression(value):
+        return None
+    return _field_error(name, f"{label} needs a number or one {{{{…}}}} value", **ctx)
 
 
 def _check_num(value: Any, name: str) -> Any:
+    if (error := _number_error(name, _FIELD_LABELS.get(name, name), value)) is not None:
+        raise error
+    return value
+
+
+def _check_point(value: Any, index: int, axis: str) -> Any:
+    label = f"Point {index + 1} {axis.upper()}"
+    if (error := _number_error("points", label, value, index=index, axis=axis)) is not None:
+        raise error
+    return value
+
+
+def _color_error(name: str) -> PydanticCustomError:
+    """One fixed clause for every refused colour: what was typed is never quoted back."""
     label = _FIELD_LABELS.get(name, name)
-    if isinstance(value, bool):
-        raise _field_error(name, f"{label} needs a number or one {{{{…}}}} value, not true/false")
-    if isinstance(value, int | float):
-        if not math.isfinite(value) or abs(value) > MAX_COORD:
-            raise _field_error(name, f"{label} must be between -{MAX_COORD} and {MAX_COORD}")
-        return value
-    if isinstance(value, str) and is_expression(value):
-        return value
-    raise _field_error(name, f"{label} needs a number or one {{{{…}}}} value")
+    noun = "a value" if label == "Colour" else "a colour"
+    return _field_error(name, f"{label} needs {noun} like #ff8800 or red")
 
 
 def _check_color(value: Any, name: str) -> Any:
-    label = _FIELD_LABELS.get(name, name)
     if value is None or is_expression(value):
         return value
     if not isinstance(value, str):
-        raise _field_error(name, f"{label} needs a colour: {_COLOR_HELP}")
+        raise _color_error(name)
     try:
         parse_color(value, palette=None)
-    except ValueError as exc:
+    except ValueError:
         # A single character may be a palette key: the content checks those.
         if len(value.strip()) == 1 and _PALETTE_KEY.fullmatch(value.strip()):
             return value
-        raise _field_error(name, f"{label} needs a colour: {exc}") from None
+        raise _color_error(name) from None
     return value
 
 
@@ -327,7 +349,7 @@ class PolygonShape(_ShapeBase):
         for i, point in enumerate(value):
             if not isinstance(point, list | tuple) or len(point) != 2:
                 raise ValueError(f"points[{i}] must be an [x, y] pair")
-            out.append((_check_num(point[0], f"points[{i}].x"), _check_num(point[1], f"points[{i}].y")))
+            out.append((_check_point(point[0], i, "x"), _check_point(point[1], i, "y")))
         return out
 
 
@@ -433,14 +455,22 @@ class CanvasContent(BaseModel):
                     raise ValueError(
                         f"pixels row {i + 1}: {ch!r} is not in the palette (use a palette key, or '.' for transparent)"
                     )
-        literal = [("background", self.background)] if self.background and not is_expression(self.background) else []
+        # (loc, field, value): a key not in the palette is placed on its field (L1-7).
+        literal: list[tuple[tuple[str | int, ...], str, str]] = (
+            [(("background",), "background", self.background)]
+            if self.background and not is_expression(self.background)
+            else []
+        )
         for i, shape in enumerate(self.shapes):
-            literal += [(f"shapes[{i}].{name}", value) for name, value in shape.colors()]
-        for where, value in literal:
+            literal += [(("shapes", i, shape.type, name), name, value) for name, value in shape.colors()]
+        errors = []
+        for loc, name, value in literal:
             try:
                 parse_color(value, palette)
-            except ValueError as exc:
-                raise ValueError(f"{where}: {exc}") from None
+            except ValueError:
+                errors.append(InitErrorDetails(type=_color_error(name), loc=loc, input=value))
+        if errors:
+            raise ValidationError.from_exception_data(type(self).__name__, errors)
         return self
 
 

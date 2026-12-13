@@ -280,3 +280,14 @@ def test_a_refused_canvas_field_comes_back_as_a_sentence_with_its_place(api):
     assert entry["msg"] == "Radius needs a number or one {{…}} value"
     assert entry["loc"][-3:] == [0, "circle", "r"]
     assert entry["ctx"] == {"field": "r", "label": "Radius"}
+
+
+def test_a_letter_not_in_the_palette_comes_back_placed_on_its_field(api):
+    client, _ = api
+    bad = {**CANVAS, "content": {"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "r"}]}}
+    response = _render(client, board_id="pixoo-1", canvases=[bad])
+    assert response.status_code == 422
+    (entry,) = response.json()["detail"]
+    assert entry["type"] == "canvas_field"
+    assert entry["loc"][-4:] == ["shapes", 0, "rect", "fill"]
+    assert entry["msg"] == "Fill needs a colour like #ff8800 or red"
