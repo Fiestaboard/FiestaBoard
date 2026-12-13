@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Browse Staff Picks",
     "replay": "Replay",
     "replayHint": "Play the split-flap animation",
+    "replayHintLed": "Play the display's transition",
     "previewTarget": "Preview target",
     "previewTargetTrigger": "Preview on {target}",
     "discardDraft": "Discard",

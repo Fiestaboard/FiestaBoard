@@ -43,11 +43,19 @@ vi.mock("@/lib/api", async () => {
 
 // What the editor hands its board: the message and the canvas layers.
 const shown: Array<{ message?: string | null; layers?: unknown }> = [];
+// And whether it may animate the change, with the board's transition.
+const motion: Array<{ message?: string | null; layers?: unknown; animate?: boolean; transition?: string | null }> = [];
 vi.mock("@/components/device-preview", async () => {
   const actual = await vi.importActual<typeof import("@/components/device-preview")>("@/components/device-preview");
   return {
     DevicePreview: (props: Parameters<typeof actual.DevicePreview>[0]) => {
       shown.push({ message: props.message, layers: props.layers });
+      motion.push({
+        message: props.message,
+        layers: props.layers,
+        animate: props.animate,
+        transition: props.transition,
+      });
       return <actual.DevicePreview {...props} />;
     },
   };
@@ -373,5 +381,117 @@ describe("PageBuilder's pinned LED preview on a phone (LED-A · L1-4)", () => {
     await waitFor(() => expect(shown.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
     expect(screen.queryByRole("button", { name: "Enlarge the board" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("led-preview-cap-caption")).not.toBeInTheDocument();
+  });
+});
+
+describe("PageBuilder's LED preview motion (D7)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    motion.length = 0;
+    localStorage.clear();
+    // A desktop: the phone describe's matchMedia spy must not carry over.
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Load the editor with the board's transition; resolves once the first render shows. */
+  async function openEditor(transition: string | null = "slide") {
+    vi.mocked(api.getBoardSettings).mockResolvedValue({ ...settings, boards: [{ ...PIXOO, transition }] });
+    const user = userEvent.setup();
+    renderEditor();
+    await waitFor(() => expect(motion.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
+    return user;
+  }
+
+  /** An edit that re-renders the page: Add canvas, answered with `response`. */
+  async function editCanvas(user: ReturnType<typeof userEvent.setup>, response: TemplateRenderResponse) {
+    vi.mocked(api.renderTemplate).mockResolvedValue(response);
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    await user.click(await screen.findByRole("button", { name: "Add canvas" }));
+  }
+
+  async function replay(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Replay" }));
+    await waitFor(() => expect(motion.at(-1)).toMatchObject({ message: RENDERED, animate: true }));
+  }
+
+  const RETYPED = "HOURS!\nABC   DEFGHIJKLM";
+  const MOVED_LAYER = { ...LAYER, x: 30 };
+
+  // D7 on an LED board: the kit plays the device's transition on every
+  // message change unless told not to, which scrambled the preview per keystroke.
+  it("an edit snaps the LED preview", async () => {
+    const user = await openEditor();
+    await editCanvas(user, { ...GOOD, rendered: RETYPED, lines: RETYPED.split("\n") });
+    await waitFor(() => expect(motion.at(-1)?.message).toBe(RETYPED));
+    expect(motion.at(-1)?.animate).toBe(false);
+  });
+
+  it("offers Replay with a hint that names the display's transition", async () => {
+    await openEditor();
+    expect(await screen.findByRole("button", { name: "Replay" })).toHaveAttribute(
+      "title",
+      "Play the display's transition",
+    );
+  });
+
+  it("does not offer Replay when the display's transition is none", async () => {
+    await openEditor("none");
+    expect(screen.queryByRole("button", { name: "Replay" })).not.toBeInTheDocument();
+  });
+
+  it("Replay plays the display's own transition", async () => {
+    const user = await openEditor("cascade");
+    await replay(user);
+    expect(motion.at(-1)).toEqual({ message: RENDERED, layers: [LAYER], animate: true, transition: "cascade" });
+  });
+
+  it("Replay blanks the text and the canvas layers before it plays", async () => {
+    const user = await openEditor();
+    const from = motion.length;
+    await replay(user);
+    const blanks = motion.slice(from).filter((m) => m.message === "");
+    expect(blanks.length).toBeGreaterThan(0);
+    expect(blanks.every((m) => m.layers == null)).toBe(true);
+  });
+
+  it("an edit that changes the text after Replay snaps", async () => {
+    const user = await openEditor();
+    await replay(user);
+    await editCanvas(user, { ...GOOD, rendered: RETYPED, lines: RETYPED.split("\n") });
+    await waitFor(() => expect(motion.at(-1)?.message).toBe(RETYPED));
+    expect(motion.at(-1)?.animate).toBe(false);
+  });
+
+  // FABLE-2704 must-fix 1: slide, wipe, fade and dissolve play any pixel
+  // change, so a replay left on animated every canvas edit after it.
+  it("a canvas edit after Replay snaps", async () => {
+    const user = await openEditor("slide");
+    await replay(user);
+    await editCanvas(user, { ...GOOD, layers: [MOVED_LAYER] });
+    await waitFor(() => expect(motion.at(-1)?.layers).toEqual([MOVED_LAYER]));
+    expect(motion.at(-1)).toMatchObject({ message: RENDERED, animate: false });
   });
 });

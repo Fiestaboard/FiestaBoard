@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Empfehlungen durchsuchen",
     "replay": "Abspielen",
     "replayHint": "Split-Flap-Animation abspielen",
+    "replayHintLed": "Übergang der Anzeige abspielen",
     "previewTarget": "Vorschauziel",
     "previewTargetTrigger": "Vorschau auf {target}",
     "discardDraft": "Verwerfen",

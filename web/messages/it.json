@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "Sfoglia le Scelte del team",
     "replay": "Riproduci",
     "replayHint": "Riproduci l’animazione delle palette",
+    "replayHintLed": "Riproduci la transizione del display",
     "previewTarget": "Destinazione dell’anteprima",
     "previewTargetTrigger": "Anteprima su {target}",
     "discardDraft": "Scarta",

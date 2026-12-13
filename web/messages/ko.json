@@ -4010,6 +4010,7 @@
     "browseStaffPicks": "스태프 추천 둘러보기",
     "replay": "다시 재생",
     "replayHint": "플랩 애니메이션 재생",
+    "replayHintLed": "디스플레이 전환 효과 재생",
     "previewTarget": "미리보기 대상",
     "previewTargetTrigger": "{target}에서 미리보기",
     "discardDraft": "버리기",

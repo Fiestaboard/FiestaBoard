@@ -16,6 +16,8 @@ import {
   type DeviceModel,
   type DisplayPreview,
   type LedLetterCase,
+  type LedTransitionId,
+  resolveLedTransition,
   tryResolveCharacterSet,
   tryResolveDeviceModel,
 } from "@fiestaboard/ui";
@@ -62,6 +64,16 @@ export function resolveBoardModel(board: BoardModelFields | null | undefined): D
     if (resolved.model) return resolved.model;
   }
   return null;
+}
+
+/**
+ * Whether a message change on this LED board animates at all: the board's
+ * transition choice (`null` for the device's default) resolved against the
+ * model, as the kit resolves it. A board set to (or only capable of) "none"
+ * snaps, so there is nothing to replay.
+ */
+export function ledTransitionPlays(model: DeviceModel, transition: string | null | undefined): boolean {
+  return resolveLedTransition((transition || undefined) as LedTransitionId | undefined, model).spec !== "none";
 }
 
 /** True when the model is an LED matrix — the boards a split-flap renderer cannot draw. */
