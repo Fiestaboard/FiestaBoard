@@ -185,12 +185,17 @@ export function PreviewCutMarkers({
     // Fit and Actual size ease the board's scale (a transform transition): a
     // measure as it starts sees the tiles at the old scale, and nothing else
     // changes once it has settled (#2699: no marker at Fit on a slow runner).
-    stage.addEventListener("transitionend", update, { capture: true, passive: true });
+    // Only the board's own scale: every flipping tile ends transitions too, and a
+    // 96 × 24 board would measure thousands of times.
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if ((event.target as HTMLElement | null)?.dataset?.slot === "board-viewport-scaled") update();
+    };
+    stage.addEventListener("transitionend", onTransitionEnd, { capture: true, passive: true });
     return () => {
       resize.disconnect();
       mutation.disconnect();
       stage.removeEventListener("scroll", update, { capture: true });
-      stage.removeEventListener("transitionend", update, { capture: true });
+      stage.removeEventListener("transitionend", onTransitionEnd, { capture: true });
     };
   }, [stage, key]);
 

@@ -7,7 +7,7 @@ import { mockHub } from "./creator-ide-hub";
 // the board that says which data and how to read it. Switching any of them
 // moves nothing below the preview: the Console and the Inspector keep their rects.
 
-async function open(page: Page, width: number, deviceType?: "panel", template?: string[]) {
+async function open(page: Page, width: number, deviceType?: "panel", template?: string[], loadTimeout = 5_000) {
   await mockHub(page, { ...(deviceType && { deviceType }), ...(template && { template }) });
   // The hub measures the given template: its long lines are cut at 34 columns.
   if (template)
@@ -30,8 +30,10 @@ async function open(page: Page, width: number, deviceType?: "panel", template?: 
   await page.setViewportSize({ width, height: width >= 1440 ? 900 : width >= 1024 ? 768 : 1100 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
-  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning");
-  await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning", {
+    timeout: loadTimeout,
+  });
+  await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible({ timeout: loadTimeout });
   await settled(page);
 }
 
@@ -247,7 +249,8 @@ test("1024px at CPU ×4: the badge marks the cut tile at Fit and points to it fr
   test.slow();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  await open(page, 1024, "panel", CUT_LAST);
+  // A slow runner at x4 loads the editor in more than open()'s usual 5 s.
+  await open(page, 1024, "panel", CUT_LAST, 30_000);
   const marker = page.getByTestId("preview-cut-marker");
   const tile = page.locator('#page-editor-preview [data-row="13"][data-col="33"]');
   const scroller = page.locator('#page-editor-preview [data-slot="board-viewport-scroller"]');
