@@ -68,6 +68,7 @@ import {
   isEmptyTemplateDoc,
   lastContentEnd,
   padToBoardRows,
+  templateStart,
 } from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
 import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
@@ -595,11 +596,15 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             return true;
           }
           // F6-3: Ctrl/⌘+End goes to the end of the last line with content, not
-          // into the blank rows a board template always holds.
-          if (event.key === "End" && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+          // into the blank rows a board template always holds; Ctrl/⌘+Home to the
+          // start of line 1. Both are the editor's, so the browser's own Home can't
+          // land 15–50 ms later over an End pressed in between. Shift extends.
+          if ((event.key === "End" || event.key === "Home") && (event.ctrlKey || event.metaKey) && !event.altKey) {
             event.preventDefault();
-            const to = lastContentEnd(view.state.doc);
-            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, to)).scrollIntoView());
+            const { doc, selection } = view.state;
+            const to = event.key === "End" ? lastContentEnd(doc) : templateStart(doc);
+            const anchor = event.shiftKey ? selection.anchor : to;
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, anchor, to)).scrollIntoView());
             return true;
           }
           // F6-1: Ctrl/⌘+Enter opens the chip the caret touches, as a double-click does.
