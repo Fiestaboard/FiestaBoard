@@ -4034,12 +4034,21 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     ? complexEditing.geometry
     : dockViewport.geometry;
   // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
-  const zoomActualWords = tView("zoomActual", { first: firstColumn, last: lastColumn, total: dims.cols });
+  // F7-4 (c): one caption builder; the board's live region reads these same strings.
+  const captionColumns = useCallback(
+    (first: number, last: number, total: number) => tView("zoomActual", { first, last, total }),
+    [tView],
+  );
+  const zoomActualWords = captionColumns(firstColumn, lastColumn, dims.cols);
   const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
   // F6-5 (474:78212): the words name the control on screen. From 1024 a big
   // board's zoom is in the View menu; under it, the Fit | Actual size pills, with
   // a mouse or a finger alike (no "tap").
   const zoomReadKey = complexEditing.bigBoard ? "zoomReadMouse" : "zoomReadPill";
+  const captionOverview = useCallback(
+    (columns: number) => `${tView("zoomOverview", { columns })} · ${tView(zoomReadKey)}`,
+    [tView, zoomReadKey],
+  );
   const captionZoom: CaptionZoomNote | undefined = !bigPreview
     ? undefined
     : zoomedIn
@@ -4055,8 +4064,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             .join(" · "),
         }
       : {
-          node: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
-          text: `${tView("zoomOverview", { columns: dims.cols })} · ${tView(zoomReadKey)}`,
+          node: captionOverview(dims.cols),
+          text: captionOverview(dims.cols),
         };
   // F7-5: Fit | Actual size only where Fit is smaller than actual size; on a
   // board that fits (Kitchen, a Note) Actual size changes no rect and no tile.
@@ -4078,15 +4087,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       </Text>
     </>
   );
-  // F7-4 (c): the board's live region says the caption's words, not the kit's
-  // "Overview · 34 columns · tap Actual size to read".
+  // F7-4 (c): the board's live region says the caption builder's own strings,
+  // not the kit's "Overview · 34 columns · tap Actual size to read".
   const viewportLabels = useMemo(
     () => ({
-      overview: (_notes: number | null, columns: number) =>
-        `${tView("zoomOverview", { columns })} · ${tView(zoomReadKey)}`,
-      columns: (first: number, last: number, total: number) => tView("zoomActual", { first, last, total }),
+      overview: (_notes: number | null, columns: number) => captionOverview(columns),
+      columns: captionColumns,
     }),
-    [tView, zoomReadKey],
+    [captionOverview, captionColumns],
   );
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
@@ -5351,7 +5359,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     showModeToggle={false}
                                     // X-16: one caption line at Actual size; the keys are in the shortcut list.
                                     showHint={false}
-                                    labelOverrides={viewportLabels}
+                                    // Only where the caption carries a zoom note (a big board).
+                                    labelOverrides={bigPreview ? viewportLabels : undefined}
                                     boardType={effectiveBoardColor}
                                     deviceType={deviceType}
                                     code62Glyph={effectiveCode62Glyph}
