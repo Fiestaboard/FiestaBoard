@@ -423,6 +423,7 @@ function ShapeField({
       <VariableAutocompleteTextarea
         id={id}
         value={draft}
+        expressionOnly
         ariaInvalid={!!sentence}
         ariaDescribedBy={sentence ? sentenceId : undefined}
         onChange={(next) => {

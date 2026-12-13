@@ -400,7 +400,24 @@ function CanvasEditor({
   const idTaken = canvases.some((c) => c !== canvas && c.id === idDraft);
   const idValid = CANVAS_ID.test(idDraft) && !idTaken;
 
-  const setArea = (area: CanvasArea) => onChange({ ...canvas, area });
+  // Which start field last shrank the size to keep the canvas on the board (FABLE-2695).
+  const [fitNote, setFitNote] = useState<{ field: "row" | "col"; size: number } | null>(null);
+  const setArea = (area: CanvasArea) => {
+    setFitNote(null);
+    onChange({ ...canvas, area });
+  };
+  /** A new Row or Column: the size shrinks so the canvas still ends on the board, and the field says so. */
+  const setStart = (field: "row" | "col", start: number) => {
+    const sizeKey = field === "row" ? "rows" : "cols";
+    const limit = field === "row" ? gridRows : gridCols;
+    const size = Math.min(canvas.area[sizeKey], Math.max(1, limit - start + 1));
+    onChange({ ...canvas, area: { ...canvas.area, [field]: start, [sizeKey]: size } });
+    setFitNote(size !== canvas.area[sizeKey] ? { field, size } : null);
+  };
+  const fitText = (field: "row" | "col") =>
+    fitNote?.field === field
+      ? t("areaFitted", { field: t(field === "row" ? "areaRows" : "areaCols"), value: fitNote.size })
+      : undefined;
   const setContent = (content: CanvasContent) => onChange({ ...canvas, content });
   const bleed = canvas.bleed ?? [];
   const allBleed = bleed.includes("all");
@@ -467,13 +484,15 @@ function CanvasEditor({
             label={t("areaRow")}
             value={canvas.area.row}
             max={gridRows}
-            onChange={(row) => setArea({ ...canvas.area, row })}
+            note={fitText("row")}
+            onChange={(row) => setStart("row", row)}
           />
           <AreaField
             label={t("areaCol")}
             value={canvas.area.col}
             max={gridCols}
-            onChange={(col) => setArea({ ...canvas.area, col })}
+            note={fitText("col")}
+            onChange={(col) => setStart("col", col)}
           />
           <AreaField
             label={t("areaRows")}
@@ -502,20 +521,23 @@ function CanvasEditor({
           <Text id={`${idFieldId}-bleed`} size="xs" weight="medium">
             {t("bleedLabel")}
           </Text>
-          <Flex gap="3" className="flex-wrap">
+          <Flex gap="3" className="flex-wrap pointer-coarse:gap-1">
             {SIDES.map((side) => {
               const id = `${idFieldId}-bleed-${side}`;
               return (
-                <Flex key={side} align="center" gap="1.5">
+                // On touch the box and its label are one 44 px row (FABLE-2695).
+                <Label
+                  key={side}
+                  htmlFor={id}
+                  className="flex items-center gap-1.5 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:pr-2"
+                >
                   <Checkbox
                     id={id}
                     checked={allBleed || bleed.includes(side)}
                     onChange={(e) => toggleSide(side, e.target.checked)}
                   />
-                  <Label htmlFor={id} className="text-xs">
-                    {t(`bleed.${side}`)}
-                  </Label>
-                </Flex>
+                  {t(`bleed.${side}`)}
+                </Label>
               );
             })}
           </Flex>
@@ -599,11 +621,14 @@ function AreaField({
   label,
   value,
   max,
+  note,
   onChange,
 }: {
   label: string;
   value: number;
   max: number;
+  /** A sentence from the editor about this field (the size it shrank to keep the canvas on the board). */
+  note?: string;
   onChange: (value: number) => void;
 }) {
   const t = useTranslations("canvasEditor");
@@ -614,10 +639,19 @@ function AreaField({
   const [seen, setSeen] = useState(value);
   // "refused": the typed value is not used; "clamped": it was brought inside the board.
   const [problem, setProblem] = useState<"refused" | "clamped" | null>(null);
+  // The value this field last sent: anything else arriving came from elsewhere.
+  const [sent, setSent] = useState<number | null>(null);
   if (seen !== value) {
     setSeen(value);
     setDraft(String(value));
+    // Changed from elsewhere (the picker, another field): this field's sentence is stale.
+    if (value !== sent) setProblem(null);
   }
+  const commit = (n: number) => {
+    setSent(n);
+    onChange(n);
+  };
+  const sentence = problem ? t("areaRange", { field: label, min: 1, max }) : (note ?? null);
   return (
     <Stack gap="1">
       <Label htmlFor={id} className="text-xs">
@@ -631,7 +665,7 @@ function AreaField({
         max={max}
         value={draft}
         aria-invalid={problem === "refused" ? true : undefined}
-        aria-describedby={problem ? sentenceId : undefined}
+        aria-describedby={sentence ? sentenceId : undefined}
         className="h-8 text-xs pointer-coarse:h-11"
         onChange={(e) => {
           const raw = e.target.value;
@@ -649,11 +683,11 @@ function AreaField({
             // L1-7: past the board is brought back to its edge, and the field says so.
             setProblem("clamped");
             setDraft(String(max));
-            if (max !== value) onChange(max);
+            if (max !== value) commit(max);
             return;
           }
           setProblem(null);
-          onChange(n);
+          commit(n);
         }}
         onBlur={() => {
           if (problem === "refused" || draft.trim() === "") {
@@ -662,9 +696,9 @@ function AreaField({
           }
         }}
       />
-      {problem && (
+      {sentence && (
         <Text id={sentenceId} size="xs" tone={problem === "refused" ? "destructive" : "muted"}>
-          {t("areaRange", { field: label, min: 1, max })}
+          {sentence}
         </Text>
       )}
     </Stack>

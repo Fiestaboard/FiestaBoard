@@ -4,7 +4,7 @@
  * of the hub's validation JSON (L1-7). The pad fits its card (L1-3).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -375,5 +375,73 @@ describe("L1-13 · no developer placeholder", () => {
     render(wrap(<CanvasSourcePicker source={null} onChange={vi.fn()} />));
     await screen.findByTestId("canvas-source-empty");
     expect(screen.getByLabelText("Source expression")).not.toHaveAttribute("placeholder");
+  });
+});
+
+describe("FABLE-2695 · Tab and Enter keep a typed value", () => {
+  const VARIABLES = {
+    ...NO_VARIABLES,
+    variables: { date_time: ["time_12h", "time_24h"], countdown: ["is_expired"] },
+  } as unknown as TemplateVariables;
+  beforeEach(() => vi.mocked(api.getTemplateVariables).mockResolvedValue(VARIABLES));
+
+  async function typeInto(label: string, text: string, shape: CanvasShape) {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(<Shapes spy={spy} initial={[shape]} />);
+    await waitFor(() => expect(api.getTemplateVariables).toHaveBeenCalled());
+    const field = screen.getByLabelText(label);
+    await user.clear(field);
+    await user.type(field, text);
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    return { user, spy, field };
+  }
+
+  it("Tab after 12 in Radius keeps 12 and moves on", async () => {
+    const { user, field } = await typeInto("Radius *", "12", { type: "circle", cx: 4, cy: 4, r: 2 });
+    await user.tab();
+    expect(field).toHaveValue("12");
+    expect(field).not.toHaveFocus();
+  });
+
+  it("Enter after red in Fill keeps red", async () => {
+    const { user, field } = await typeInto("Fill", "red", { type: "rect", x: 0, y: 0, w: 2, h: 2, fill: "#ff0000" });
+    await user.keyboard("{Enter}");
+    expect(field).toHaveValue("red");
+  });
+
+  it("Tab inside {{ accepts the variable with its braces", async () => {
+    const { user, field } = await typeInto("Radius *", "{{{{date", { type: "circle", cx: 4, cy: 4, r: 2 });
+    await user.tab();
+    expect(field).toHaveValue("{{date_time.time_12h}}");
+    expect(field).not.toHaveAttribute("aria-invalid");
+  });
+});
+
+describe("FABLE-2695 · the canvas always fits the board", () => {
+  it("Column 12 on a 16-wide canvas shrinks Columns to fit and says so under Column", () => {
+    const spy = vi.fn();
+    render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 7, cols: 16 })]} />);
+    const column = screen.getByLabelText("Column");
+    fireEvent.change(column, { target: { value: "12" } });
+    expect(spy.mock.calls.at(-1)![0][0].area).toEqual({ row: 1, col: 12, rows: 7, cols: 5 });
+    expect(column).toHaveAccessibleDescription("Columns is now 5 so the canvas fits the board");
+    expect(screen.getByLabelText("Columns")).toHaveValue(5);
+  });
+
+  it("Row 9 on a 7-tall canvas shrinks Rows to fit", () => {
+    const spy = vi.fn();
+    render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 7, cols: 4 })]} />);
+    fireEvent.change(screen.getByLabelText("Row"), { target: { value: "9" } });
+    expect(spy.mock.calls.at(-1)![0][0].area).toEqual({ row: 9, col: 1, rows: 2, cols: 4 });
+  });
+
+  it("drops a range sentence once its field's value changes from elsewhere", () => {
+    render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
+    const columns = screen.getByLabelText("Columns");
+    fireEvent.change(columns, { target: { value: "99" } });
+    expect(columns).toHaveAccessibleDescription("Columns must be 1–16");
+    fireEvent.change(screen.getByLabelText("Column"), { target: { value: "16" } });
+    expect(screen.queryByText(/Columns must be/)).not.toBeInTheDocument();
   });
 });

@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, forma {index}: {sentence}",
     "canvasProblem": "{canvas} non si può disegnare così. Controlla i suoi campi.",
     "refusedPlain": "Le tele non si possono disegnare così. Controlla i campi in rosso.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} ora è {value} perché la tela stia sulla lavagna"
   },
   "silenceNotice": {
     "untilTitle": "In silenzio fino alle {time}",

@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, Form {index}: {sentence}",
     "canvasProblem": "{canvas} kann so nicht gezeichnet werden. Prüfe die Felder.",
     "refusedPlain": "Die Leinwände können so nicht gezeichnet werden. Prüfe die rot markierten Felder.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} ist jetzt {value}, damit die Leinwand auf die Tafel passt"
   },
   "silenceNotice": {
     "untilTitle": "Im Ruhemodus bis {time}",

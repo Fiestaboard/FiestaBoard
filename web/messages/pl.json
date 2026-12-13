@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, kształt {index}: {sentence}",
     "canvasProblem": "Nie można tak narysować {canvas}. Sprawdź jego pola.",
     "refusedPlain": "Nie można tak narysować płócien. Sprawdź pola oznaczone na czerwono.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} ma teraz wartość {value}, aby płótno zmieściło się na tablicy"
   },
   "silenceNotice": {
     "untilTitle": "Wyciszona do {time}",

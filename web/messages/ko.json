@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, 도형 {index}: {sentence}",
     "canvasProblem": "{canvas}은(는) 이대로 그릴 수 없습니다. 항목을 확인하세요.",
     "refusedPlain": "캔버스를 이대로 그릴 수 없습니다. 빨간색 항목을 확인하세요.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "캔버스가 보드에 맞도록 {field}을(를) {value}(으)로 바꿨습니다"
   },
   "silenceNotice": {
     "untilTitle": "{time}까지 무음",

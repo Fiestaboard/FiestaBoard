@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, фигура {index}: {sentence}",
     "canvasProblem": "{canvas} нельзя нарисовать с такими настройками. Проверьте поля.",
     "refusedPlain": "Холсты нельзя нарисовать с такими настройками. Проверьте поля, отмеченные красным.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} теперь {value}, чтобы холст поместился на табло"
   },
   "silenceNotice": {
     "untilTitle": "Тишина до {time}",

@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, form {index}: {sentence}",
     "canvasProblem": "{canvas} kan inte ritas så här. Kontrollera fälten.",
     "refusedPlain": "Arbetsytorna kan inte ritas så här. Kontrollera de rödmarkerade fälten.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} är nu {value} så att arbetsytan får plats på tavlan"
   },
   "silenceNotice": {
     "untilTitle": "Tyst till {time}",

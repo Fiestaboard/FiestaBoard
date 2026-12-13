@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}, forma {index}: {sentence}",
     "canvasProblem": "{canvas} no se puede dibujar así. Revisa sus campos.",
     "refusedPlain": "Los lienzos no se pueden dibujar así. Revisa los campos marcados en rojo.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} ahora es {value} para que el lienzo quepa en el tablero"
   },
   "silenceNotice": {
     "untilTitle": "En silencio hasta las {time}",

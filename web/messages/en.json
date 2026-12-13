@@ -3719,7 +3719,8 @@
     "shapeProblem": "{canvas}, shape {index}: {sentence}",
     "canvasProblem": "{canvas} can't be drawn as set. Check its fields.",
     "refusedPlain": "The canvases can't be drawn as set. Check the fields marked in red.",
-    "canvasFieldProblem": "{canvas}: {sentence}"
+    "canvasFieldProblem": "{canvas}: {sentence}",
+    "areaFitted": "{field} is now {value} so the canvas fits the board"
   },
   "silenceNotice": {
     "untilTitle": "Silenced until {time}",

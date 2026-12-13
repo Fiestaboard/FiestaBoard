@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}，图形 {index}：{sentence}",
     "canvasProblem": "{canvas}按当前设置无法绘制。请检查其字段。",
     "refusedPlain": "画布按当前设置无法绘制。请检查标红的字段。",
-    "canvasFieldProblem": "{canvas}：{sentence}"
+    "canvasFieldProblem": "{canvas}：{sentence}",
+    "areaFitted": "{field}已改为 {value}，让画布留在看板内"
   },
   "silenceNotice": {
     "untilTitle": "静默至 {time}",

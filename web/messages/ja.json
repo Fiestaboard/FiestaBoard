@@ -3768,7 +3768,8 @@
     "shapeProblem": "{canvas}、図形{index}：{sentence}",
     "canvasProblem": "{canvas}はこの設定では描画できません。項目を確認してください。",
     "refusedPlain": "キャンバスはこの設定では描画できません。赤い項目を確認してください。",
-    "canvasFieldProblem": "{canvas}：{sentence}"
+    "canvasFieldProblem": "{canvas}：{sentence}",
+    "areaFitted": "キャンバスがボードに収まるよう、{field}を{value}にしました"
   },
   "silenceNotice": {
     "untilTitle": "{time} までサイレント中",
