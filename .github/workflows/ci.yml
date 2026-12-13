@@ -428,7 +428,7 @@ jobs:
       run: bash scripts/ci/clock-skew-tests.sh
 
   test-ui-layout:
-    name: UI Layout Tests (${{ matrix.shard }}/3)
+    name: UI Layout Tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     needs: detect-changes
     # Same gate as UI Tests: the layout suite covers the same UI paths.
@@ -437,13 +437,16 @@ jobs:
       && (needs.detect-changes.outputs.ui == 'true'
           || needs.detect-changes.outputs.shared == 'true')
     # The serial layout suite took 8-11 minutes on one runner and keeps
-    # growing; each of three shards runs about a third of it. 15 minutes
-    # leaves room for setup, the browser install and a slow runner.
+    # growing; each shard runs a quarter of it. Three shards stopped fitting
+    # in December 2026: with the editor UX stack combined, shard 1/3 took
+    # 11, then 13.5 minutes and was cancelled at 15 with 158 of 196 tests
+    # done (run 49054559532). 15 minutes leaves room for setup, the browser
+    # install and a slow runner.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
 
     steps:
     - uses: actions/checkout@v7
@@ -468,7 +471,7 @@ jobs:
       # Passed through env: a spaced ${{ }} in the command line would read
       # as spec filters to tests/test_e2e_spec_reachability.py.
       env:
-        LAYOUT_SHARD: ${{ matrix.shard }}/3
+        LAYOUT_SHARD: ${{ matrix.shard }}/4
       run: npx playwright test --config tests/layout/playwright.config.ts --shard="$LAYOUT_SHARD"
 
     - name: Preserve browser layout evidence
