@@ -33,13 +33,14 @@ import { forwardRef, type RefObject, useEffect, useId, useImperativeHandle, useM
 import { toast } from "sonner";
 
 import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
-import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
+import { CanvasDrawTab, type DrawHistoryHandle, type PadTool } from "@/components/canvas-editor/canvas-draw-tab";
 import {
   fieldKindOf,
   refusalEntries,
   type RefusalEntry,
   shapeFieldFromPath,
 } from "@/components/canvas-editor/canvas-field-checks";
+import { coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import {
   CanvasShapesEditor,
   fieldProblemSentence,
@@ -63,6 +64,20 @@ import {
 
 const SIDES: Exclude<CanvasBleedSide, "all">[] = ["top", "left", "right", "bottom"];
 const CANVAS_ID = /^[a-z0-9_-]{1,16}$/;
+
+/** A canvas's id from the name typed for it (L8-7): lowercase, spaces as -, at most 16. */
+export function canvasIdFromName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 16);
+}
+
+export type CanvasTab = "draw" | "shapes" | "source";
 
 type Translate = ReturnType<typeof useTranslations>;
 
@@ -124,7 +139,7 @@ function flaggedFields(
   return flagged;
 }
 
-function initialCanvasTab(canvas: Canvas): "draw" | "shapes" | "source" {
+function initialCanvasTab(canvas: Canvas): CanvasTab {
   if (canvas.source?.trim()) return "source";
   const hasPixels = canvas.content?.pixels?.some((row) => /[^.]/.test(row));
   return canvas.content?.shapes?.length && !hasPixels ? "shapes" : "draw";
@@ -142,15 +157,34 @@ interface CanvasesPanelProps {
   issues: CanvasIssue[];
   /** Core's refusal of the canvases (a 422 from the preview), if any. */
   error: string | null;
+  /**
+   * The page's lines as the board draws them, one per row (L8-2): Add canvas
+   * starts clear of their text, and a canvas that hides some says which.
+   */
+  templateLines?: string[];
 }
 
 export interface CanvasesPanelHandle {
-  /** Select an existing canvas and bring its settings into keyboard focus. */
+  /**
+   * Select an existing canvas: its settings show and scroll into view. Focus
+   * stays where it is, so typing never renames it (L8-3).
+   */
   activateCanvas: (id: string) => void;
+  /** Add a canvas clear of *lines*' text (default: `templateLines`) and select it; its id, or null at the limit. */
+  add: (lines?: string[]) => string | null;
+  /** Show the selected canvas's Draw, Shapes or Source tab and scroll it into view. */
+  showTab: (tab: CanvasTab) => void;
+  /** Choose the pad's tool (and show Draw). */
+  selectTool: (tool: PadTool) => void;
+  /** The selected canvas's Draw history. */
+  undo: () => void;
+  redo: () => void;
+  /** The selected canvas's id, or null with none. */
+  activeId: () => string | null;
 }
 
 export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>(function CanvasesPanel(
-  { canvases, onChange, gridRows, gridCols, board, issues, error },
+  { canvases, onChange, gridRows, gridCols, board, issues, error, templateLines },
   ref,
 ) {
   const t = useTranslations("canvasEditor");
@@ -180,8 +214,17 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     }
     setEditorState({ identities, nextKey });
   }
-  const idInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const drawHistoryRef = useRef<DrawHistoryHandle>(null);
   const [activation, setActivation] = useState(0);
+  // Each canvas's tab (by its client identity) and the pad's tool, so the phone bar can set them.
+  const [tabs, setTabs] = useState<ReadonlyMap<number, CanvasTab>>(new Map());
+  const [tool, setTool] = useState<PadTool>("brush");
+  const tabOf = (canvas: Canvas) => tabs.get(identities.get(canvas.id)?.key ?? -1) ?? initialCanvasTab(canvas);
+  const setTab = (canvas: Canvas, tab: CanvasTab) => {
+    const key = identities.get(canvas.id)?.key;
+    if (key !== undefined) setTabs((previous) => new Map(previous).set(key, tab));
+  };
   // The toast's Undo runs after later edits: it restores into the canvases as they are then.
   const latest = useRef({ canvases, onChange });
   useEffect(() => {
@@ -189,36 +232,40 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   });
   const refusal = useMemo(() => (error ? refusalSentences(t, error, canvases) : []), [t, error, canvases]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      activateCanvas(id) {
-        if (!canvases.some((canvas) => canvas.id === id)) return;
-        setActiveId(id);
-        setActivation((previous) => previous + 1);
-      },
-    }),
-    [canvases],
-  );
-
-  useEffect(() => {
-    if (activation === 0) return;
-    idInputRef.current?.scrollIntoView({ block: "nearest" });
-    idInputRef.current?.focus({ preventScroll: true });
-  }, [activation]);
-
-  const add = () => {
+  const add = (lines: string[] = templateLines ?? []) => {
+    if (canvases.length >= MAX_CANVASES) return null;
     const id = nextCanvasId(canvases);
-    // Starts over the top-left half of the board: easy to see, easy to move.
-    const area = {
-      row: 1,
-      col: 1,
-      rows: Math.max(1, Math.ceil(gridRows / 2)),
-      cols: Math.max(1, Math.ceil(gridCols / 2)),
-    };
+    // The largest empty room up to half the board, so it hides no text when it can (L8-2).
+    const area = placeNewCanvas({ lines, rows: gridRows, cols: gridCols, canvases });
     onChange([...canvases, makeCanvas(id, area)]);
     setActiveId(id);
+    return id;
   };
+
+  useImperativeHandle(ref, () => ({
+    activateCanvas(id) {
+      if (!canvases.some((canvas) => canvas.id === id)) return;
+      setActiveId(id);
+      setActivation((previous) => previous + 1);
+    },
+    add,
+    showTab(tab) {
+      if (active) setTab(active, tab);
+    },
+    selectTool(next) {
+      if (active) setTab(active, "draw");
+      setTool(next);
+    },
+    undo: () => drawHistoryRef.current?.undo(),
+    redo: () => drawHistoryRef.current?.redo(),
+    activeId: () => active?.id ?? null,
+  }));
+
+  // Selecting brings the canvas's settings into view; it moves no focus (L8-3).
+  useEffect(() => {
+    if (activation === 0) return;
+    editorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activation]);
   const replace = (id: string, next: Canvas) => {
     if (next.id !== id) {
       setEditorState((previous) => {
@@ -272,7 +319,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
             {t("description")}
           </Text>
         </Stack>
-        <Button size="sm" variant="outline" onClick={add} disabled={canvases.length >= MAX_CANVASES}>
+        <Button size="sm" variant="outline" onClick={() => add()} disabled={canvases.length >= MAX_CANVASES}>
           <Plus aria-hidden="true" />
           {t("add")}
         </Button>
@@ -323,37 +370,62 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
         </Text>
       ) : (
         <>
-          <ToggleGroup
-            aria-label={t("listLabel")}
-            value={active ? [active.id] : []}
-            onValueChange={(values) => values[0] && setActiveId(values[0])}
-            className="flex-wrap"
-          >
-            {canvases.map((c) => (
-              <Toggle key={c.id} value={c.id} size="sm" variant="outline" aria-label={t("selectCanvas", { id: c.id })}>
-                {c.id}
-              </Toggle>
-            ))}
-          </ToggleGroup>
+          <Flex align="center" gap="2" className="flex-wrap">
+            <ToggleGroup
+              aria-label={t("listLabel")}
+              value={active ? [active.id] : []}
+              onValueChange={(values) => values[0] && setActiveId(values[0])}
+              className="flex-wrap"
+            >
+              {canvases.map((c) => (
+                <Toggle
+                  key={c.id}
+                  value={c.id}
+                  size="sm"
+                  variant="outline"
+                  aria-label={t("selectCanvas", { id: c.id })}
+                >
+                  {c.id}
+                </Toggle>
+              ))}
+            </ToggleGroup>
+            {/* Quiet, beside the chips: a deleted canvas comes back with Undo (L8-7, 496:81282). */}
+            {active && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ms-auto text-muted-foreground pointer-coarse:h-11"
+                onClick={() => remove(active.id)}
+                aria-label={t("deleteCanvasAria", { id: active.id })}
+              >
+                <Trash2 aria-hidden="true" />
+                {t("delete")}
+              </Button>
+            )}
+          </Flex>
           {canvases.map((canvas, index) => {
             const identity = identities.get(canvas.id)!;
             if (!identity.visited) return null;
             const isActive = canvas.id === active?.id;
             return (
-              <Box key={identity.key} hidden={!isActive}>
+              <Box key={identity.key} hidden={!isActive} ref={isActive ? editorRef : undefined}>
                 <CanvasEditor
-                  idInputRef={isActive ? idInputRef : undefined}
                   canvas={canvas}
                   canvases={canvases}
                   gridRows={gridRows}
                   gridCols={gridCols}
                   board={board}
+                  templateLines={templateLines}
+                  tab={tabOf(canvas)}
+                  onTabChange={(tab) => setTab(canvas, tab)}
+                  tool={tool}
+                  onToolChange={setTool}
+                  drawHistoryRef={isActive ? drawHistoryRef : undefined}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next) => {
                     replace(canvas.id, next);
                     if (next.id !== canvas.id) setActiveId(next.id);
                   }}
-                  onDelete={() => remove(canvas.id)}
                 />
               </Box>
             );
@@ -365,43 +437,56 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
 });
 
 interface CanvasEditorProps {
-  idInputRef: RefObject<HTMLInputElement | null> | undefined;
   canvas: Canvas;
   canvases: Canvas[];
   gridRows: number;
   gridCols: number;
   board: PixelBoard;
+  templateLines: string[] | undefined;
+  tab: CanvasTab;
+  onTabChange: (tab: CanvasTab) => void;
+  tool: PadTool;
+  onToolChange: (tool: PadTool) => void;
+  drawHistoryRef: RefObject<DrawHistoryHandle | null> | undefined;
   fieldProblems?: ReadonlyMap<string, string>;
   onChange: (canvas: Canvas) => void;
-  onDelete: () => void;
 }
 
 function CanvasEditor({
-  idInputRef,
   canvas,
   canvases,
   gridRows,
   gridCols,
   board,
+  templateLines,
+  tab,
+  onTabChange,
+  tool,
+  onToolChange,
+  drawHistoryRef,
   fieldProblems,
   onChange,
-  onDelete,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const idFieldId = useId();
   const scaleId = useId();
-  const [idDraft, setIdDraft] = useState(canvas.id);
-  // A new id from outside (another canvas picked, an AI edit) resets the draft.
+  // The name as typed; the id is derived from it (L8-7).
+  const [nameDraft, setNameDraft] = useState(canvas.id);
+  const derivedId = canvasIdFromName(nameDraft);
+  // A new id from outside (another canvas picked, an AI edit) resets the draft;
+  // the id this field just derived does not.
   const [seenId, setSeenId] = useState(canvas.id);
   if (seenId !== canvas.id) {
     setSeenId(canvas.id);
-    setIdDraft(canvas.id);
+    if (derivedId !== canvas.id) setNameDraft(canvas.id);
   }
-  const idTaken = canvases.some((c) => c !== canvas && c.id === idDraft);
-  const idValid = CANVAS_ID.test(idDraft) && !idTaken;
+  const idTaken = canvases.some((c) => c !== canvas && c.id === derivedId);
+  const idValid = CANVAS_ID.test(derivedId) && !idTaken;
 
-  // Which start field last shrank the size to keep the canvas on the board (FABLE-2695).
-  const [fitNote, setFitNote] = useState<{ field: "row" | "col"; size: number } | null>(null);
+  // Which start field last shrank the size to keep the canvas on the board
+  // (FABLE-2695), and the size it had before: moving the start back gives it
+  // back, so undoing the start undoes the shrink with it (FOLLOWUPS-WAVE2).
+  const [fitNote, setFitNote] = useState<{ field: "row" | "col"; size: number; from: number } | null>(null);
   const setArea = (area: CanvasArea) => {
     setFitNote(null);
     onChange({ ...canvas, area });
@@ -410,10 +495,13 @@ function CanvasEditor({
   const setStart = (field: "row" | "col", start: number) => {
     const sizeKey = field === "row" ? "rows" : "cols";
     const limit = field === "row" ? gridRows : gridCols;
-    const size = Math.min(canvas.area[sizeKey], Math.max(1, limit - start + 1));
+    const wanted = fitNote?.field === field ? fitNote.from : canvas.area[sizeKey];
+    const size = Math.min(wanted, Math.max(1, limit - start + 1));
     onChange({ ...canvas, area: { ...canvas.area, [field]: start, [sizeKey]: size } });
-    setFitNote(size !== canvas.area[sizeKey] ? { field, size } : null);
+    setFitNote(size !== wanted ? { field, size, from: wanted } : null);
   };
+  // What a Hide canvas covers of the page's text, in one line (L8-2).
+  const covered = canvas.text === "flow" || !templateLines ? null : coveredText(canvas.area, templateLines);
   const fitText = (field: "row" | "col") =>
     fitNote?.field === field
       ? t("areaFitted", { field: t(field === "row" ? "areaRows" : "areaCols"), value: fitNote.size })
@@ -439,41 +527,29 @@ function CanvasEditor({
 
   return (
     <Stack gap="3" className="rounded-md border p-3" data-testid={`canvas-editor-${canvas.id}`}>
-      <Flex align="end" justify="between" gap="2" className="flex-wrap">
-        <Stack gap="1">
-          <Label htmlFor={idFieldId} className="text-xs">
-            {t("idLabel")}
-          </Label>
-          <Input
-            ref={idInputRef}
-            id={idFieldId}
-            value={idDraft}
-            aria-invalid={idValid ? undefined : true}
-            aria-describedby={`${idFieldId}-hint`}
-            className="h-8 w-40 font-mono text-xs"
-            onChange={(e) => {
-              const value = e.target.value;
-              setIdDraft(value);
-              if (CANVAS_ID.test(value) && !canvases.some((c) => c !== canvas && c.id === value)) {
-                onChange({ ...canvas, id: value });
-              }
-            }}
-          />
-          <Text id={`${idFieldId}-hint`} size="xs" tone={idValid ? "muted" : "destructive"}>
-            {idValid ? t("idHint") : t("idInvalid")}
-          </Text>
-        </Stack>
-        <Button
-          size="sm"
-          variant="destructive"
-          className="pointer-coarse:h-11"
-          onClick={onDelete}
-          aria-label={t("deleteCanvasAria", { id: canvas.id })}
-        >
-          <Trash2 aria-hidden="true" />
-          {t("delete")}
-        </Button>
-      </Flex>
+      <Stack gap="1">
+        <Label htmlFor={idFieldId} className="text-xs">
+          {t("nameLabel")}
+        </Label>
+        <Input
+          id={idFieldId}
+          value={nameDraft}
+          aria-invalid={idValid ? undefined : true}
+          aria-describedby={`${idFieldId}-hint`}
+          className="h-8 w-48 text-xs pointer-coarse:h-11"
+          onChange={(e) => {
+            const value = e.target.value;
+            setNameDraft(value);
+            const id = canvasIdFromName(value);
+            if (CANVAS_ID.test(id) && !canvases.some((c) => c !== canvas && c.id === id)) {
+              onChange({ ...canvas, id });
+            }
+          }}
+        />
+        <Text id={`${idFieldId}-hint`} size="xs" tone={idValid ? "muted" : "destructive"}>
+          {idValid ? t("nameSavedAs", { id: derivedId }) : t("nameInvalid")}
+        </Text>
+      </Stack>
 
       <Stack gap="2">
         <Text size="xs" weight="medium">
@@ -579,10 +655,32 @@ function CanvasEditor({
               {t("textFlow")}
             </Toggle>
           </ToggleGroup>
+          {covered && (
+            <Flex align="center" gap="1" className="flex-wrap" data-testid="canvas-covers">
+              <Text size="xs" tone="muted">
+                {t(covered.first === covered.last ? "coversLine" : "coversLines", {
+                  text: covered.text,
+                  first: covered.first,
+                  last: covered.last,
+                })}
+              </Text>
+              <Text size="xs" tone="muted" aria-hidden="true">
+                ·
+              </Text>
+              <Button
+                size="sm"
+                variant="link"
+                className="h-auto p-0 text-xs pointer-coarse:min-h-11"
+                onClick={() => onChange({ ...canvas, text: "flow" })}
+              >
+                {t("textFlow")}
+              </Button>
+            </Flex>
+          )}
         </Stack>
       </Flex>
 
-      <Tabs defaultValue={initialCanvasTab(canvas)}>
+      <Tabs value={tab} onValueChange={(value) => onTabChange(value as CanvasTab)}>
         <TabsList>
           <TabsTrigger value="draw">{t("tabDraw")}</TabsTrigger>
           <TabsTrigger value="shapes">{t("tabShapes")}</TabsTrigger>
@@ -595,6 +693,9 @@ function CanvasEditor({
             width={padWidth}
             height={padHeight}
             onContentChange={setContent}
+            tool={tool}
+            onToolChange={onToolChange}
+            historyRef={drawHistoryRef}
           />
         </TabsContent>
         <TabsContent value="shapes" className="pt-3" keepMounted>

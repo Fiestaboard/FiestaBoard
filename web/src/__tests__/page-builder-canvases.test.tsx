@@ -208,7 +208,7 @@ describe("PageBuilder — pixel canvases", () => {
       fireEvent.change(plainEditor, { target: { value: "Draft text" } });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.queryByRole("textbox", { name: "Template" })).not.toBeInTheDocument();
-      fireEvent.change(screen.getByRole("textbox", { name: "Canvas ID" }), { target: { value: "draft-sky" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "draft-sky" } });
       await user.click(screen.getByRole("tab", { name: "Shapes" }));
       expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled();
       expect(screen.getByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
@@ -250,12 +250,16 @@ describe("PageBuilder — pixel canvases", () => {
           guide.focus();
           await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
         }
-        expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("sea");
-        expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveFocus();
+        expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
+        // L8-3: selecting a canvas never puts the caret in its name.
+        expect(screen.getByRole("textbox", { name: "Name" })).not.toHaveFocus();
         expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
         expect(screen.queryByRole("textbox", { name: "Template editor" })).not.toBeInTheDocument();
         expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
         expect(editor.textContent).toBe(before);
+        // What the walk typed next (L8-3): it renames nothing.
+        await user.keyboard("XYZ");
+        expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
         expect(ref.current?.hasUnsavedChanges()).toBe(false);
       },
     );
@@ -273,17 +277,17 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("button", { name: /Edit canvas sea.*rows 5–6.*columns 1–6/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
-      fireEvent.change(screen.getByRole("textbox", { name: "Canvas ID" }), { target: { value: "ocean" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "ocean" } });
       expect(screen.getByTestId("canvas-editor-ocean")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       await user.click(screen.getByRole("button", { name: "Add canvas" }));
-      expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("canvas1");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("canvas1");
       await user.click(screen.getByRole("button", { name: "Text" }));
       await user.click(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ }));
       await user.click(screen.getByRole("button", { name: "Delete canvas ocean" }));
-      expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("sky");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sky");
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.queryByRole("button", { name: /Edit canvas ocean.*rows/ })).not.toBeInTheDocument();
     });

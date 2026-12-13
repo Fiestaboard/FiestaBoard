@@ -262,3 +262,38 @@ test("390px: Layers and Brush on the canvas bar keep the board pinned and the pa
   expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
   expect(await documentScrolls()).toBe(false);
 });
+
+// FABLE-WALK-8 · L8-4: at coarse 900 the canvas bar ran under the nav rail
+// (`Layers` read `ayers`, its left 64 px hit the sidebar). It takes the text
+// bar's box: every item's left edge hits the item itself.
+test.describe("coarse 900", () => {
+  test.use({ hasTouch: true });
+
+  test("900px coarse: every canvas bar item's left edge hits itself, right of the nav rail (L8-4)", async ({
+    page,
+  }) => {
+    await openLed(page, "landscape", 900, 1180);
+    await page.getByRole("button", { name: "Canvases" }).click();
+    const bar = page.getByRole("toolbar", { name: "Canvas tools" });
+    await expect(bar.getByRole("button")).toHaveText(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+    for (const item of await bar.getByRole("button").all()) {
+      const box = (await item.boundingBox())!;
+      const hitsItself = await item.evaluate(
+        (el, [x, y]) => el.contains(document.elementFromPoint(x, y)),
+        [box.x + 1, box.y + box.height / 2],
+      );
+      expect(hitsItself, `${await item.textContent()} at x ${box.x}`).toBe(true);
+    }
+  });
+});
+
+// L8-7 (496:81282): the pad's tools carry their words, and the shortcut line says what Ctrl+Z undoes.
+test("1440px: the pad's tool rail names its tools in words (L8-7)", async ({ page }) => {
+  await openLed(page, "landscape", 1440, 900);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  const brush = page.getByTestId("canvas-tool-rail").getByRole("button", { name: "Brush" });
+  await expect(brush).toBeVisible();
+  expect(await brush.evaluate((el) => getComputedStyle(el, "::after").content)).toBe('"Brush"');
+  expect((await brush.boundingBox())!.width).toBeGreaterThan(60);
+  await expect(page.getByText(/(Ctrl\+Z|⌘Z) undoes the last stroke/)).toBeVisible();
+});

@@ -4,9 +4,21 @@
 // canvas (brush, eraser, fill bucket, eyedropper, any RGB colour) that writes
 // the canvas's `content.pixels` + `palette` (design PIXEL_CANVAS.md §5).
 
-import { Box, Button, Flex, Input, Label, Stack, Switch, Text, ToolRail, type ToolRailTool } from "@fiestaboard/ui";
+import {
+  Box,
+  Button,
+  Flex,
+  Input,
+  Label,
+  Stack,
+  Switch,
+  Text,
+  ToolRail,
+  type ToolRailTool,
+  useKbdPlatform,
+} from "@fiestaboard/ui";
 import { Trash2, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type Ref, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import { useCanvasHistory } from "@/components/complex-editing/use-canvas-history";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -21,6 +33,7 @@ import {
   type PixelColor,
   type PixelGrid,
 } from "@/lib/canvas-editing";
+import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcuts";
 
 export type PadTool = "brush" | "eraser" | "fill" | "picker";
 
@@ -56,15 +69,52 @@ interface CanvasDrawTabProps {
   width: number;
   height: number;
   onContentChange: (content: CanvasContent) => void;
+  /** The pad's tool, when the host holds it (the canvases panel, for the phone bar); else the tab's own. */
+  tool?: PadTool;
+  onToolChange?: (tool: PadTool) => void;
+  /** The pad's history, for the host's Undo and Redo (the phone bar's More). */
+  historyRef?: Ref<DrawHistoryHandle>;
 }
 
+export interface DrawHistoryHandle {
+  undo: () => void;
+  redo: () => void;
+}
+
+/**
+ * The rail's tools with their words beside the icons (L8-7, 496:81282): the
+ * kit's ToolRail draws icons with an aria-label, so the label is shown as the
+ * button's own text until the kit takes a labelled rail (LED-K).
+ */
+const LABELLED_RAIL = [
+  "[&_button]:w-full [&_button]:justify-start [&_button]:gap-2 [&_button]:px-2.5",
+  "[&_button]:after:text-xs [&_button]:after:font-medium [&_button]:after:content-[attr(aria-label)]",
+  "data-[orientation=horizontal]:[&_button]:w-auto",
+].join(" ");
+
 /** Draw tab: tool bar + pixel pad. Painting writes `pixels`/`palette` and pins `size` to the pad. */
-export function CanvasDrawTab({ content, source, width, height, onContentChange }: CanvasDrawTabProps) {
+export function CanvasDrawTab({
+  content,
+  source,
+  width,
+  height,
+  onContentChange,
+  tool: hostTool,
+  onToolChange,
+  historyRef,
+}: CanvasDrawTabProps) {
   const t = useTranslations("canvasEditor");
   const tRail = useTranslations("complexEditing");
   const desktop = useMediaQuery("(min-width: 1024px)");
   const history = useCanvasHistory(content, onContentChange);
-  const [tool, setTool] = useState<PadTool>("brush");
+  const [ownTool, setOwnTool] = useState<PadTool>("brush");
+  const tool = hostTool ?? ownTool;
+  const setTool = (next: PadTool) => {
+    setOwnTool(next);
+    onToolChange?.(next);
+  };
+  useImperativeHandle(historyRef, () => ({ undo: history.undo, redo: history.redo }), [history.undo, history.redo]);
+  const platform = useKbdPlatform();
   const [color, setColor] = useState("#ff0000");
   const [hexDraft, setHexDraft] = useState("#ff0000");
   // null: fit the pad to its card; a number once the person zooms.
@@ -193,31 +243,38 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
         {t("padSize", { width, height })}
       </Text>
       <Flex gap="3" className={desktop ? "flex-row items-start" : "flex-col"}>
-        <ToolRail
-          className="shrink-0 self-start"
-          orientation={desktop ? "vertical" : "horizontal"}
-          tools={RAIL_TOOLS}
-          selected={toRail(tool)}
-          onSelectedChange={(next) => setTool(fromRail(next))}
-          onUndo={history.undo}
-          onRedo={history.redo}
-          canUndo={history.canUndo}
-          canRedo={history.canRedo}
-          labels={{
-            rail: tRail("railLabel"),
-            tools: t("toolsLabel"),
-            brush: t("toolBrush"),
-            eraser: t("toolEraser"),
-            fill: t("toolFill"),
-            eyedropper: t("toolPicker"),
-            pan: tRail("toolPan"),
-            rectangle: tRail("toolRectangle"),
-            circle: tRail("toolCircle"),
-            text: tRail("toolText"),
-            undo: tRail("undo"),
-            redo: tRail("redo"),
-          }}
-        />
+        <Stack gap="1" className={desktop ? "shrink-0 self-start" : "max-w-full min-w-0 self-start"}>
+          <ToolRail
+            data-testid="canvas-tool-rail"
+            data-labelled=""
+            className={LABELLED_RAIL}
+            orientation={desktop ? "vertical" : "horizontal"}
+            tools={RAIL_TOOLS}
+            selected={toRail(tool)}
+            onSelectedChange={(next) => setTool(fromRail(next))}
+            onUndo={history.undo}
+            onRedo={history.redo}
+            canUndo={history.canUndo}
+            canRedo={history.canRedo}
+            labels={{
+              rail: tRail("railLabel"),
+              tools: t("toolsLabel"),
+              brush: t("toolBrush"),
+              eraser: t("toolEraser"),
+              fill: t("toolFill"),
+              eyedropper: t("toolPicker"),
+              pan: tRail("toolPan"),
+              rectangle: tRail("toolRectangle"),
+              circle: tRail("toolCircle"),
+              text: tRail("toolText"),
+              undo: tRail("undo"),
+              redo: tRail("redo"),
+            }}
+          />
+          <Text size="xs" tone="muted" className={desktop ? "max-w-40" : undefined}>
+            {t("undoShortcut", { keys: chordText(primaryChord(EDITOR_SHORTCUTS.undo), platform) })}
+          </Text>
+        </Stack>
         <Box ref={roomRef} className="w-full min-w-0">
           <PixelPad
             grid={grid}

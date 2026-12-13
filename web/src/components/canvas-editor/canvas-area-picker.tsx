@@ -12,6 +12,14 @@ import type { Canvas, CanvasArea } from "@/lib/api";
 import { clampArea } from "@/lib/canvas-editing";
 
 const CELL = 18;
+/** The selection's colour where the theme gives none (tests, a page without the kit's tokens). */
+const FALLBACK_BRAND = "#f59e0b";
+
+/** The brand colour (`--primary`) as the page resolves it, for the 2D context (L8-7). */
+function brandColor(element: Element): string {
+  const own = getComputedStyle(element).getPropertyValue("--primary").trim();
+  return own || getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || FALLBACK_BRAND;
+}
 
 interface CanvasAreaPickerProps {
   rows: number;
@@ -43,6 +51,7 @@ export function CanvasAreaPicker({ rows, cols, canvases, activeId, onAreaChange 
     ctx.fillStyle = "#1a1a1a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = "rgba(255,255,255,0.15)";
+    const brand = brandColor(canvas);
     for (let c = 0; c <= cols; c++) ctx.strokeRect(c * CELL + 0.5, 0, 0, rows * CELL);
     for (let r = 0; r <= rows; r++) ctx.strokeRect(0, r * CELL + 0.5, cols * CELL, 0);
     for (const cv of canvases) {
@@ -54,10 +63,13 @@ export function CanvasAreaPicker({ rows, cols, canvases, activeId, onAreaChange 
       const h = area.rows * CELL;
       const active = cv.id === activeId;
       if (active) {
-        ctx.fillStyle = "rgba(99,102,241,0.35)";
+        // The brand selection colour, as the chips above it (L8-7, 496:81282).
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = brand;
         ctx.fillRect(x, y, w, h);
+        ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = active ? "#818cf8" : "#a3a3a3";
+      ctx.strokeStyle = active ? brand : "#a3a3a3";
       ctx.lineWidth = 2;
       ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
       ctx.fillStyle = "#ffffff";
