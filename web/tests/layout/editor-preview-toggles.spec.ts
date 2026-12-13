@@ -236,3 +236,38 @@ for (const width of [1440, 1024, 900]) {
     expect(hits).toEqual([true, true]);
   });
 }
+
+// PreviewCutMarkers (#2582) on a slow runner: Fit's scale lands after the first
+// measure, which saw the cut tile at full size past the edge and drew nothing
+// (UI Layout 2/4 on #2699). At Actual size the cut column is past the edge, so
+// the badge sits at that edge pointing to it, never on other tiles.
+test("1024px at CPU ×4: the badge marks the cut tile at Fit and points to it from the edge at Actual size", async ({
+  page,
+}) => {
+  test.slow();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await open(page, 1024, "panel", CUT_LAST);
+  const marker = page.getByTestId("preview-cut-marker");
+  const tile = page.locator('#page-editor-preview [data-row="13"][data-col="33"]');
+  const scroller = page.locator('#page-editor-preview [data-slot="board-viewport-scroller"]');
+  const rect = (locator: typeof marker) => locator.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+
+  await pickZoom(page, 1024, "Fit");
+  await expect(marker).toHaveCount(1, { timeout: 10_000 });
+  await expect(marker).not.toHaveAttribute("data-clamped", /.+/);
+  await expect(marker.locator("span").first()).toBeVisible();
+  await settled(page);
+  expect(overlaps(await rect(marker), await rect(tile)), "Fit: the outline is on the cut tile").toBe(true);
+
+  await pickZoom(page, 1024, "Actual size");
+  await expect(marker).toHaveAttribute("data-clamped", "right", { timeout: 10_000 });
+  await settled(page);
+  const badge = marker.locator("span").first();
+  await expect(badge).toHaveText("+22 cut off →");
+  const [badgeBox, viewBox] = await Promise.all([rect(badge), rect(scroller)]);
+  expect(badgeBox.x + badgeBox.width, "Actual size: the badge ends at the board's visible edge").toBeLessThanOrEqual(
+    viewBox.x + viewBox.width + 0.5,
+  );
+  expect(badgeBox.x + badgeBox.width).toBeGreaterThan(viewBox.x + viewBox.width - 12);
+});

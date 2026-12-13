@@ -19,6 +19,7 @@ import {
   splitOverflows,
   stoppedDataWraps,
 } from "@/lib/complex-editing";
+import { cn } from "@/lib/utils";
 
 interface Marker {
   line: number;
@@ -27,6 +28,11 @@ interface Marker {
   left: number;
   width: number;
   height: number;
+  /**
+   * The cut tile is past the board's visible edge (Actual size, scrolled): no
+   * outline over other tiles; the badge sits at that edge, pointing to the cut.
+   */
+  clamped?: "left" | "right" | "down";
 }
 
 /**
@@ -68,6 +74,30 @@ export function stoppedCells(
     }));
 }
 
+/** Room a clamped marker leaves under it for its badge (the outline's 3 px, mt-1, one line of xs text). */
+const BADGE_ROOM = 30;
+
+/** What of the tile's surroundings shows: the board's viewport and any box that clips it. */
+function visibleRect(tile: HTMLElement): { left: number; right: number; top: number; bottom: number } {
+  const visible = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+  for (let node = tile.parentElement; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const clipsX = style.overflowX !== "visible";
+    const clipsY = style.overflowY !== "visible";
+    if (!clipsX && !clipsY) continue;
+    const rect = node.getBoundingClientRect();
+    if (clipsX) {
+      visible.left = Math.max(visible.left, rect.left);
+      visible.right = Math.min(visible.right, rect.right);
+    }
+    if (clipsY) {
+      visible.top = Math.max(visible.top, rect.top);
+      visible.bottom = Math.min(visible.bottom, rect.bottom);
+    }
+  }
+  return visible;
+}
+
 function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker[] {
   const base = stage.getBoundingClientRect();
   const markers: Marker[] = [];
@@ -75,9 +105,26 @@ function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker
     const tile = stage.querySelector<HTMLElement>(`[data-row="${cell.row}"][data-col="${cell.col}"]`);
     if (!tile) continue;
     const rect = tile.getBoundingClientRect();
-    // A board scrolled sideways may have the cut tile out of view: no marker over other tiles.
-    const view = tile.closest<HTMLElement>('[data-slot="board-viewport-scroller"]')?.getBoundingClientRect();
-    if (view && (rect.right > view.right + 1 || rect.left < view.left - 1)) continue;
+    // At Actual size the cut tile can be past what shows (sideways, or below a
+    // board box that scrolls): no outline over other tiles; the badge sits at
+    // the visible edge on the cut's side and points to it.
+    const view = visibleRect(tile);
+    const sideways = rect.right > view.right + 1 ? "right" : rect.left < view.left - 1 ? "left" : null;
+    const below = rect.bottom > view.bottom + 1;
+    if (sideways || below) {
+      markers.push({
+        line: cell.line,
+        cut: cell.cut,
+        top:
+          (Number.isFinite(view.bottom) ? Math.min(rect.top, view.bottom - BADGE_ROOM - rect.height) : rect.top) -
+          base.top,
+        left: (sideways === "left" ? Math.max(view.left, rect.left) : Math.min(view.right, rect.right)) - base.left,
+        width: 0,
+        height: rect.height,
+        clamped: sideways ?? "down",
+      });
+      continue;
+    }
     markers.push({
       line: cell.line,
       cut: cell.cut,
@@ -130,13 +177,20 @@ export function PreviewCutMarkers({
     // Tiles land after the board renders, and the viewport scrolls sideways.
     const resize = new ResizeObserver(update);
     resize.observe(stage);
+    const box = stage.querySelector<HTMLElement>('[data-slot="board-viewport-scroller"]');
+    if (box) resize.observe(box);
     const mutation = new MutationObserver(update);
     mutation.observe(stage, { childList: true, subtree: true });
     stage.addEventListener("scroll", update, { capture: true, passive: true });
+    // Fit and Actual size ease the board's scale (a transform transition): a
+    // measure as it starts sees the tiles at the old scale, and nothing else
+    // changes once it has settled (#2699: no marker at Fit on a slow runner).
+    stage.addEventListener("transitionend", update, { capture: true, passive: true });
     return () => {
       resize.disconnect();
       mutation.disconnect();
       stage.removeEventListener("scroll", update, { capture: true });
+      stage.removeEventListener("transitionend", update, { capture: true });
     };
   }, [stage, key]);
 
@@ -144,32 +198,59 @@ export function PreviewCutMarkers({
   const shown = stage && key !== "[]" ? markers : [];
   return (
     <>
-      {shown.map((marker, index) => (
-        <Box
-          key={marker.line}
-          aria-hidden
-          data-testid="preview-cut-marker"
-          className="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-destructive"
-          style={{
-            top: marker.top - 3,
-            left: marker.left - 3,
-            width: marker.width + 6,
-            height: marker.height + 6,
-          }}
-        >
-          {/* One badge, on the first cut: on consecutive rows more would cover the tiles below. */}
-          {index === 0 && (
-            <Text
-              as="span"
-              size="xs"
-              weight="medium"
-              className="absolute right-0 top-full mt-1 whitespace-nowrap rounded-sm bg-destructive px-1.5 py-0.5 text-destructive-foreground"
-            >
-              {t("cutMarker", { count: marker.cut })}
-            </Text>
-          )}
-        </Box>
-      ))}
+      {shown.map((marker, index) =>
+        marker.clamped ? (
+          <Box
+            key={marker.line}
+            aria-hidden
+            data-testid="preview-cut-marker"
+            data-clamped={marker.clamped}
+            className="pointer-events-none absolute z-10"
+            style={{ top: marker.top - 3, left: marker.left, width: 0, height: marker.height + 6 }}
+          >
+            {index === 0 && (
+              <Text
+                as="span"
+                size="xs"
+                weight="medium"
+                className={cn(
+                  "absolute top-full mt-1 whitespace-nowrap rounded-sm bg-destructive px-1.5 py-0.5 text-destructive-foreground",
+                  marker.clamped === "left" ? "left-0" : "right-0",
+                )}
+              >
+                {marker.clamped === "left"
+                  ? `← ${t("cutMarker", { count: marker.cut })}`
+                  : `${t("cutMarker", { count: marker.cut })} ${marker.clamped === "right" ? "→" : "↓"}`}
+              </Text>
+            )}
+          </Box>
+        ) : (
+          <Box
+            key={marker.line}
+            aria-hidden
+            data-testid="preview-cut-marker"
+            className="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-destructive"
+            style={{
+              top: marker.top - 3,
+              left: marker.left - 3,
+              width: marker.width + 6,
+              height: marker.height + 6,
+            }}
+          >
+            {/* One badge, on the first cut: on consecutive rows more would cover the tiles below. */}
+            {index === 0 && (
+              <Text
+                as="span"
+                size="xs"
+                weight="medium"
+                className="absolute right-0 top-full mt-1 whitespace-nowrap rounded-sm bg-destructive px-1.5 py-0.5 text-destructive-foreground"
+              >
+                {t("cutMarker", { count: marker.cut })}
+              </Text>
+            )}
+          </Box>
+        ),
+      )}
     </>
   );
 }
