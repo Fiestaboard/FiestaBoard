@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Görünüm › Okumak için gerçek boyut",
     "zoomReadPill": "Okumak için Gerçek boyut",
     "zoomActual": "gerçek boyut · {total} sütundan {first}–{last}",
+    "zoomActualBoth": "gerçek boyut · {total} sütundan {first}–{last} · {rows} satırdan {firstRow}–{lastRow}",
+    "zoomActualRows": "gerçek boyut · {total} satırdan {first}–{last}",
     "zoomDragMap": "taşımak için haritayı sürükleyin"
   },
   "ledEditor": {

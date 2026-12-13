@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Vista › Dimensione reale per leggere",
     "zoomReadPill": "Dimensione reale per leggere",
     "zoomActual": "dimensioni reali · colonne {first}–{last} di {total}",
+    "zoomActualBoth": "dimensioni reali · colonne {first}–{last} di {total} · righe {firstRow}–{lastRow} di {rows}",
+    "zoomActualRows": "dimensioni reali · righe {first}–{last} di {total}",
     "zoomDragMap": "trascina la mappa per spostarti"
   },
   "ledEditor": {

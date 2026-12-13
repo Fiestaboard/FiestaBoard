@@ -210,12 +210,18 @@ for (const width of [900, 1024]) {
 }
 
 // F7-6: the caption's second dot has its space ("as of 9:55 AM · overview").
+// F8-4 (505:81849): at 1440 Den TV's Fit is its actual size and the caption says
+// nothing about size; its one-line zoom note is Actual size's (Tile lg cuts its rows).
 test("1440px, Den TV: the caption keeps the space before its second dot (F7-6)", async ({ page }) => {
   await openSaved(page, 1440, true);
+  await preview(page).getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: /Actual size/ }).click();
+  await preview(page).getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
   const caption = preview(page).locator('[data-slot="preview-caption"]');
-  await expect(caption).toContainText("overview, 34 columns");
+  await expect(caption).toContainText("actual size");
   const drawn = await caption.evaluate((el) => (el as HTMLElement).innerText);
-  expect(drawn).toMatch(/ · overview, 34 columns/);
+  expect(drawn).toMatch(/ · actual size/);
 });
 
 // F7-6: the phone's More draws its two switches in one style.

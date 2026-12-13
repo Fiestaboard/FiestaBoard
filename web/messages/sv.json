@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Visa › Verklig storlek för att läsa",
     "zoomReadPill": "Verklig storlek för att läsa",
     "zoomActual": "verklig storlek · kolumn {first}–{last} av {total}",
+    "zoomActualBoth": "verklig storlek · kolumn {first}–{last} av {total} · rad {firstRow}–{lastRow} av {rows}",
+    "zoomActualRows": "verklig storlek · rad {first}–{last} av {total}",
     "zoomDragMap": "dra kartan för att flytta"
   },
   "ledEditor": {

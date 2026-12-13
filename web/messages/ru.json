@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Вид › Реальный размер, чтобы прочитать",
     "zoomReadPill": "Реальный размер, чтобы прочитать",
     "zoomActual": "реальный размер · столбцы {first}–{last} из {total}",
+    "zoomActualBoth": "реальный размер · столбцы {first}–{last} из {total} · строки {firstRow}–{lastRow} из {rows}",
+    "zoomActualRows": "реальный размер · строки {first}–{last} из {total}",
     "zoomDragMap": "перетащите карту, чтобы сдвинуть"
   },
   "ledEditor": {

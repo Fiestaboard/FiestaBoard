@@ -116,3 +116,19 @@ export function hubClockDiffers(at: Date, timezone: string | undefined): boolean
   if (!timezone) return false;
   return formatHubClock(at, "en-GB", timezone) !== formatHubClock(at, "en-GB");
 }
+
+/**
+ * F8-6: a time on the hub's clock, said once with whose clock it is when this
+ * device reads the instant differently ("9:06 PM (Den TV’s time)", as the
+ * Show now sheet says it); the time alone where the two agree.
+ */
+export function formatBoardClock(
+  at: Date,
+  locale: string | undefined,
+  timezone: string | undefined,
+  board: string | null | undefined,
+  suffix: (time: string, board: string) => string,
+): string {
+  const time = formatHubClock(at, locale, timezone);
+  return board && hubClockDiffers(at, timezone) ? suffix(time, board) : time;
+}

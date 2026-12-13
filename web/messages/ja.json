@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "表示 › 実寸表示で読む",
     "zoomReadPill": "読むには実寸表示",
     "zoomActual": "実寸 · {total} 列中 {first}–{last} 列",
+    "zoomActualBoth": "実寸 · {total} 列中 {first}–{last} 列 · {rows} 行中 {firstRow}–{lastRow} 行",
+    "zoomActualRows": "実寸 · {total} 行中 {first}–{last} 行",
     "zoomDragMap": "マップをドラッグして移動"
   },
   "ledEditor": {

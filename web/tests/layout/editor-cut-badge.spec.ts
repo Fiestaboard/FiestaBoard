@@ -44,11 +44,10 @@ const LINE_8_CUT = [
 
 // F8-3: on a slow render the card said "Checking line 8…" while the board
 // already drew a red "+36 cut off" that the render then changed.
-// PreviewCutMarkers takes `measuring` (W10-B); page-builder.tsx (W10-A's file)
-// passes it `measuring={overflowMeasuring}`, the card's own flag. Until that
-// line lands this runs red (128 frames with both at 1024), so it is fixme here.
+// PreviewCutMarkers takes `measuring` (W10-B); page-builder.tsx (W10-A) passes it
+// `measuring={overflowMeasuring}`, the card's own flag (without it: 128 frames with both at 1024).
 for (const width of [1440, 1024]) {
-  test.fixme(`${width}px: with the render held, no cut badge is on the board while the card is checking (F8-3)`, async ({
+  test(`${width}px: with the render held, no cut badge is on the board while the card is checking (F8-3)`, async ({
     page,
   }) => {
     // Held under the card's 3 s wait, so the card checks for the whole hold.

@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Widok › Rzeczywisty rozmiar, by czytać",
     "zoomReadPill": "Rzeczywisty rozmiar, by czytać",
     "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
+    "zoomActualBoth": "rzeczywisty rozmiar · kolumny {first}–{last} z {total} · wiersze {firstRow}–{lastRow} z {rows}",
+    "zoomActualRows": "rzeczywisty rozmiar · wiersze {first}–{last} z {total}",
     "zoomDragMap": "przeciągnij mapę, by przesunąć"
   },
   "ledEditor": {

@@ -156,9 +156,13 @@ test("1440px: a FiestaPanel preview at Actual size has one caption line (X-16)",
   await expect(page.getByRole("tablist", { name: "Inspector" })).toBeVisible();
   await page.getByTestId("preview-view-menu").click();
   await page.getByRole("menuitemradio", { name: /actual size/i }).click();
+  // F8-4 (505:81849): the caption names an axis only where Actual size cuts it; at
+  // 1440 Den TV's Actual size is its Fit, and the largest tiles cut its rows.
+  await page.getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
   const preview = page.locator('[data-slot="editor-preview"]');
   const caption = preview.locator('[data-slot="preview-caption"]');
-  await expect(caption).toHaveText(/^Live data · .*actual size · columns 1–\d+ of 34/);
+  await expect(caption).toHaveText(/^Live data · .*actual size · (columns 1–\d+ of 34|rows 1–\d+ of 14)/);
   expect((await caption.boundingBox())!.height).toBeLessThanOrEqual(20);
   await expect(preview.locator('[data-slot="board-viewport-indicator"]')).toBeHidden();
 });

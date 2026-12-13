@@ -9,8 +9,15 @@ import { useTranslations } from "@/i18n/translations";
 export interface PreviewTargetPopoverProps {
   /** The target as the preview header states it: "Kitchen board · Flagship 22 × 6". */
   target: string;
-  /** `meta`: the pane header's mono text with a chevron. `icon`: the phone dock's icon button. */
-  variant?: "meta" | "icon";
+  /**
+   * `meta`: the pane header's mono text with a chevron. `icon`: the phone dock's
+   * icon button. `title`: the dock's title is the trigger, with a chevron
+   * (F8-5, 505:81849: under 1024 the display picker is the board's name, not a
+   * second icon); its name is the title it shows.
+   */
+  variant?: "meta" | "icon" | "title";
+  /** The `title` variant's text: the dock's title. */
+  title?: ReactNode;
   /** The board picker, the size picker and the board colour. */
   children: ReactNode;
   /** Extra attributes for the trigger, e.g. the AI walkthrough's `page-editor.device` anchor. */
@@ -35,6 +42,7 @@ export function PreviewTargetPopover({
   children,
   triggerProps,
   parts,
+  title,
 }: PreviewTargetPopoverProps) {
   const t = useTranslations("editorTouch");
   const label = t("previewTargetTrigger", { target });
@@ -42,17 +50,29 @@ export function PreviewTargetPopover({
     <Popover>
       <PopoverTrigger
         {...triggerProps}
-        aria-label={label}
+        // The title variant is named by the title it shows, so the preview region
+        // labelled by it still reads "Live preview · Kitchen · 22 × 6".
+        aria-label={variant === "title" ? undefined : label}
         title={label}
         data-testid="preview-target-trigger"
         className={
           variant === "icon"
-            ? "inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            : "inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm font-mono text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            ? // F8-2 (504:81834): a 44 px target in the dock's 22 px header row: it
+              // reaches up to the dock's top edge and down into the board's margin,
+              // so the header is 52 px with or without the picker.
+              "relative z-10 -mt-2 -mb-3.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            : variant === "title"
+              ? "inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              : "inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm font-mono text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         }
       >
         {variant === "icon" ? (
           <MonitorCog aria-hidden className="size-5" />
+        ) : variant === "title" ? (
+          <>
+            {title}
+            <ChevronDown aria-hidden className="size-3 shrink-0" />
+          </>
         ) : (
           <>
             {parts?.name ? (

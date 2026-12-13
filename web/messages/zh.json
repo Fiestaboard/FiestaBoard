@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "视图 › 实际大小以阅读",
     "zoomReadPill": "实际大小以阅读",
     "zoomActual": "实际大小 · 第 {first}–{last} 列，共 {total} 列",
+    "zoomActualBoth": "实际大小 · 第 {first}–{last} 列，共 {total} 列 · 第 {firstRow}–{lastRow} 行，共 {rows} 行",
+    "zoomActualRows": "实际大小 · 第 {first}–{last} 行，共 {total} 行",
     "zoomDragMap": "拖动地图以移动"
   },
   "ledEditor": {

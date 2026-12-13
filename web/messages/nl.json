@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "Weergave › Werkelijke grootte om te lezen",
     "zoomReadPill": "Werkelijke grootte om te lezen",
     "zoomActual": "ware grootte · kolommen {first}–{last} van {total}",
+    "zoomActualBoth": "ware grootte · kolommen {first}–{last} van {total} · rijen {firstRow}–{lastRow} van {rows}",
+    "zoomActualRows": "ware grootte · rijen {first}–{last} van {total}",
     "zoomDragMap": "sleep de kaart om te verschuiven"
   },
   "ledEditor": {

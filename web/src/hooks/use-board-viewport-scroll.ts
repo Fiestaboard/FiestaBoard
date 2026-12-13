@@ -32,6 +32,11 @@ export interface BoardViewportGeometry {
 
 const SCROLLER = '[data-slot="board-viewport-scroller"]';
 
+/** The kit's scaled board, whose transform eases between Fit and Actual size. */
+export function isBoardScale(target: EventTarget | null): boolean {
+  return (target as HTMLElement | null)?.dataset?.slot === "board-viewport-scaled";
+}
+
 function tile(root: Element, row: number, col: number): Element | null {
   return root.querySelector(`[data-row="${row}"][data-col="${col}"]`);
 }
@@ -134,11 +139,19 @@ export function useBoardViewportScroll(stage: HTMLElement | null, columns: numbe
       update();
     });
     mutations.observe(stage, { childList: true, subtree: true });
+    // Fit | Actual size eases the board's scale (a transform transition) and
+    // changes no box: measured once it settles, or Actual size kept Fit's
+    // "columns 1–34 of 34" (F8-4). Only the board's own scale, not every tile.
+    const settled = (event: TransitionEvent) => {
+      if (isBoardScale(event.target)) update();
+    };
+    stage.addEventListener("transitionend", settled, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
       scroller?.removeEventListener("scroll", update);
       resize?.disconnect();
       mutations.disconnect();
+      stage.removeEventListener("transitionend", settled, { capture: true });
     };
   }, [stage, columns, enabled]);
 

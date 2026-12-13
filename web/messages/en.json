@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "View › Actual size to read",
     "zoomReadPill": "Actual size to read",
     "zoomActual": "actual size · columns {first}–{last} of {total}",
+    "zoomActualBoth": "actual size · columns {first}–{last} of {total} · rows {firstRow}–{lastRow} of {rows}",
+    "zoomActualRows": "actual size · rows {first}–{last} of {total}",
     "zoomDragMap": "drag the map to move"
   },
   "ledEditor": {

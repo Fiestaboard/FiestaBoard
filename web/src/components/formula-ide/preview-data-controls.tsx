@@ -354,7 +354,8 @@ export function PreviewHeaderControls({
               <Text as="span" size="sm" className="min-w-0 truncate">
                 {shownLabel}
               </Text>
-              <ChevronDown aria-hidden />
+              {/* F8-5 (505:81849): under 1024 View keeps its word and drops its chevron. */}
+              {!menuOnlySwitches && <ChevronDown aria-hidden />}
             </Button>
           ) : (
             <Button ref={viewTrigger} variant="ghost" size="sm" data-testid="preview-view-menu" className="shrink-0">

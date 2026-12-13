@@ -4692,6 +4692,8 @@
     "zoomReadMouse": "보기 › 실제 크기로 읽기",
     "zoomReadPill": "실제 크기로 읽기",
     "zoomActual": "실제 크기 · {total}열 중 {first}–{last}열",
+    "zoomActualBoth": "실제 크기 · {total}열 중 {first}–{last}열 · {rows}행 중 {firstRow}–{lastRow}행",
+    "zoomActualRows": "실제 크기 · {total}행 중 {first}–{last}행",
     "zoomDragMap": "지도를 끌어 이동"
   },
   "ledEditor": {

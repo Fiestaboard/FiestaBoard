@@ -19,7 +19,7 @@ import {
   type RenderDiagnostics,
   type RenderTarget,
 } from "@/lib/api/formula-debug";
-import { formatHubClock, useHubTimezone } from "@/lib/edit-time";
+import { formatBoardClock, useHubTimezone } from "@/lib/edit-time";
 import { hasOpenOverlay } from "@/lib/editor-shortcuts";
 import {
   atIsoForTime,
@@ -171,6 +171,7 @@ export function useFormulaIde({
   captionReserved = desktop,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
+  const tDuration = useTranslations("home.duration");
   const locale = useLocale();
   // FABLE-2693: `as of` is an instant the board's data was read; say it on the hub's
   // clock, as the board in the same preview and the state line beside it do (480:78674).
@@ -507,7 +508,14 @@ export function useFormulaIde({
         atLabel={atLabel}
         unsampled={unsampled}
         board={boardName}
-        asOf={liveAt ? formatHubClock(new Date(liveAt), locale, hubTimezone) : null}
+        // F8-6: "as of 9:06 PM (Den TV’s time)" where this device's clock differs.
+        asOf={
+          liveAt
+            ? formatBoardClock(new Date(liveAt), locale, hubTimezone, boardName, (time, board) =>
+                tDuration("boardTime", { time, board }),
+              )
+            : null
+        }
         missingCount={missingCount}
         readsIntegrations={roots.length > 0}
         missingDetails={mode === "missing" && captionReserved ? missingCard : null}
