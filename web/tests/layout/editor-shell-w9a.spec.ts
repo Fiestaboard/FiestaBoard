@@ -93,7 +93,8 @@ test("1440px: Start fresh empties the template in one undo step, with no confirm
   await expect(stateLine(page)).toHaveText("Unsaved");
   await expect(page.getByTestId("template-line-count")).toHaveText(/^0 \/ 6 lines/);
   await expect(page.locator(".ProseMirror").first()).not.toContainText("SECOND TRY");
-  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  // FABLE-2698 M1: dropped once the empty page is kept, not in the click.
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
   // The caret is on line 1, so ⌘Z is the template's.
   await expect(page.getByTestId("template-caret")).toHaveText("Ln 1, Col 1");
   await page.keyboard.press("ControlOrMeta+z");
@@ -239,4 +240,73 @@ test("390px: More draws Names | Values in Live | Sample | Missing's style (F7-6)
   const dataLook = await look(data, "[data-checked]");
   const chipsLook = await look(chips, '[aria-pressed="true"]');
   expect(chipsLook).toEqual(dataLook);
+});
+
+// FABLE-2698 M3: Start fresh is a 44 px target to a finger, clipped by nothing,
+// covering neither Show now nor the name; 24 px to a mouse at 900.
+async function hitColumn(page: Page) {
+  return page.evaluate(() => {
+    const button = document.querySelector<HTMLElement>('[data-testid="page-editor-start-fresh"]')!;
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (let y = box.top - 40; y <= box.bottom + 40; y += 1) {
+      if (document.elementFromPoint(x, y)?.closest('[data-testid="page-editor-start-fresh"]')) {
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+    }
+    const above = document.elementFromPoint(x, top - 2);
+    return {
+      height: bottom - top + 1,
+      above: above?.closest("button, textarea")?.textContent?.trim() || above?.closest("textarea")?.id || null,
+      showNow: (() => {
+        const show = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Show now");
+        if (!show) return null;
+        const r = show.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 1);
+        return hit?.closest("button") === show;
+      })(),
+      name: (() => {
+        const field = document.getElementById("page-name")!.getBoundingClientRect();
+        const hit = document.elementFromPoint(Math.min(x, field.left + field.width / 2), field.bottom - 1);
+        return hit?.id === "page-name" || hit?.closest("#page-name") !== null;
+      })(),
+    };
+  });
+}
+
+test.describe("coarse pointer (FABLE-2698 M3)", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const width of [390, 900]) {
+    test(`${width}px: Start fresh is 44 px tall to a finger, and Show now and the name keep their targets`, async ({
+      page,
+    }) => {
+      await openNew(page, width, "SECOND TRY");
+      await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
+      const hit = await hitColumn(page);
+      expect(hit.height).toBeGreaterThanOrEqual(44);
+      expect(hit.showNow).toBe(true);
+      expect(hit.name).toBe(true);
+    });
+
+    test(`${width}px: the notice moves nothing on a touch screen`, async ({ page, browser }) => {
+      const fresh = await browser.newPage({ hasTouch: true, isMobile: true });
+      await openNew(fresh, width, null);
+      const freshTop = await cardTop(fresh);
+      await fresh.close();
+      await openNew(page, width, "SECOND TRY");
+      await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
+      expect(await cardTop(page)).toBe(freshTop);
+    });
+  }
+});
+
+test("900px, mouse: Start fresh is a 24 px target, as from 1024", async ({ page }) => {
+  await openNew(page, 900, "SECOND TRY");
+  await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
+  const hit = await hitColumn(page);
+  expect(hit.height).toBeGreaterThanOrEqual(24);
+  expect(hit.name).toBe(true);
 });

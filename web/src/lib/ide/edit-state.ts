@@ -35,24 +35,35 @@ export function offersDraft(display: PreviewDisplayState): boolean {
   return display !== "not-scheduled";
 }
 
-/** What a new page keeps in this browser, as far as "is this still the restored text" asks. */
+/** What a new page keeps in this browser: everything its kept draft stores. */
 export interface KeptText {
   name: string;
   templateLines: string[];
+  lineAlignments: string[];
+  lineWrapEnabled: boolean[];
+  /** The page's canvases, compared as stored (JSON). */
+  canvases: unknown[];
+}
+
+/** Equal up to trailing padding: a row the board adds holds its default. */
+function samePadded<T>(a: readonly T[], b: readonly T[], blank: T): boolean {
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) if ((a[i] ?? blank) !== (b[i] ?? blank)) return false;
+  return true;
 }
 
 /**
- * F7-2: whether the editor still holds exactly the text the browser restored.
- * Trailing blank rows are the board's padding, not an edit: the editor pads a
- * restored template to the board's height.
+ * F7-2: whether the editor still holds exactly what the browser restored.
+ * Trailing blank rows (left, unwrapped) are the board's padding, not an edit:
+ * the editor pads a restored template to the board's height. Anything else
+ * the kept draft stores (alignment, wrap, canvases; FABLE-2698 M2) is an edit.
  */
 export function holdsRestoredText(restored: KeptText, current: KeptText): boolean {
-  const trim = (lines: string[]) => {
-    let end = lines.length;
-    while (end > 0 && lines[end - 1] === "") end--;
-    return lines.slice(0, end);
-  };
-  const a = trim(restored.templateLines);
-  const b = trim(current.templateLines);
-  return restored.name === current.name && a.length === b.length && a.every((line, i) => line === b[i]);
+  return (
+    restored.name === current.name &&
+    samePadded(restored.templateLines, current.templateLines, "") &&
+    samePadded(restored.lineAlignments, current.lineAlignments, "left") &&
+    samePadded(restored.lineWrapEnabled, current.lineWrapEnabled, false) &&
+    JSON.stringify(restored.canvases) === JSON.stringify(current.canvases)
+  );
 }

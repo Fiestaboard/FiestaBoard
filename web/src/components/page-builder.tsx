@@ -1929,7 +1929,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               setDebouncedCanvases(draft.canvases ?? []);
               // F7-2: what came back, so a reload before any edit asks nothing and
               // the first edit ends the notice.
-              restoredDraftRef.current = { name: draft.name || untitledName, templateLines: restoredLines };
+              restoredDraftRef.current = {
+                name: draft.name || untitledName,
+                templateLines: restoredLines,
+                lineAlignments: draft.lineAlignments || ["left", "left", "left", "left", "left", "left"],
+                lineWrapEnabled: draft.lineWrapEnabled || [false, false, false, false, false, false],
+                canvases: draft.canvases ?? [],
+              };
               localDraftCurrentRef.current = true;
               setDraftRestored(true);
               setHasRestoredDraft(true);
@@ -2034,7 +2040,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // F7-2: the restored text, as the browser keeps it: nothing to write, nothing to
     // ask on a reload. Any other text is an edit, and the line says Unsaved again.
     const restored = restoredDraftRef.current;
-    if (restored && holdsRestoredText(restored, { name, templateLines })) {
+    if (restored && holdsRestoredText(restored, { name, templateLines, lineAlignments, lineWrapEnabled, canvases })) {
       restored.shown = true;
       localDraftCurrentRef.current = true;
       return;
@@ -3909,17 +3915,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const startFresh = () => {
     restoredDraftRef.current = null;
     setDraftRestored(false);
-    try {
-      localStorage.removeItem(getDraftKey());
-    } catch {
-      // Storage unavailable: nothing kept to drop.
-    }
+    // The kept text stays until the empty page is itself kept (the autosave drops
+    // it then), so the one undo step below never outlives what it restores.
     const rows = numLinesRef.current;
     const after: RowMeta = {
       lines: Array.from({ length: rows }, () => ""),
       alignments: Array.from({ length: rows }, () => "left" as LineAlignment),
       wraps: Array.from({ length: rows }, () => false),
     };
+    // FABLE-2698 M1: Plain empties its own field, so its Ctrl+Z brings the text back.
+    if (editorMode === "plain" && plainTextRef.current?.replaceAll(after.lines.join("\n"))) return;
     const before: RowMeta = {
       lines: templateLinesRef.current.slice(),
       alignments: lineAlignmentsRef.current.slice(),
@@ -3938,22 +3943,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     requestAnimationFrame(() => {
       // Through the editor, not the DOM: ProseMirror puts its own selection back on focus.
       const rich = richTemplateContainerRef.current?.querySelector<TiptapEditorHTMLElement>(".ProseMirror");
-      if (editorMode === "rich" && rich?.editor && rich.offsetParent !== null) {
-        rich.editor.commands.focus("start");
-        return;
-      }
-      focusTemplate();
-      const field = document.activeElement;
-      if (field instanceof HTMLTextAreaElement) field.setSelectionRange(0, 0);
+      if (rich?.editor && rich.offsetParent !== null) rich.editor.commands.focus("start");
+      else focusTemplate();
     });
   };
-  const startFreshButton = (
+  // `line`: the desktop meta line (24 px box, 44 to a finger). `row`: the docked
+  // state rows, which are 44 px to a finger and hold the whole target; to a mouse
+  // the box grows down (24 px), never up into the name (FABLE-2698 M3).
+  const startFreshButton = (fit: "line" | "row") => (
     <button
       type="button"
       onClick={startFresh}
       data-testid="page-editor-start-fresh"
       // A text button in the line: underlined, one Tab stop, 44 px tall to a finger.
-      className="pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-1 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:-inset-y-3.5"
+      className={cn(
+        "pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:-inset-y-3.5",
+        fit === "line" ? "before:-inset-y-1" : "before:top-0 before:-bottom-2",
+      )}
     >
       {tHeader("startFresh")}
     </button>
@@ -4298,7 +4304,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 dockedPreview && "sticky top-0 z-20",
                 // Docked: one fixed height, so the preview docks right under it. A phone's
                 // second row is the page's state at full width (FABLE-2684 M3).
-                dockedPreview ? (sheetPickers ? "h-21 py-1" : "h-16 py-1") : "h-14 lg:min-h-16 py-0",
+                // FABLE-2698 M3: to a finger the state row is 44 px (Start fresh's target),
+                // in every state, so the notice coming or going moves nothing.
+                dockedPreview
+                  ? sheetPickers
+                    ? "h-21 py-1 pointer-coarse:h-27"
+                    : "h-16 py-1 pointer-coarse:h-23"
+                  : "h-14 lg:min-h-16 py-0",
               )}
             >
               <Flex
@@ -4406,16 +4418,28 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <Text
                         size="xs"
                         tone="muted"
-                        className="pointer-events-none block truncate font-mono"
+                        // A finger's 44 px row in every state (FABLE-2698 M3). With the notice the
+                        // row does not clip: its words truncate in their own span, so Start
+                        // fresh's target is whole.
+                        className={cn(
+                          "pointer-events-none font-mono pointer-coarse:h-11 pointer-coarse:leading-11",
+                          restoredNotice ? "flex min-w-0 items-center" : "block truncate",
+                        )}
                         title={headerStateTitle}
                         data-testid="page-editor-save-state"
                       >
-                        {headerState}
-                        {restoredNotice && (
+                        {restoredNotice ? (
                           <>
-                            {" · "}
-                            {startFreshButton}
+                            <Text as="span" size="xs" className="min-w-0 truncate">
+                              {headerState}
+                            </Text>
+                            <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
+                              {" · "}
+                            </Text>
+                            {startFreshButton("row")}
                           </>
+                        ) : (
+                          headerState
                         )}
                       </Text>
                     )
@@ -4465,7 +4489,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               >
                                 {" · "}
                               </Text>
-                              {startFreshButton}
+                              {startFreshButton("line")}
                             </>
                           )}
                         </>
@@ -4562,7 +4586,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Text
                   size="xs"
                   tone="muted"
-                  className="pointer-events-none block h-5 truncate px-1.5 font-mono leading-5"
+                  // A finger's 44 px row in every state (FABLE-2698 M3); with the notice the
+                  // row does not clip, so Start fresh's target is whole.
+                  className={cn(
+                    "pointer-events-none block h-5 px-1.5 font-mono leading-5 pointer-coarse:h-11 pointer-coarse:leading-11",
+                    restoredNotice && !draftState?.label ? "overflow-visible" : "truncate",
+                  )}
                   title={phoneStateTitle}
                   data-testid="page-editor-save-state"
                 >
@@ -4579,7 +4608,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
                         {" · "}
                       </Text>
-                      {startFreshButton}
+                      {startFreshButton("row")}
                     </Text>
                   ) : (
                     phoneState
@@ -5094,8 +5123,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
                           ? sheetPickers
-                            ? "top-21 scroll-mt-21 px-0"
-                            : "top-16 scroll-mt-16 px-0"
+                            ? "top-21 scroll-mt-21 px-0 pointer-coarse:top-27 pointer-coarse:scroll-mt-27"
+                            : "top-16 scroll-mt-16 px-0 pointer-coarse:top-23 pointer-coarse:scroll-mt-23"
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).

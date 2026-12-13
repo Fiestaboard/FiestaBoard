@@ -5,7 +5,7 @@
  * the text stands unsaved, and a reload with the text kept asks nothing.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -210,8 +210,9 @@ describe("a restored new page (F7-2)", () => {
     const startFresh = await screen.findByRole("button", { name: "Start fresh" });
     act(() => startFresh.click());
     await waitFor(() => expect(stateLine()).toHaveTextContent(/^Unsaved$/));
-    expect(localStorage.getItem(KEY)).toBeNull();
     expect(screen.queryByRole("button", { name: "Start fresh" })).toBeNull();
+    // FABLE-2698 M1: dropped once the empty page is kept (the autosave), not in the click.
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBeNull(), { timeout: 2500 });
     expect(confirm).not.toHaveBeenCalled();
     confirm.mockRestore();
   });
@@ -232,6 +233,63 @@ describe("a restored new page (F7-2)", () => {
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+// FABLE-2698 M2: after a restore, an alignment-only change is an edit: kept, and the line says Unsaved.
+describe("a restored new page's other edits (FABLE-2698 M2)", () => {
+  it("keeps an alignment change and ends the notice", async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        name: "",
+        templateLines: ["REMEMBER ME", "", "", "", "", ""],
+        lineAlignments: left.map((l) => l.alignment),
+        lineWrapEnabled: left.map((l) => l.wrap),
+        timestamp: Date.now(),
+      }),
+    );
+    const ref = renderNewPage();
+    const stateLine = () => screen.getAllByTestId("page-editor-save-state")[0];
+    await waitFor(() => expect(stateLine()).toHaveTextContent("Restored what you were typing"));
+    act(() =>
+      ref.current!.applyContent({
+        name: "Untitled page",
+        type: "template",
+        device_type: "flagship",
+        template: ["REMEMBER ME", "", "", "", "", ""],
+        line_metadata: left.map((l, i) => (i === 0 ? { ...l, alignment: "center" as const } : l)),
+      }),
+    );
+    await waitFor(() => expect(stateLine()).toHaveTextContent(/^Unsaved$/));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(KEY) ?? "null")?.lineAlignments?.[0]).toBe("center"), {
+      timeout: 2500,
+    });
+  });
+});
+
+// FABLE-2698 M1: Start fresh in Plain is one undo step, and the kept text stays until the empty page is kept.
+describe("Start fresh in Plain (FABLE-2698 M1)", () => {
+  it("is undone by one Ctrl+Z, and the kept text is not dropped at once", async () => {
+    localStorage.setItem("fiestaboard_editor_mode", "plain");
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        name: "",
+        templateLines: ["", "", "", "SECOND TRY", "", ""],
+        lineAlignments: left.map((l) => l.alignment),
+        lineWrapEnabled: left.map((l) => l.wrap),
+        timestamp: Date.now(),
+      }),
+    );
+    renderNewPage();
+    const field = (await screen.findByRole("textbox", { name: /template/i })) as HTMLTextAreaElement;
+    await waitFor(() => expect(field.value).toContain("SECOND TRY"));
+    act(() => screen.getByRole("button", { name: "Start fresh" }).click());
+    await waitFor(() => expect(field.value).not.toContain("SECOND TRY"));
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    fireEvent.keyDown(field, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(field.value).toContain("SECOND TRY"));
   });
 });
 
