@@ -35,9 +35,17 @@ const RAIL_TOOLS: readonly ToolRailTool[] = ["brush", "eraser", "fill", "eyedrop
 const toRail = (tool: PadTool): ToolRailTool => (tool === "picker" ? "eyedropper" : tool);
 const fromRail = (tool: ToolRailTool): PadTool => (tool === "eyedropper" ? "picker" : (tool as PadTool));
 
-/** The largest zoom at which *width* pixels fit *room* screen pixels (L1-3: the pad fits its card). */
-export function fitZoom(room: number, width: number): number {
-  const fits = ZOOMS.filter((zoom) => width * zoom <= room - PAD_FRAME);
+/**
+ * The pad box's height cap: 28rem, or under half the screen on a short one,
+ * the room between a phone's pinned board and its bar (FABLE-2700). Kept in
+ * step with the box's `max-h-[min(28rem,45svh)]`.
+ */
+const padRoomHeight = () =>
+  Math.min(448, Math.floor((typeof window === "undefined" ? 1000 : window.innerHeight) * 0.45));
+
+/** The largest zoom at which the pad fits its card's width and the room's height (L1-3, FABLE-2700). */
+export function fitZoom(room: number, width: number, roomHeight = Infinity, height = 0): number {
+  const fits = ZOOMS.filter((zoom) => width * zoom <= room - PAD_FRAME && height * zoom <= roomHeight - PAD_FRAME);
   return Math.min(DEFAULT_ZOOM * 2, fits.at(-1) ?? ZOOMS[0]);
 }
 
@@ -81,7 +89,7 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const zoom = chosenZoom ?? (room ? fitZoom(room, width) : DEFAULT_ZOOM);
+  const zoom = chosenZoom ?? (room ? fitZoom(room, width, padRoomHeight(), height) : DEFAULT_ZOOM);
   const zoomOut = ZOOMS.filter((z) => z < zoom).at(-1);
   const zoomIn = ZOOMS.find((z) => z > zoom);
 
@@ -410,7 +418,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick, 
 
   return (
     <Stack gap="1">
-      <Box className="max-h-[28rem] max-w-full overflow-auto rounded-md border bg-muted/30 p-1">
+      <Box className="max-h-[min(28rem,45svh)] max-w-full overflow-auto rounded-md border bg-muted/30 p-1">
         <canvas
           ref={canvasRef}
           role="application"
