@@ -404,9 +404,7 @@ async def _render_canvas_page(request, geometry, display, render_kw, report: Ren
     except ValueError as e:  # pydantic ValidationError included
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    result = await asyncio.to_thread(
-        get_page_service().render_page, page, display=display, report=report, **render_kw
-    )
+    result = await asyncio.to_thread(get_page_service().render_page, page, display=display, report=report, **render_kw)
     if not result.available:
         raise HTTPException(status_code=400, detail=f"Template rendering failed: {result.error}")
     return result
