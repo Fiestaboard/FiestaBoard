@@ -193,7 +193,10 @@ describe("InlineVariableSuggestion (X-8)", () => {
     vi.spyOn(editor.view, "coordsAtPos").mockImplementation(() => {
       throw new Error("no layout");
     });
-    type("{{ti");
+    // Focus without tiptap's deferred scroll-into-view: that frame asks the
+    // stubbed coordsAtPos too and throws outside the test (an unhandled error),
+    // and the scroll is not what this test is about.
+    act(() => void editor.chain().focus("end", { scrollIntoView: false }).insertContent("{{ti").run());
     const list = await screen.findByTestId("inline-variable-suggestion");
     expect(list.style.visibility).toBe("hidden");
     key("Enter");
