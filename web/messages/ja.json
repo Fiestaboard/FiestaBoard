@@ -4675,5 +4675,19 @@
     "zoomReadPill": "読むには実寸表示",
     "zoomActual": "実寸 · {total} 列中 {first}–{last} 列",
     "zoomDragMap": "マップをドラッグして移動"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "キャンバスツール",
+    "canvasLayers": "レイヤー",
+    "canvasPan": "パン",
+    "canvasBrush": "ブラシ",
+    "canvasShapes": "図形",
+    "canvasText": "テキスト",
+    "canvasMore": "その他",
+    "canvasSource": "ソース",
+    "boardFitCaption": "全体表示 · {cols} × {rows} · ボードをタップして拡大",
+    "boardActualCaption": "実寸 · {cols} × {rows} · ボードをタップして全体表示",
+    "boardEnlarge": "ボードを拡大",
+    "canvasKeptLastGood": "最後の変更は適用されていません · 最後に有効なキャンバスを表示中"
   }
 }

@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Actual size to read",
     "zoomActual": "actual size · columns {first}–{last} of {total}",
     "zoomDragMap": "drag the map to move"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Canvas tools",
+    "canvasLayers": "Layers",
+    "canvasPan": "Pan",
+    "canvasBrush": "Brush",
+    "canvasShapes": "Shapes",
+    "canvasText": "Text",
+    "canvasMore": "More",
+    "canvasSource": "Source",
+    "boardFitCaption": "Fit · {cols} × {rows} · tap the board to enlarge",
+    "boardActualCaption": "Actual size · {cols} × {rows} · tap the board to fit",
+    "boardEnlarge": "Enlarge the board",
+    "canvasKeptLastGood": "Last change not applied · showing the last good canvas"
   }
 }

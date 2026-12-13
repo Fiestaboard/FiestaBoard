@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Tamaño real para leer",
     "zoomActual": "tamaño real · columnas {first}–{last} de {total}",
     "zoomDragMap": "arrastra el mapa para moverte"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Herramientas de lienzo",
+    "canvasLayers": "Capas",
+    "canvasPan": "Desplazar",
+    "canvasBrush": "Pincel",
+    "canvasShapes": "Formas",
+    "canvasText": "Texto",
+    "canvasMore": "Más",
+    "canvasSource": "Origen",
+    "boardFitCaption": "Ajustar · {cols} × {rows} · toca el tablero para ampliarlo",
+    "boardActualCaption": "Tamaño real · {cols} × {rows} · toca el tablero para ajustarlo",
+    "boardEnlarge": "Ampliar el tablero",
+    "canvasKeptLastGood": "Último cambio no aplicado · se muestra el último lienzo válido"
   }
 }

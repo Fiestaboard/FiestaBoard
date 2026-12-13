@@ -4675,5 +4675,19 @@
     "zoomReadPill": "실제 크기로 읽기",
     "zoomActual": "실제 크기 · {total}열 중 {first}–{last}열",
     "zoomDragMap": "지도를 끌어 이동"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "캔버스 도구",
+    "canvasLayers": "레이어",
+    "canvasPan": "이동",
+    "canvasBrush": "브러시",
+    "canvasShapes": "도형",
+    "canvasText": "텍스트",
+    "canvasMore": "더 보기",
+    "canvasSource": "소스",
+    "boardFitCaption": "맞춤 · {cols} × {rows} · 보드를 탭하면 확대",
+    "boardActualCaption": "실제 크기 · {cols} × {rows} · 보드를 탭하면 맞춤",
+    "boardEnlarge": "보드 확대",
+    "canvasKeptLastGood": "마지막 변경이 적용되지 않음 · 마지막으로 유효한 캔버스 표시 중"
   }
 }

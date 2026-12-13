@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Okumak için Gerçek boyut",
     "zoomActual": "gerçek boyut · {total} sütundan {first}–{last}",
     "zoomDragMap": "taşımak için haritayı sürükleyin"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Tuval araçları",
+    "canvasLayers": "Katmanlar",
+    "canvasPan": "Kaydır",
+    "canvasBrush": "Fırça",
+    "canvasShapes": "Şekiller",
+    "canvasText": "Metin",
+    "canvasMore": "Daha fazla",
+    "canvasSource": "Kaynak",
+    "boardFitCaption": "Sığdır · {cols} × {rows} · büyütmek için panoya dokunun",
+    "boardActualCaption": "Gerçek boyut · {cols} × {rows} · sığdırmak için panoya dokunun",
+    "boardEnlarge": "Panoyu büyüt",
+    "canvasKeptLastGood": "Son değişiklik uygulanmadı · son geçerli tuval gösteriliyor"
   }
 }

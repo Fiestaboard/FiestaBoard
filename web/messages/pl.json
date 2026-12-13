@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Rzeczywisty rozmiar, by czytać",
     "zoomActual": "rzeczywisty rozmiar · kolumny {first}–{last} z {total}",
     "zoomDragMap": "przeciągnij mapę, by przesunąć"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Narzędzia płótna",
+    "canvasLayers": "Warstwy",
+    "canvasPan": "Przesuń",
+    "canvasBrush": "Pędzel",
+    "canvasShapes": "Kształty",
+    "canvasText": "Tekst",
+    "canvasMore": "Więcej",
+    "canvasSource": "Źródło",
+    "boardFitCaption": "Dopasuj · {cols} × {rows} · stuknij tablicę, aby powiększyć",
+    "boardActualCaption": "Rzeczywisty rozmiar · {cols} × {rows} · stuknij tablicę, aby dopasować",
+    "boardEnlarge": "Powiększ tablicę",
+    "canvasKeptLastGood": "Ostatnia zmiana nie została zastosowana · widać ostatnie poprawne płótno"
   }
 }

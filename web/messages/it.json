@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Dimensione reale per leggere",
     "zoomActual": "dimensioni reali · colonne {first}–{last} di {total}",
     "zoomDragMap": "trascina la mappa per spostarti"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Strumenti tela",
+    "canvasLayers": "Livelli",
+    "canvasPan": "Sposta",
+    "canvasBrush": "Pennello",
+    "canvasShapes": "Forme",
+    "canvasText": "Testo",
+    "canvasMore": "Altro",
+    "canvasSource": "Origine",
+    "boardFitCaption": "Adatta · {cols} × {rows} · tocca il tabellone per ingrandirlo",
+    "boardActualCaption": "Dimensioni reali · {cols} × {rows} · tocca il tabellone per adattarlo",
+    "boardEnlarge": "Ingrandisci il tabellone",
+    "canvasKeptLastGood": "Ultima modifica non applicata · è mostrata l’ultima tela valida"
   }
 }

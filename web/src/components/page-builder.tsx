@@ -107,6 +107,7 @@ import { toast } from "sonner";
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
+import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { PreviewCutMarkers } from "@/components/complex-editing/preview-cut-markers";
 import { useComplexEditing } from "@/components/complex-editing/use-complex-editing";
@@ -129,6 +130,7 @@ import { boardMeta } from "@/components/home/home-board";
 import { scheduleNextChange } from "@/components/home/home-status";
 import { useBoardDetail } from "@/components/home/use-home-data";
 import { ImportFromBoardDialog } from "@/components/import-from-board-dialog";
+import { LedPreviewCap } from "@/components/led-preview-cap";
 import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
 import { DeletePageDialog } from "@/components/pages/delete-page-dialog";
 import { PanelFitNote } from "@/components/panel-fit-note";
@@ -164,6 +166,7 @@ import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
 import { useEditorViewportDock } from "@/hooks/use-editor-viewport-dock";
+import { useLedPreviewCapBinds } from "@/hooks/use-led-preview-cap";
 import { useLineOverflow } from "@/hooks/use-line-overflow";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useDisplayTargets } from "@/hooks/use-panel-targets";
@@ -625,12 +628,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The sticky preview travels as far down as the template card reaches (BB-E-7).
   // Measured on the card alone, so the formula workbench opening under the
   // card never stretches the preview column (UX-8-3). A CSS variable: no render.
+  // On a pixel board's Canvases surface the card is hidden and the canvas form
+  // is what scrolls: the preview travels as far as it, so it stays beside the
+  // pad (LED walk 1 · L1-3, Figma 496:81282).
   const [workspaceElement, setWorkspaceElement] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const column = workspaceElement?.querySelector<HTMLElement>('[data-slot="page-editor-template-column"]');
     if (!workspaceElement || !column || typeof ResizeObserver === "undefined") return;
     const update = () => {
-      const card = column.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]');
+      const shown = (el: HTMLElement | null) => (el && el.getClientRects().length > 0 ? el : null);
+      const card =
+        shown(column.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]')) ??
+        shown(column.querySelector<HTMLElement>('[data-slot="page-editor-canvases-panel"]'));
       const reach = card ? card.getBoundingClientRect().bottom - column.getBoundingClientRect().top : 0;
       workspaceElement.style.setProperty("--template-card-reach", `${Math.max(0, Math.round(reach))}px`);
     };
@@ -722,6 +731,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tCommon = useTranslations("common");
   const tNav = useTranslations("navigation");
   const tCanvas = useTranslations("canvasEditor");
+  const tLed = useTranslations("ledEditor");
   const tDisplaySettings = useTranslations("displaySettings");
   const tPanels = useTranslations("fiestaPanels");
   // Shared with the global transition settings card so both surfaces label the
@@ -862,6 +872,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   }
   const [editorMode, setEditorMode] = useState<"rich" | "plain">(getStoredEditorMode);
   const [editingSurface, setEditingSurface] = useState<"text" | "canvases">("text");
+  // The canvas form, which the phone's canvas bar drives (L1-4), and its Pan.
+  const [canvasesPanelElement, setCanvasesPanelElement] = useState<HTMLElement | null>(null);
+  const [canvasPan, setCanvasPan] = useState(false);
 
   // Per-page transition override. `null` means "inherit the display's transition"
   // — the backend clears a stored override only when it is sent an explicit
@@ -1489,6 +1502,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     () => (baselineDisplay ? null : pixelBoardOf(previewModel, previewBoard?.led_layout)),
     [previewModel, previewBoard?.led_layout, baselineDisplay],
   );
+  // L1-4 (497:81282): on touch, Canvases gets its own bar (Layers · Pan · Brush ·
+  // Shapes · Text · More) in place of the text tools.
+  const canvasBarShown = useTouchToolbar && !!pixelBoard && editingSurface === "canvases";
+  if (canvasPan && !canvasBarShown) setCanvasPan(false);
   // Cells of the last render that board's character set draws differently
   // (POST /templates/render with board_id); [] when none or no board.
   const [charsetIssues, setCharsetIssues] = useState<CharsetIssue[]>([]);
@@ -4027,10 +4044,22 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // card, the status line and the Inspector under it never move. The rule is the
   // two-column layout's (768 px and up), not only the desktop pane's (review of
   // #2688 M5: at 900 Actual size pushed the Inspector 98 px).
-  const twoColumnBig = splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
+  // An LED board draws through DevicePreview, not BoardViewport: Fit | Actual
+  // size and the "overview · Actual size to read" caption mean nothing on it
+  // (LED walk 1 · L1-14); a phone's tall LED board has its own fit (L1-4).
+  const ledPreview = !drawMode && isLedModel(previewModel);
+  const twoColumnBig =
+    splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && !ledPreview && isBigBoard(dims);
   // F6-5: a phone says the same caption as 900 ("Live data · overview, 34 columns
   // · Actual size to read") in place of the kit's "Overview · … · tap Actual" line.
-  const phoneBig = !splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && isBigBoard(dims);
+  const phoneBig = !splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && !ledPreview && isBigBoard(dims);
+  // L1-4 (497:81282): on a phone a pixel board taller than 38% of the screen at
+  // full width (a portrait panel) is fitted into that box, so the caret row
+  // and the board are on screen together; a tap on the board enlarges it.
+  const ledCapBinds = useLedPreviewCapBinds(!splitWorkspace && !baselineDisplay && ledPreview ? pixelBoard : null);
+  const ledCapped = ledCapBinds && pixelBoard !== null;
+  const [ledEnlarged, setLedEnlarged] = useState(false);
+  if (ledEnlarged && !ledCapped) setLedEnlarged(false);
   const dockBig = twoColumnBig || phoneBig;
   const bigPreview = complexEditing.bigBoard || dockBig;
   const dockViewport = useBoardViewportScroll(previewStage, dims.cols, dockBig);
@@ -4818,6 +4847,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   canvasesPanelRef.current?.activateCanvas(id);
                                 }}
                                 moreContent={mirrorMoreContent}
+                                toolsHidden={canvasBarShown}
                                 charset={editorCharset}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
                                 onChange={handleRichEditorChange}
@@ -5073,7 +5103,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   {/* Pixel canvases: edited for an LED pixel board; on any other
                       board a page that has them says why their areas are blank. */}
                   {pixelBoard ? (
-                    <Box hidden={editingSurface !== "canvases"} className="order-1 min-w-0 lg:order-none">
+                    <Box
+                      ref={setCanvasesPanelElement}
+                      hidden={editingSurface !== "canvases"}
+                      data-slot="page-editor-canvases-panel"
+                      data-pan={canvasPan ? "" : undefined}
+                      className={cn(
+                        "order-1 min-w-0 lg:order-none",
+                        // Pan (the phone's canvas bar): a finger scrolls the pad, never paints.
+                        "data-pan:[&_[data-testid=pixel-pad]]:pointer-events-none",
+                        // The pad ends above the phone's canvas bar (L1-4, 497:81282).
+                        canvasBarShown && "pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
+                      )}
+                    >
                       <CanvasesPanel
                         ref={canvasesPanelRef}
                         canvases={canvases}
@@ -5107,7 +5149,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     card reaches, and never over the Inspector under it (BB-E-7). */}
                   <Box
                     data-slot="page-editor-preview-stack"
-                    className="contents md:flex md:min-w-0 md:flex-col md:gap-4 lg:min-h-(--template-card-reach)"
+                    className={cn(
+                      "contents md:flex md:min-w-0 md:flex-col md:gap-4 lg:min-h-(--template-card-reach)",
+                      // L1-3: on the Canvases surface the board stays beside the form at
+                      // every two-column width (768 up); in Text, 768–1023 keeps its
+                      // workbench right under the preview as before.
+                      pixelBoard && editingSurface === "canvases" && "md:min-h-(--template-card-reach)",
+                    )}
                   >
                     {/* Preview is shared by both modes; the dock stays visible below 1024 px. */}
                     <EditorPreview
@@ -5347,62 +5395,75 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               >
                                 {/* An LED target board previews as its LED matrix; draw
                             mode hit-tests flap tiles, so it stays on the flaps. */}
-                                <DevicePreview
-                                  model={drawMode ? null : previewModel}
-                                  ledLayout={previewBoard?.led_layout}
-                                  layers={drawMode ? undefined : previewLayers}
-                                  message={shownPreviewMessage}
-                                  size={dockedPreview ? "sm" : "md"}
+                                <LedPreviewCap
+                                  board={ledCapped ? pixelBoard : null}
+                                  enlarged={ledEnlarged}
+                                  onEnlargedChange={setLedEnlarged}
+                                  label={tLed("boardEnlarge")}
                                 >
-                                  <ScaledBoardDisplay
-                                    message={previewReplay.message}
-                                    // D7: edits snap; only Replay flaps.
-                                    animate={previewReplay.animate}
-                                    isLoading={
-                                      drawMode
-                                        ? false
-                                        : (() => {
-                                            const hasContent = debouncedTemplateLines.some(
-                                              (line) => line.trim().length > 0,
-                                            );
-                                            const isPending = previewMutation.isPending;
-                                            const shouldIgnore = shouldIgnoreNextResponse.current;
+                                  <DevicePreview
+                                    model={drawMode ? null : previewModel}
+                                    ledLayout={previewBoard?.led_layout}
+                                    layers={drawMode ? undefined : previewLayers}
+                                    message={shownPreviewMessage}
+                                    size={dockedPreview ? "sm" : "md"}
+                                  >
+                                    <ScaledBoardDisplay
+                                      message={previewReplay.message}
+                                      // D7: edits snap; only Replay flaps.
+                                      animate={previewReplay.animate}
+                                      isLoading={
+                                        drawMode
+                                          ? false
+                                          : (() => {
+                                              const hasContent = debouncedTemplateLines.some(
+                                                (line) => line.trim().length > 0,
+                                              );
+                                              const isPending = previewMutation.isPending;
+                                              const shouldIgnore = shouldIgnoreNextResponse.current;
 
-                                            if (isTransitioning) return true;
-                                            if (preview !== null) return false;
-                                            if (!hasContent) return false;
-                                            if (shouldIgnore) return false;
-                                            return isPending && hasContent;
-                                          })()
-                                    }
-                                    isStatic={drawMode}
-                                    size={
-                                      complexEditing.ownsZoom ? complexEditing.previewSize : dockedPreview ? "sm" : "md"
-                                    }
-                                    // Hero layouts settle a board that overflows by a
-                                    // little into the pane (tiles stay >= 13 px): a
-                                    // Flagship shows whole, Den TV still scrolls (BB-B-11).
-                                    layout={dockedPreview ? "phone-hero" : "medium-hero"}
-                                    mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
-                                    onModeChange={complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode}
-                                    // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
-                                    showModeToggle={false}
-                                    // X-16: one caption line at Actual size; the keys are in the shortcut list.
-                                    showHint={false}
-                                    labelOverrides={viewportLabels}
-                                    boardType={effectiveBoardColor}
-                                    deviceType={deviceType}
-                                    code62Glyph={effectiveCode62Glyph}
-                                    notesWide={notesWide}
-                                    notesTall={notesTall}
-                                    gridRows={panelGrid?.rows}
-                                    gridCols={panelGrid?.cols}
-                                    // DrawableBoardPreview hit-tests strokes through the
-                                    // tiles' data-row/data-col attributes; only this
-                                    // editor preview opts into emitting them.
-                                    emitCellMetadata
-                                  />
-                                </DevicePreview>
+                                              if (isTransitioning) return true;
+                                              if (preview !== null) return false;
+                                              if (!hasContent) return false;
+                                              if (shouldIgnore) return false;
+                                              return isPending && hasContent;
+                                            })()
+                                      }
+                                      isStatic={drawMode}
+                                      size={
+                                        complexEditing.ownsZoom
+                                          ? complexEditing.previewSize
+                                          : dockedPreview
+                                            ? "sm"
+                                            : "md"
+                                      }
+                                      // Hero layouts settle a board that overflows by a
+                                      // little into the pane (tiles stay >= 13 px): a
+                                      // Flagship shows whole, Den TV still scrolls (BB-B-11).
+                                      layout={dockedPreview ? "phone-hero" : "medium-hero"}
+                                      mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
+                                      onModeChange={
+                                        complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode
+                                      }
+                                      // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
+                                      showModeToggle={false}
+                                      // X-16: one caption line at Actual size; the keys are in the shortcut list.
+                                      showHint={false}
+                                      labelOverrides={viewportLabels}
+                                      boardType={effectiveBoardColor}
+                                      deviceType={deviceType}
+                                      code62Glyph={effectiveCode62Glyph}
+                                      notesWide={notesWide}
+                                      notesTall={notesTall}
+                                      gridRows={panelGrid?.rows}
+                                      gridCols={panelGrid?.cols}
+                                      // DrawableBoardPreview hit-tests strokes through the
+                                      // tiles' data-row/data-col attributes; only this
+                                      // editor preview opts into emitting them.
+                                      emitCellMetadata
+                                    />
+                                  </DevicePreview>
+                                </LedPreviewCap>
                               </DrawableBoardPreview>
                             )}
                             {complexEditing.noteArray && (
@@ -5444,6 +5505,26 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           </Box>
                         )}
                       </Box>
+                      {ledCapped && (
+                        <Text
+                          as="p"
+                          size="xs"
+                          tone="muted"
+                          data-testid="led-preview-cap-caption"
+                          className="text-center font-mono"
+                        >
+                          {tLed(ledEnlarged ? "boardActualCaption" : "boardFitCaption", {
+                            cols: dims.cols,
+                            rows: dims.rows,
+                          })}
+                        </Text>
+                      )}
+                      {/* L1-3: the pinned board says a refused canvas edit is not on it (496:81282). */}
+                      {pixelBoard && canvasError && (
+                        <Text as="p" size="xs" tone="destructive" data-testid="preview-canvas-kept">
+                          {tLed("canvasKeptLastGood")}
+                        </Text>
+                      )}
                       {formulaIde.renderCaption(captionZoom)}
 
                       {liveTargetPaused && (
@@ -5562,6 +5643,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onReplace={replaceFromBoard}
       />
       {formulaIde.overlays}
+      {canvasBarShown && <CanvasTouchBar panel={canvasesPanelElement} pan={canvasPan} onPanChange={setCanvasPan} />}
     </FormulaIdeContext.Provider>
   );
 });

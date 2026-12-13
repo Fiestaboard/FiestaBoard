@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Verklig storlek för att läsa",
     "zoomActual": "verklig storlek · kolumn {first}–{last} av {total}",
     "zoomDragMap": "dra kartan för att flytta"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Canvasverktyg",
+    "canvasLayers": "Lager",
+    "canvasPan": "Panorera",
+    "canvasBrush": "Pensel",
+    "canvasShapes": "Former",
+    "canvasText": "Text",
+    "canvasMore": "Mer",
+    "canvasSource": "Källa",
+    "boardFitCaption": "Anpassa · {cols} × {rows} · tryck på tavlan för att förstora",
+    "boardActualCaption": "Verklig storlek · {cols} × {rows} · tryck på tavlan för att anpassa",
+    "boardEnlarge": "Förstora tavlan",
+    "canvasKeptLastGood": "Senaste ändringen tillämpades inte · visar den senaste giltiga canvasen"
   }
 }

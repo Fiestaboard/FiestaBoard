@@ -4675,5 +4675,19 @@
     "zoomReadPill": "Werkelijke grootte om te lezen",
     "zoomActual": "ware grootte · kolommen {first}–{last} van {total}",
     "zoomDragMap": "sleep de kaart om te verschuiven"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Canvasgereedschap",
+    "canvasLayers": "Lagen",
+    "canvasPan": "Verschuiven",
+    "canvasBrush": "Penseel",
+    "canvasShapes": "Vormen",
+    "canvasText": "Tekst",
+    "canvasMore": "Meer",
+    "canvasSource": "Bron",
+    "boardFitCaption": "Passend · {cols} × {rows} · tik op het bord om te vergroten",
+    "boardActualCaption": "Ware grootte · {cols} × {rows} · tik op het bord om passend te maken",
+    "boardEnlarge": "Bord vergroten",
+    "canvasKeptLastGood": "Laatste wijziging niet toegepast · het laatste geldige canvas wordt getoond"
   }
 }
