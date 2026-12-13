@@ -19,6 +19,7 @@ from collections.abc import Iterable, Mapping
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 from src.led.matrix import BOARD_COLORS
 
@@ -125,32 +126,70 @@ Num = float | int | str
 Color = str
 
 
+#: What the editor calls each shape field (L1-7): the start of the sentence
+#: under a refused field. A field not listed is named as the data names it.
+_FIELD_LABELS: dict[str, str] = {
+    "x": "X",
+    "y": "Y",
+    "w": "Width",
+    "h": "Height",
+    "cx": "Centre X",
+    "cy": "Centre Y",
+    "r": "Radius",
+    "rx": "Radius X",
+    "ry": "Radius Y",
+    "x1": "Start X",
+    "y1": "Start Y",
+    "x2": "End X",
+    "y2": "End Y",
+    "width": "Line width",
+    "angle": "Angle",
+    "fill": "Fill",
+    "stroke": "Stroke",
+    "color": "Colour",
+    "from": "From",
+    "to": "To",
+    "background": "Background",
+}
+
+
+def _field_error(name: str, sentence: str) -> PydanticCustomError:
+    """A refused canvas field, shaped for the editor to show under that field (L1-7).
+
+    Its ``type`` is ``canvas_field``; ``msg`` is one sentence that starts
+    with the field's label and carries no ``Value error,`` prefix; ``ctx``
+    is ``{"field", "label"}``. FastAPI's 422 passes all three through with
+    the ``loc`` that places the field (``…, "shapes", 1, "circle", "r"``).
+    """
+    return PydanticCustomError("canvas_field", sentence, {"field": name, "label": _FIELD_LABELS.get(name, name)})
+
+
 def _check_num(value: Any, name: str) -> Any:
+    label = _FIELD_LABELS.get(name, name)
     if isinstance(value, bool):
-        raise ValueError(f"{name} must be a number or a {{{{…}}}} expression, not true/false")
+        raise _field_error(name, f"{label} needs a number or one {{{{…}}}} value, not true/false")
     if isinstance(value, int | float):
         if not math.isfinite(value) or abs(value) > MAX_COORD:
-            raise ValueError(f"{name} must be between -{MAX_COORD} and {MAX_COORD}, got {value}")
+            raise _field_error(name, f"{label} must be between -{MAX_COORD} and {MAX_COORD}")
         return value
-    if isinstance(value, str):
-        if is_expression(value):
-            return value
-        raise ValueError(f"{name} must be a number or a {{{{…}}}} expression, got {value!r}")
-    raise ValueError(f"{name} must be a number or a {{{{…}}}} expression")
+    if isinstance(value, str) and is_expression(value):
+        return value
+    raise _field_error(name, f"{label} needs a number or one {{{{…}}}} value")
 
 
 def _check_color(value: Any, name: str) -> Any:
+    label = _FIELD_LABELS.get(name, name)
     if value is None or is_expression(value):
         return value
     if not isinstance(value, str):
-        raise ValueError(f"{name} must be a colour string: {_COLOR_HELP}")
+        raise _field_error(name, f"{label} needs a colour: {_COLOR_HELP}")
     try:
         parse_color(value, palette=None)
     except ValueError as exc:
         # A single character may be a palette key: the content checks those.
         if len(value.strip()) == 1 and _PALETTE_KEY.fullmatch(value.strip()):
             return value
-        raise ValueError(f"{name}: {exc}") from None
+        raise _field_error(name, f"{label} needs a colour: {exc}") from None
     return value
 
 

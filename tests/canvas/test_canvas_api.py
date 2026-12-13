@@ -268,3 +268,15 @@ def test_template_render_refuses_an_invalid_canvas(api):
     response = _render(client, board_id="pixoo-1", canvases=[bad])
     assert response.status_code == 422
     assert "x" in response.text
+
+
+def test_a_refused_canvas_field_comes_back_as_a_sentence_with_its_place(api):
+    # L1-7: the preview's 422 names the field in words, not "Value error, …" JSON.
+    client, _ = api
+    bad = {**CANVAS, "content": {"shapes": [{"type": "circle", "cx": 1, "cy": 1, "r": "banana("}]}}
+    response = _render(client, board_id="pixoo-1", canvases=[bad])
+    assert response.status_code == 422
+    (entry,) = [e for e in response.json()["detail"] if e["type"] == "canvas_field"]
+    assert entry["msg"] == "Radius needs a number or one {{…}} value"
+    assert entry["loc"][-3:] == [0, "circle", "r"]
+    assert entry["ctx"] == {"field": "r", "label": "Radius"}

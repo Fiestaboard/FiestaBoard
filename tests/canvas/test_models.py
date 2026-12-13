@@ -1,6 +1,7 @@
 """Canvas data model: what validates, every limit, and the messages people see."""
 
 import pytest
+from pydantic import ValidationError
 
 from src.canvas.models import (
     MAX_CANVASES_PER_PAGE,
@@ -252,7 +253,48 @@ def test_coordinates_are_bounded():
 
 def test_plain_string_number_is_refused():
     msg = _error(RectShape.model_validate, {"type": "rect", "x": "ten", "y": 0, "w": 1, "h": 1})
-    assert "number or a {{" in msg
+    assert "X needs a number or one {{…}} value" in msg
+
+
+# --- L1-7: a refused field comes back as a sentence the editor can put under it ---
+
+
+def _field_error(data) -> dict:
+    with pytest.raises(ValidationError) as exc:
+        CanvasContent.model_validate(data)
+    (error,) = exc.value.errors()
+    return error
+
+
+BAD_RADIUS = {
+    "shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1}, {"type": "circle", "cx": 1, "cy": 1, "r": "banana("}]
+}
+
+
+def test_a_bad_number_is_one_sentence_naming_the_field():
+    assert _field_error(BAD_RADIUS)["msg"] == "Radius needs a number or one {{…}} value"
+
+
+def test_a_bad_number_says_which_field_in_ctx():
+    assert _field_error(BAD_RADIUS)["ctx"] == {"field": "r", "label": "Radius"}
+
+
+def test_a_refused_field_has_a_type_the_editor_can_key_on():
+    error = _field_error(BAD_RADIUS)
+    assert error["type"] == "canvas_field"
+    assert error["loc"] == ("shapes", 1, "circle", "r")
+
+
+def test_an_out_of_range_number_is_a_sentence_too():
+    error = _field_error({"shapes": [{"type": "rect", "x": 99999, "y": 0, "w": 1, "h": 1}]})
+    assert (error["type"], error["msg"]) == ("canvas_field", "X must be between -1024 and 1024")
+
+
+def test_a_bad_colour_is_a_sentence_naming_the_field():
+    error = _field_error({"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "#12"}]})
+    assert error["type"] == "canvas_field"
+    assert error["msg"].startswith("Fill needs a colour: ")
+    assert error["ctx"] == {"field": "fill", "label": "Fill"}
 
 
 def test_text_font_choices():
