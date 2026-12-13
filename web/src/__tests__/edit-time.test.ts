@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editTimeTitle, formatEditTime, formatBoardClock } from "@/lib/edit-time";
+import { editTimeTitle, formatBoardClock, formatEditTime } from "@/lib/edit-time";
 
 const words = {
   justNow: () => "just now",

@@ -115,6 +115,11 @@ export interface UseFormulaIdeOptions {
    * and Missing's card opens from it instead of pushing the column. Default: `desktop`.
    */
   captionReserved?: boolean;
+  /**
+   * L8-2: the caption ("Live data · as of …") stays where the data views are not
+   * offered (a page with canvases): it says live data, nothing else.
+   */
+  keepCaption?: boolean;
 }
 
 export interface FormulaIde {
@@ -169,6 +174,7 @@ export function useFormulaIde({
   boardName = null,
   liveAt = null,
   captionReserved = desktop,
+  keepCaption = false,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
   const tDuration = useTranslations("home.duration");
@@ -500,11 +506,11 @@ export function useFormulaIde({
   const footer = captionReserved && mode === "missing" && !render.isError ? null : missingCard;
 
   const renderCaption = (zoom?: CaptionZoomNote) =>
-    !available ? null : (
+    !available && !keepCaption ? null : (
       <PreviewCaption
         reserved={captionReserved}
-        inspecting={desktop && inspect && !inert}
-        mode={mode}
+        inspecting={available && desktop && inspect && !inert}
+        mode={available ? mode : "live"}
         atLabel={atLabel}
         unsampled={unsampled}
         board={boardName}

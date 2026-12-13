@@ -5,7 +5,7 @@
  * them says why their areas are blank.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRef, type ReactNode } from "react";
@@ -229,7 +229,31 @@ describe("PageBuilder — pixel canvases", () => {
       });
     });
 
-    it.each(["click", "Enter", "Space"])(
+    // L8-3 (498:81611): a click in Text selects in place; Enter, Space and a
+    // double-click open it. (Contract change: a single click used to open it.)
+    it("selects a canvas in place with a click: Text stays, the caret stays, the region is marked", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({
+        ...PIXOO_PAGE,
+        canvases: [SKY, { ...SKY, id: "sea", area: { row: 4, col: 1, rows: 2, cols: 4 } }],
+      });
+      const ref = createRef<PageBuilderHandle>();
+      const user = userEvent.setup();
+      render(<PageBuilder ref={ref} pageId="page-1" onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: TestWrapper });
+      const guide = await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 });
+      const editor = screen.getByRole("textbox", { name: "Template editor" });
+      await user.click(guide);
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toBe(editor);
+      expect(guide).toHaveAttribute("data-selected");
+      expect(guide).not.toHaveFocus();
+      // A second click on it (a double-click) opens it.
+      await user.dblClick(guide);
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
+      expect(ref.current?.hasUnsavedChanges()).toBe(false);
+    });
+
+    it.each(["Enter", "Space"])(
       "opens the selected canvas settings with %s without dirtying the page",
       async (activation) => {
         vi.mocked(api.getPage).mockResolvedValue({
@@ -245,11 +269,8 @@ describe("PageBuilder — pixel canvases", () => {
         const before = editor.textContent;
         const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
         scroll.mockClear();
-        if (activation === "click") await user.click(guide);
-        else {
-          guide.focus();
-          await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
-        }
+        guide.focus();
+        await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
         expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
         // L8-3: selecting a canvas never puts the caret in its name.
         expect(screen.getByRole("textbox", { name: "Name" })).not.toHaveFocus();
@@ -271,7 +292,8 @@ describe("PageBuilder — pixel canvases", () => {
       });
       const user = userEvent.setup();
       renderExisting();
-      await user.click(await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 }));
+      // L8-3: a double-click opens the canvas (a click selects it in place).
+      await user.dblClick(await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 }));
       fireEvent.change(screen.getByRole("spinbutton", { name: "Row" }), { target: { value: "5" } });
       fireEvent.change(screen.getByRole("spinbutton", { name: "Columns" }), { target: { value: "6" } });
       await user.click(screen.getByRole("button", { name: "Text" }));
@@ -285,7 +307,7 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: "Add canvas" }));
       expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("canvas1");
       await user.click(screen.getByRole("button", { name: "Text" }));
-      await user.click(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ }));
+      await user.dblClick(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ }));
       await user.click(screen.getByRole("button", { name: "Delete canvas ocean" }));
       expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sky");
       await user.click(screen.getByRole("button", { name: "Text" }));
@@ -295,7 +317,8 @@ describe("PageBuilder — pixel canvases", () => {
     it("shows canvas bounds in the rich editor and follows the existing area controls", async () => {
       const user = userEvent.setup();
       renderExisting();
-      await user.click(
+      // L8-3: a double-click opens the canvas (a click selects it in place).
+      await user.dblClick(
         await screen.findByRole("button", { name: /Edit canvas sky.*rows 1–2.*columns 1–4/ }, { timeout: 5000 }),
       );
       const row = screen.getByRole("spinbutton", { name: "Row" });
@@ -508,6 +531,36 @@ describe("PageBuilder — pixel canvases", () => {
       );
     });
 
+    // L8-2 (498:81611): on the Text surface a Hide canvas over text says what it
+    // hides, with Flow around; one change, and the line goes.
+    it("says on the Text surface what a Hide canvas covers, and Flow around clears it", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      expect(notice).toHaveTextContent("Covers “Hell…” on line 1");
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      await waitFor(
+        () => expect(lastRenderCanvases()).toEqual([expect.objectContaining({ id: "sky", text: "flow" })]),
+        {
+          timeout: 5000,
+        },
+      );
+    });
+
+    // L8-2: with a canvas on the page the preview keeps its "Live data" caption.
+    it("keeps the preview's Live data caption with a canvas on the page", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      renderExisting();
+      await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await waitFor(() =>
+        expect(document.querySelector('#page-editor-preview [data-slot="preview-caption"]')).toHaveTextContent(
+          /^Live data/,
+        ),
+      );
+    });
+
     it("adds a canvas and saves it with the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
       vi.mocked(api.updatePage).mockResolvedValue({ page: PIXOO_PAGE, incompatible_references: [] });
@@ -521,7 +574,9 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: /^Save/ }));
       await waitFor(() => expect(api.updatePage).toHaveBeenCalled());
       expect(vi.mocked(api.updatePage).mock.calls[0][1].canvases).toEqual([
-        expect.objectContaining({ id: "canvas1", area: { row: 1, col: 1, rows: 5, cols: 8 } }),
+        // L8-2 (04b 508:164059): the new canvas starts on the first rows with no text,
+        // clear of "Hello there" on row 1 (the page builder hands the panel its lines).
+        expect.objectContaining({ id: "canvas1", area: { row: 2, col: 1, rows: 5, cols: 8 } }),
       ]);
     });
 

@@ -107,6 +107,7 @@ import { toast } from "sonner";
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
 import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
+import { coveredText } from "@/components/canvas-editor/canvas-placement";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
@@ -892,6 +893,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // (`layers` + `canvas_issues` for the preview board, or its refusal).
   const [canvases, setCanvases] = useState<Canvas[]>([]);
   const canvasesPanelRef = useRef<CanvasesPanelHandle>(null);
+  // L8-3: the canvas a click in Text selected in place (outlined on the template).
+  const [textCanvasId, setTextCanvasId] = useState<string | null>(null);
   const [debouncedCanvases, setDebouncedCanvases] = useState<Canvas[]>([]);
   const [previewLayers, setPreviewLayers] = useState<CanvasLayerJson[] | null>(null);
   const [canvasIssues, setCanvasIssues] = useState<CanvasIssue[]>([]);
@@ -3536,6 +3539,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // F6-5 (474:78212): one caption builder at every width, the phone too: the
     // same lead ("Live data · as of …") and the same zoom words.
     captionReserved: true,
+    // L8-2: an LED page with canvases keeps "Live data · as of" under its board.
+    keepCaption: !baselineDisplay && !!pixelBoard,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -4984,8 +4989,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               // No draw mode — it paints flap tiles.
                               <CharsetTemplateEditor
                                 canvasRegions={pixelBoard ? canvases : undefined}
-                                onCanvasActivate={(id) => {
-                                  setEditingSurface("canvases");
+                                // L8-3 (498:81611): a click selects the canvas in place; Enter,
+                                // Space or a double-click open it. Selecting moves no focus (LED-B2).
+                                selectedCanvasId={textCanvasId}
+                                onCanvasActivate={(id, how) => {
+                                  setTextCanvasId(id);
+                                  if (how === "open") setEditingSurface("canvases");
                                   canvasesPanelRef.current?.activateCanvas(id);
                                 }}
                                 moreContent={mirrorMoreContent}
@@ -5243,6 +5252,45 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           apply: applyTemplateRows,
                         }}
                       />
+                      {/* L8-2 (498:81611): what a Hide canvas covers, said where the text
+                          is, with the panel's one quiet line and its Flow around. */}
+                      {pixelBoard &&
+                        canvases.map((canvas) => {
+                          const covered = canvas.text === "flow" ? null : coveredText(canvas.area, templateLines);
+                          if (!covered) return null;
+                          return (
+                            <Flex
+                              key={canvas.id}
+                              align="center"
+                              gap="1"
+                              className="w-fit flex-wrap rounded-md border px-2.5 py-1"
+                              data-testid="text-canvas-covers"
+                            >
+                              <Text size="xs" tone="muted">
+                                {tCanvas(covered.first === covered.last ? "coversLine" : "coversLines", {
+                                  text: covered.text,
+                                  first: covered.first,
+                                  last: covered.last,
+                                })}
+                              </Text>
+                              <Text size="xs" tone="muted" aria-hidden="true">
+                                ·
+                              </Text>
+                              <Button
+                                size="sm"
+                                variant="link"
+                                className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
+                                onClick={() =>
+                                  setCanvases((current) =>
+                                    current.map((item) => (item.id === canvas.id ? { ...item, text: "flow" } : item)),
+                                  )
+                                }
+                              >
+                                {tCanvas("textFlow")}
+                              </Button>
+                            </Flex>
+                          );
+                        })}
                       {complexEditing.noteArray && (
                         <Suspense fallback={null}>
                           <NoteSeamSummary straddles={straddles} />
@@ -5282,6 +5330,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         board={pixelBoard}
                         issues={canvasIssues}
                         error={canvasError}
+                        // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
+                        // canvas says what it covers. The template's lines, not the
+                        // preview's: a Hide canvas blanks its cells in the render.
+                        templateLines={templateLines}
                       />
                     </Box>
                   ) : (
@@ -5806,6 +5858,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       {canvasBarShown && (
         <CanvasTouchBar
           panel={canvasesPanelElement}
+          // LED-B2: the bar drives the form through its handle, not the DOM.
+          controls={canvasesPanelRef}
           pan={canvasPan}
           onPanChange={setCanvasPan}
           onAddText={addTextShape}
