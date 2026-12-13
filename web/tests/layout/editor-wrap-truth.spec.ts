@@ -130,6 +130,7 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, "x1-wrap-before-1440.png") });
 
+  const countBefore = (await page.getByTestId("template-line-count").textContent()) ?? "";
   await card(page).getByRole("button", { name: "Wrap line 1" }).click();
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Line 1 wrapped" })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
@@ -161,9 +162,24 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   // One undo step: the rows and the wrap come back together.
   await page.locator(".ProseMirror").first().focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
-  await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(false);
+  // Read the editor, not the last validate request: the check for the restored rows is
+  // the page's first check, which React Query still holds (30 s), so whether the undo
+  // sends a new one depends on timing; run alone the undo sent none and the last
+  // body stayed the wrapped one (FABLE-2693).
   await expect(card(page)).toContainText("“…LONG FOR THE KITCHEN” won’t show");
+  await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
+  await expect(page.locator('[data-slot="board-break"]')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-slot="template-line-numbers"] > *')
+        .evaluateAll((rows) => rows.map((row) => (row.firstChild?.textContent ?? "").trim())),
+    )
+    .toEqual(["1", "2", "3", "4", "5", "6"]);
+  await expect(page.getByTestId("template-line-count")).toHaveText(countBefore);
+  const text = await page.locator(".ProseMirror").first().innerText();
+  // Zero-width spaces are the editor's caret anchors, not text.
+  expect(text.split("\n").map((row) => row.replace(/\u200b/g, "").trim())).toEqual(template);
 });
 
 test("Wrap is disabled only when the board is full, with the reason (X-1)", async ({ page }, testInfo) => {
