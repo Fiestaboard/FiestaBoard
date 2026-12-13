@@ -368,6 +368,18 @@ describe("L1-3 · the pad fits its card", () => {
     const pad = screen.getByTestId("pixel-pad");
     expect(parseFloat(pad.style.width)).toBeLessThanOrEqual(300);
   });
+
+  it("zooms a portrait pad down so it fits the phone's height too (FABLE-2700)", () => {
+    vi.stubGlobal("innerHeight", 844);
+    function Portrait() {
+      const [content, setContent] = useState<CanvasContent | null>(null);
+      return <CanvasDrawTab content={content} width={53} height={95} onContentChange={setContent} />;
+    }
+    render(<Portrait />);
+    act(() => observed!([{ contentRect: { width: 360 } } as ResizeObserverEntry], {} as ResizeObserver));
+    // The room between the pinned board and the phone bar: under half the screen.
+    expect(parseFloat(screen.getByTestId("pixel-pad").style.height)).toBeLessThanOrEqual(844 * 0.45);
+  });
 });
 
 describe("L1-13 · no developer placeholder", () => {
