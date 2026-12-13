@@ -938,7 +938,9 @@ class TemplateEngine:
             )
 
         def reach(row: int, tiles: int) -> int:
-            """The board column (1-based) the last of *tiles* lands on in *row*, past the edge if need be."""
+            """The board column (1-based) the last of *tiles* lands on in *row*, past the edge if need be; 0 for none."""
+            if tiles <= 0:
+                return 0
             for start, end in row_spans[row]:
                 if tiles <= end - start:
                     return start + tiles

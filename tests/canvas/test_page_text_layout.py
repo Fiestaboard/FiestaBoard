@@ -223,3 +223,20 @@ def test_flow_report_names_the_line_that_stops_a_wrap(service):
     first = report.lines[0]
     assert (first.rows_shown, first.rows_wanted, first.clip, first.clip_line) == (1, 2, "stopped_by_line", 2)
     assert first.hidden == ["FOUR FIVE SIX"]  # row 1 holds "ONE TWO" | "THREE"
+
+
+def test_flow_report_gives_an_empty_line_beside_a_column_1_canvas_no_width():
+    from src.canvas import Canvas, free_spans
+    from src.templates.diagnostics import RenderReport
+    from src.templates.engine import TemplateEngine
+
+    report = RenderReport()
+    TemplateEngine().render_lines(
+        ["", "X"],
+        context={},
+        line_metadata=[{"alignment": "left", "wrap": False}] * 2,
+        device_type="flagship",
+        free_spans=free_spans([Canvas.model_validate(_canvas(1, 1, 2, 6))], 6, 22),
+        report=report,
+    )
+    assert report.lines[0].widest == 0
