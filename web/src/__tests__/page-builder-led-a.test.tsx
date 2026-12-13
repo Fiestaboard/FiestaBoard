@@ -5,7 +5,7 @@
  * skips) drives the overflow card the hub's text-only width check misses.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -263,6 +263,22 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     expect(screen.queryByRole("toolbar", { name: "Canvas tools" })).not.toBeInTheDocument();
   });
 
+  it("Text adds a text shape to the canvas", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+
+    await user.click(within(bar).getByRole("button", { name: "Text" }));
+    await waitFor(() =>
+      expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes).toEqual([
+        expect.objectContaining({ type: "text" }),
+      ]),
+    );
+    expect(within(bar).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("Pan stops the pad from painting until it is turned off", async () => {
     const user = userEvent.setup();
     renderEditor();
@@ -336,6 +352,18 @@ describe("PageBuilder's pinned LED preview on a phone (LED-A · L1-4)", () => {
 
     await user.click(board);
     expect(board).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Back fits an enlarged board instead of leaving the editor (497:81282)", async () => {
+    viewport(390, 844);
+    const user = userEvent.setup();
+    renderEditor();
+    const board = await screen.findByRole("button", { name: "Enlarge the board" }, { timeout: 5000 });
+    await user.click(board);
+    expect(board).toHaveAttribute("aria-pressed", "true");
+
+    act(() => window.history.back());
+    await waitFor(() => expect(board).toHaveAttribute("aria-pressed", "false"));
   });
 
   it("leaves a board that fits the box at full width, with no caption", async () => {

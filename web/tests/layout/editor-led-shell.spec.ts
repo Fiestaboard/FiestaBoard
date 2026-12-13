@@ -52,7 +52,18 @@ const LOGO = {
   content: { background: "#000000", palette: {}, shapes: [], pixels: [] },
 };
 
-async function openLed(page: Page, shape: "landscape" | "portrait", width: number, height: number) {
+/** What the test's hub does: `refuse` answers every later render with a 422, as a bad canvas field does. */
+interface LedHub {
+  refuse: boolean;
+}
+
+async function openLed(
+  page: Page,
+  shape: "landscape" | "portrait",
+  width: number,
+  height: number,
+  hub: LedHub = { refuse: false },
+) {
   await mockHub(page, { noProblems: true });
   const board = ledBoard(shape);
   const lines = ["Cafe hours", "", "", "", "", "", "", "It is 15:00", ...Array(board.grid_rows - 8).fill("")];
@@ -67,7 +78,7 @@ async function openLed(page: Page, shape: "landscape" | "portrait", width: numbe
     line_metadata: lines.map(() => ({ alignment: "left", wrap: false })),
     duration_seconds: 30,
     revision: "r-live",
-    canvases: shape === "landscape" ? [LOGO] : null,
+    canvases: [LOGO],
   };
   // Registered after mockHub's, so these answer first; the rest fall back to it.
   await page.route(
@@ -94,6 +105,8 @@ async function openLed(page: Page, shape: "landscape" | "portrait", width: numbe
         });
       } else if (pathname === "/v1/pages/kitchen-morning") {
         await route.fulfill({ json: led });
+      } else if (hub.refuse && (pathname === "/templates/render" || pathname === "/templates/render/live")) {
+        await route.fulfill({ status: 422, json: { detail: "Columns must be 1–18" } });
       } else if (pathname === "/templates/render" || pathname === "/templates/render/live") {
         const body = request.postDataJSON() as { template: string[] };
         await route.fulfill({
@@ -194,4 +207,55 @@ test("390px: Canvases swaps the phone bar for the canvas tools and the pad ends 
   const pad = await page.getByTestId("pixel-pad").boundingBox();
   const barBox = await bar.boundingBox();
   expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
+});
+
+// FABLE-2700 must-fix 3: a portrait panel's board at full column width is
+// taller than the screen; side by side it is fitted to the room under the
+// header, so with the pad in view it and the refusal line are both on screen.
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+]) {
+  test(`${width}px: a portrait panel's board and the refusal line stay on screen beside the pad`, async ({ page }) => {
+    const hub = { refuse: false };
+    await openLed(page, "portrait", width, height, hub);
+    await page.getByRole("button", { name: "Canvases" }).click();
+    await page.getByTestId("pixel-pad").scrollIntoViewIfNeeded();
+    hub.refuse = true;
+    await page.getByRole("button", { name: "Add canvas" }).click();
+    const kept = page.getByTestId("preview-canvas-kept");
+    await expect(kept).toBeVisible();
+    await page.getByTestId("pixel-pad").locator("visible=true").scrollIntoViewIfNeeded();
+
+    const board = await ledBoardRect(page);
+    expect(board!.y).toBeGreaterThanOrEqual(0);
+    expect(board!.y + board!.height).toBeLessThanOrEqual(height);
+    const line = await kept.boundingBox();
+    expect(line!.y + line!.height).toBeLessThanOrEqual(height);
+  });
+}
+
+// FABLE-2700 must-fixes 1 and 2: on a phone the document itself never
+// scrolls (only the editor does), so the bar's Layers and Brush keep the
+// pinned board on screen; Brush brings the pad above the bar, not under it.
+test("390px: Layers and Brush on the canvas bar keep the board pinned and the pad above the bar", async ({ page }) => {
+  await openLed(page, "landscape", 390, 844);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  const bar = page.getByRole("toolbar", { name: "Canvas tools" });
+  await expect(bar).toBeVisible();
+  const documentScrolls = () =>
+    page.evaluate(() => document.scrollingElement!.scrollHeight > document.scrollingElement!.clientHeight);
+  expect(await documentScrolls()).toBe(false);
+
+  await bar.getByRole("button", { name: "Layers" }).click();
+  await page.waitForTimeout(600);
+  expect((await ledBoardRect(page))!.y).toBeGreaterThanOrEqual(0);
+
+  await bar.getByRole("button", { name: "Brush" }).click();
+  await page.waitForTimeout(600);
+  expect((await ledBoardRect(page))!.y).toBeGreaterThanOrEqual(0);
+  const pad = await page.getByTestId("pixel-pad").boundingBox();
+  const barBox = await bar.boundingBox();
+  expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
+  expect(await documentScrolls()).toBe(false);
 });

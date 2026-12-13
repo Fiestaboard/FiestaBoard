@@ -106,6 +106,7 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
+import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
@@ -163,10 +164,11 @@ import {
 } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
+import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
 import { useEditorViewportDock } from "@/hooks/use-editor-viewport-dock";
-import { useLedPreviewCapBinds } from "@/hooks/use-led-preview-cap";
+import { useLedPreviewCap } from "@/hooks/use-led-preview-cap";
 import { useLineOverflow } from "@/hooks/use-line-overflow";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useDisplayTargets } from "@/hooks/use-panel-targets";
@@ -1505,6 +1507,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // L1-4 (497:81282): on touch, Canvases gets its own bar (Layers · Pan · Brush ·
   // Shapes · Text · More) in place of the text tools.
   const canvasBarShown = useTouchToolbar && !!pixelBoard && editingSurface === "canvases";
+  // The bar's Text: a text shape on that canvas, as Shapes › Text › Add shape adds it.
+  const addTextShape = (id: string) => {
+    const canvas = canvases.find((c) => c.id === id);
+    if (!canvas?.content) return false;
+    setCanvases((previous) =>
+      previous.map((c) =>
+        c.id === id && c.content
+          ? { ...c, content: { ...c.content, shapes: [...(c.content.shapes ?? []), defaultShape("text")] } }
+          : c,
+      ),
+    );
+    return true;
+  };
   if (canvasPan && !canvasBarShown) setCanvasPan(false);
   // Cells of the last render that board's character set draws differently
   // (POST /templates/render with board_id); [] when none or no board.
@@ -4069,10 +4084,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // L1-4 (497:81282): on a phone a pixel board taller than 38% of the screen at
   // full width (a portrait panel) is fitted into that box, so the caret row
   // and the board are on screen together; a tap on the board enlarges it.
-  const ledCapBinds = useLedPreviewCapBinds(!splitWorkspace && !baselineDisplay && ledPreview ? pixelBoard : null);
-  const ledCapped = ledCapBinds && pixelBoard !== null;
+  const ledCap = useLedPreviewCap(
+    !baselineDisplay && ledPreview ? pixelBoard : null,
+    splitWorkspace
+      ? { phone: false, stage: previewStage, stickyTop: dockedPreview ? (sheetPickers ? 84 : 64) : chromeHeight }
+      : { phone: true },
+  );
+  const ledCapped = ledCap.binds && pixelBoard !== null;
+  // A phone taps its board to enlarge it; side by side it is only fitted, never captioned.
+  const ledCapTouch = ledCapped && !splitWorkspace;
   const [ledEnlarged, setLedEnlarged] = useState(false);
-  if (ledEnlarged && !ledCapped) setLedEnlarged(false);
+  if (ledEnlarged && !ledCapTouch) setLedEnlarged(false);
+  // 497:81282: "tap again or Back returns": Back fits the board, it never leaves the editor.
+  const fitLedBoard = useCallback(() => setLedEnlarged(false), []);
+  useCloseOnBack(ledEnlarged, fitLedBoard);
+  const ledCaption = (
+    <Text as="p" size="xs" tone="muted" data-testid="led-preview-cap-caption" className="text-center font-mono">
+      {tLed(ledEnlarged ? "boardActualCaption" : "boardFitCaption", { cols: dims.cols, rows: dims.rows })}
+    </Text>
+  );
   const dockBig = twoColumnBig || phoneBig;
   const bigPreview = complexEditing.bigBoard || dockBig;
   const dockViewport = useBoardViewportScroll(previewStage, dims.cols, dockBig);
@@ -5145,11 +5175,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       data-slot="page-editor-canvases-panel"
                       data-pan={canvasPan ? "" : undefined}
                       className={cn(
-                        "order-1 min-w-0 lg:order-none",
+                        // Positioned, so the form's sr-only labels are laid out in the editor's
+                        // scroller and never make the document itself scroll (FABLE-2700 must-fix 1).
+                        "relative order-1 min-w-0 lg:order-none",
                         // Pan (the phone's canvas bar): a finger scrolls the pad, never paints.
                         "data-pan:[&_[data-testid=pixel-pad]]:pointer-events-none",
                         // The pad ends above the phone's canvas bar (L1-4, 497:81282).
                         canvasBarShown && "pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
+                        // A scroll to the pad (the bar's Brush) stops above the bar (must-fix 2).
+                        canvasBarShown &&
+                          "[&_[data-testid=pixel-pad]]:scroll-mb-[calc(4rem+env(safe-area-inset-bottom))]",
                       )}
                     >
                       <CanvasesPanel
@@ -5373,6 +5408,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           <ComplexPreviewRuler complex={complexEditing} />
                         </Suspense>
                       )}
+                      {/* Enlarged, the board runs past the screen: the way back is said above it. */}
+                      {ledCapTouch && ledEnlarged && ledCaption}
                       <Box
                         ref={setBoardBox}
                         data-slot="preview-board-box"
@@ -5433,6 +5470,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             mode hit-tests flap tiles, so it stays on the flaps. */}
                                 <LedPreviewCap
                                   board={ledCapped ? pixelBoard : null}
+                                  height={ledCap.height}
+                                  interactive={ledCapTouch}
                                   enlarged={ledEnlarged}
                                   onEnlargedChange={setLedEnlarged}
                                   label={tLed("boardEnlarge")}
@@ -5541,20 +5580,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           </Box>
                         )}
                       </Box>
-                      {ledCapped && (
-                        <Text
-                          as="p"
-                          size="xs"
-                          tone="muted"
-                          data-testid="led-preview-cap-caption"
-                          className="text-center font-mono"
-                        >
-                          {tLed(ledEnlarged ? "boardActualCaption" : "boardFitCaption", {
-                            cols: dims.cols,
-                            rows: dims.rows,
-                          })}
-                        </Text>
-                      )}
+                      {ledCapTouch && !ledEnlarged && ledCaption}
                       {/* L1-3: the pinned board says a refused canvas edit is not on it (496:81282). */}
                       {pixelBoard && canvasError && (
                         <Text as="p" size="xs" tone="destructive" data-testid="preview-canvas-kept">
@@ -5679,7 +5705,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onReplace={replaceFromBoard}
       />
       {formulaIde.overlays}
-      {canvasBarShown && <CanvasTouchBar panel={canvasesPanelElement} pan={canvasPan} onPanChange={setCanvasPan} />}
+      {canvasBarShown && (
+        <CanvasTouchBar
+          panel={canvasesPanelElement}
+          pan={canvasPan}
+          onPanChange={setCanvasPan}
+          onAddText={addTextShape}
+        />
+      )}
     </FormulaIdeContext.Provider>
   );
 });

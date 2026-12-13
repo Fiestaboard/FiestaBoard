@@ -12,9 +12,12 @@ export type CutMeasuredLine = MeasuredLine & { cut?: boolean };
  * takes cells from its rows and the line skips them, so a line that fits as
  * text can still run past the edge ("Line 2 · “0123” won’t show · 36 of 32
  * columns · 4 cut off"). The canvas render's line report counts those cells
- * (`widest`, `cut`); every line it reports cut that the hub's check missed is
- * added, with `shown` the tiles of the line that land before the edge.
- * Without a flow canvas the hub's verdicts stand as they are.
+ * (`widest`, `cut`). Every line it reports cut takes that measure, with
+ * `shown` the tiles of the line that land before the edge, so the card quotes
+ * exactly the cells that won't show: a line the hub's check missed is added,
+ * and one it listed (cut as text too, `37 of 32`) is re-measured (`43 of 32`,
+ * `“…wxyz0123456”`, not the five past column 32 of the bare text). Without a
+ * flow canvas the hub's verdicts stand as they are.
  */
 export function canvasOverflows(
   hub: readonly LineOverflow[],
@@ -25,12 +28,11 @@ export function canvasOverflows(
   rows: number,
 ): readonly LineOverflow[] {
   if (!reports || !canvases.some((canvas) => canvas.text === "flow")) return hub;
-  const listed = new Set(hub.map((overflow) => overflow.line));
-  const added: LineOverflow[] = [];
+  const measured = new Map<number, LineOverflow>();
   for (const report of reports) {
-    if (!report.cut || report.widest <= cols || report.line > rows || listed.has(report.line)) continue;
+    if (!report.cut || report.widest <= cols || report.line > rows) continue;
     const cut = report.widest - cols;
-    added.push({
+    measured.set(report.line, {
       line: report.line,
       columns: report.widest,
       maxColumns: cols,
@@ -38,6 +40,10 @@ export function canvasOverflows(
       shown: Math.max(0, lineTiles(lines[report.line - 1] ?? "").length - cut),
     });
   }
-  if (added.length === 0) return hub;
-  return [...hub, ...added].sort((a, b) => a.line - b.line);
+  if (measured.size === 0) return hub;
+  const listed = new Set(hub.map((overflow) => overflow.line));
+  return [
+    ...hub.map((overflow) => measured.get(overflow.line) ?? overflow),
+    ...[...measured.values()].filter((overflow) => !listed.has(overflow.line)),
+  ].sort((a, b) => a.line - b.line);
 }

@@ -1,15 +1,15 @@
 "use client";
 
+import { Box } from "@fiestaboard/ui";
 import type { KeyboardEvent, ReactNode } from "react";
-
-import { LED_PREVIEW_CAP } from "@/hooks/use-led-preview-cap";
 
 /** The LED bezel's padding and border, top and bottom, outside the matrix. */
 const BEZEL = "1.5rem";
 
 /**
- * A phone's pinned LED board fitted into {@link LED_PREVIEW_CAP} of the
- * viewport's height (LED walk 1 · L1-4, Figma 497:81282): its width is what
+ * A pinned LED board fitted into the room its preview has (on a phone 38% of
+ * the viewport's height, beside the form the screen under the header; see
+ * `useLedPreviewCap`) (LED walk 1 · L1-4, Figma 497:81282): its width is what
  * keeps the matrix's own aspect inside that height, centred. A tap on the
  * board enlarges it to the full width; a tap again, or Escape, fits it back.
  *
@@ -17,6 +17,8 @@ const BEZEL = "1.5rem";
  */
 export function LedPreviewCap({
   board,
+  height,
+  interactive = true,
   enlarged,
   onEnlargedChange,
   label,
@@ -24,6 +26,10 @@ export function LedPreviewCap({
 }: {
   /** The pixel board's size in LEDs, when its preview is capped. */
   board: { width: number; height: number } | null;
+  /** The height the board (bezel included) is fitted to: `38svh` on a phone, px beside the form. */
+  height: string;
+  /** A phone taps the board to enlarge it; side by side it is only fitted. */
+  interactive?: boolean;
   enlarged: boolean;
   onEnlargedChange: (enlarged: boolean) => void;
   /** The control's name ("Enlarge the board"); pressed while enlarged. */
@@ -31,7 +37,13 @@ export function LedPreviewCap({
   children: ReactNode;
 }) {
   if (!board) return <>{children}</>;
-  const fitted = `min(100%, calc((${LED_PREVIEW_CAP * 100}svh - ${BEZEL}) * ${board.width / board.height}))`;
+  const fitted = `min(100%, calc((${height} - ${BEZEL}) * ${board.width / board.height}))`;
+  if (!interactive)
+    return (
+      <Box data-slot="led-preview-cap" className="mx-auto min-w-0" style={{ width: fitted }}>
+        {children}
+      </Box>
+    );
   return (
     <button
       type="button"

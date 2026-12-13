@@ -29,6 +29,9 @@ type CanvasBarTool = "brush" | "shapes" | "text" | null;
  * Redo), so a tap here and a tap there are the same step. Pan is the host's:
  * while it is on, a finger scrolls the pad instead of painting.
  *
+ * Text adds a text shape to the selected canvas through the host's canvases
+ * (`onAddText`) and opens its fields.
+ *
  * Ask (LED-B, `components/canvas-editor/**`): `CanvasesPanelHandle.showTab(tab)`
  * and `selectTool(tool)` would replace the lookups below; until then they key
  * on the tab order and the Tool rail's `data-tool` / labels.
@@ -37,11 +40,14 @@ export function CanvasTouchBar({
   panel,
   pan,
   onPanChange,
+  onAddText,
 }: {
   /** The canvases form (`page-editor-canvases-panel`). */
   panel: HTMLElement | null;
   pan: boolean;
   onPanChange: (pan: boolean) => void;
+  /** Add a text shape to the canvas `id`; false when it has no shapes to add to (a `source` canvas). */
+  onAddText: (id: string) => boolean;
 }) {
   const t = useTranslations("ledEditor");
   const tRail = useTranslations("complexEditing");
@@ -73,7 +79,8 @@ export function CanvasTouchBar({
     // The rail renders with its tab: after the tab has switched.
     requestAnimationFrame(() => {
       rail('[data-tool="brush"]')?.click();
-      reveal(editor()?.querySelector('[data-testid="pixel-pad"]'));
+      // Its end above the bar (the pad's scroll margin is the bar's height).
+      editor()?.querySelector('[data-testid="pixel-pad"]')?.scrollIntoView({ block: "end", behavior: "smooth" });
     });
   };
   const shapes = () => {
@@ -84,12 +91,19 @@ export function CanvasTouchBar({
   const text = () => {
     onPanChange(false);
     setTool("text");
+    // A text shape on the selected canvas, then its fields in Shapes, the text first.
+    const id = editor()?.dataset.testid?.replace(/^canvas-editor-/, "");
+    const added = id ? onAddText(id) : false;
     tab(1);
-    // A text shape starts from the shape type: the picker gets focus to choose Text.
     requestAnimationFrame(() => {
-      const type = editor()?.querySelector<HTMLElement>(`[aria-label="${tCanvas("shapeType")}"]`);
-      reveal(type);
-      type?.focus({ preventScroll: true });
+      const fields = editor()?.querySelectorAll<HTMLInputElement>(
+        '[role="list"] input[type="text"], [role="list"] input:not([type])',
+      );
+      const field = added
+        ? fields?.[fields.length - 1]
+        : editor()?.querySelector<HTMLElement>(`[aria-label="${tCanvas("shapeType")}"]`);
+      reveal(field);
+      field?.focus({ preventScroll: true });
     });
   };
   const source = () => {
