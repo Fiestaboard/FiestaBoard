@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} behöver ett enkelt namn: bokstäver, siffror och _, som inte börjar med en siffra",
     "shapeProblem": "{canvas}, form {index}: {sentence}",
     "canvasProblem": "{canvas} kan inte ritas så här. Kontrollera fälten.",
-    "refusedPlain": "Arbetsytorna kan inte ritas så här. Kontrollera de rödmarkerade fälten."
+    "refusedPlain": "Arbetsytorna kan inte ritas så här. Kontrollera de rödmarkerade fälten.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "Tyst till {time}",

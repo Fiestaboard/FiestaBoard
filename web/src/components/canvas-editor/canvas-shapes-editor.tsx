@@ -192,8 +192,8 @@ function fieldText(value: unknown): string {
 interface CanvasShapesEditorProps {
   shapes: CanvasShape[];
   onChange: (shapes: CanvasShape[]) => void;
-  /** Fields the last render or refusal named, as `"<shape index>.<field>"`. */
-  fieldProblems?: ReadonlySet<string>;
+  /** Fields the last render or the hub's refusal named: `"<shape index>.<field>"` → the sentence to show. */
+  fieldProblems?: ReadonlyMap<string, string>;
 }
 
 export function CanvasShapesEditor({ shapes, onChange, fieldProblems }: CanvasShapesEditorProps) {
@@ -291,7 +291,7 @@ interface ShapeCardProps {
   shape: CanvasShape;
   index: number;
   count: number;
-  fieldProblems?: ReadonlySet<string>;
+  fieldProblems?: ReadonlyMap<string, string>;
   onChange: (shape: CanvasShape) => void;
   onMove: (by: number) => void;
   onDelete: () => void;
@@ -357,7 +357,7 @@ function ShapeCard({ shape, index, count, fieldProblems, onChange, onMove, onDel
               kind={field.kind}
               label={t(`fields.${field.name}`)}
               required={field.required}
-              flagged={fieldProblems?.has(`${index}.${field.name}`)}
+              flagged={fieldProblems?.get(`${index}.${field.name}`)}
               value={fieldText(record[field.name])}
               onChange={(raw) => setField(field.name, raw)}
             />
@@ -370,7 +370,7 @@ function ShapeCard({ shape, index, count, fieldProblems, onChange, onMove, onDel
               name={name}
               kind="text"
               label={shapeFieldLabel(t, name)}
-              flagged={fieldProblems?.has(`${index}.${name}`)}
+              flagged={fieldProblems?.get(`${index}.${name}`)}
               value={fieldText(record[name])}
               onChange={(raw) => setField(name, raw)}
             />
@@ -387,7 +387,7 @@ function ShapeField({
   label,
   value,
   required = false,
-  flagged = false,
+  flagged,
   onChange,
 }: {
   name: string;
@@ -395,8 +395,8 @@ function ShapeField({
   label: string;
   value: string;
   required?: boolean;
-  /** The last render or refusal named this field. */
-  flagged?: boolean;
+  /** The sentence the last render or the hub's refusal gave for this field. */
+  flagged?: string;
   onChange: (raw: string) => void;
 }) {
   const t = useTranslations("canvasEditor");
@@ -411,8 +411,8 @@ function ShapeField({
   }
   // A value the hub would refuse stays here with its sentence; the shape keeps
   // its last good value, so the preview keeps drawing (L1-7).
-  const problem =
-    shapeFieldProblem(name, kind, required, draft) ?? (flagged && draft === value ? impliedProblem(name, kind) : null);
+  const local = shapeFieldProblem(name, kind, required, draft);
+  const sentence = local ? fieldProblemSentence(t, label, local) : flagged && draft === value ? flagged : null;
   const sentenceId = `${id}-problem`;
   return (
     <Stack gap="1">
@@ -423,8 +423,8 @@ function ShapeField({
       <VariableAutocompleteTextarea
         id={id}
         value={draft}
-        ariaInvalid={!!problem}
-        ariaDescribedBy={problem ? sentenceId : undefined}
+        ariaInvalid={!!sentence}
+        ariaDescribedBy={sentence ? sentenceId : undefined}
         onChange={(next) => {
           const single = next.replace(/\n/g, "");
           setDraft(single);
@@ -432,9 +432,9 @@ function ShapeField({
         }}
         className="min-h-8 resize-none py-1 font-mono text-xs"
       />
-      {problem && (
+      {sentence && (
         <Text id={sentenceId} size="xs" tone="destructive">
-          {fieldProblemSentence(t, label, problem)}
+          {sentence}
         </Text>
       )}
     </Stack>

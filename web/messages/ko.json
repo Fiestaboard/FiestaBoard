@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field}에는 간단한 이름이 필요합니다: 문자, 숫자, _ (숫자로 시작하지 않음)",
     "shapeProblem": "{canvas}, 도형 {index}: {sentence}",
     "canvasProblem": "{canvas}은(는) 이대로 그릴 수 없습니다. 항목을 확인하세요.",
-    "refusedPlain": "캔버스를 이대로 그릴 수 없습니다. 빨간색 항목을 확인하세요."
+    "refusedPlain": "캔버스를 이대로 그릴 수 없습니다. 빨간색 항목을 확인하세요.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "{time}까지 무음",

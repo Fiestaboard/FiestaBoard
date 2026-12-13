@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} necesita un nombre simple: letras, dígitos y _, sin empezar por un dígito",
     "shapeProblem": "{canvas}, forma {index}: {sentence}",
     "canvasProblem": "{canvas} no se puede dibujar así. Revisa sus campos.",
-    "refusedPlain": "Los lienzos no se pueden dibujar así. Revisa los campos marcados en rojo."
+    "refusedPlain": "Los lienzos no se pueden dibujar así. Revisa los campos marcados en rojo.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "En silencio hasta las {time}",

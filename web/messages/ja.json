@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field}には英字・数字・_ の簡単な名前を入れてください（数字で始めないこと）",
     "shapeProblem": "{canvas}、図形{index}：{sentence}",
     "canvasProblem": "{canvas}はこの設定では描画できません。項目を確認してください。",
-    "refusedPlain": "キャンバスはこの設定では描画できません。赤い項目を確認してください。"
+    "refusedPlain": "キャンバスはこの設定では描画できません。赤い項目を確認してください。",
+    "canvasFieldProblem": "{canvas}：{sentence}"
   },
   "silenceNotice": {
     "untilTitle": "{time} までサイレント中",

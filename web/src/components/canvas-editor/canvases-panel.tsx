@@ -34,7 +34,13 @@ import { toast } from "sonner";
 
 import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
-import { fieldKindOf, refusalEntries, shapeFieldFromPath } from "@/components/canvas-editor/canvas-field-checks";
+import {
+  fieldKindOf,
+  MAX_COORD,
+  refusalEntries,
+  type RefusalEntry,
+  shapeFieldFromPath,
+} from "@/components/canvas-editor/canvas-field-checks";
 import {
   CanvasShapesEditor,
   fieldProblemSentence,
@@ -61,50 +67,65 @@ const CANVAS_ID = /^[a-z0-9_-]{1,16}$/;
 
 type Translate = ReturnType<typeof useTranslations>;
 
-/** "sky, shape 2: Radius needs a number or one {{…}} value" for a shape field a render or refusal named. */
-function shapeProblemText(
+/**
+ * The sentence for a shape field a render issue or the hub's refusal named:
+ * the form's own (localised) sentence for that kind of field, else the hub's
+ * `canvas_field` sentence (#2694), else null.
+ */
+function fieldSentence(
   t: Translate,
   canvas: Canvas | undefined,
-  canvasId: string,
   shapeIndex: number,
   field: string,
+  hubSentence: string | null = null,
 ): string | null {
   const shape = canvas?.content?.shapes?.[shapeIndex];
   const kind = fieldKindOf(SHAPE_FIELDS, shape, field);
-  const problem = kind ? impliedProblem(field, kind) : null;
-  if (!problem) return null;
-  return t("shapeProblem", {
-    canvas: canvasId,
-    index: shapeIndex + 1,
-    sentence: fieldProblemSentence(t, shapeFieldLabel(t, field), problem),
-  });
+  // The hub's range sentence is about the number's size, not its kind.
+  const problem =
+    kind === "num" && hubSentence?.includes(String(MAX_COORD))
+      ? ({ kind: "numberRange", min: -MAX_COORD, max: MAX_COORD } as const)
+      : kind
+        ? impliedProblem(field, kind)
+        : null;
+  return problem ? fieldProblemSentence(t, shapeFieldLabel(t, field), problem) : hubSentence;
 }
 
 /** The hub's refusal in sentences: never its validation JSON (L1-7). */
 function refusalSentences(t: Translate, error: string, canvases: Canvas[]): string[] {
   const entries = refusalEntries(error);
   if (!entries) return [t("serverError", { message: error })];
-  const sentences = entries.map(({ canvasIndex, ref }) => {
+  const sentences = entries.map(({ canvasIndex, ref, sentence: hub }: RefusalEntry) => {
     const canvas = canvasIndex === null ? undefined : canvases[canvasIndex];
-    if (canvas && ref) {
-      const text = shapeProblemText(t, canvas, canvas.id, ref.shapeIndex, ref.field);
-      if (text) return text;
+    const name = canvas?.id ?? "";
+    if (ref) {
+      const sentence = fieldSentence(t, canvas, ref.shapeIndex, ref.field, hub);
+      if (sentence) return canvas ? t("shapeProblem", { canvas: name, index: ref.shapeIndex + 1, sentence }) : sentence;
     }
-    return canvas ? t("canvasProblem", { canvas: canvas.id }) : t("refusedPlain");
+    if (hub) return canvas ? t("canvasFieldProblem", { canvas: name, sentence: hub }) : hub;
+    return canvas ? t("canvasProblem", { canvas: name }) : t("refusedPlain");
   });
   return [...new Set(sentences)];
 }
 
-/** Shape fields the last render or refusal named for *canvas*, as `"<shape index>.<field>"`. */
-function flaggedFields(canvas: Canvas, index: number, issues: CanvasIssue[], error: string | null): Set<string> {
-  const flagged = new Set<string>();
+/** Shape fields the last render or refusal named for *canvas*: `"<shape index>.<field>"` → its sentence. */
+function flaggedFields(
+  t: Translate,
+  canvas: Canvas,
+  index: number,
+  issues: CanvasIssue[],
+  error: string | null,
+): Map<string, string> {
+  const flagged = new Map<string, string>();
   for (const issue of issues) {
     if (issue.canvas_id !== canvas.id) continue;
     const ref = shapeFieldFromPath(issue.path);
-    if (ref) flagged.add(`${ref.shapeIndex}.${ref.field}`);
+    const sentence = ref && fieldSentence(t, canvas, ref.shapeIndex, ref.field);
+    if (ref && sentence) flagged.set(`${ref.shapeIndex}.${ref.field}`, sentence);
   }
-  for (const { canvasIndex, ref } of (error && refusalEntries(error)) || []) {
-    if (canvasIndex === index && ref) flagged.add(`${ref.shapeIndex}.${ref.field}`);
+  for (const { canvasIndex, ref, sentence: hub } of (error && refusalEntries(error)) || []) {
+    const sentence = ref && canvasIndex === index && fieldSentence(t, canvas, ref.shapeIndex, ref.field, hub);
+    if (ref && sentence) flagged.set(`${ref.shapeIndex}.${ref.field}`, sentence);
   }
   return flagged;
 }
@@ -288,7 +309,11 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
           {issues.map((issue, i) => {
             const ref = shapeFieldFromPath(issue.path);
             const canvas = canvases.find((c) => c.id === issue.canvas_id);
-            const sentence = ref && shapeProblemText(t, canvas, issue.canvas_id, ref.shapeIndex, ref.field);
+            const field = ref && fieldSentence(t, canvas, ref.shapeIndex, ref.field);
+            const sentence =
+              ref &&
+              field &&
+              t("shapeProblem", { canvas: issue.canvas_id, index: ref.shapeIndex + 1, sentence: field });
             return (
               <Text key={i} size="xs" tone="warning">
                 {sentence || t("issue", { canvas: issue.canvas_id, path: issue.path, message: issue.message })}
@@ -329,7 +354,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   gridRows={gridRows}
                   gridCols={gridCols}
                   board={board}
-                  fieldProblems={isActive ? flaggedFields(canvas, index, issues, error) : undefined}
+                  fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next) => {
                     replace(canvas.id, next);
                     if (next.id !== canvas.id) setActiveId(next.id);
@@ -352,7 +377,7 @@ interface CanvasEditorProps {
   gridRows: number;
   gridCols: number;
   board: PixelBoard;
-  fieldProblems?: ReadonlySet<string>;
+  fieldProblems?: ReadonlyMap<string, string>;
   onChange: (canvas: Canvas) => void;
   onDelete: () => void;
 }

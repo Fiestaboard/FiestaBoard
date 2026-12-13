@@ -66,7 +66,22 @@ export function shapeFieldFromPath(path: string): ShapeFieldRef | null {
 
 /** One entry of FastAPI's 422 detail. */
 interface ValidationEntry {
+  type?: unknown;
   loc?: unknown[];
+  msg?: unknown;
+}
+
+/** One refused value, read from the hub's 422. */
+export interface RefusalEntry {
+  canvasIndex: number | null;
+  /** The shape field it names, when it names one. */
+  ref: ShapeFieldRef | null;
+  /**
+   * The hub's own sentence for a `canvas_field` entry (#2694: "Radius needs a
+   * number or one {{…}} value", no `Value error,` prefix, no input repr);
+   * null for other entries, whose `msg` is not for people.
+   */
+  sentence: string | null;
 }
 
 /**
@@ -74,7 +89,7 @@ interface ValidationEntry {
  * structured entries when it is FastAPI's validation JSON; null when it is a
  * plain sentence.
  */
-export function refusalEntries(message: string): { canvasIndex: number | null; ref: ShapeFieldRef | null }[] | null {
+export function refusalEntries(message: string): RefusalEntry[] | null {
   const start = message.indexOf("[");
   const looksStructured = start !== -1 && message.includes('"loc"');
   if (!looksStructured) return null;
@@ -82,9 +97,9 @@ export function refusalEntries(message: string): { canvasIndex: number | null; r
   try {
     parsed = JSON.parse(message.slice(start));
   } catch {
-    return [{ canvasIndex: null, ref: null }];
+    return [{ canvasIndex: null, ref: null, sentence: null }];
   }
-  if (!Array.isArray(parsed)) return [{ canvasIndex: null, ref: null }];
+  if (!Array.isArray(parsed)) return [{ canvasIndex: null, ref: null, sentence: null }];
   return parsed.map((entry: ValidationEntry) => {
     const loc = Array.isArray(entry?.loc) ? entry.loc : [];
     const at = loc.indexOf("canvases");
@@ -96,7 +111,8 @@ export function refusalEntries(message: string): { canvasIndex: number | null; r
       typeof shapeIndex === "number" && typeof field === "string"
         ? { canvasIndex: canvasIndex ?? undefined, shapeIndex, field }
         : null;
-    return { canvasIndex, ref };
+    const sentence = entry?.type === "canvas_field" && typeof entry.msg === "string" ? entry.msg : null;
+    return { canvasIndex, ref, sentence };
   });
 }
 

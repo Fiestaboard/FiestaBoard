@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field}: нужно простое имя — буквы, цифры и _, не с цифры в начале",
     "shapeProblem": "{canvas}, фигура {index}: {sentence}",
     "canvasProblem": "{canvas} нельзя нарисовать с такими настройками. Проверьте поля.",
-    "refusedPlain": "Холсты нельзя нарисовать с такими настройками. Проверьте поля, отмеченные красным."
+    "refusedPlain": "Холсты нельзя нарисовать с такими настройками. Проверьте поля, отмеченные красным.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "Тишина до {time}",

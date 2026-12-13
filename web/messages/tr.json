@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} basit bir ad istiyor: harf, rakam ve _, rakamla başlamadan",
     "shapeProblem": "{canvas}, şekil {index}: {sentence}",
     "canvasProblem": "{canvas} bu ayarlarla çizilemiyor. Alanlarını kontrol edin.",
-    "refusedPlain": "Tuvaller bu ayarlarla çizilemiyor. Kırmızı işaretli alanları kontrol edin."
+    "refusedPlain": "Tuvaller bu ayarlarla çizilemiyor. Kırmızı işaretli alanları kontrol edin.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "{time} saatine kadar sessiz",

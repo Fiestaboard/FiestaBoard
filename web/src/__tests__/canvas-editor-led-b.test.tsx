@@ -93,7 +93,7 @@ function Shapes({
 }: {
   spy: (s: CanvasShape[]) => void;
   initial: CanvasShape[];
-  problems?: ReadonlySet<string>;
+  problems?: ReadonlyMap<string, string>;
 }) {
   const [shapes, setShapes] = useState<CanvasShape[]>(initial);
   return wrap(
@@ -224,7 +224,11 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
 
   it("marks the shape field a render problem names", () => {
     render(
-      <Shapes spy={vi.fn()} initial={[{ type: "circle", cx: 4, cy: 4, r: "{{a.b}}" }]} problems={new Set(["0.r"])} />,
+      <Shapes
+        spy={vi.fn()}
+        initial={[{ type: "circle", cx: 4, cy: 4, r: "{{a.b}}" }]}
+        problems={new Map([["0.r", "Radius needs a number or one {{…}} value"]])}
+      />,
     );
     expect(screen.getByLabelText("Radius *")).toHaveAccessibleDescription("Radius needs a number or one {{…}} value");
   });
@@ -248,6 +252,48 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
     const error = screen.getByTestId("canvas-error");
     expect(error).toHaveTextContent("sky, shape 2: Radius needs a number or one {{…}} value");
     expect(document.body.textContent).not.toContain('"loc"');
+  });
+
+  it("shows the hub's canvas_field sentence under the field it names (#2694)", () => {
+    const sky = makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 });
+    sky.content = {
+      shapes: [
+        { type: "rect", x: 0, y: 0, w: 2, h: 2 },
+        { type: "circle", cx: 4, cy: 4, r: 5 },
+      ],
+    };
+    const detail = [
+      {
+        type: "canvas_field",
+        loc: ["body", "canvases", 0, "content", "shapes", 1, "circle", "r"],
+        msg: "Radius must be between -1024 and 1024",
+        ctx: { field: "r", label: "Radius" },
+      },
+    ];
+    render(<Panel spy={vi.fn()} initial={[sky]} error={JSON.stringify(detail)} />);
+    expect(screen.getAllByLabelText("Radius *")[0]).toHaveAccessibleDescription(
+      "Radius must be between -1024 and 1024",
+    );
+    expect(screen.getByTestId("canvas-error")).toHaveTextContent("sky, shape 2: Radius must be between -1024 and 1024");
+  });
+
+  it("says the hub's sentence for a canvas field the form has no rule for (#2694)", () => {
+    const detail = [
+      {
+        type: "canvas_field",
+        loc: ["body", "canvases", 0, "content", "background"],
+        msg: "Background needs a colour: use #rgb or #rrggbb",
+        ctx: { field: "background", label: "Background" },
+      },
+    ];
+    render(
+      <Panel
+        spy={vi.fn()}
+        initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]}
+        error={JSON.stringify(detail)}
+      />,
+    );
+    expect(screen.getByTestId("canvas-error")).toHaveTextContent("sky: Background needs a colour: use #rgb or #rrggbb");
   });
 
   it("says a canvas issue on a shape field in words, not a path", () => {

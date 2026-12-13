@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} wymaga prostej nazwy: litery, cyfry i _, bez cyfry na początku",
     "shapeProblem": "{canvas}, kształt {index}: {sentence}",
     "canvasProblem": "Nie można tak narysować {canvas}. Sprawdź jego pola.",
-    "refusedPlain": "Nie można tak narysować płócien. Sprawdź pola oznaczone na czerwono."
+    "refusedPlain": "Nie można tak narysować płócien. Sprawdź pola oznaczone na czerwono.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "Wyciszona do {time}",

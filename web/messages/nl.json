@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} heeft een eenvoudige naam nodig: letters, cijfers en _, niet beginnend met een cijfer",
     "shapeProblem": "{canvas}, vorm {index}: {sentence}",
     "canvasProblem": "{canvas} kan zo niet getekend worden. Controleer de velden.",
-    "refusedPlain": "De canvassen kunnen zo niet getekend worden. Controleer de rood gemarkeerde velden."
+    "refusedPlain": "De canvassen kunnen zo niet getekend worden. Controleer de rood gemarkeerde velden.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "Stil tot {time}",

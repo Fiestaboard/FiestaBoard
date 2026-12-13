@@ -3767,7 +3767,8 @@
     "fieldNeedsName": "{field} braucht einen einfachen Namen: Buchstaben, Ziffern und _, nicht mit einer Ziffer am Anfang",
     "shapeProblem": "{canvas}, Form {index}: {sentence}",
     "canvasProblem": "{canvas} kann so nicht gezeichnet werden. Prüfe die Felder.",
-    "refusedPlain": "Die Leinwände können so nicht gezeichnet werden. Prüfe die rot markierten Felder."
+    "refusedPlain": "Die Leinwände können so nicht gezeichnet werden. Prüfe die rot markierten Felder.",
+    "canvasFieldProblem": "{canvas}: {sentence}"
   },
   "silenceNotice": {
     "untilTitle": "Im Ruhemodus bis {time}",
