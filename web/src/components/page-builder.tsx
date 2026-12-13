@@ -200,6 +200,7 @@ import type { PageContent } from "@/lib/api/page-history";
 import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
+import { canvasOverflows } from "@/lib/canvas-overflows";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
   isBigBoard,
@@ -2503,7 +2504,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       }
 
       // Canvases ride along only when there are some: every other render's
-      // request is exactly what it always was.
+      // request is exactly what it always was. A canvas page always asks for
+      // H5's line report: a flow canvas pushes a line past the edge that the
+      // hub's text-only width check passes (LED-A, #2694: "36 of 32 columns").
       if (hasCanvases) {
         return api.renderTemplate(
           cleanedLines,
@@ -2514,6 +2517,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           panelGrid,
           previewBoardId,
           debouncedCanvases,
+          { diagnostics: true },
         );
       }
       // Web 2.10: a page with formulas asks this render for their values (H5),
@@ -2581,13 +2585,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       }
     },
     onError: (error: Error) => {
+      // With canvases, a refusal is most likely theirs (a 422 naming the field):
+      // the board keeps its last good frame, text and layers alike, and the
+      // error says what was not applied (LED-A, #2695). A 422 never blanks it.
+      if (debouncedCanvases.length > 0) {
+        setCanvasError(error.message);
+        return;
+      }
       setPreview(null);
       setCharsetIssues([]);
       setPreviewDiagnostics(null);
       setPreviewLayers(null);
       setCanvasIssues([]);
-      // With canvases, a refusal is most likely theirs (a 422 naming the field).
-      setCanvasError(debouncedCanvases.length > 0 ? error.message : null);
+      setCanvasError(null);
     },
     onSettled: () => {
       // Canvas-only responses have blank rendered text and return early above.
@@ -2771,7 +2781,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             canvases,
             // Web 2.10: a page with formulas takes their values from this
             // render, the only one per edit while mirroring (FABLE-2541 M2).
-            diagnostics: templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{")),
+            // A canvas page's line report drives its overflow card (LED-A).
+            diagnostics:
+              canvases.length > 0 ||
+              templateHasFormula(cleanedLines) ||
+              cleanedLines.some((line) => line.includes("{{")),
           },
         ]);
 
@@ -4144,15 +4158,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // FABLE-2687 M1: the line report of the render that is shown (Sample, Missing, At: the IDE's own).
   const shownLineReports =
     !drawMode && formulaIde.previewOverride !== null ? formulaIde.overrideLineReports : previewDiagnostics?.lines;
+  // LED-A (#2694): the hub's width check measures text only; a flow canvas's
+  // cells push a line further, as the canvas render's line report counts.
+  const lineOverflows = canvasOverflows(
+    lineOverflow.overflows,
+    canvases,
+    shownLineReports,
+    templateLines,
+    dims.cols,
+    dims.rows,
+  );
   // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
   const overflowsNow = useMemo(
     () =>
       splitOverflows(
-        lineOverflow.overflows,
+        lineOverflows,
         measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
         dims.rows,
       ),
-    [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
+    [lineOverflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
   );
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
@@ -4867,7 +4891,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onDrawBrushChange={setDrawBrush}
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
                                 boardName={previewBoard?.name}
-                                cutLines={lineOverflow.overflows.map((overflow) => overflow.line)}
+                                cutLines={lineOverflows.map((overflow) => overflow.line)}
                                 rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
                                 previewRows={renderedRows}
                                 previewLineReports={shownLineReports}
@@ -5016,7 +5040,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
                       {/* H4: lines the hub measured past the board's real width. */}
                       <LineOverflowWarnings
-                        overflows={lineOverflow.overflows}
+                        overflows={lineOverflows}
                         pastBoard={lineOverflow.pastBoard}
                         lines={templateLines}
                         rows={dims.rows}
@@ -5294,7 +5318,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             {!drawMode && !baselineDisplay && (
                               <PreviewCutMarkers
                                 stage={previewStage}
-                                overflows={lineOverflow.overflows}
+                                overflows={lineOverflows}
                                 rows={dims.rows}
                                 cols={dims.cols}
                                 wrapped={lineWrapEnabled}
