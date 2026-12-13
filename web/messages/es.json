@@ -4161,6 +4161,7 @@
     "seamsClear": "Las uniones cada 15 columnas se dibujan en la regla y en la vista previa; nada cruza una unión.",
     "seamStraddle": "Fila {row}: «{word}» cruza la unión tras la columna {column}.",
     "overflowLine": "Línea {line}",
+    "overflowChecking": "Comprobando la línea {line}…",
     "overflowTitle": "{columns} de {maxColumns} columnas · {cut} cortadas",
     "overflowChecked": "Comprobado por el hub al ancho real de {board} · {time}",
     "overflowCheckedNoBoard": "Comprobado por el hub al ancho real de este tablero · {time}",

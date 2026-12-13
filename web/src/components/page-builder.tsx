@@ -580,6 +580,9 @@ interface DraftData {
   timestamp: number;
 }
 
+/** How long a line the hub calls too long waits for the render's measure (as the Console's first count, #2691). */
+const OVERFLOW_MEASURE_WAIT_MS = 3000;
+
 export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(function PageBuilder(
   {
     pageId: initialPageId,
@@ -4007,6 +4010,29 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       ),
     [lineOverflow.overflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
   );
+  // The render that says what each line measures today (Z-1) has landed for the
+  // lines on screen: a pending render shows "" or the last one, which measure
+  // nothing true.
+  const renderMeasured =
+    !previewMutation.isPending &&
+    (formulaIde.previewOverride !== null ||
+      preview !== null ||
+      !debouncedTemplateLines.some((line) => line.trim().length > 0)) &&
+    debouncedTemplateLines.length === templateLines.length &&
+    debouncedTemplateLines.every((line, index) => line === templateLines[index]);
+  // Until then a line the hub calls too long holds its card's slot as "Checking
+  // line N…", for as long as the Console's first count waits (#2691); past that,
+  // the card goes by the hub's count.
+  const [measureWaitOver, setMeasureWaitOver] = useState(false);
+  useEffect(() => {
+    if (renderMeasured) {
+      setMeasureWaitOver(false);
+      return;
+    }
+    const timer = setTimeout(() => setMeasureWaitOver(true), OVERFLOW_MEASURE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [renderMeasured]);
+  const overflowMeasuring = !renderMeasured && !measureWaitOver;
   // Y-8: what the cards below the template show, read by the Console through the handle.
   useEffect(() => {
     const stopped = stoppedDataWraps(templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports);
@@ -4019,22 +4045,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // check counted a growable line as a problem before the render said so.
       // Settled for the template on screen: a check of the lines as they were a
       // beat ago (or of the empty editor before the page loaded) is not one.
-      settled:
-        lineOverflow.settled &&
-        // The render that says what each line measures today (Z-1) has landed:
-        // a pending render shows "" or the last one, which measure nothing true.
-        !previewMutation.isPending &&
-        (formulaIde.previewOverride !== null ||
-          preview !== null ||
-          !debouncedTemplateLines.some((line) => line.trim().length > 0)) &&
-        debouncedTemplateLines.length === templateLines.length &&
-        debouncedTemplateLines.every((line, index) => line === templateLines[index]),
+      settled: lineOverflow.settled && renderMeasured,
     };
   }, [
-    debouncedTemplateLines,
-    previewMutation.isPending,
-    formulaIde.previewOverride,
-    preview,
+    renderMeasured,
     overflowsNow,
     lineOverflow.pastBoard,
     lineOverflow.settled,
@@ -4852,6 +4866,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         previewRows={renderedRows}
                         lineReports={shownLineReports}
                         cols={dims.cols}
+                        measuring={overflowMeasuring}
                         hostRows={{
                           lines: templateLines,
                           alignments: lineAlignments,

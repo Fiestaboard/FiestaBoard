@@ -4161,6 +4161,7 @@
     "seamsClear": "I giunti ogni 15 colonne sono disegnati sul righello e nell’anteprima; nulla attraversa un giunto.",
     "seamStraddle": "Riga {row}: «{word}» attraversa il giunto dopo la colonna {column}.",
     "overflowLine": "Riga {line}",
+    "overflowChecking": "Controllo della riga {line}…",
     "overflowTitle": "{columns} di {maxColumns} colonne · {cut} tagliate",
     "overflowChecked": "Verificato dall’hub alla larghezza reale di {board} · {time}",
     "overflowCheckedNoBoard": "Verificato dall’hub alla larghezza reale di questa bacheca · {time}",

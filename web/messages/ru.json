@@ -4161,6 +4161,7 @@
     "seamsClear": "Швы через каждые 15 столбцов показаны на линейке и в предпросмотре; ничто не пересекает шов.",
     "seamStraddle": "Строка {row}: «{word}» пересекает шов после столбца {column}.",
     "overflowLine": "Строка {line}",
+    "overflowChecking": "Проверка строки {line}…",
     "overflowTitle": "{columns} из {maxColumns} столбцов · обрезано {cut}",
     "overflowChecked": "Проверено хабом по реальной ширине {board} · {time}",
     "overflowCheckedNoBoard": "Проверено хабом по реальной ширине этого табло · {time}",

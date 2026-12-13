@@ -281,6 +281,30 @@ describe("LineOverflowWarnings", () => {
     expect(card).not.toHaveTextContent(/shows the first|\+20/);
   });
 
+  // The Console's flicker (editor-console-steady): before the render has
+  // measured a line, the hub's "too long" is not yet a cut. One quiet, busy
+  // card holds the slot instead of a red card that turns amber a beat later.
+  it("says Checking line N…, not won't show, for a line the render has not measured yet", () => {
+    const { container } = renderCard({ measuring: true });
+    expect(container).not.toHaveTextContent(/won’t show|cut off/);
+    expect(container.querySelector('[data-slot="editor-warning"]')).toBeNull();
+    const checking = screen
+      .getByText("Checking line 1…")
+      .closest('[data-slot="line-overflow-checking"]') as HTMLElement;
+    expect(checking).toHaveAttribute("aria-busy", "true");
+    expect(within(checking).queryByRole("button")).toBeNull();
+  });
+
+  it("keeps a measured cut line red while another render is pending", () => {
+    const { container } = renderCard({
+      measuring: true,
+      previewRows: ["THIS LINE IS MUCH TOO L", "", "", "", "", ""],
+      lineReports: [{ line: 1, widest: 42 }],
+    });
+    expect(container).toHaveTextContent("won’t show");
+    expect(screen.queryByText("Checking line 1…")).toBeNull();
+  });
+
   it("names the cut columns when the line's text is the hub's to render", () => {
     renderCard({ lines: ["", "", "", "{{news.headline}} TODAY"], overflows: [overflow] });
     expect(screen.getByText("The last 2 columns won’t show")).toBeInTheDocument();

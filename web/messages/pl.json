@@ -4161,6 +4161,7 @@
     "seamsClear": "Szwy co 15 kolumn są zaznaczone na linijce i w podglądzie; nic nie przechodzi przez szew.",
     "seamStraddle": "Wiersz {row}: „{word}” przechodzi przez szew po kolumnie {column}.",
     "overflowLine": "Wiersz {line}",
+    "overflowChecking": "Sprawdzanie wiersza {line}…",
     "overflowTitle": "{columns} z {maxColumns} kolumn · ucięto {cut}",
     "overflowChecked": "Sprawdzone przez hub przy rzeczywistej szerokości {board} · {time}",
     "overflowCheckedNoBoard": "Sprawdzone przez hub przy rzeczywistej szerokości tej tablicy · {time}",

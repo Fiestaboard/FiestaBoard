@@ -4161,6 +4161,7 @@
     "seamsClear": "Seams after every 15 columns are drawn on the ruler and the preview; nothing straddles a seam.",
     "seamStraddle": "Row {row}: “{word}” runs across the seam after column {column}.",
     "overflowLine": "Line {line}",
+    "overflowChecking": "Checking line {line}…",
     "overflowTitle": "{columns} of {maxColumns} columns · {cut} cut off",
     "overflowChecked": "Checked by the hub at {board}'s real width · {time}",
     "overflowCheckedNoBoard": "Checked by the hub at this board's real width · {time}",

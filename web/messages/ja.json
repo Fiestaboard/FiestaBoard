@@ -4161,6 +4161,7 @@
     "seamsClear": "15 列ごとの継ぎ目をルーラーとプレビューに表示しています。継ぎ目をまたぐ語はありません。",
     "seamStraddle": "行 {row}: 「{word}」が列 {column} の後の継ぎ目をまたいでいます。",
     "overflowLine": "行 {line}",
+    "overflowChecking": "{line} 行目を確認中…",
     "overflowTitle": "{columns} / {maxColumns} 列 · {cut} 文字が切れます",
     "overflowChecked": "ハブが {board} の実際の幅で確認 · {time}",
     "overflowCheckedNoBoard": "ハブがこのボードの実際の幅で確認 · {time}",

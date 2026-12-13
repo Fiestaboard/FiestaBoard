@@ -4161,6 +4161,7 @@
     "seamsClear": "As emendas a cada 15 colunas aparecem na régua e na pré-visualização; nada atravessa uma emenda.",
     "seamStraddle": "Linha {row}: “{word}” atravessa a emenda após a coluna {column}.",
     "overflowLine": "Linha {line}",
+    "overflowChecking": "Verificando a linha {line}…",
     "overflowTitle": "{columns} de {maxColumns} colunas · {cut} cortadas",
     "overflowChecked": "Verificado pelo hub na largura real de {board} · {time}",
     "overflowCheckedNoBoard": "Verificado pelo hub na largura real deste quadro · {time}",

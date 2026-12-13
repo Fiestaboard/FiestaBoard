@@ -4161,6 +4161,7 @@
     "seamsClear": "Les joints toutes les 15 colonnes sont tracés sur la règle et l’aperçu ; rien ne chevauche un joint.",
     "seamStraddle": "Ligne {row} : « {word} » chevauche le joint après la colonne {column}.",
     "overflowLine": "Ligne {line}",
+    "overflowChecking": "Vérification de la ligne {line}…",
     "overflowTitle": "{columns} sur {maxColumns} colonnes · {cut} coupées",
     "overflowChecked": "Vérifié par le hub à la largeur réelle de {board} · {time}",
     "overflowCheckedNoBoard": "Vérifié par le hub à la largeur réelle de ce tableau · {time}",

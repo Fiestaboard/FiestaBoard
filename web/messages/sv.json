@@ -4161,6 +4161,7 @@
     "seamsClear": "Sömmar efter var 15:e kolumn visas på linjalen och i förhandsvisningen; inget går över en söm.",
     "seamStraddle": "Rad {row}: ”{word}” går över sömmen efter kolumn {column}.",
     "overflowLine": "Rad {line}",
+    "overflowChecking": "Kontrollerar rad {line}…",
     "overflowTitle": "{columns} av {maxColumns} kolumner · {cut} kapade",
     "overflowChecked": "Kontrollerat av hubben vid {board}s verkliga bredd · {time}",
     "overflowCheckedNoBoard": "Kontrollerat av hubben vid tavlans verkliga bredd · {time}",

@@ -4161,6 +4161,7 @@
     "seamsClear": "15열마다 있는 이음매가 눈금자와 미리보기에 표시됩니다. 이음매를 넘는 단어가 없습니다.",
     "seamStraddle": "행 {row}: “{word}”이(가) {column}열 뒤의 이음매를 넘습니다.",
     "overflowLine": "줄 {line}",
+    "overflowChecking": "{line}번째 줄 확인 중…",
     "overflowTitle": "{columns}/{maxColumns}열 · {cut}개 잘림",
     "overflowChecked": "허브가 {board}의 실제 너비로 확인함 · {time}",
     "overflowCheckedNoBoard": "허브가 이 보드의 실제 너비로 확인함 · {time}",

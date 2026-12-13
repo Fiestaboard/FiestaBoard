@@ -2,7 +2,7 @@
 
 import { Alert, Badge, Box, Button, EditorWarning, EditorWarningAction, Stack, Text } from "@fiestaboard/ui";
 import { QueryClientContext } from "@tanstack/react-query";
-import { useContext, useId } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import type { LineAlignment } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
@@ -28,6 +28,13 @@ import {
   wrapPlan,
 } from "@/lib/complex-editing";
 import { jumpToTemplateLine } from "@/lib/ide/jump-to-line";
+
+/**
+ * A line still being measured holds its card's slot at the taller final card's
+ * height (the amber "Fits now · can grow" row, 156 px at 1024 and 1440), so the
+ * swap to the final card moves nothing below it.
+ */
+const CHECKING_CARD_MIN_PX = 156;
 
 /** The host's template rows, for applying a wrap plan without the rich editor. */
 export interface HostRows {
@@ -67,6 +74,7 @@ export function LineOverflowWarnings({
   lineReports,
   maxLengths,
   cols: boardCols,
+  measuring = false,
 }: {
   /** The hub's `line_too_long` verdicts: measured with variables at their longest. */
   overflows: readonly LineOverflow[];
@@ -115,6 +123,12 @@ export function LineOverflowWarnings({
   maxLengths?: Readonly<Record<string, number>> | null;
   /** The board's columns; else the width the hub measured the lines at (a stopped wrap needs it). */
   cols?: number;
+  /**
+   * The render that measures each line today has not landed for these lines
+   * yet: a line it has not measured is "Checking line N…", not a cut (the
+   * Console's flicker: a red card that turned amber a beat later).
+   */
+  measuring?: boolean;
 }) {
   const t = useTranslations("complexEditing");
   const tIde = useTranslations("creatorIde");
@@ -125,11 +139,27 @@ export function LineOverflowWarnings({
   const cols = boardCols ?? allOverflows[0]?.maxColumns ?? 0;
   // Z-1 (459:75918): the red card speaks only about what the line measures
   // today; a line that fits now and can grow gets one quiet amber row.
+  const nowWidth = measuredNowWidth(lines, previewRows, lineReports, cols);
+  const checking = measuring
+    ? allOverflows.filter((overflow) => overflow.line <= rows && nowWidth(overflow.line) === undefined)
+    : [];
   const { cut: overflowsNow, grow } = splitOverflows(
-    allOverflows,
-    measuredNowWidth(lines, previewRows, lineReports, cols),
+    allOverflows.filter((overflow) => !checking.includes(overflow)),
+    nowWidth,
     rows,
   );
+  // While the page is open the cards never pull what is below them up: the
+  // tallest they have been holds until the next edit (a smaller final card, or
+  // the checking card swapping for one, moves nothing).
+  const stackRef = useRef<HTMLDivElement>(null);
+  const editKey = `${rows}x${cols}:${lines.join("\n")}`;
+  const [floor, setFloor] = useState({ key: editKey, height: 0 });
+  const floorHeight = floor.key === editKey ? floor.height : 0;
+  useLayoutEffect(() => {
+    const height = stackRef.current?.getBoundingClientRect().height ?? 0;
+    if (floor.key !== editKey) setFloor({ key: editKey, height });
+    else if (height > floor.height) setFloor({ key: editKey, height });
+  });
   const overflows = overflowsNow;
   // Y-7: the width the hub measured each listed line at, by its text, so a line
   // with variables plans its wrap from it ("32 of 22 columns").
@@ -170,7 +200,16 @@ export function LineOverflowWarnings({
   const [firstPast, ...morePast] = pastBoard.filter(
     (past) => !pastLines.includes(past) && !cutShort.some((entry) => entry.past === past),
   );
-  if (!first && !firstPast && pastLines.length === 0 && grow.length === 0 && cutShort.length === 0) return null;
+  if (
+    !first &&
+    !firstPast &&
+    pastLines.length === 0 &&
+    grow.length === 0 &&
+    cutShort.length === 0 &&
+    checking.length === 0 &&
+    floorHeight === 0
+  )
+    return null;
   const pageLines = usedLineCount(lines);
   const pastFirst = pastLines[0]?.line ?? 0;
   const pastLast = pastLines.reduce((last, past) => Math.max(last, past.line), pastFirst);
@@ -288,7 +327,26 @@ export function LineOverflowWarnings({
   };
 
   return (
-    <Stack gap="2" data-slot="line-overflow-warnings">
+    <Stack
+      ref={stackRef}
+      gap="2"
+      data-slot="line-overflow-warnings"
+      style={floorHeight > 0 ? { minHeight: floorHeight } : undefined}
+    >
+      {checking.map((overflow) => (
+        <Box
+          key={`checking-${overflow.line}`}
+          data-slot="line-overflow-checking"
+          aria-busy="true"
+          role="status"
+          className="rounded-lg border bg-muted/30 px-3 py-2"
+          style={{ minHeight: CHECKING_CARD_MIN_PX }}
+        >
+          <Text size="sm" tone="muted">
+            {t("overflowChecking", { line: overflow.line })}
+          </Text>
+        </Box>
+      ))}
       {first && (
         <Box title={checked}>
           <EditorWarning

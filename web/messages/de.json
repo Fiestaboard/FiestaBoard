@@ -4161,6 +4161,7 @@
     "seamsClear": "Nähte nach je 15 Spalten sind im Lineal und in der Vorschau eingezeichnet; nichts überquert eine Naht.",
     "seamStraddle": "Zeile {row}: „{word}“ läuft über die Naht nach Spalte {column}.",
     "overflowLine": "Zeile {line}",
+    "overflowChecking": "Zeile {line} wird geprüft…",
     "overflowTitle": "{columns} von {maxColumns} Spalten · {cut} abgeschnitten",
     "overflowChecked": "Vom Hub in der echten Breite von {board} geprüft · {time}",
     "overflowCheckedNoBoard": "Vom Hub in der echten Breite dieses Boards geprüft · {time}",

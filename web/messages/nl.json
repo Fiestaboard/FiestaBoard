@@ -4161,6 +4161,7 @@
     "seamsClear": "Naden na elke 15 kolommen staan op de liniaal en in het voorbeeld; niets loopt over een naad.",
     "seamStraddle": "Rij {row}: ‘{word}’ loopt over de naad na kolom {column}.",
     "overflowLine": "Regel {line}",
+    "overflowChecking": "Regel {line} wordt gecontroleerd…",
     "overflowTitle": "{columns} van {maxColumns} kolommen · {cut} afgekapt",
     "overflowChecked": "Door de hub gecontroleerd op de echte breedte van {board} · {time}",
     "overflowCheckedNoBoard": "Door de hub gecontroleerd op de echte breedte van dit bord · {time}",

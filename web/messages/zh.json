@@ -4161,6 +4161,7 @@
     "seamsClear": "每 15 列的接缝已在标尺和预览中标出；没有内容跨越接缝。",
     "seamStraddle": "第 {row} 行：“{word}”跨越了第 {column} 列后的接缝。",
     "overflowLine": "第 {line} 行",
+    "overflowChecking": "正在检查第 {line} 行…",
     "overflowTitle": "{columns}/{maxColumns} 列 · 截掉 {cut} 个",
     "overflowChecked": "已由中枢按 {board} 的实际宽度检查 · {time}",
     "overflowCheckedNoBoard": "已由中枢按此看板的实际宽度检查 · {time}",
