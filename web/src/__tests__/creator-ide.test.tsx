@@ -119,6 +119,8 @@ function mockHub({ draft = null as unknown, restoreConflict = false, live = true
         total: 2,
       }),
     ),
+    // The hub's clock: a Show now's end is said on it (F7-1).
+    http.get("/api/settings/all", () => HttpResponse.json({ general: { timezone: "UTC" } })),
     http.get("/api/v1/collections", () =>
       HttpResponse.json({
         collections: [{ id: "col_den", name: "Den rotation", page_ids: ["brunch", PAGE], selection_mode: "time" }],
@@ -1302,6 +1304,16 @@ describe("status row and header actions", () => {
     expect(builder.requestDelete).toHaveBeenCalledOnce();
   });
 
+  // F7-4a (FABLE-WALK-7): the hub refuses a delete a schedule or collection still uses,
+  // so the row promises only what the confirm says (FABLE-2690).
+  it("says Delete page can't be undone, not that it clears every schedule and collection", async () => {
+    mockHub();
+    renderIde(fakeBuilder());
+    const row = await screen.findByRole("button", { name: /^Delete page…/ });
+    expect(row).toHaveTextContent("You can’t undo this");
+    expect(row).not.toHaveTextContent(/every schedule|collection/);
+  });
+
   it("guards Save draft with the draft's revision and asks before overwriting a newer one", async () => {
     const calls = mockHub({
       draftConflict: true,
@@ -1396,7 +1408,8 @@ describe("Inspector tabs", () => {
   // W-2: Show now from the editor is a timed override; the editor reads it back.
   it("reads a running Show now: live until it ends, Save draft offered, and Stop in Shows on", async () => {
     mockHub({ live: false });
-    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    // 4:00 PM on the hub's clock (mockHub's zone is UTC): a Show now's end is said there (F7-1).
+    const expires = "2026-11-28T16:00:00Z";
     const hub = { override: true };
     const cleared: string[] = [];
     server.use(
@@ -1438,10 +1451,40 @@ describe("Inspector tabs", () => {
     await waitFor(() => expect(screen.queryByTitle("Showing on Den TV now · until 4:00 PM")).not.toBeInTheDocument());
   });
 
+  // F7-1 (FABLE-WALK-7): a Show now ends at an instant, said on the hub's clock as the
+  // library card and the delete dialog say it, not on this browser's (UTC here).
+  it("says a Show now's end on the hub's clock, not the browser's", async () => {
+    mockHub({ live: false });
+    server.use(
+      http.get("/api/settings/all", () => HttpResponse.json({ general: { timezone: "America/Los_Angeles" } })),
+      http.get("/api/schedules/active/page", ({ request }) =>
+        HttpResponse.json({
+          page_id: "other",
+          source: "schedule",
+          schedule_enabled: true,
+          current_time: "14:25",
+          current_day: "saturday",
+          default_page_id: null,
+          temporary_override:
+            new URL(request.url).searchParams.get("board_id") === "den"
+              ? { active: true, page_id: PAGE, expires_at: "2026-12-13T01:00:00Z", board_id: "den" }
+              : { active: false },
+        }),
+      ),
+    );
+    renderIde(fakeBuilder());
+    expect(await screen.findByTitle("Showing on Den TV now · until 5:00 PM")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("tab", { name: "Shows on" }));
+    const group = await screen.findByRole("group", { name: "Showing now" });
+    expect(within(group).getByText("On Den TV until 5:00 PM")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("1:00 AM");
+  });
+
   // FABLE-WALK-4 Y-13: the Stop row goes once it worked; focus goes to its neighbour, not <body>.
   it("hands focus to a neighbour once Stop has ended the hold", async () => {
     mockHub({ live: false });
-    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    // 4:00 PM on the hub's clock (mockHub's zone is UTC): a Show now's end is said there (F7-1).
+    const expires = "2026-11-28T16:00:00Z";
     const hub = { override: true };
     server.use(
       http.get("/api/schedules/active/page", ({ request }) => {
@@ -1476,7 +1519,8 @@ describe("Inspector tabs", () => {
   // FABLE-2662 deferral 3: a Stop the hub refused says so; the page is still live.
   it("says when Stop fails and keeps the Show now row", async () => {
     mockHub({ live: false });
-    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    // 4:00 PM on the hub's clock (mockHub's zone is UTC): a Show now's end is said there (F7-1).
+    const expires = "2026-11-28T16:00:00Z";
     server.use(
       http.get("/api/schedules/active/page", ({ request }) =>
         HttpResponse.json({
@@ -1512,7 +1556,8 @@ describe("Inspector tabs", () => {
   // FABLE-2675: a failed Stop's toast goes once a retried Stop works.
   it("clears the Stop failure toast when a retry succeeds", async () => {
     mockHub({ live: false });
-    const expires = new Date(2026, 10, 28, 16, 0, 0).toISOString();
+    // 4:00 PM on the hub's clock (mockHub's zone is UTC): a Show now's end is said there (F7-1).
+    const expires = "2026-11-28T16:00:00Z";
     const hub = { override: true, fails: true };
     server.use(
       http.get("/api/schedules/active/page", ({ request }) =>

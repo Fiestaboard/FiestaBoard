@@ -29,6 +29,7 @@ import { useHubConnection } from "@/hooks/use-hub-connection";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, type BoardDetail, type BoardInstance, isCollectionId, type NextChangeReason } from "@/lib/api";
 import { resolveBoardModel } from "@/lib/device-preview";
+import { useHubTimezone } from "@/lib/edit-time";
 import { isDisplayOffline } from "@/lib/status-banners";
 
 export interface HomeSupportingPaneProps {
@@ -53,6 +54,8 @@ export function HomeSupportingPane({
 }: HomeSupportingPaneProps) {
   const t = useTranslations("home.supporting");
   const locale = useLocale();
+  // FABLE-2693: Up next on the hub's clock, as the card above it and Pages say it.
+  const hubTimezone = useHubTimezone();
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
   const undoBlocked = useRef(sendsDisabled);
@@ -166,7 +169,7 @@ export function HomeSupportingPane({
                         dateTime={change.date.toISOString()}
                         className="w-[70px] md:w-16 shrink-0 font-mono text-xs text-brand pt-0.5"
                       >
-                        {formatClock(change.date, locale)}
+                        {formatClock(change.date, locale, hubTimezone)}
                       </time>
                       <Stack gap="0.5" className="min-w-0">
                         <Text size="sm" className="font-medium">

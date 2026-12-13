@@ -7,6 +7,7 @@
  * `GET /v1/boards/{board}`, and H1's per-display override.
  */
 import type { BoardDetail } from "@/lib/api";
+import { formatHubClock } from "@/lib/edit-time";
 
 /** The DurationChipGroup values (`buildDurationOptions` in @fiestaboard/ui). */
 export type DurationChoice = "15m" | "1h" | "next-change" | "until-cancel";
@@ -93,9 +94,12 @@ export function formatSpan(ms: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/** "9:00 PM" in the app's selected locale (pass `useLocale()`), not the browser's. */
-export function formatClock(date: Date, locale: string | undefined): string {
-  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
+/**
+ * "9:00 PM" in the app's selected locale (pass `useLocale()`), not the browser's,
+ * on the hub's clock when `timeZone` is given (`useHubTimezone()`, FABLE-2693).
+ */
+export function formatClock(date: Date, locale: string | undefined, timeZone?: string): string {
+  return formatHubClock(date, locale, timeZone);
 }
 
 /**

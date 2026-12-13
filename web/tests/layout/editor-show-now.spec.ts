@@ -23,8 +23,14 @@ interface HubState {
 }
 
 /** The editor-window fixture (page on no schedule), with a stateful H1 override and H8 answer. */
-async function openEditor(page: Page, state: HubState, width = 1440) {
+async function openEditor(page: Page, state: HubState, width = 1440, hubZone?: string) {
   await mockHub(page, { notScheduled: true, noProblems: true });
+  if (hubZone) {
+    await page.route(
+      (url) => url.pathname === "/api/settings/all",
+      (route) => route.fulfill({ json: { general: { timezone: hubZone } } }),
+    );
+  }
   // Registered after mockHub, so these answer first.
   await page.route(
     (url) => url.pathname === "/api/schedules/active/page",
@@ -198,3 +204,49 @@ for (const width of [900, 1024]) {
     expect(report).toEqual({ cut: [], partial: [] });
   });
 }
+
+// F7-1 (FABLE-WALK-7): every time that belongs to the board is on the hub's clock. The browser
+// here is in UTC and the hub in Los Angeles: the sheet, its toast, the state line and Shows on
+// print the hub's hour, the sheet names whose time it is once, and the browser's hour is nowhere.
+test.describe("on the hub's clock, from a browser in another zone", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("the sheet, the toast, the state line and Shows on all print the hub's hour", async ({ page }) => {
+    const state = fresh();
+    await openEditor(page, state, 1440, "America/Los_Angeles");
+    const clock = (zone: string) => (at: Date) =>
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(at);
+    // The hour, minute-tolerant: the sheet and the hold are read a moment apart.
+    const hourOf = (text: string) => text.replace(/:\d\d/, ":\\d\\d");
+
+    await page.getByRole("button", { name: "Show now" }).click();
+    const dialog = page.getByRole("dialog", { name: "Show Kitchen morning on Kitchen board" });
+    await dialog.getByRole("radio", { name: /1 hr/ }).click();
+    const inAnHour = new Date(Date.now() + 3_600_000);
+    const hub = hourOf(clock("America/Los_Angeles")(inAnHour));
+    const browser = hourOf(clock("UTC")(inAnHour));
+    await expect(dialog).toContainText(new RegExp(`Holds until ${hub} \\(Kitchen board’s time\\) · `));
+    expect((await dialog.textContent())!.match(/’s time/g)).toHaveLength(1);
+    await expect(dialog).not.toContainText(new RegExp(browser));
+    await dialog.getByRole("button", { name: "Show now" }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(page.getByText(new RegExp(`^On Kitchen board now · until ${hub}`))).toBeVisible();
+    await expect(status(page)).toContainText(new RegExp(`Showing on Kitchen board now · until ${hub}`));
+    await openShowsOn(page);
+    await expect(showingNow(page)).toContainText(new RegExp(`On Kitchen board until ${hub}`));
+    await expect(page.locator("body")).not.toContainText(new RegExp(`until ${browser}`));
+  });
+
+  // FABLE-2693 must-fix 1 (480:78674 "One clock"): the preview's `as of` is the hub's hour too,
+  // as the board in the same preview prints it, never this browser's.
+  test("the preview caption's as of prints the hub's hour", async ({ page }) => {
+    await openEditor(page, fresh(), 1440, "America/Los_Angeles");
+    const clock = (zone: string) =>
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(new Date());
+    const hourOf = (text: string) => text.replace(/:\d\d/, ":\\d\\d");
+    const caption = page.locator('#page-editor-preview [data-slot="preview-caption"]');
+    await expect(caption).toContainText(new RegExp(`as of ${hourOf(clock("America/Los_Angeles"))}`));
+    await expect(caption).not.toContainText(new RegExp(`as of ${hourOf(clock("UTC"))}`));
+  });
+});

@@ -51,6 +51,20 @@ describe("Home supporting pane", () => {
     expect(screen.getByText("Up next · Office")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View Schedule" })).toHaveAttribute("href", "/schedule");
   });
+  // FABLE-2693: Up next says the hub's hour (Los Angeles), as the card above it does; the
+  // runner is in UTC.
+  it("says each upcoming change on the hub's clock", async () => {
+    server.use(
+      http.get("/api/settings/all", () => HttpResponse.json({ general: { timezone: "America/Los_Angeles" } })),
+    );
+    const at = new Date(Date.now() + 2 * 3600000);
+    const clock = (timeZone: string) =>
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(at);
+    draw({ detail: detail({ next_change_at: at.toISOString() }) });
+    const [event] = screen.getAllByTestId("home-next-event");
+    await waitFor(() => expect(event).toHaveTextContent(clock("America/Los_Angeles")));
+    expect(event).not.toHaveTextContent(clock("UTC"));
+  });
   it("names Schedule resuming when H2 says override_ends", () => {
     draw({ detail: detail({ next_change_reason: "override_ends" }) });
     expect(screen.getByText("Schedule resumes")).toBeInTheDocument();

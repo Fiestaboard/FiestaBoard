@@ -1,6 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 
 import { useLocale, useTranslations } from "@/i18n/translations";
+import { api } from "@/lib/api";
+import { scheduleTimezone } from "@/lib/schedule-timezone";
 
 /**
  * When an edit was saved, the way Docs says it (UX-1-3): "just now", "2 min
@@ -85,4 +88,31 @@ export function useFormatEditTime(): (at: Date | string) => string {
       }),
     [t, locale, now],
   );
+}
+
+/**
+ * The hub's zone (`general.timezone`), the clock every time that belongs to a
+ * board is said on (F7-1): a Show now's end in the sheet, its toast, the
+ * header and the state line, as the library card and the delete confirm say
+ * it. Read under the Settings page's key, so a zone saved there refreshes
+ * them; undefined until it is known.
+ */
+export function useHubTimezone(enabled = true): string | undefined {
+  const settings = useQuery({ queryKey: ["all-settings"], queryFn: api.getAllSettings, enabled });
+  return settings.data ? scheduleTimezone(settings.data.general?.timezone).zone : undefined;
+}
+
+/** "5:00 PM" for an instant on the hub's clock (this device's when `timezone` is unset). */
+export function formatHubClock(at: Date, locale: string | undefined, timezone?: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: timezone }).format(at);
+  } catch {
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
+  }
+}
+
+/** This device's clock reads `at` differently from the hub's: a time on screen then says whose it is. */
+export function hubClockDiffers(at: Date, timezone: string | undefined): boolean {
+  if (!timezone) return false;
+  return formatHubClock(at, "en-GB", timezone) !== formatHubClock(at, "en-GB");
 }

@@ -11,6 +11,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { CurrentPageSnapshot } from "@/lib/ai-chat-types";
 import { api, ApiError, type PageUpdate } from "@/lib/api";
 import { type IdeTemplateTarget, type PageContent, type PageDraft, pageHistoryApi } from "@/lib/api/page-history";
+import { useHubTimezone } from "@/lib/edit-time";
 import { deriveEditState, derivePreviewDisplay } from "@/lib/ide/edit-state";
 import { type CardedLines, problemsFromValidation, warningsFromCharset } from "@/lib/ide/problems";
 import { pageDisplayIds, showsOnModel } from "@/lib/ide/shows-on";
@@ -261,6 +262,7 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
     () => Object.fromEntries(boards.map((board, index) => [board.id, activeAnswers[index]])),
     [boards, activeAnswers],
   );
+  const hubTimezone = useHubTimezone();
   const showsOn = useMemo(
     () =>
       showsOnModel({
@@ -270,8 +272,10 @@ export function useCreatorIde(pageId: string, builderRef: RefObject<PageBuilderH
         boards,
         active: activeByBoard,
         defaultBoardId: boards[0]?.id,
+        // F7-1: a Show now's end on the hub's clock, as the library card says it.
+        timezone: hubTimezone,
       }),
-    [pageId, schedules.data, collections.data, boards, activeByBoard],
+    [pageId, schedules.data, collections.data, boards, activeByBoard, hubTimezone],
   );
   // Handed to the editor so it previews the page as a display that shows it
   // (UX-6-1); a string key keeps the array stable between polls. Chosen once

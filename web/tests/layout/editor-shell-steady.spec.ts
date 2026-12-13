@@ -133,6 +133,10 @@ test("1440px: the overview caption sends the reader to View › Actual size, whe
   await openSaved(page, 1440, "panel");
   await expect(page.getByTestId("preview-view-menu")).toBeVisible();
   await expect(caption(page)).toContainText("overview, 34 columns · View › Actual size to read");
+  // F7-6: the zoom line opens with a space before its dot, as rendered (`as of 10:35 PM· overview`
+  // was drawn: a flex item's leading space collapses).
+  const zoomLine = caption(page).locator("[data-caption-line]").nth(1);
+  expect(await zoomLine.evaluate((el) => (el as HTMLElement).innerText)).toMatch(/^ · overview/);
 });
 
 for (const width of [1440, 390]) {

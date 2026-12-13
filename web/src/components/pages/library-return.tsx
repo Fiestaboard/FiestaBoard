@@ -4,8 +4,15 @@ import { createContext, type MutableRefObject, useCallback, useContext, useEffec
 
 /** Where the library was when a card opened the editor (X-10). */
 interface LibraryReturn {
-  pageId: string;
+  /** The card to focus; null when the page was deleted in the editor (F7-6): the first card then. */
+  pageId: string | null;
   scrollY: number;
+  /**
+   * The page the editor deleted. Its card can still be drawn from the list's
+   * cache when the library comes back (FABLE-2693): focus waits until it is
+   * gone, so it never lands on a card that is about to unmount.
+   */
+  deletedId?: string;
 }
 
 /**
@@ -26,6 +33,30 @@ export function useRememberLibraryReturn(): (pageId: string) => void {
   return useCallback(
     (pageId: string) => {
       if (ref) ref.current = { pageId, scrollY: window.scrollY };
+    },
+    [ref],
+  );
+}
+
+/**
+ * Call as the editor deletes its page (F7-6): there is no card to come back
+ * to, so the library puts focus on its first card instead of leaving it on
+ * the document. A delete from a card in the library changes nothing here.
+ * Returns whether the delete came from outside the library (the editor).
+ */
+export function useForgetLibraryReturn(): (pageId: string) => boolean {
+  const ref = useContext(LibraryReturnContext);
+  return useCallback(
+    (pageId: string) => {
+      // The card is on screen: the library is open and its menu moves focus itself.
+      if (document.querySelector(`[data-section-item="${CSS.escape(pageId)}"]`)) return false;
+      if (!ref) return true;
+      ref.current = {
+        pageId: null,
+        deletedId: pageId,
+        scrollY: ref.current?.pageId === pageId ? ref.current.scrollY : 0,
+      };
+      return true;
     },
     [ref],
   );
@@ -69,10 +100,27 @@ export function useRestoreLibraryReturn(): void {
       for (const type of inputs) window.addEventListener(type, release, { passive: true });
     };
     const attempt = () => {
-      const card = document.querySelector<HTMLElement>(`[data-section-item="${CSS.escape(target.pageId)}"]`);
+      const stale = target.deletedId
+        ? document.querySelector(`[data-section-item="${CSS.escape(target.deletedId)}"]`)
+        : null;
+      const card = stale
+        ? null
+        : document.querySelector<HTMLElement>(
+            target.pageId === null ? "[data-section-item]" : `[data-section-item="${CSS.escape(target.pageId)}"]`,
+          );
       if (!card) {
         if (Date.now() - started < WAIT_MS) frame = requestAnimationFrame(attempt);
-        else ref.current = null;
+        else {
+          ref.current = null;
+          // The editor deleted the library's last page: the heading, not the document.
+          if (target.pageId === null) {
+            const heading = document.querySelector<HTMLElement>("main h1, h1");
+            if (heading) {
+              if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+              heading.focus({ preventScroll: true });
+            }
+          }
+        }
         return;
       }
       // Spent only once it lands, so a re-run effect (Strict Mode) still finds it.

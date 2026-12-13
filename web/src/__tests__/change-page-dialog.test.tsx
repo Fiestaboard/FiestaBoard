@@ -173,7 +173,7 @@ describe("ChangePageDialog (desktop)", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(await within(dialog).findByRole("button", { name: /Taco Tuesday/ }));
     fireEvent.click(within(dialog).getByRole("radio", { name: "15 min" }));
-    expect(within(dialog).getByText("Holds until 6:31 PM (15m), then Evening commute comes back.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Holds until 6:31 PM · 15m, then Evening commute comes back.")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]).toEqual({ board_id: "kitchen", page_id: "taco", duration_minutes: 15, revert_mode: "schedule" });
@@ -245,6 +245,53 @@ describe("ChangePageDialog (desktop)", () => {
     expect(options.action.label).toBe("Stop");
     options.action.onClick();
     await waitFor(() => expect(cleared).toEqual(["kitchen"]));
+  });
+
+  // F7-1 (FABLE-WALK-7): the hold's end belongs to the board, so the sheet and its toast say it
+  // on the hub's clock (Los Angeles), as the library card does, not this browser's (UTC here).
+  describe("from the editor, on the hub's clock", () => {
+    const AT_2_25_PM_LA = new Date("2026-12-12T22:25:00Z");
+    const AT_5_PM_LA = new Date("2026-12-13T01:00:00Z");
+    const hubZone = (timezone: string) =>
+      server.use(http.get(`${API}/settings/all`, () => HttpResponse.json({ general: { timezone } })));
+
+    it("offers, explains and toasts the hub's hour, and names whose time it is once", async () => {
+      hubZone("America/Los_Angeles");
+      captureOverride();
+      const success = vi.spyOn(toast, "success");
+      setup({
+        initialPageId: "taco",
+        pageScoped: true,
+        pageName: "Taco Tuesday",
+        now: () => AT_2_25_PM_LA,
+        nextChange: { at: AT_5_PM_LA, pageId: "good-night" },
+      });
+      const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+      expect(await within(dialog).findByRole("radio", { name: "Until 5:00 PM" })).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(
+          "Holds until 5:00 PM (Kitchen board’s time) · 2h 35m, then Schedule resumes with Good night.",
+        ),
+      ).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent("1:00 AM");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Show now" }));
+      await waitFor(() => expect(success).toHaveBeenCalled());
+      expect(success.mock.lastCall![0]).toBe("On Kitchen board now · until 5:00 PM");
+    });
+
+    it("names no board's time when the browser keeps the hub's clock", async () => {
+      hubZone("UTC");
+      setup({
+        initialPageId: "taco",
+        pageScoped: true,
+        pageName: "Taco Tuesday",
+        now: () => AT_2_25_PM_LA,
+        nextChange: { at: AT_5_PM_LA, pageId: "good-night" },
+      });
+      const dialog = await screen.findByRole("dialog", { name: "Show Taco Tuesday on Kitchen board" });
+      expect(await within(dialog).findByRole("radio", { name: "Until 1:00 AM" })).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent("’s time");
+    });
   });
 
   // FABLE-2684 should-fix 2: the one-tap Stop stays long enough to reach, and lands focus on Show now.

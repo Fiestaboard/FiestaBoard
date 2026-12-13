@@ -140,7 +140,12 @@ describe("ActivePageDisplay - Now showing", () => {
     render(<ActivePageDisplay />, { wrapper: TestWrapper });
     const card = await screen.findByTestId("now-showing");
     await within(card).findByText("Schedule Mode");
-    const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(at);
+    // On the hub's clock (the default mock's zone, Los Angeles; FABLE-2693).
+    const time = new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "America/Los_Angeles",
+    }).format(at);
     expect(
       await within(card).findByText(
         `Until ${time} · then Custom Template. Schedule Mode keeps running; nothing needs you.`,
@@ -158,6 +163,58 @@ describe("ActivePageDisplay - Now showing", () => {
     expect(within(card).getByRole("timer")).toHaveTextContent("42m left");
     expect(within(card).getByText(/^Holds until .+, then Weather Page comes back\.$/)).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Cancel override" })).toBeInTheDocument();
+  });
+
+  // FABLE-2693 (480:78674 "One clock"): Home says a board's times on the hub's clock, as Pages
+  // and the editor do. Hub in Los Angeles, this runner in UTC.
+  describe("on the hub's clock", () => {
+    const hubZone = (timezone: string) =>
+      server.use(http.get(`${API_BASE}/settings/all`, () => HttpResponse.json({ general: { timezone } })));
+    const clock = (at: Date, timeZone: string) =>
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(at);
+
+    it("says the override's end on the hub's clock, and whose time it is once", async () => {
+      hubZone("America/Los_Angeles");
+      useSchedule({ temporary_override: override(42 * 60) });
+      render(<ActivePageDisplay />, { wrapper: TestWrapper });
+      const card = await screen.findByTestId("now-showing");
+      await within(card).findByText("Override");
+      const ends = new Date(Date.now() + 42 * 60_000);
+      const hub = clock(ends, "America/Los_Angeles").replace(/:\d\d/, ":\\d\\d");
+      const browser = clock(ends, "UTC").replace(/:\d\d/, ":\\d\\d");
+      expect(
+        await within(card).findByText(
+          new RegExp(`^Holds until ${hub} \\(Flagship’s time\\), then Weather Page comes back\\.$`),
+        ),
+      ).toBeInTheDocument();
+      expect(within(card).getByTestId("override-countdown")).toHaveTextContent(new RegExp(`until ${hub}`));
+      expect(card).not.toHaveTextContent(new RegExp(browser));
+    });
+
+    it("says the next schedule change on the hub's clock", async () => {
+      hubZone("America/Los_Angeles");
+      const at = new Date(Date.now() + 2 * 60 * 60_000);
+      useSchedule(
+        { schedule_enabled: true, source: "schedule" },
+        { next_change_at: at.toISOString(), next_change_reason: "schedule", next_page_id: "page-2" },
+      );
+      render(<ActivePageDisplay />, { wrapper: TestWrapper });
+      const card = await screen.findByTestId("now-showing");
+      expect(
+        await within(card).findByText(
+          `Until ${clock(at, "America/Los_Angeles")} · then Custom Template. Schedule Mode keeps running; nothing needs you.`,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("names no board's time when the browser keeps the hub's clock", async () => {
+      hubZone("UTC");
+      useSchedule({ temporary_override: override(42 * 60) });
+      render(<ActivePageDisplay />, { wrapper: TestWrapper });
+      const card = await screen.findByTestId("now-showing");
+      await within(card).findByText(/^Holds until .+, then Weather Page comes back\.$/);
+      expect(card).not.toHaveTextContent("’s time");
+    });
   });
 
   it("says an override with no end holds until it is canceled, with no countdown", async () => {
