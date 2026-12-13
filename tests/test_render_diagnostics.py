@@ -282,13 +282,44 @@ def test_a_string_template_reports_formulas_only(client):
     assert diagnostics["lines"] is None
 
 
-def test_a_page_with_canvases_reports_nothing_yet(client):
-    canvas = {"id": "sun", "area": {"row": 1, "col": 1, "rows": 1, "cols": 2}, "content": {"background": "#ff0000"}}
-    request = {"template": ["HELLO"], "device_type": "panel", "grid_rows": 10, "grid_cols": 16}
-    response = client.post("/templates/render", json={**request, "canvases": [canvas], "diagnostics": True})
+# LED-A (#2694 follow-up): a page with canvases reports its lines as one
+# without does. This replaces "reports nothing yet", the contract before the
+# hub's flow layout filled H5's report.
+FLOW_CANVAS = {
+    "id": "logo",
+    "area": {"row": 1, "col": 4, "rows": 1, "cols": 3},
+    "text": "flow",
+    "content": {"background": "#ff0000"},
+}
+PANEL = {"device_type": "panel", "grid_rows": 10, "grid_cols": 16}
+
+
+def test_a_flow_canvas_page_reports_the_columns_a_line_reaches_past_the_canvas(client):
+    # 15 letters on 16 columns fit as text; the canvas takes columns 4-6, so
+    # the line reaches column 18: 18 of 16 columns, 2 cut off.
+    request = {"template": ["ABCDEFGHIJKLMNO"], **PANEL, "canvases": [FLOW_CANVAS], "diagnostics": True}
+    response = client.post("/templates/render", json=request)
 
     assert response.status_code == 200, response.text
-    assert response.json()["diagnostics"] is None
+    first = response.json()["diagnostics"]["lines"][0]
+    assert (first["widest"], first["cut"]) == (18, True)
+
+
+def test_a_flow_canvas_page_reports_through_the_live_render_too(client):
+    request = {"template": ["ABCDEFGHIJKLMNO"], **PANEL, "canvases": [FLOW_CANVAS], "diagnostics": True}
+    response = client.post("/templates/render/live", json=request)
+
+    assert response.status_code == 200, response.text
+    first = response.json()["diagnostics"]["lines"][0]
+    assert (first["widest"], first["cut"]) == (18, True)
+
+
+def test_a_canvas_page_without_diagnostics_asked_has_none(client):
+    request = {"template": ["HELLO"], **PANEL, "canvases": [FLOW_CANVAS]}
+    response = client.post("/templates/render", json=request)
+
+    assert response.status_code == 200, response.text
+    assert "diagnostics" not in response.json()
 
 
 # ── validate: lines past the board (carried from H4) ────────────────────────
