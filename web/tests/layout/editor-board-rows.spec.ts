@@ -194,3 +194,29 @@ test("coarse 900: Delete lines 7–8 by tap leaves six lines, and Undo brings th
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => lines(page)).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "MON AGAIN"]);
 });
+
+// Ctrl/⌘+Home is the editor's, as Ctrl/⌘+End is: the browser's own Home
+// lands 15–50 ms later and overwrote an End pressed in that gap. Without
+// reduced motion, as a user has it.
+test("Ctrl+Home then Ctrl+End lands on the last line with text, every time", async ({ page }) => {
+  await mockHub(page, { noProblems: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/new" })}`);
+  await expect(template(page)).toBeVisible();
+  await template(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.type("A");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("B");
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("ControlOrMeta+End");
+    await expect(caret(page), `repeat ${i + 1}`).toHaveText("Ln 2, Col 2");
+  }
+  await page.keyboard.press("ControlOrMeta+Home");
+  await expect(caret(page)).toHaveText("Ln 1, Col 1");
+  // Shift extends from where the caret was, as End's Shift does.
+  await page.keyboard.press("ControlOrMeta+Shift+End");
+  await expect(caret(page)).toHaveText("Ln 2, Col 2");
+  expect(await template(page).evaluate(() => window.getSelection()?.toString().replace(/​/g, ""))).toMatch(/A\s*B/);
+});

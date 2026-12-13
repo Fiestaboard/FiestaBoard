@@ -93,6 +93,11 @@ function lineEnd(doc: PMNode, span: { from: number; to: number }): number {
   return pos;
 }
 
+/** Ctrl/⌘+Home: the start of line 1, after its caret anchors. */
+export function templateStart(doc: PMNode): number {
+  return lineStart(doc, templateLineSpans(doc)[0]);
+}
+
 /**
  * Ctrl/⌘+End (FABLE-WALK-6 F6-3, 07c 471:78182): the end of the last line
  * with text or a tile; on an empty template, the start of line 1. The blank
