@@ -106,6 +106,7 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
+import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
 import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
@@ -164,6 +165,7 @@ import {
 } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
+import { useBoardVisibleRows } from "@/hooks/use-board-visible-rows";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
@@ -891,6 +893,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // (`layers` + `canvas_issues` for the preview board, or its refusal).
   const [canvases, setCanvases] = useState<Canvas[]>([]);
   const canvasesPanelRef = useRef<CanvasesPanelHandle>(null);
+  // The preview's 100 ms swap (old render → new), cleared on unmount.
+  const previewSwapRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+    },
+    [],
+  );
+  // L8-3: the canvas a click in Text selected in place (outlined on the template).
+  const [textCanvasId, setTextCanvasId] = useState<string | null>(null);
   const [debouncedCanvases, setDebouncedCanvases] = useState<Canvas[]>([]);
   const [previewLayers, setPreviewLayers] = useState<CanvasLayerJson[] | null>(null);
   const [canvasIssues, setCanvasIssues] = useState<CanvasIssue[]>([]);
@@ -2602,7 +2614,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         setIsTransitioning(true);
         setPendingPreview(data.rendered);
 
-        setTimeout(() => {
+        // FABLE-2703: one swap at a time, cleared on unmount (it outlived a test
+        // into a torn-down window on the clock-skew CI run).
+        if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+        previewSwapRef.current = window.setTimeout(() => {
+          previewSwapRef.current = null;
           setPreview(data.rendered);
           setIsTransitioning(false);
           setPendingPreview(null);
@@ -3055,7 +3071,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // header only if BOTH headers hold theirs; if either cannot, neither does and
   // View has both groups (Preview data, then Chips show).
   const [previewHeaderFits, setPreviewHeaderFits] = useState(false);
-  const switchesInHeader = switchesFromWidth && chipsHeaderFits && previewHeaderFits;
+  // L8-5: an LED page has no Names | Values, so only the preview's header decides.
+  const switchesInHeader = switchesFromWidth && (chipsHeaderFits || !!editorCharset) && previewHeaderFits;
   const switchesInMenu = !switchesInHeader && !chipsInMore;
   const templateCardAnchorRef = useRef<HTMLDivElement>(null);
   const shortcutListProps = {
@@ -3233,6 +3250,89 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawMode]);
+
+  // FABLE-2702: Flow around from the Text surface is one canvas undo step. The
+  // panel's history holds strokes only, so the host keeps this one change: Ctrl/⌘+Z
+  // right after it puts Hide back, Shift+Z (or Y) flows again. Any later canvas
+  // change ends it (the snapshot no longer matches).
+  const canvasesRef = useRef(canvases);
+  canvasesRef.current = canvases;
+  // The step holds while nothing else changed: neither the canvases nor the template
+  // (typing after it makes Ctrl+Z the template's again).
+  const flowLinesRef = useRef(templateLines);
+  flowLinesRef.current = templateLines;
+  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; lines: string[]; undone: boolean } | null>(null);
+  const flowAround = (id: string) => {
+    const before = canvasesRef.current;
+    const after = before.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item));
+    flowStepRef.current = { before, after, lines: flowLinesRef.current, undone: false };
+    setCanvases(after);
+    // FABLE-2703: the link goes with the line; the caret goes back to the template
+    // (the LED editor's, on the Text surface the link is on).
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-slot="charset-editor-host"] [contenteditable="true"]')?.focus(),
+    );
+  };
+  // FABLE-2703: the form's own Flow around (the panel's onChange) is the same one
+  // step: a change that only turns one canvas's Hide into Flow is recorded here.
+  const onPanelCanvasesChange = (next: Canvas[]) => {
+    const before = canvasesRef.current;
+    const changed = next.filter((item, index) => item !== before[index]);
+    const flowOnly =
+      next.length === before.length &&
+      changed.length === 1 &&
+      (() => {
+        const index = next.indexOf(changed[0]);
+        const { text: was, ...rest } = before[index];
+        const { text: now, ...nextRest } = changed[0];
+        return was !== "flow" && now === "flow" && JSON.stringify(rest) === JSON.stringify(nextRest);
+      })();
+    flowStepRef.current = flowOnly
+      ? { before, after: next, lines: flowLinesRef.current, undone: false }
+      : flowStepRef.current;
+    setCanvases(next);
+  };
+  // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases panel's
+  // history, never to the template editor (hidden there, it may still hold
+  // focus). A field keeps its own undo; the pad and the form handle theirs first.
+  const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
+  useEffect(() => {
+    if (!pixelBoard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const undo = matchesShortcut(e, EDITOR_SHORTCUTS.undo);
+      const redo = matchesShortcut(e, EDITOR_SHORTCUTS.redo);
+      if (!undo && !redo) return;
+      const target = e.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (target?.closest('[data-testid="pixel-pad"]')) return;
+      const step = flowStepRef.current;
+      const current = canvasesRef.current;
+      const flowStep =
+        step &&
+        flowLinesRef.current === step.lines &&
+        (redo ? step.undone && current === step.before : !step.undone && current === step.after);
+      // On the Text surface the template's own Ctrl+Z stays its own, but right after
+      // Flow around (nothing typed since) the first Ctrl+Z is that step's (507:81864).
+      if (!canvasesSurface && !flowStep) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (flowStep) {
+        step.undone = !redo;
+        setCanvases(redo ? step.after : step.before);
+      } else if (redo) canvasesPanelRef.current?.redo();
+      else canvasesPanelRef.current?.undo();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [pixelBoard, canvasesSurface]);
+  // FABLE-2702: the lines as the board draws them (alignment applied), for where a
+  // new canvas goes and what a Hide canvas covers. Not the hub's render: it blanks
+  // the cells a Hide canvas covers.
+  const boardLines = useMemo<CanvasBoardLine[]>(
+    () => templateLines.map((text, index) => ({ text, alignment: lineAlignments[index] ?? "left" })),
+    [templateLines, lineAlignments],
+  );
 
   /** The page as the editor holds it now, for Export (UX-1-4); the saved page fills what the editor doesn't edit. */
   const currentShareContent = (): Record<string, unknown> => {
@@ -3430,9 +3530,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     gridCols: gridCols ?? undefined,
   });
   const restoredNotice = !pageId && draftRestored;
-  // The notice only comes to a new page: only there does a finger's state row take
-  // the extra height (FABLE-2698 M3); a saved page keeps the 84 / 64 px header.
-  const noticeRoom = !pageId;
   // F7-4 (d): a new page's meta is the one it has once saved, in that order:
   // "Flagship 22 × 6 · Kitchen · Unsaved" becomes "Flagship 22 × 6 · Kitchen · Saved".
   const headerMeta = (
@@ -3537,6 +3634,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // F6-5 (474:78212): one caption builder at every width, the phone too: the
     // same lead ("Live data · as of …") and the same zoom words.
     captionReserved: true,
+    // L8-2: an LED page with canvases keeps "Live data · as of" under its board.
+    keepCaption: !baselineDisplay && !!pixelBoard,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -4108,6 +4207,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The Fit height is held only side by side; a phone's board grows at Actual size as before.
   const holdBoxHeight = zoomedIn && !phoneBig;
   const [boardBox, setBoardBox] = useState<HTMLElement | null>(null);
+  // The box that clips the board at Actual size (it keeps the Fit height and scrolls).
+  const [boardClip, setBoardClip] = useState<HTMLElement | null>(null);
   const [fitBoxHeight, setFitBoxHeight] = useState<number | null>(null);
   useEffect(() => {
     if (!boardBox || zoomedIn || typeof ResizeObserver === "undefined") return;
@@ -4124,8 +4225,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     (first: number, last: number, total: number) => tView("zoomActual", { first, last, total }),
     [tView],
   );
-  const zoomActualWords = captionColumns(firstColumn, lastColumn, dims.cols);
-  const zoomCropped = firstColumn > 1 || lastColumn < dims.cols;
+  // F8-4 (505:81849): under 1280 Actual size cuts the bottom too; the caption names
+  // both axes it cuts and leaves out one that fits.
+  const visibleRows = useBoardVisibleRows(boardClip, previewStage, dims.rows, holdBoxHeight && !!fitBoxHeight);
+  const columnsCropped = firstColumn > 1 || lastColumn < dims.cols;
+  const rowsCropped = visibleRows.first > 1 || visibleRows.last < dims.rows;
+  const zoomActualWords =
+    columnsCropped && rowsCropped
+      ? tView("zoomActualBoth", {
+          first: firstColumn,
+          last: lastColumn,
+          total: dims.cols,
+          firstRow: visibleRows.first,
+          lastRow: visibleRows.last,
+          rows: dims.rows,
+        })
+      : rowsCropped
+        ? tView("zoomActualRows", { first: visibleRows.first, last: visibleRows.last, total: dims.rows })
+        : captionColumns(firstColumn, lastColumn, dims.cols);
+  const zoomCropped = columnsCropped || rowsCropped;
   // F6-5 (474:78212): the words name the control on screen. From 1024 a big
   // board's zoom is in the View menu; under it, the Fit | Actual size pills, with
   // a mouse or a finger alike (no "tap").
@@ -4134,42 +4252,79 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     (columns: number) => `${tView("zoomOverview", { columns })} · ${tView(zoomReadKey)}`,
     [tView, zoomReadKey],
   );
-  const captionZoom: CaptionZoomNote | undefined = !bigPreview
-    ? undefined
-    : zoomedIn
-      ? {
-          node: (
-            <>
-              {zoomActualWords}
-              {zoomCropped && complexEditing.bigBoard && ` · ${tView("zoomDragMap")}`}
-            </>
-          ),
-          text: [zoomActualWords, zoomCropped && complexEditing.bigBoard && tView("zoomDragMap")]
-            .filter(Boolean)
-            .join(" · "),
-        }
-      : {
-          node: captionOverview(dims.cols),
-          text: captionOverview(dims.cols),
-        };
   // F7-5: Fit | Actual size only where Fit is smaller than actual size; on a
   // board that fits (Kitchen, a Note) Actual size changes no rect and no tile.
   const fitShrinks = useFitShrinks(previewStage);
+  // With both axes cut the map's hint leaves, so the caption stays one line (505:81849).
+  // FABLE-2703: only where the map is drawn (it comes when the columns are cut), and
+  // not with both axes cut, where the caption would run past one line.
+  const dragMapHint = complexEditing.bigBoard && columnsCropped && !rowsCropped;
+  // F8-4 (c): where Fit already is actual size (Den TV at 1440) the caption says
+  // nothing about size: no "Actual size to read" that would change nothing.
+  const captionZoom: CaptionZoomNote | undefined = !bigPreview
+    ? undefined
+    : zoomedIn
+      ? zoomCropped
+        ? {
+            node: (
+              <>
+                {zoomActualWords}
+                {dragMapHint && ` · ${tView("zoomDragMap")}`}
+              </>
+            ),
+            text: [zoomActualWords, dragMapHint && tView("zoomDragMap")].filter(Boolean).join(" · "),
+          }
+        : undefined
+      : fitShrinks
+        ? {
+            node: captionOverview(dims.cols),
+            text: captionOverview(dims.cols),
+          }
+        : undefined;
   // Under 1024 the header leads with the board, whole: "Kitchen · 22 × 6".
+  const dockTitleText = (
+    <>
+      {/* F8-5 (505:81849): a drop order, not an ellipsis. The size carries its
+          separator and wraps whole onto the line the fixed height clips ("Den TV
+          (Panel)", never "Den TV (Panel) · 3…"); only a name too long alone is cut. */}
+      <Text
+        as="span"
+        size="xs"
+        weight="medium"
+        data-testid="preview-dock-title"
+        className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre leading-4"
+      >
+        {previewBoard?.name && (
+          <Text as="span" size="xs" weight="medium" data-testid="preview-dock-board" className="min-w-0 truncate">
+            {previewBoard.name}
+          </Text>
+        )}
+        <Text as="span" size="xs" weight="medium" data-testid="preview-dock-size" className="shrink-0">
+          {`${previewBoard?.name ? " · " : ""}${dims.cols} × ${dims.rows}`}
+        </Text>
+      </Text>
+    </>
+  );
+  // F8-5: a new page's display picker is the title with a chevron from 640 up, as
+  // from 1024 (not a second icon); a phone keeps its 44 px icon.
+  const titlePicker = dockedPreview && !pageId && !sheetPickers;
   const dockTitle = (
     <>
       <Text as="span" className="sr-only">
         {`${tTouch("livePreview")} · `}
       </Text>
-      {/* The size goes first, then the name ends in "…": one truncating line, name first. */}
-      <Text as="span" size="xs" weight="medium" data-testid="preview-dock-title">
-        {previewBoard?.name && (
-          <Text as="span" size="xs" weight="medium" data-testid="preview-dock-board">
-            {previewBoard.name}
-          </Text>
-        )}
-        {`${previewBoard?.name ? " · " : ""}${dims.cols} × ${dims.rows}`}
-      </Text>
+      {titlePicker ? (
+        <PreviewTargetPopover
+          target={previewTargetLabel}
+          variant="title"
+          title={dockTitleText}
+          triggerProps={anchorProps("page-editor.device")}
+        >
+          {previewTargetControls}
+        </PreviewTargetPopover>
+      ) : (
+        dockTitleText
+      )}
     </>
   );
   // F7-4 (c): the board's live region says the caption builder's own strings,
@@ -4238,6 +4393,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     dims.cols,
     dims.rows,
   );
+  // F8-4: the first cut row the pane shows, in its lower half, sends the map to the top.
+  const shownCutRow = lineOverflows
+    .map((overflow) => overflow.line)
+    .find((line) => line >= visibleRows.first && line <= visibleRows.last);
+  const mapAtTop =
+    zoomedIn &&
+    shownCutRow !== undefined &&
+    shownCutRow - visibleRows.first >= (visibleRows.last - visibleRows.first + 1) / 2;
   // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
   const overflowsNow = useMemo(
     () =>
@@ -4401,21 +4564,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               className={cn(
                 "bg-background flex-shrink-0 gap-0 px-2 lg:px-4",
                 dockedPreview && "sticky top-0 z-20",
-                // Docked: one fixed height, so the preview docks right under it. A phone's
-                // second row is the page's state at full width (FABLE-2684 M3).
-                // FABLE-2698 M3: to a finger the state row has room for Start fresh's
-                // 44 px target on a new page (the only page the notice comes to), in
-                // every state there, so the notice coming or going moves nothing.
+                // Docked: one fixed height. A phone's second row is the page's state at
+                // full width (FABLE-2684 M3). F8-2 (504:81834): to a finger the state row
+                // is 44 px (Start fresh's target) on every page, new, restored or saved,
+                // so neither the notice nor the first save moves anything: the phone's
+                // header is 96 (6 + 44 buttons + 2 + 44 state row), a coarse tablet's 92.
                 dockedPreview
                   ? sheetPickers
-                    ? cn("h-21 py-1", noticeRoom && "pointer-coarse:h-24")
-                    : cn("h-16 py-1", noticeRoom && "pointer-coarse:h-23")
+                    ? "h-21 py-1 pointer-coarse:h-24 pointer-coarse:pt-1.5 pointer-coarse:pb-0"
+                    : "h-16 py-1 pointer-coarse:h-23"
                   : "h-14 lg:min-h-16 py-0",
               )}
             >
               <Flex
                 align="center"
-                className={cn("min-w-0 flex-nowrap gap-1.5", dockedPreview && sheetPickers ? "h-14" : "h-full")}
+                className={cn(
+                  "min-w-0 flex-nowrap gap-1.5",
+                  dockedPreview && sheetPickers ? "h-14 pointer-coarse:h-11" : "h-full",
+                )}
               >
                 {/* The editor's own way back: the section draws no breadcrumb
                 around it (BB-B-4, BB-B-19). "‹ Pages" on desktop (184:159319). */}
@@ -4518,12 +4684,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <Text
                         size="xs"
                         tone="muted"
-                        // A finger's 44 px row in every state (FABLE-2698 M3). With the notice the
-                        // row does not clip: its words truncate in their own span, so Start
+                        // A finger's 44 px row on every page (F8-2). With the notice the row
+                        // does not clip: its words truncate in their own span, so Start
                         // fresh's target is whole.
                         className={cn(
-                          "pointer-events-none font-mono",
-                          noticeRoom && "pointer-coarse:h-11 pointer-coarse:leading-11",
+                          "pointer-events-none font-mono pointer-coarse:h-11 pointer-coarse:leading-11",
                           restoredNotice ? "flex min-w-0 items-center" : "block truncate",
                         )}
                         title={headerStateTitle}
@@ -4687,11 +4852,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Text
                   size="xs"
                   tone="muted"
-                  // A finger's 44 px row in every state (FABLE-2698 M3); with the notice the
-                  // row does not clip, so Start fresh's target is whole.
+                  // A finger's 44 px row on every page, 2 px under the buttons (F8-2,
+                  // 504:81834); with the notice the row does not clip, so Start fresh's
+                  // target is whole.
                   className={cn(
                     "pointer-events-none block h-5 px-1.5 font-mono leading-5",
-                    noticeRoom && "pointer-coarse:h-8 pointer-coarse:leading-8",
+                    "pointer-coarse:mt-0.5 pointer-coarse:h-11 pointer-coarse:leading-11",
                     restoredNotice && !draftState?.label ? "overflow-visible" : "truncate",
                   )}
                   title={phoneStateTitle}
@@ -4920,9 +5086,30 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               // No draw mode — it paints flap tiles.
                               <CharsetTemplateEditor
                                 canvasRegions={pixelBoard ? canvases : undefined}
-                                onCanvasActivate={(id) => {
-                                  setEditingSurface("canvases");
+                                // L8-3 (498:81611): a click selects the canvas in place; Enter,
+                                // Space or a double-click open it. Selecting moves no focus (LED-B2).
+                                selectedCanvasId={textCanvasId}
+                                onCanvasActivate={(id, how) => {
+                                  setTextCanvasId(id);
+                                  if (how === "open") setEditingSurface("canvases");
                                   canvasesPanelRef.current?.activateCanvas(id);
+                                  // FABLE-2703: the region goes with the Text surface; focus goes
+                                  // to the canvas's chip, never <body>.
+                                  if (how === "open")
+                                    requestAnimationFrame(() => {
+                                      // Focus left on the hidden region (or dropped to <body>) moves.
+                                      const active = document.activeElement;
+                                      if (
+                                        active &&
+                                        active !== document.body &&
+                                        active.isConnected &&
+                                        !active.closest('[data-slot="charset-editor-host"]')
+                                      )
+                                        return;
+                                      canvasesPanelElement
+                                        ?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')
+                                        ?.focus();
+                                    });
                                 }}
                                 moreContent={mirrorMoreContent}
                                 toolsHidden={canvasBarShown}
@@ -5157,8 +5344,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         touch={useTouchToolbar}
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
-                        onWrapLines={(lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false}
-                        onDeletePastLines={() => tipTapRef.current?.deletePastLines() ?? false}
+                        // L8-1: only the flap editor takes the plan as one editor step. An LED
+                        // page's editor (the kit's) has no handle for it yet, so its rows take
+                        // the plan (hostRows): Wrap moves the lines below, as it says.
+                        onWrapLines={
+                          editorCharset
+                            ? undefined
+                            : (lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false
+                        }
+                        onDeletePastLines={
+                          editorCharset ? undefined : () => tipTapRef.current?.deletePastLines() ?? false
+                        }
                         previewRows={renderedRows}
                         lineReports={shownLineReports}
                         cols={dims.cols}
@@ -5170,6 +5366,42 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           apply: applyTemplateRows,
                         }}
                       />
+                      {/* L8-2 (498:81611): what a Hide canvas covers, said where the text
+                          is, with the panel's one quiet line and its Flow around. */}
+                      {pixelBoard &&
+                        canvases.map((canvas) => {
+                          const covered =
+                            canvas.text === "flow" ? null : coveredText(canvas.area, boardLines, dims.cols);
+                          if (!covered) return null;
+                          return (
+                            <Flex
+                              key={canvas.id}
+                              align="center"
+                              gap="1"
+                              className="w-fit flex-wrap rounded-md border px-2.5 py-1"
+                              data-testid="text-canvas-covers"
+                            >
+                              <Text size="xs" tone="muted">
+                                {tCanvas(covered.first === covered.last ? "coversLine" : "coversLines", {
+                                  text: covered.text,
+                                  first: covered.first,
+                                  last: covered.last,
+                                })}
+                              </Text>
+                              <Text size="xs" tone="muted" aria-hidden="true">
+                                ·
+                              </Text>
+                              <Button
+                                size="sm"
+                                variant="link"
+                                className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
+                                onClick={() => flowAround(canvas.id)}
+                              >
+                                {tCanvas("textFlow")}
+                              </Button>
+                            </Flex>
+                          );
+                        })}
                       {complexEditing.noteArray && (
                         <Suspense fallback={null}>
                           <NoteSeamSummary straddles={straddles} />
@@ -5203,12 +5435,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <CanvasesPanel
                         ref={canvasesPanelRef}
                         canvases={canvases}
-                        onChange={setCanvases}
+                        onChange={onPanelCanvasesChange}
                         gridRows={dims.rows}
                         gridCols={dims.cols}
                         board={pixelBoard}
                         issues={canvasIssues}
                         error={canvasError}
+                        // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
+                        // canvas says what it covers: the lines as the board draws them.
+                        templateLines={boardLines}
                       />
                     </Box>
                   ) : (
@@ -5249,15 +5484,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       className={cn(
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
-                          ? sheetPickers
-                            ? cn(
-                                "top-21 scroll-mt-21 px-0",
-                                noticeRoom && "pointer-coarse:top-24 pointer-coarse:scroll-mt-24",
-                              )
-                            : cn(
-                                "top-16 scroll-mt-16 px-0",
-                                noticeRoom && "pointer-coarse:top-23 pointer-coarse:scroll-mt-23",
-                              )
+                          ? !splitWorkspace
+                            ? // F8-1 (503:81624): one column, the header scrolls away and the
+                              // preview docks at the top of the viewport: nothing is painted
+                              // above a docked board.
+                              "top-[env(safe-area-inset-top,0px)] scroll-mt-[env(safe-area-inset-top,0px)] px-0"
+                            : "top-16 scroll-mt-16 px-0 pointer-coarse:top-23 pointer-coarse:scroll-mt-23"
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).
@@ -5266,6 +5498,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         // give way. Narrower (768's half-width card, with a new page's picker)
                         // there is no such room, and View and More must stay in the card (M3).
                         dockedPreview && "min-[880px]:[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
+                        // FABLE-2703: the title picker's 44 px finger target reaches past the
+                        // title's own line; its text truncates in its own spans.
+                        titlePicker && "pointer-coarse:[&_[data-slot=editor-preview-header]>[id]]:overflow-visible",
                       )}
                       // One stable title (BB-E-5): Sample shows in the switch and the dot, not
                       // by renaming the card, so the header never reflows. F7-5 (482:79136):
@@ -5367,7 +5602,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           gap="1"
                           className="min-w-0 shrink flex-nowrap justify-end [&>*:not([data-testid=preview-data-controls])]:shrink-0"
                         >
-                          {dockedPreview && !pageId && (
+                          {dockedPreview && !pageId && !titlePicker && (
                             <PreviewTargetPopover
                               target={previewTargetLabel}
                               variant="icon"
@@ -5415,7 +5650,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 {mirrorMoreContent}
                               </ToolbarDropdown>
                             ) : (
-                              <EditorAnchoredTool label={tToolbar("more")} icon={<Ellipsis />}>
+                              // F8-5 (505:81849): More is one line, a word in the header's button style.
+                              <EditorAnchoredTool label={tToolbar("more")} icon={<Ellipsis />} trigger="button">
                                 {() => mirrorMoreContent}
                               </EditorAnchoredTool>
                             ))}
@@ -5443,6 +5679,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         {/* Review of #2688 M3: 10 px under the board, always, for the
                             "+51 cut off" badge, so it never lies on the caption. */}
                         <Box
+                          ref={setBoardClip}
                           className={cn("min-w-0 pb-2.5", holdBoxHeight && fitBoxHeight && "overflow-auto")}
                           style={holdBoxHeight && fitBoxHeight ? { height: fitBoxHeight } : undefined}
                         >
@@ -5465,6 +5702,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 lines={templateLines}
                                 previewRows={renderedRows}
                                 lineReports={shownLineReports}
+                                // F8-3 (W10-B): no cut claim on the board while the card is checking.
+                                measuring={overflowMeasuring}
                               />
                             )}
                             {baselineDisplay ? (
@@ -5567,14 +5806,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             )}
                           </Flex>
                         </Box>
-                        {/* Z-4: the map floats in the board's lower-right corner, 8 px in. */}
+                        {/* Z-4: the map floats in the board's lower-right corner, 8 px in. F8-4
+                            (505:81849): when the cut row is in the lower half of the pane it
+                            takes the top-right corner, so the map never sits on the cut. */}
                         {complexEditing.bigBoard && (
                           <Box
                             data-slot="preview-minimap-overlay"
+                            data-corner={mapAtTop ? "top" : "bottom"}
                             // Review of #2688 M4: the map only, 110 px wide; the caption says
                             // its title, range and hint.
                             className={cn(
-                              "absolute right-2 bottom-4.5 z-10 w-[110px] empty:hidden",
+                              "absolute right-2 z-10 w-[110px] empty:hidden",
+                              mapAtTop ? "top-2" : "bottom-4.5",
                               "[&_[data-slot=board-minimap]]:gap-0 [&_[data-slot=board-minimap]]:border-0 [&_[data-slot=board-minimap]]:bg-transparent [&_[data-slot=board-minimap]]:p-0",
                               "[&_[data-slot=board-minimap]>*:not([data-slot=board-minimap-surface]):not(.sr-only)]:hidden",
                               "[&_[data-slot=board-minimap-surface]]:w-[110px]",
@@ -5630,7 +5873,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         <Box
                           ref={workspaceSlots.status}
                           data-slot="page-editor-status-slot"
-                          className="min-h-8 min-w-0"
+                          // F8-2: a finger's 44 px from the first paint, the saved line's row.
+                          className="min-h-8 min-w-0 pointer-coarse:min-h-11"
                         />
                       )}
                     </EditorPreview>
@@ -5727,6 +5971,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       {canvasBarShown && (
         <CanvasTouchBar
           panel={canvasesPanelElement}
+          // LED-B2: the bar drives the form through its handle, not the DOM.
+          controls={canvasesPanelRef}
           pan={canvasPan}
           onPanChange={setCanvasPan}
           onAddText={addTextShape}

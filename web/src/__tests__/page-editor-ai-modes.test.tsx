@@ -176,7 +176,7 @@ it("shows the dirty-draft notice from Canvases and retains every draft value aft
   const { user, bridge, ctx, shown, pulses, play } = await setup();
   fireEvent.change(screen.getByRole("textbox", { name: "Template" }), { target: { value: "My unsaved text" } });
   await user.click(screen.getByRole("button", { name: "Canvases" }));
-  fireEvent.change(screen.getByLabelText("Canvas ID"), { target: { value: "my-sky" } });
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "my-sky" } });
   await waitFor(() => expect(bridge.staging.hasUnsavedChanges()).toBe(true));
   const draft = bridge.getEditorSnapshot();
   expect(resolveAnchor("page-editor.template")).toBeNull();

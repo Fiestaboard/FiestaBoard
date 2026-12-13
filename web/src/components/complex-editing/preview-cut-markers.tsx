@@ -137,6 +137,11 @@ function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker
   return markers;
 }
 
+/*
+ * F8-4 (07c 505:81849): markers draw on the layer above the Actual-size map
+ * (`preview-minimap-overlay`, z-10), so a cut row's badge, pinned to the pane
+ * edge on its row, is never under the map.
+ */
 export function PreviewCutMarkers({
   stage,
   overflows,
@@ -146,6 +151,7 @@ export function PreviewCutMarkers({
   lines,
   previewRows,
   lineReports,
+  measuring = false,
 }: {
   /** The preview's positioned stage, which holds the board's tiles. */
   stage: HTMLElement | null;
@@ -157,6 +163,13 @@ export function PreviewCutMarkers({
   lines?: readonly string[];
   previewRows?: readonly string[] | null;
   lineReports?: readonly MeasuredLine[] | null;
+  /**
+   * F8-3: the render that says what each line measures today has not landed
+   * (the overflow card says "Checking line N…"). The board makes no cut claim
+   * either: a count drawn now is the hub's, and the render changes it. The host
+   * caps this with the card's own wait.
+   */
+  measuring?: boolean;
 }) {
   const t = useTranslations("complexEditing");
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -200,7 +213,8 @@ export function PreviewCutMarkers({
   }, [stage, key]);
 
   // Nothing is cut (any more): the last measurement no longer applies.
-  const shown = stage && key !== "[]" ? markers : [];
+  // Nor while the render has not measured (F8-3).
+  const shown = stage && key !== "[]" && !measuring ? markers : [];
   return (
     <>
       {shown.map((marker, index) =>
@@ -210,7 +224,7 @@ export function PreviewCutMarkers({
             aria-hidden
             data-testid="preview-cut-marker"
             data-clamped={marker.clamped}
-            className="pointer-events-none absolute z-10"
+            className="pointer-events-none absolute z-20"
             style={{ top: marker.top - 3, left: marker.left, width: 0, height: marker.height + 6 }}
           >
             {index === 0 && (
@@ -234,7 +248,7 @@ export function PreviewCutMarkers({
             key={marker.line}
             aria-hidden
             data-testid="preview-cut-marker"
-            className="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-destructive"
+            className="pointer-events-none absolute z-20 rounded-sm border-2 border-dashed border-destructive"
             style={{
               top: marker.top - 3,
               left: marker.left - 3,

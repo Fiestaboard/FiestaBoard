@@ -84,14 +84,24 @@ async function pickSource(page: Page, width: number, mode: "Live" | "Sample" | "
 }
 
 /** The View menu from 1024, the Fit | Actual size pills under it. */
-async function pickZoom(page: Page, width: number, zoom: "Fit" | "Actual size") {
+async function pickZoom(page: Page, width: number, zoom: "Fit" | "Actual size", cropped = false) {
   if (width >= 1024) {
     await page.getByTestId("preview-view-menu").click();
     await page.getByRole("menuitemradio", { name: zoom === "Fit" ? /^Fit/ : /Actual size/ }).click();
+    // F8-4 (505:81849): the caption names an axis only where Actual size cuts it;
+    // the largest tiles cut the board from 1024 up (at 1440 Den TV's Actual size is
+    // its Fit and says nothing about size; Tile lg cuts its rows there, not its columns).
+    if (cropped && zoom === "Actual size") {
+      await page.getByTestId("preview-view-menu").click();
+      await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
+    }
   } else {
     await page.locator('[data-slot="board-preview-mode-toggle"]').getByRole("button", { name: zoom }).click();
   }
 }
+
+/** F8-4 (505:81849): Actual size names the axis it cuts: the columns, the rows, or both. */
+const CUT_AXIS = /columns 1–\d+ of 34|rows 1–\d+ of 14/;
 
 // A 34 × 14 panel whose bottom line is cut: the badge hangs under the board.
 const CUT_LAST = [...Array.from({ length: 13 }, () => ""), "A REALLY LONG LINE AT THE BOTTOM THAT RUNS PAST THE EDGE"];
@@ -125,8 +135,8 @@ for (const width of [1440, 1024, 900]) {
     await page.waitForTimeout(2500);
     await settled(page);
     const before = await rects(page);
-    await pickZoom(page, width, "Actual size");
-    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/i);
+    await pickZoom(page, width, "Actual size", true);
+    await expect(caption(page)).toContainText(CUT_AXIS);
     await settled(page);
     expect(await rects(page), "after Actual size").toEqual(before);
     // "Columns 1–28 of 34" was printed twice: once is enough.
@@ -136,7 +146,7 @@ for (const width of [1440, 1024, 900]) {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         const el = walker.currentNode.parentElement!;
-        if (!/of 34/.test(walker.currentNode.textContent ?? "")) continue;
+        if (!/of 34|of 14/.test(walker.currentNode.textContent ?? "")) continue;
         if (el.closest(".sr-only") || !el.checkVisibility()) continue;
         count += 1;
       }
@@ -179,8 +189,8 @@ for (const width of [1440, 1024, 900]) {
   // every mode: the data, then the zoom note. Nothing is cut; the title holds both.
   test(`${width}px: the caption keeps every word, on two lines when the preview is narrow`, async ({ page }) => {
     await open(page, width, "panel");
-    await pickZoom(page, width, "Actual size");
-    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/);
+    await pickZoom(page, width, "Actual size", true);
+    await expect(caption(page)).toContainText(CUT_AXIS);
     const report = await caption(page).evaluate((el) => {
       const preview = el.closest<HTMLElement>("#page-editor-preview")!;
       const narrow = preview.getBoundingClientRect().width < 480;
@@ -189,7 +199,7 @@ for (const width of [1440, 1024, 900]) {
         narrow,
         height: Math.round(el.getBoundingClientRect().height),
         cut: lines.filter((line) => line.scrollWidth > line.clientWidth + 1).map((line) => line.textContent),
-        titleHasZoom: /columns 1–\d+ of 34/.test(el.getAttribute("title") ?? ""),
+        titleHasZoom: /columns 1–\d+ of 34|rows 1–\d+ of 14/.test(el.getAttribute("title") ?? ""),
       };
     });
     expect(report.cut).toEqual([]);
@@ -205,13 +215,28 @@ for (const width of [1440, 1024, 900]) {
       // The largest tiles crop the board, so there is something to pan.
       await page.getByTestId("preview-view-menu").click();
       await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
-      await expect(caption(page)).toContainText(/columns 1–([1-9]|[12]\d|3[0-3]) of 34/);
+      await expect(caption(page)).toContainText(CUT_AXIS);
     }
     const map = page.locator('[data-slot="preview-minimap-overlay"] [data-slot="board-minimap"]');
-    // Cropped (the caption's range ends before 34), there is a map to measure.
-    await expect(caption(page)).toContainText(/columns 1–\d+ of 34/);
-    const last = Number((await caption(page).textContent())!.match(/columns 1–(\d+) of 34/)![1]);
-    if (last === 34) return;
+    // Columns cut (the caption names them), there is a map to measure. F8-4
+    // (505:81849): an axis that fits is not named; no map under 1024; at 1440
+    // Tile lg cuts only rows (the caption said "columns 1–34" from a stale measure).
+    await expect(caption(page)).toContainText(CUT_AXIS);
+    // The tile size eases in: read the caption once it holds still.
+    let words = "";
+    await expect
+      .poll(
+        async () => {
+          const now = (await caption(page).textContent()) ?? "";
+          const still = now === words;
+          words = now;
+          return still;
+        },
+        { intervals: [400] },
+      )
+      .toBe(true);
+    const columns = words.match(/columns 1–(\d+) of 34/);
+    if (!columns || width < 1024) return;
     await expect(map).toBeVisible();
     // 110 wide; a 34 × 14 board at that width, with the map's own 8 px frame, is 61 tall.
     await expect.poll(async () => (await map.boundingBox())!.height, { message: "map height" }).toBeLessThanOrEqual(64);

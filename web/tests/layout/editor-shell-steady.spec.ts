@@ -127,16 +127,29 @@ test("900px, fine pointer: the overview caption names the Actual size pill, not 
   await expect(caption(page)).not.toContainText("tap ");
 });
 
-test("1440px: the overview caption sends the reader to View › Actual size, where the control is (F6-5)", async ({
+// F8-4 (505:81849): only where Fit is smaller than actual size. At 1440 Den TV's
+// Fit is its actual size, so the caption says nothing about size there; 1024 is
+// the width where the View menu holds the zoom and Fit shrinks the board.
+test("1024px: the overview caption sends the reader to View › Actual size, where the control is (F6-5)", async ({
   page,
 }) => {
-  await openSaved(page, 1440, "panel");
+  await openSaved(page, 1024, "panel");
   await expect(page.getByTestId("preview-view-menu")).toBeVisible();
   await expect(caption(page)).toContainText("overview, 34 columns · View › Actual size to read");
-  // F7-6: the zoom line opens with a space before its dot, as rendered (`as of 10:35 PM· overview`
-  // was drawn: a flex item's leading space collapses).
+});
+
+// F7-6: the zoom line opens with a space before its dot, as rendered (`as of 10:35 PM· overview`
+// was drawn: a flex item's leading space collapses). F8-4: the caption is one line with a
+// zoom note at 1440 only at Actual size (Tile lg cuts Den TV's rows there).
+test("1440px: the caption's zoom line opens with a space before its dot (F7-6)", async ({ page }) => {
+  await openSaved(page, 1440, "panel");
+  await page.getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: /Actual size/ }).click();
+  await page.getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
+  await expect(caption(page)).toContainText("actual size");
   const zoomLine = caption(page).locator("[data-caption-line]").nth(1);
-  expect(await zoomLine.evaluate((el) => (el as HTMLElement).innerText)).toMatch(/^ · overview/);
+  expect(await zoomLine.evaluate((el) => (el as HTMLElement).innerText)).toMatch(/^ · actual size/);
 });
 
 for (const width of [1440, 390]) {

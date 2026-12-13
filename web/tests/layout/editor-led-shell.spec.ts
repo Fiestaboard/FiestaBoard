@@ -262,3 +262,79 @@ test("390px: Layers and Brush on the canvas bar keep the board pinned and the pa
   expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
   expect(await documentScrolls()).toBe(false);
 });
+
+// FABLE-WALK-8 · L8-4: at coarse 900 the canvas bar ran under the nav rail
+// (`Layers` read `ayers`, its left 64 px hit the sidebar). It takes the text
+// bar's box: every item's left edge hits the item itself.
+test.describe("coarse 900", () => {
+  test.use({ hasTouch: true });
+
+  test("900px coarse: every canvas bar item's left edge hits itself, right of the nav rail (L8-4)", async ({
+    page,
+  }) => {
+    await openLed(page, "landscape", 900, 1180);
+    await page.getByRole("button", { name: "Canvases" }).click();
+    const bar = page.getByRole("toolbar", { name: "Canvas tools" });
+    await expect(bar.getByRole("button")).toHaveText(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+    for (const item of await bar.getByRole("button").all()) {
+      const box = (await item.boundingBox())!;
+      const hitsItself = await item.evaluate(
+        (el, [x, y]) => el.contains(document.elementFromPoint(x, y)),
+        [box.x + 1, box.y + box.height / 2],
+      );
+      expect(hitsItself, `${await item.textContent()} at x ${box.x}`).toBe(true);
+    }
+  });
+});
+
+// L8-7 (496:81282): the pad's tools carry their words, and the shortcut line says what Ctrl+Z undoes.
+test("1440px: the pad's tool rail names its tools in words (L8-7)", async ({ page }) => {
+  await openLed(page, "landscape", 1440, 900);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  const brush = page.getByTestId("canvas-tool-rail").getByRole("button", { name: "Brush" });
+  await expect(brush).toBeVisible();
+  expect(await brush.evaluate((el) => getComputedStyle(el, "::after").content)).toBe('"Brush"');
+  expect((await brush.boundingBox())!.width).toBeGreaterThan(60);
+  await expect(page.getByText(/(Ctrl\+Z|⌘Z) undoes the last stroke/)).toBeVisible();
+});
+
+// FABLE-2702 must-fix 3: the rail is one row above a full-width pad and wraps
+// rather than scrolls, so Undo and Redo are always in sight; words where they fit.
+const railButtonsInside = async (page: Page) => {
+  const rail = page.getByTestId("canvas-tool-rail").locator("visible=true");
+  await rail.scrollIntoViewIfNeeded();
+  const box = (await rail.boundingBox())!;
+  for (const button of await rail.getByRole("button").all()) {
+    const b = (await button.boundingBox())!;
+    expect(b.x + b.width, `${await button.getAttribute("aria-label")}`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    expect(b.x).toBeGreaterThanOrEqual(box.x - 0.5);
+  }
+  await expect(rail.getByRole("button", { name: "Undo" })).toBeInViewport();
+};
+
+test("900px: Undo and Redo are inside the pad's tool rail", async ({ page }) => {
+  await openLed(page, "landscape", 900, 1180);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  await page.getByTestId("pixel-pad").locator("visible=true").scrollIntoViewIfNeeded();
+  await railButtonsInside(page);
+});
+
+test.describe("390 touch", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("390px: Undo and Redo are inside the pad's tool rail", async ({ page }) => {
+    await openLed(page, "landscape", 390, 844);
+    await page.getByRole("button", { name: "Canvases" }).click();
+    await page.getByTestId("canvas-tool-rail").locator("visible=true").scrollIntoViewIfNeeded();
+    await railButtonsInside(page);
+  });
+});
+
+test("1440px: the worded rail costs the pad no zoom (as wide as with icons, 380 px)", async ({ page }) => {
+  await openLed(page, "landscape", 1440, 900);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  await expect(page.getByTestId("canvas-tool-rail").locator("visible=true")).toHaveAttribute("data-labelled", "");
+  await railButtonsInside(page);
+  expect((await page.getByTestId("pixel-pad").locator("visible=true").boundingBox())!.width).toBeGreaterThanOrEqual(
+    380,
+  );
+});
