@@ -21,7 +21,8 @@ import { api } from "@/lib/api";
 import { server } from "./mocks/server";
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  // Callable: deleting a canvas says so with `toast(…)` and an Undo (L1-6).
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
 }));
 
 vi.mock("@/lib/api", async () => {
