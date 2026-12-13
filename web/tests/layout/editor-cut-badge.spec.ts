@@ -34,6 +34,9 @@ async function openPanel(page: Page, template: string[], width: number, holdRend
   await page.goto(`/tests/layout/editor-window.html?${new URLSearchParams({ path: "/pages/edit/kitchen-morning" })}`);
 }
 
+/** Cut on row 3: at Tile lg the pane shows rows 1–4, so its badge hangs where the map floats. */
+const LINE_3_CUT = ["", "", "THIS LINE IS FAR TOO LONG FOR THE BOARD AND WILL BE CUT OFF 1234567890"];
+
 const LINE_8_CUT = [
   ...Array.from({ length: 7 }, () => ""),
   "THIS LINE IS FAR TOO LONG FOR THE BOARD AND WILL BE CUT OFF 1234567890",
@@ -76,9 +79,10 @@ for (const width of [1440, 1024]) {
 }
 
 // F8-4: at 1024 Actual size the map floats in the board's lower-right corner,
-// on the very row and edge where a cut row's badge points to its cut.
-test("1024px Actual size: the map never covers the cut badge (F8-4)", async ({ page }) => {
-  await openPanel(page, LINE_8_CUT, 1024);
+// on the very row and edge where a cut row's badge points to its cut. The map
+// moving to the top-right for a lower-half cut row is W10-A's (page-builder).
+test("1024px Actual size: the cut badge is never under the map (F8-4)", async ({ page }) => {
+  await openPanel(page, LINE_3_CUT, 1024);
   await expect(page.getByRole("textbox", { name: /page name/i })).toHaveValue("Kitchen morning", { timeout: 10_000 });
   await page.getByTestId("preview-view-menu").click();
   await page.getByRole("menuitemradio", { name: /Actual size/ }).click();
@@ -95,26 +99,21 @@ test("1024px Actual size: the map never covers the cut badge (F8-4)", async ({ p
   const badge = marker.locator("span").first();
   await expect(badge).toHaveText("+36 cut off →");
   const rect = (locator: typeof map) => locator.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
-  // Both have landed: the map's lazy surface and the badge's last measure.
-  await expect
-    .poll(async () => {
-      const [a, b] = await Promise.all([rect(badge), rect(map)]);
-      return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-    })
-    .toBe(false);
   await page.waitForTimeout(500);
-  const [badgeBox, mapBox] = await Promise.all([rect(badge), rect(map)]);
-  expect(
-    badgeBox.x < mapBox.x + mapBox.width &&
-      mapBox.x < badgeBox.x + badgeBox.width &&
-      badgeBox.y < mapBox.y + mapBox.height &&
-      mapBox.y < badgeBox.y + badgeBox.height,
-    "the badge and the map overlap",
-  ).toBe(false);
-  // Beside the map, on its row: moved sideways, not up into the tiles or off the board.
-  expect(Math.abs(badgeBox.y + badgeBox.height / 2 - (mapBox.y + mapBox.height / 2))).toBeLessThan(mapBox.height);
-  // And the board's pane shows all of it.
-  const scroller = await rect(page.locator('#page-editor-preview [data-slot="board-viewport-scroller"]'));
-  expect(badgeBox.x).toBeGreaterThanOrEqual(scroller.x - 0.5);
+  // 07c 505:81849: the badge stays pinned to the pane edge on its row…
+  const [badgeBox, scroller] = await Promise.all([
+    rect(badge),
+    rect(page.locator('#page-editor-preview [data-slot="board-viewport-scroller"]')),
+  ]);
   expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(scroller.x + scroller.width + 0.5);
+  expect(badgeBox.x + badgeBox.width).toBeGreaterThan(scroller.x + scroller.width - 12);
+  // …and is on the layer above the map: its centre hits the badge. (Markers
+  // take no pointer, so the probe lets the badge take one; it changes no layer.)
+  const hit = await badge.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    (el as HTMLElement).style.pointerEvents = "auto";
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return el.contains(top) ? "badge" : (top?.closest("[data-slot]")?.getAttribute("data-slot") ?? top?.tagName);
+  });
+  expect(hit, "what the badge's centre hits").toBe("badge");
 });

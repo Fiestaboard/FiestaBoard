@@ -33,11 +33,6 @@ interface Marker {
    * outline over other tiles; the badge sits at that edge, pointing to the cut.
    */
   clamped?: "left" | "right" | "down";
-  /**
-   * F8-4: px the badge moves left of where it hangs, so the Actual-size map
-   * floating in the board's corner does not cover it.
-   */
-  badgeShift?: number;
 }
 
 /**
@@ -81,36 +76,6 @@ export function stoppedCells(
 
 /** Room a clamped marker leaves under it for its badge (the outline's 3 px, mt-1, one line of xs text). */
 const BADGE_ROOM = 30;
-
-/** The badge's own height: py-0.5 around one line of xs text. */
-const BADGE_HEIGHT = 20;
-/** Gap the badge keeps from the map's edge. */
-const MAP_GAP = 4;
-
-/** The Actual-size map floating over the board's lower-right corner (Z-4), when it shows. */
-function boardMap(stage: HTMLElement): HTMLElement | null {
-  return (
-    stage
-      .closest('[data-slot="preview-board-box"]')
-      ?.querySelector<HTMLElement>('[data-slot="preview-minimap-overlay"]') ?? null
-  );
-}
-
-/**
- * F8-4: where the first marker's badge would lie under the map, the left
- * shift that puts its right edge just left of the map, on the same row.
- */
-function shiftFromMap(marker: Marker, map: DOMRect | null, base: DOMRect): number {
-  if (!map || map.width === 0 || map.height === 0 || marker.clamped === "left") return 0;
-  // As drawn below: the box is 3 px out around the tile (none when clamped), the badge mt-1 under it.
-  const right = marker.clamped ? marker.left : marker.left + marker.width + 3;
-  const top = marker.top + marker.height + 3 + 4;
-  const mapLeft = map.left - base.left;
-  const mapTop = map.top - base.top;
-  const mapBottom = map.bottom - base.top;
-  if (top >= mapBottom || top + BADGE_HEIGHT <= mapTop || right <= mapLeft - MAP_GAP) return 0;
-  return right - (mapLeft - MAP_GAP);
-}
 
 /** What of the tile's surroundings shows: the board's viewport and any box that clips it. */
 function visibleRect(tile: HTMLElement): { left: number; right: number; top: number; bottom: number } {
@@ -169,15 +134,14 @@ function measure(stage: HTMLElement, cells: ReturnType<typeof cutCells>): Marker
       height: rect.height,
     });
   }
-  // One badge, on the first marker: only it can lie under the map.
-  if (markers[0]) {
-    const map = boardMap(stage)?.getBoundingClientRect() ?? null;
-    const shift = shiftFromMap(markers[0], map, base);
-    if (shift > 0) markers[0] = { ...markers[0], badgeShift: shift };
-  }
   return markers;
 }
 
+/*
+ * F8-4 (07c 505:81849): markers draw on the layer above the Actual-size map
+ * (`preview-minimap-overlay`, z-10), so a cut row's badge, pinned to the pane
+ * edge on its row, is never under the map.
+ */
 export function PreviewCutMarkers({
   stage,
   overflows,
@@ -230,13 +194,6 @@ export function PreviewCutMarkers({
     if (box) resize.observe(box);
     const mutation = new MutationObserver(update);
     mutation.observe(stage, { childList: true, subtree: true });
-    // F8-4: the map floats over the board's corner; it mounts lazily and comes
-    // and goes with Actual size, outside the stage.
-    const map = boardMap(stage);
-    if (map) {
-      resize.observe(map);
-      mutation.observe(map, { childList: true, subtree: true });
-    }
     stage.addEventListener("scroll", update, { capture: true, passive: true });
     // Fit and Actual size ease the board's scale (a transform transition): a
     // measure as it starts sees the tiles at the old scale, and nothing else
@@ -267,7 +224,7 @@ export function PreviewCutMarkers({
             aria-hidden
             data-testid="preview-cut-marker"
             data-clamped={marker.clamped}
-            className="pointer-events-none absolute z-10"
+            className="pointer-events-none absolute z-20"
             style={{ top: marker.top - 3, left: marker.left, width: 0, height: marker.height + 6 }}
           >
             {index === 0 && (
@@ -279,7 +236,6 @@ export function PreviewCutMarkers({
                   "absolute top-full mt-1 whitespace-nowrap rounded-sm bg-destructive px-1.5 py-0.5 text-destructive-foreground",
                   marker.clamped === "left" ? "left-0" : "right-0",
                 )}
-                style={marker.badgeShift ? { right: marker.badgeShift } : undefined}
               >
                 {marker.clamped === "left"
                   ? `← ${t("cutMarker", { count: marker.cut })}`
@@ -292,7 +248,7 @@ export function PreviewCutMarkers({
             key={marker.line}
             aria-hidden
             data-testid="preview-cut-marker"
-            className="pointer-events-none absolute z-10 rounded-sm border-2 border-dashed border-destructive"
+            className="pointer-events-none absolute z-20 rounded-sm border-2 border-dashed border-destructive"
             style={{
               top: marker.top - 3,
               left: marker.left - 3,
@@ -307,7 +263,6 @@ export function PreviewCutMarkers({
                 size="xs"
                 weight="medium"
                 className="absolute right-0 top-full mt-1 whitespace-nowrap rounded-sm bg-destructive px-1.5 py-0.5 text-destructive-foreground"
-                style={marker.badgeShift ? { right: marker.badgeShift } : undefined}
               >
                 {t("cutMarker", { count: marker.cut })}
               </Text>
