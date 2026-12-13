@@ -3389,6 +3389,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     gridCols: gridCols ?? undefined,
   });
   const restoredNotice = !pageId && draftRestored;
+  // The notice only comes to a new page: only there does a finger's state row take
+  // the extra height (FABLE-2698 M3); a saved page keeps the 84 / 64 px header.
+  const noticeRoom = !pageId;
   // F7-4 (d): a new page's meta is the one it has once saved, in that order:
   // "Flagship 22 × 6 · Kitchen · Unsaved" becomes "Flagship 22 × 6 · Kitchen · Saved".
   const headerMeta = (
@@ -4311,12 +4314,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 dockedPreview && "sticky top-0 z-20",
                 // Docked: one fixed height, so the preview docks right under it. A phone's
                 // second row is the page's state at full width (FABLE-2684 M3).
-                // FABLE-2698 M3: to a finger the state row is 44 px (Start fresh's target),
-                // in every state, so the notice coming or going moves nothing.
+                // FABLE-2698 M3: to a finger the state row has room for Start fresh's
+                // 44 px target on a new page (the only page the notice comes to), in
+                // every state there, so the notice coming or going moves nothing.
                 dockedPreview
                   ? sheetPickers
-                    ? "h-21 py-1 pointer-coarse:h-24"
-                    : "h-16 py-1 pointer-coarse:h-23"
+                    ? cn("h-21 py-1", noticeRoom && "pointer-coarse:h-24")
+                    : cn("h-16 py-1", noticeRoom && "pointer-coarse:h-23")
                   : "h-14 lg:min-h-16 py-0",
               )}
             >
@@ -4429,7 +4433,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         // row does not clip: its words truncate in their own span, so Start
                         // fresh's target is whole.
                         className={cn(
-                          "pointer-events-none font-mono pointer-coarse:h-11 pointer-coarse:leading-11",
+                          "pointer-events-none font-mono",
+                          noticeRoom && "pointer-coarse:h-11 pointer-coarse:leading-11",
                           restoredNotice ? "flex min-w-0 items-center" : "block truncate",
                         )}
                         title={headerStateTitle}
@@ -4596,7 +4601,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   // A finger's 44 px row in every state (FABLE-2698 M3); with the notice the
                   // row does not clip, so Start fresh's target is whole.
                   className={cn(
-                    "pointer-events-none block h-5 px-1.5 font-mono leading-5 pointer-coarse:h-8 pointer-coarse:leading-8",
+                    "pointer-events-none block h-5 px-1.5 font-mono leading-5",
+                    noticeRoom && "pointer-coarse:h-8 pointer-coarse:leading-8",
                     restoredNotice && !draftState?.label ? "overflow-visible" : "truncate",
                   )}
                   title={phoneStateTitle}
@@ -4605,7 +4611,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   {restoredNotice && !draftState?.label ? (
                     // F7-2: the notice and its way out on one line that never wraps;
                     // where the words cannot fit, "Restored · Start fresh".
-                    <Text as="span" size="xs" className="@container/state-line flex w-full min-w-0 items-center">
+                    <Text as="span" size="xs" className="@container/state-line flex h-full w-full min-w-0 items-center">
                       <Text as="span" size="xs" className="hidden truncate @min-[19rem]/state-line:inline">
                         {tHeader("restoredTyping")}
                       </Text>
@@ -5130,8 +5136,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
                           ? sheetPickers
-                            ? "top-21 scroll-mt-21 px-0 pointer-coarse:top-24 pointer-coarse:scroll-mt-24"
-                            : "top-16 scroll-mt-16 px-0 pointer-coarse:top-23 pointer-coarse:scroll-mt-23"
+                            ? cn(
+                                "top-21 scroll-mt-21 px-0",
+                                noticeRoom && "pointer-coarse:top-24 pointer-coarse:scroll-mt-24",
+                              )
+                            : cn(
+                                "top-16 scroll-mt-16 px-0",
+                                noticeRoom && "pointer-coarse:top-23 pointer-coarse:scroll-mt-23",
+                              )
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).

@@ -264,9 +264,12 @@ async function hitColumn(page: Page) {
       showNow: (() => {
         const show = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Show now");
         if (!show) return null;
+        // Every point of Show now's box is Show now's: Start fresh's target takes none of it.
         const r = show.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 1);
-        return hit?.closest("button") === show;
+        for (let y = Math.ceil(r.top); y < r.bottom; y += 1)
+          for (let x = Math.ceil(r.left); x < r.right; x += 2)
+            if (document.elementFromPoint(x, y)?.closest('[data-testid="page-editor-start-fresh"]')) return false;
+        return true;
       })(),
       name: (() => {
         const field = document.getElementById("page-name")!.getBoundingClientRect();
