@@ -25,9 +25,13 @@ test.describe("regression: pages.new", () => {
     await page.goto("/pages/new?device=note");
     await page.getByRole("button", { name: "Plain", exact: true }).click();
     const textarea = page.getByRole("textbox", { name: "Template", exact: true });
-    const overLimit = page.getByText(/exceeds the 3-line board limit/);
+    // Plain is the Rich editor (Y-5): lines past the board get the one
+    // "Past the last row" card, not the old plain editor's caption.
+    const overLimit = page.getByRole("status", { name: /Past the last row/ });
     await textarea.fill("L1\nL2\nL3\nL4\nL5\nL6\nL7");
-    await expect(overLimit).toBeVisible({ timeout: 5_000 });
+    await expect(overLimit).toHaveCount(1, { timeout: 5_000 });
+    await expect(overLimit).toBeVisible();
+    await expect(overLimit).toHaveAccessibleName(/^Lines 4–7 /);
     // Said once, by the editor's caption (BB-E-10): no second banner repeating it.
     await expect(page.getByText(/Template has \d+ lines but the board only displays \d+/)).toHaveCount(0);
     await textarea.fill("L1\nL2\nL3");
@@ -76,7 +80,7 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Restored what you were typing/)).toBeVisible({ timeout: 10_000 });
   });
 
   /** UX node: pages.new.fresh-skips-draft */
@@ -92,7 +96,7 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new?fresh=1");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeHidden({ timeout: 5_000 });
+    await expect(page.getByText(/Restored what you were typing/)).toBeHidden({ timeout: 5_000 });
   });
 
   /** UX node: pages.new.live-output-on */

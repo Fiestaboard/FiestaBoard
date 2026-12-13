@@ -108,8 +108,12 @@ test.describe("Draw mode", () => {
     await gotoNewPage(page);
 
     await enterDrawMode(page);
-    // The text editor collapses while drawing (but stays mounted).
-    await expect(page.locator('[contenteditable="true"]').first()).toBeHidden();
+    // X-6: the text editor stays in place while drawing, dimmed and inert
+    // (it no longer collapses: the card and toolbar hold still).
+    const editorField = page.locator('[contenteditable="true"]').first();
+    const inertEditor = page.locator("[inert]").filter({ has: editorField });
+    await expect(editorField).toBeVisible();
+    await expect(inertEditor).not.toHaveCount(0);
 
     await pickBrush(page, "blue");
     await tile(page, 1, 3).click();
@@ -120,7 +124,8 @@ test.describe("Draw mode", () => {
     // Escape exits draw mode and restores the editor.
     await page.keyboard.press("Escape");
     await expect(page.locator('[data-draw-surface="true"]')).toHaveCount(0);
-    await expect(page.locator('[contenteditable="true"]').first()).toBeVisible();
+    await expect(editorField).toBeVisible();
+    await expect(inertEditor).toHaveCount(0);
 
     const pageName = `Draw E2E ${Date.now()}`;
     await page.getByPlaceholder("My Custom Page").fill(pageName);
