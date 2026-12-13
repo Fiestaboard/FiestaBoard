@@ -36,7 +36,6 @@ import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker"
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
 import {
   fieldKindOf,
-  MAX_COORD,
   refusalEntries,
   type RefusalEntry,
   shapeFieldFromPath,
@@ -69,8 +68,8 @@ type Translate = ReturnType<typeof useTranslations>;
 
 /**
  * The sentence for a shape field a render issue or the hub's refusal named:
- * the form's own (localised) sentence for that kind of field, else the hub's
- * `canvas_field` sentence (#2694), else null.
+ * the hub's `canvas_field` words as sent (#2694), else the form's own
+ * (localised) sentence for that kind of field, else null.
  */
 function fieldSentence(
   t: Translate,
@@ -79,16 +78,11 @@ function fieldSentence(
   field: string,
   hubSentence: string | null = null,
 ): string | null {
+  if (hubSentence) return hubSentence;
   const shape = canvas?.content?.shapes?.[shapeIndex];
   const kind = fieldKindOf(SHAPE_FIELDS, shape, field);
-  // The hub's range sentence is about the number's size, not its kind.
-  const problem =
-    kind === "num" && hubSentence?.includes(String(MAX_COORD))
-      ? ({ kind: "numberRange", min: -MAX_COORD, max: MAX_COORD } as const)
-      : kind
-        ? impliedProblem(field, kind)
-        : null;
-  return problem ? fieldProblemSentence(t, shapeFieldLabel(t, field), problem) : hubSentence;
+  const problem = kind ? impliedProblem(field, kind) : null;
+  return problem ? fieldProblemSentence(t, shapeFieldLabel(t, field), problem) : null;
 }
 
 /** The hub's refusal in sentences: never its validation JSON (L1-7). */

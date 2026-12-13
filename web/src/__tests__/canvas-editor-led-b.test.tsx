@@ -277,6 +277,33 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
     expect(screen.getByTestId("canvas-error")).toHaveTextContent("sky, shape 2: Radius must be between -1024 and 1024");
   });
 
+  it("shows the hub's canvas_field words as sent, under the field its ctx names (#2694)", () => {
+    const poly = makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 });
+    poly.content = {
+      shapes: [
+        {
+          type: "polygon",
+          points: [
+            [0, 0],
+            [4, 0],
+            [2, 4],
+          ],
+          stroke: "#ffffff",
+        },
+      ],
+    };
+    const detail = [
+      {
+        type: "canvas_field",
+        loc: ["body", "canvases", 0, "content", "shapes", 0, "polygon", "points", 1, 0],
+        msg: "Point 2 x needs a number",
+        ctx: { field: "points[1].x", label: "Point 2 x" },
+      },
+    ];
+    render(<Panel spy={vi.fn()} initial={[poly]} error={JSON.stringify(detail)} />);
+    expect(screen.getByLabelText("Points *")).toHaveAccessibleDescription("Point 2 x needs a number");
+  });
+
   it("says the hub's sentence for a canvas field the form has no rule for (#2694)", () => {
     const detail = [
       {

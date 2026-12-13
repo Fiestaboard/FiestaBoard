@@ -69,6 +69,7 @@ interface ValidationEntry {
   type?: unknown;
   loc?: unknown[];
   msg?: unknown;
+  ctx?: { field?: unknown };
 }
 
 /** One refused value, read from the hub's 422. */
@@ -77,8 +78,8 @@ export interface RefusalEntry {
   /** The shape field it names, when it names one. */
   ref: ShapeFieldRef | null;
   /**
-   * The hub's own sentence for a `canvas_field` entry (#2694: "Radius needs a
-   * number or one {{…}} value", no `Value error,` prefix, no input repr);
+   * The hub's own words for a `canvas_field` entry (#2694: one clause in the
+   * editor's field labels, e.g. "Outline needs a colour"), shown as sent;
    * null for other entries, whose `msg` is not for people.
    */
   sentence: string | null;
@@ -106,7 +107,9 @@ export function refusalEntries(message: string): RefusalEntry[] | null {
     const canvasIndex = at !== -1 && typeof loc[at + 1] === "number" ? (loc[at + 1] as number) : null;
     const shapesAt = loc.indexOf("shapes");
     const shapeIndex = shapesAt !== -1 ? loc[shapesAt + 1] : undefined;
-    const field = loc.at(-1);
+    // `canvas_field` names its field in `ctx.field` ("r", "points[1].x" → the form's "points").
+    const named = entry?.type === "canvas_field" && typeof entry.ctx?.field === "string" ? entry.ctx.field : null;
+    const field = named ? named.split(/[[.]/)[0] : loc.at(-1);
     const ref =
       typeof shapeIndex === "number" && typeof field === "string"
         ? { canvasIndex: canvasIndex ?? undefined, shapeIndex, field }
