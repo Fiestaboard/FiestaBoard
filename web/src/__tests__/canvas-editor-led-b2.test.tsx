@@ -12,7 +12,7 @@ import { createRef, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
-import { coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
+import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import type { Canvas, TemplateVariables } from "@/lib/api";
@@ -50,7 +50,7 @@ function Panel({
 }: {
   initial?: Canvas[];
   spy: (c: Canvas[]) => void;
-  lines?: string[];
+  lines?: CanvasBoardLine[];
   handle?: React.Ref<CanvasesPanelHandle>;
 }) {
   const [canvases, setCanvases] = useState<Canvas[]>(initial);
@@ -148,14 +148,14 @@ describe("L8-2 · Add canvas covers no text when it can", () => {
 });
 
 describe("canvas placement", () => {
-  it("keeps 7 × 16 and takes Row 5, Column 1 on the walk's four-line page (508:164059)", () => {
+  it("on the walk's four-line page starts beside the short fourth line, covering nothing", () => {
+    // 507:81864 captions this page "Row 5, Column 1", but by its own rule (rows
+    // first, then columns, the first 7 × 16 with no text) rows 4–10 are clear
+    // from Column 7: `Fourth` ends at Column 6. FABLE-2702 asks for the rule.
     const lines = ["Line one of text here", "Second row of words", "Third row is here too", "Fourth"];
-    expect(placeNewCanvas({ lines, rows: 13, cols: 32 })).toEqual({ row: 5, col: 1, rows: 7, cols: 16 });
-  });
-
-  it("counts a row with any text as taken: the first five clear rows after it, at Column 1", () => {
-    const lines = ["", "", "      x", "", "", "", "", "", "", ""];
-    expect(placeNewCanvas({ lines, rows: 10, cols: 16 })).toEqual({ row: 4, col: 1, rows: 5, cols: 8 });
+    const area = placeNewCanvas({ lines, rows: 13, cols: 32 });
+    expect(area).toEqual({ row: 4, col: 7, rows: 7, cols: 16 });
+    expect(coveredText(area, lines, 32)).toBeNull();
   });
 
   it("falls back to Row 1, Column 1 when no 7 × 16 place is clear, and says what it covers", () => {
@@ -367,5 +367,120 @@ describe("L8-2 · the area picker shows where the text is", () => {
     } finally {
       getContext.mockRestore();
     }
+  });
+});
+
+// FABLE-2702 review: must-fixes 1, 2 and 4.
+describe("FABLE-2702 · placement scans cells, rows first, as the board draws them", () => {
+  it("takes Row 1, Column 13 beside the frame's three short lines (507:81864)", () => {
+    const lines = ["Good morning", "Maya and Sam", "Sat 12 Dec"];
+    expect(placeNewCanvas({ lines, rows: 13, cols: 32 })).toEqual({ row: 1, col: 13, rows: 7, cols: 16 });
+  });
+
+  it("puts a list L1…L13 beside it, covering none of it", () => {
+    const lines = Array.from({ length: 13 }, (_, i) => `L${i + 1}`);
+    const area = placeNewCanvas({ lines, rows: 13, cols: 32 });
+    // Rows 1–7 hold L1…L7, two tiles each: Column 3 is the first clear one.
+    expect(area).toEqual({ row: 1, col: 3, rows: 7, cols: 16 });
+    expect(coveredText(area, lines)).toBeNull();
+  });
+
+  it("reads a right-aligned line where the board draws it", () => {
+    const lines = [{ text: "Sat 12 Dec", alignment: "right" as const }];
+    // Columns 23–32 hold the text, so Column 1 is clear.
+    expect(placeNewCanvas({ lines, rows: 4, cols: 32 })).toEqual({ row: 1, col: 1, rows: 2, cols: 16 });
+    expect(coveredText({ row: 1, col: 17, rows: 1, cols: 16 }, lines, 32)).toEqual({
+      text: "Sat 12 D",
+      first: 1,
+      last: 1,
+    });
+    expect(coveredText({ row: 1, col: 1, rows: 1, cols: 16 }, lines, 32)).toBeNull();
+  });
+
+  it("centres a line as core does (the odd space on the right)", () => {
+    // 32 − 3 = 29 spaces: 14 on the left, so "ABC" is columns 15–17.
+    const lines = [{ text: "ABC", alignment: "center" as const }];
+    expect(coveredText({ row: 1, col: 1, rows: 1, cols: 14 }, lines, 32)).toBeNull();
+    expect(coveredText({ row: 1, col: 15, rows: 1, cols: 1 }, lines, 32)).toEqual({ text: "A", first: 1, last: 1 });
+  });
+});
+
+function paintStroke() {
+  const pad = screen.getByTestId("pixel-pad");
+  fireEvent.pointerDown(pad, { clientX: 1, clientY: 1, pointerId: 1 });
+  fireEvent.pointerMove(pad, { clientX: 9, clientY: 1, pointerId: 1 });
+  fireEvent.pointerUp(pad, { pointerId: 1 });
+}
+
+describe("FABLE-2702 · Ctrl+Z on the canvas surface is the canvas's", () => {
+  it("stroke, click Eraser, Ctrl+Z: the stroke is gone and the key goes no further", () => {
+    const spy = vi.fn();
+    const outside = vi.fn();
+    window.addEventListener("keydown", outside);
+    try {
+      render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
+      paintStroke();
+      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).toMatch(/[^.]/);
+      const eraser = screen.getByRole("button", { name: "Eraser" });
+      fireEvent.click(eraser);
+      eraser.focus();
+      expect(fireEvent.keyDown(eraser, { key: "z", ctrlKey: true })).toBe(false);
+      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).not.toMatch(/[^.]/);
+      expect(outside).not.toHaveBeenCalled();
+      // Ctrl+Shift+Z redoes it from the same place.
+      fireEvent.keyDown(eraser, { key: "z", ctrlKey: true, shiftKey: true });
+      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).toMatch(/[^.]/);
+    } finally {
+      window.removeEventListener("keydown", outside);
+    }
+  });
+
+  it("leaves Ctrl+Z in the Name field to the field", () => {
+    render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(fireEvent.keyDown(name, { key: "z", ctrlKey: true })).toBe(true);
+  });
+
+  it("handle.undo takes back the selected canvas's last stroke", () => {
+    const handle = createRef<CanvasesPanelHandle>();
+    const spy = vi.fn();
+    render(<Panel spy={spy} handle={handle} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
+    paintStroke();
+    act(() => handle.current!.undo());
+    expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).not.toMatch(/[^.]/);
+  });
+});
+
+describe("FABLE-2702 · focus never drops to the page", () => {
+  it("Flow around in the line moves focus to the Flow around toggle", async () => {
+    render(
+      <Panel spy={vi.fn()} lines={FOUR_LINES} initial={[makeCanvas("logo", { row: 1, col: 1, rows: 3, cols: 8 })]} />,
+    );
+    await userEvent.setup().click(within(screen.getByTestId("canvas-covers")).getByRole("button"));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toHaveAttribute("data-text-mode", "flow");
+  });
+
+  it("activateCanvas from a control that went away focuses the canvas's chip, not a field", () => {
+    const handle = createRef<CanvasesPanelHandle>();
+    render(
+      <Panel
+        spy={vi.fn()}
+        handle={handle}
+        initial={[
+          makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 }),
+          makeCanvas("sea", { row: 2, col: 1, rows: 1, cols: 1 }),
+        ]}
+      />,
+    );
+    (document.activeElement as HTMLElement | null)?.blur();
+    act(() => handle.current!.activateCanvas("sea"));
+    expect(screen.getByRole("button", { name: "Edit canvas sea" })).toHaveFocus();
+  });
+
+  it("deleting the last canvas moves focus to Add canvas", async () => {
+    render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Delete canvas sky" }));
+    expect(screen.getByRole("button", { name: "Add canvas" })).toHaveFocus();
   });
 });

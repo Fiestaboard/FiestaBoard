@@ -7,6 +7,7 @@
 import {
   Box,
   Button,
+  cn,
   Flex,
   Input,
   Label,
@@ -82,15 +83,25 @@ export interface DrawHistoryHandle {
 }
 
 /**
- * The rail's tools with their words beside the icons (L8-7, 496:81282): the
- * kit's ToolRail draws icons with an aria-label, so the label is shown as the
- * button's own text until the kit takes a labelled rail (LED-K).
+ * The rail is one row above a full-width pad at every width (496:81282), so
+ * the pad keeps its zoom. It wraps rather than scrolls, so Undo and Redo are
+ * always in sight (FABLE-2702 must-fix 3).
+ */
+const RAIL_ROW = "flex-wrap overflow-visible";
+/**
+ * The tools' words beside their icons (L8-7) where the row has room for them
+ * on one line; Undo and Redo stay icons with their names as tooltips, so the
+ * row fits beside a full-width pad. Below that, every tool is an icon. The kit's ToolRail draws icons with an aria-label,
+ * so the label is shown as the button's own text until the kit takes a
+ * labelled rail (LED-K).
  */
 const LABELLED_RAIL = [
-  "[&_button]:w-full [&_button]:justify-start [&_button]:gap-2 [&_button]:px-2.5",
-  "[&_button]:after:text-xs [&_button]:after:font-medium [&_button]:after:content-[attr(aria-label)]",
-  "data-[orientation=horizontal]:[&_button]:w-auto",
+  "[&_[data-slot=tool-rail-tool]]:w-auto [&_[data-slot=tool-rail-tool]]:gap-2 [&_[data-slot=tool-rail-tool]]:px-2.5",
+  "[&_[data-slot=tool-rail-tool]]:after:text-xs [&_[data-slot=tool-rail-tool]]:after:font-medium",
+  "[&_[data-slot=tool-rail-tool]]:after:content-[attr(aria-label)]",
 ].join(" ");
+/** The width the worded tools need on one line (Brush · Eraser · Fill · Pick colour), with room to spare. */
+const WORDS_ROOM = 400;
 
 /** Draw tab: tool bar + pixel pad. Painting writes `pixels`/`palette` and pins `size` to the pad. */
 export function CanvasDrawTab({
@@ -105,7 +116,7 @@ export function CanvasDrawTab({
 }: CanvasDrawTabProps) {
   const t = useTranslations("canvasEditor");
   const tRail = useTranslations("complexEditing");
-  const desktop = useMediaQuery("(min-width: 1024px)");
+  const coarse = useMediaQuery("(pointer: coarse)");
   const history = useCanvasHistory(content, onContentChange);
   const [ownTool, setOwnTool] = useState<PadTool>("brush");
   const tool = hostTool ?? ownTool;
@@ -139,6 +150,8 @@ export function CanvasDrawTab({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  // Unmeasured (tests, the first frame): words, as at desktop widths.
+  const labelled = room === null || room >= WORDS_ROOM;
   const zoom = chosenZoom ?? (room ? fitZoom(room, width, padRoomHeight(), height) : DEFAULT_ZOOM);
   const zoomOut = ZOOMS.filter((z) => z < zoom).at(-1);
   const zoomIn = ZOOMS.find((z) => z > zoom);
@@ -242,13 +255,13 @@ export function CanvasDrawTab({
       <Text size="xs" tone="muted">
         {t("padSize", { width, height })}
       </Text>
-      <Flex gap="3" className={desktop ? "flex-row items-start" : "flex-col"}>
-        <Stack gap="1" className={desktop ? "shrink-0 self-start" : "max-w-full min-w-0 self-start"}>
+      <Flex gap="3" className="flex-col">
+        <Stack gap="1" className="max-w-full min-w-0 self-start">
           <ToolRail
             data-testid="canvas-tool-rail"
-            data-labelled=""
-            className={LABELLED_RAIL}
-            orientation={desktop ? "vertical" : "horizontal"}
+            data-labelled={labelled ? "" : undefined}
+            className={cn(RAIL_ROW, labelled && LABELLED_RAIL)}
+            orientation="horizontal"
             tools={RAIL_TOOLS}
             selected={toRail(tool)}
             onSelectedChange={(next) => setTool(fromRail(next))}
@@ -271,9 +284,12 @@ export function CanvasDrawTab({
               redo: tRail("redo"),
             }}
           />
-          <Text size="xs" tone="muted" className={desktop ? "max-w-40" : undefined}>
-            {t("undoShortcut", { keys: chordText(primaryChord(EDITOR_SHORTCUTS.undo), platform) })}
-          </Text>
+          {/* A keyboard's shortcut: not on touch, where the bar's More has Undo. */}
+          {!coarse && (
+            <Text size="xs" tone="muted">
+              {t("undoShortcut", { keys: chordText(primaryChord(EDITOR_SHORTCUTS.undo), platform) })}
+            </Text>
+          )}
         </Stack>
         <Box ref={roomRef} className="w-full min-w-0">
           <PixelPad
