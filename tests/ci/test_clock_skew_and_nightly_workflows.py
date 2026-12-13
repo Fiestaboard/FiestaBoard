@@ -32,21 +32,33 @@ def _script():
 
 def test_clock_skew_instants_are_a_saturday_and_a_year_end_in_utc():
     script = _script()
-    assert '"2026-11-21T12:00:00Z 2026-12-31T23:00:00Z"' in script  # Sat; Dec 31
+    assert f'"{" ".join(INSTANTS)}"' in script  # Sat; Dec 31
     assert "export TZ=UTC" in script
     # The shim is checked under each instant before the suite runs.
     assert "src/__tests__/test-now.test.ts" in script
 
 
-def test_pr_job_is_one_runner_with_changed_tests_and_full_suite_triggers():
+INSTANTS = ["2026-11-21T12:00:00Z", "2026-12-31T23:00:00Z"]
+
+
+def _one_runner_per_instant(job, env):
+    # The full suite is ~15 min per instant: both back to back outran the job's
+    # 25 min (cancelled green, run 49070211177), so each instant has a runner.
+    assert job["strategy"]["fail-fast"] is False
+    assert job["strategy"]["matrix"]["instant"] == INSTANTS
+    assert env["CLOCK_SKEW_INSTANTS"] == "${{ matrix.instant }}"
+    assert job["timeout-minutes"] <= 25
+
+
+def test_pr_job_runs_each_instant_with_changed_tests_and_full_suite_triggers():
     jobs = _load("ci.yml")["jobs"]
     job = jobs["test-ui-clock-skew"]
-    assert "strategy" not in job, "one job: one npm ci, both instants back to back"
     assert job["env"]["TZ"] == "UTC"
     checkout = job["steps"][0]
     assert checkout["with"]["fetch-depth"] == 0, "--changed needs the base branch"
     run = next(s for s in job["steps"] if s.get("run") == SCRIPT)
     assert run["env"]["BASE_REF"] == "${{ github.base_ref }}"
+    _one_runner_per_instant(job, run["env"])
     script = _script()
     assert '--changed "origin/$BASE_REF"' in script
     assert "changeset-release/*" in script
@@ -60,7 +72,8 @@ def test_pr_job_is_one_runner_with_changed_tests_and_full_suite_triggers():
 def test_nightly_dispatch_runs_the_full_clock_skew_suite():
     job = _load("integration-tests.yml")["jobs"]["clock-skew-full"]
     assert job["if"] == "github.event_name == 'workflow_dispatch'"
-    assert job["env"] == {"TZ": "UTC", "CLOCK_SKEW_MODE": "full"}
+    assert {k: job["env"][k] for k in ("TZ", "CLOCK_SKEW_MODE")} == {"TZ": "UTC", "CLOCK_SKEW_MODE": "full"}
+    _one_runner_per_instant(job, job["env"])
     assert any(s.get("run") == SCRIPT for s in job["steps"])
 
 
