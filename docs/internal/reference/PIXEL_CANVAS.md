@@ -70,8 +70,10 @@ grid edge extends to the panel edge (`left`→0, `top`→0, `right`→W, `bottom
 
 1. Page render (`PageService.render_page`): template lines render as today, but with per-row free spans:
    - `flow` canvases remove their columns from each row they cover; text (wrap on) flows into free spans in reading
-     order (left span, then right span, next row); words never split; alignment applies within the span; no-wrap
-     lines clip at the span end.
+     order (left span, then right span, next row); words never split; alignment applies within the span. A no-wrap
+     line fills its row's free cells left to right, skips the canvas cells and is cut only at the board edge
+     (07c §4, Figma 498:81611: canvas in columns 8–13 of 32 → `A`–`G` in 1–7, `H`–`Z` in 14–32); its alignment
+     and fill space apply across the row's free cells as one run. Flow never shows less than Hide.
    - `hide` canvases: text renders as today; cells under the area are blanked afterwards.
 2. Canvases evaluate (`source` → content; field expressions, `if`, `foreach`) through the template engine's
    expression evaluator with the page's variable context, then rasterise (pure Python) to `CanvasLayer(x, y, w, h,
@@ -146,7 +148,8 @@ split-flap TVs, free (non-cell) placement.
   retarget, an LED board's text-size switch and a FiestaPanel re-fit (both via `retarget_pages`).
 - **Text.** `flow` canvases give `render_lines(..., free_spans=...)` per-row spans; wrapping lines fill them in
   reading order (whole rendered line, words never split unless no later span can hold them), alignment is per
-  span, lines without wrap take their row's first span and clip. Then every covered cell is blanked
+  span; a line without wrap fills the row's free cells in order, skipping canvas cells, and is cut only at the
+  board edge (H5's report counts the skipped cells in `widest`: 36 of 32 columns). Then every covered cell is blanked
   (`TemplateEngine.blank_cells`; extended markup via `markup.blank_tiles`) on every board and page type.
 - **Layers.** For a display whose `DisplayProfile.supports("pixels")` (`width` / `height` set from a `pixels`
   model), `PageService.render_page` draws the canvases on `grid_layout(width, height, font)` with the page's
