@@ -4693,5 +4693,19 @@
     "zoomReadPill": "Tamanho real para ler",
     "zoomActual": "tamanho real · colunas {first}–{last} de {total}",
     "zoomDragMap": "arraste o mapa para mover"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Ferramentas de tela",
+    "canvasLayers": "Camadas",
+    "canvasPan": "Mover",
+    "canvasBrush": "Pincel",
+    "canvasShapes": "Formas",
+    "canvasText": "Texto",
+    "canvasMore": "Mais",
+    "canvasSource": "Origem",
+    "boardFitCaption": "Ajustar · {cols} × {rows} · toque no quadro para ampliar",
+    "boardActualCaption": "Tamanho real · {cols} × {rows} · toque no quadro para ajustar",
+    "boardEnlarge": "Ampliar o quadro",
+    "canvasKeptLastGood": "Última alteração não aplicada · mostrando a última tela válida"
   }
 }

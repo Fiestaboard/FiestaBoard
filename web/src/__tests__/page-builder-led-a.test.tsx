@@ -1,0 +1,377 @@
+/**
+ * LED-A (LED walk 1, #2694 / #2695 follow-ups): the page editor's shell on a
+ * page with pixel canvases. A refused canvas edit keeps the last good board;
+ * the canvas render's line report (flow canvases count the cells a line
+ * skips) drives the overflow card the hub's text-only width check misses.
+ */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CurrentBoardProvider } from "@/components/current-board-context";
+import { PageBuilder } from "@/components/page-builder";
+import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
+import { ThemeProvider } from "@/hooks/use-theme";
+import type { BoardInstance, BoardSettings, Page, TemplateRenderResponse } from "@/lib/api";
+import { api } from "@/lib/api";
+
+import { server } from "./mocks/server";
+
+// `toast` is called as a function too: a plain object fails with "toast is not a function".
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
+}));
+
+vi.mock("@/lib/api", async () => {
+  const actual = await vi.importActual("@/lib/api");
+  return {
+    ...actual,
+    api: {
+      ...(actual as { api: object }).api,
+      renderTemplate: vi.fn(),
+      renderTemplateLive: vi.fn(),
+      getTemplateVariables: vi.fn(),
+      getBoardSettings: vi.fn(),
+      getPage: vi.fn(),
+      updatePage: vi.fn(),
+    },
+  };
+});
+
+// What the editor hands its board: the message and the canvas layers.
+const shown: Array<{ message?: string | null; layers?: unknown }> = [];
+vi.mock("@/components/device-preview", async () => {
+  const actual = await vi.importActual<typeof import("@/components/device-preview")>("@/components/device-preview");
+  return {
+    DevicePreview: (props: Parameters<typeof actual.DevicePreview>[0]) => {
+      shown.push({ message: props.message, layers: props.layers });
+      return <actual.DevicePreview {...props} />;
+    },
+  };
+});
+
+function TestWrapper({ children }: { children: ReactNode }) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return (
+    <QueryClientProvider client={queryClient}>
+      <CurrentBoardProvider>
+        <ConfigOverridesProvider>
+          <ThemeProvider attribute="class" defaultTheme="light">
+            {children}
+          </ThemeProvider>
+        </ConfigOverridesProvider>
+      </CurrentBoardProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** A Divoom Pixoo 64: an LED pixel board, 16 columns × 10 rows. */
+const PIXOO = {
+  id: "pixoo-1",
+  name: "Pixoo",
+  device_type: "panel",
+  board_color: "black",
+  enabled: true,
+  api_mode: "virtual",
+  host: "192.0.2.10",
+  local_api_key: "***",
+  cloud_key: "",
+  grid_rows: 10,
+  grid_cols: 16,
+  output: "divoom_pixoo",
+  device_model: "divoom_pixoo64",
+  charset: "led_3x5",
+} as BoardInstance;
+
+const settings: BoardSettings = { board_type: "black", boards: [PIXOO], devices: ["panel"] };
+
+/** Line 2's row has a flow canvas in columns 4–6. */
+const LOGO = {
+  id: "logo",
+  area: { row: 2, col: 4, rows: 1, cols: 3 },
+  bleed: [],
+  scale: 1,
+  text: "flow" as const,
+  content: { background: "#ff0000", palette: {}, shapes: [], pixels: [] },
+};
+
+const TEMPLATE = ["Hours", "ABCDEFGHIJKLMNO", ...Array(8).fill("")];
+const PAGE: Page = {
+  id: "page-1",
+  name: "Hours",
+  type: "template",
+  device_type: "panel",
+  grid_rows: 10,
+  grid_cols: 16,
+  template: TEMPLATE,
+  line_metadata: Array.from({ length: 10 }, () => ({ alignment: "left" as const, wrap: false })),
+  duration_seconds: 30,
+  created_at: "2026-01-01T00:00:00Z",
+  canvases: [LOGO],
+};
+
+const LAYER = { x: 18, y: 8, width: 18, height: 8, rgba: "AAAA" };
+const RENDERED = "HOURS\nABC   DEFGHIJKLM";
+
+const lineReport = (line: number, widest: number, cut: boolean) => ({
+  line,
+  first_row: line,
+  rows_wanted: 1,
+  rows_shown: 1,
+  clip: null,
+  clip_line: null,
+  widest,
+  cut,
+  hidden: [],
+});
+
+const GOOD: TemplateRenderResponse = {
+  rendered: RENDERED,
+  lines: RENDERED.split("\n"),
+  line_count: 2,
+  layers: [LAYER],
+  canvas_issues: [],
+  // The hub counts the three canvas cells line 2 skips: 15 letters reach column 18.
+  diagnostics: { formulas: [], lines: [lineReport(1, 5, false), lineReport(2, 18, true)] },
+};
+
+function renderEditor() {
+  return render(<PageBuilder pageId="page-1" onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: TestWrapper });
+}
+
+describe("PageBuilder on an LED page with canvases (LED-A)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shown.length = 0;
+    localStorage.clear();
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+  });
+
+  it("keeps the last good board and its layers when a canvas edit is refused", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await waitFor(() => expect(shown.at(-1)).toEqual({ message: RENDERED, layers: [LAYER] }), { timeout: 5000 });
+
+    vi.mocked(api.renderTemplate).mockRejectedValue(new Error("Columns must be 1–16"));
+    const calls = vi.mocked(api.renderTemplate).mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    await user.click(await screen.findByRole("button", { name: "Add canvas" }));
+    await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.length).toBeGreaterThan(calls));
+    expect(await screen.findByTestId("canvas-error")).toHaveTextContent("Columns must be 1–16");
+
+    expect(shown.at(-1)).toEqual({ message: RENDERED, layers: [LAYER] });
+    // The pinned board says so where it is seen, beside the pad (496:81282).
+    expect(screen.getByTestId("preview-canvas-kept")).toHaveTextContent(
+      "Last change not applied · showing the last good canvas",
+    );
+  });
+
+  it("asks the canvas render for its line report", async () => {
+    renderEditor();
+    await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]).toEqual([LOGO]), {
+      timeout: 5000,
+    });
+    expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[8]).toEqual({ diagnostics: true });
+  });
+
+  it("cards a line the flow canvas pushes past the board's edge, which the text-only check passes", async () => {
+    renderEditor();
+    const card = await screen.findByText("“…NO” won’t show", {}, { timeout: 5000 });
+    const warning = card.closest("[data-slot=line-overflow-warnings]") as HTMLElement;
+    expect(within(warning).getByText("Line 2")).toBeInTheDocument();
+    expect(within(warning).getByText("18 of 16 columns · 2 cut off")).toBeInTheDocument();
+  });
+});
+
+/** A phone: under 768 px, under 640, docked preview, touch tools. */
+function phone() {
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    matches: ["(max-width: 639px)", "(max-width: 1023px)", "(max-width: 767px), (pointer: coarse)"].includes(query),
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+
+describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shown.length = 0;
+    localStorage.clear();
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+    phone();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("offers the canvas tools, not the text tools, in Canvases", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+    expect(screen.queryByRole("region", { name: "Editor tools" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Variables" })).not.toBeInTheDocument();
+  });
+
+  it("gives the text tools back in Text", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    await screen.findByRole("toolbar", { name: "Canvas tools" });
+    const surfaces = screen.getByRole("group", { name: "Page content" });
+    await user.click(within(surfaces).getByRole("button", { name: "Text" }));
+
+    expect(await screen.findByRole("region", { name: "Editor tools" })).toBeInTheDocument();
+    expect(screen.queryByRole("toolbar", { name: "Canvas tools" })).not.toBeInTheDocument();
+  });
+
+  it("Text adds a text shape to the canvas", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+
+    await user.click(within(bar).getByRole("button", { name: "Text" }));
+    await waitFor(() =>
+      expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes).toEqual([
+        expect.objectContaining({ type: "text" }),
+      ]),
+    );
+    expect(within(bar).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("Pan stops the pad from painting until it is turned off", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    const panel = document.querySelector('[data-slot="page-editor-canvases-panel"]');
+
+    await user.click(within(bar).getByRole("button", { name: "Pan" }));
+    expect(within(bar).getByRole("button", { name: "Pan" })).toHaveAttribute("aria-pressed", "true");
+    expect(panel).toHaveAttribute("data-pan");
+
+    await user.click(within(bar).getByRole("button", { name: "Brush" }));
+    expect(panel).not.toHaveAttribute("data-pan");
+  });
+});
+
+describe("PageBuilder's pinned LED preview on a phone (LED-A · L1-4)", () => {
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  const viewport = (width: number, height: number) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shown.length = 0;
+    localStorage.clear();
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+    phone();
+  });
+  afterEach(() => {
+    viewport(size.width, size.height);
+    vi.restoreAllMocks();
+  });
+
+  it("fits a board taller than 38% of the screen into that box and says how to enlarge it", async () => {
+    // The Pixoo's 64 × 64 LEDs at 358 px wide would take 358 of 844 px (42%).
+    viewport(390, 844);
+    renderEditor();
+    const board = await screen.findByRole("button", { name: "Enlarge the board" }, { timeout: 5000 });
+    expect(board).toHaveAttribute("aria-pressed", "false");
+    expect(board.style.width).toMatch(/^min\(100%, .*38svh/);
+    expect(screen.getByTestId("led-preview-cap-caption")).toHaveTextContent("Fit · 16 × 10 · tap the board to enlarge");
+  });
+
+  it("enlarges the board on a tap and fits it back on the next", async () => {
+    viewport(390, 844);
+    const user = userEvent.setup();
+    renderEditor();
+    const board = await screen.findByRole("button", { name: "Enlarge the board" }, { timeout: 5000 });
+
+    await user.click(board);
+    expect(board).toHaveAttribute("aria-pressed", "true");
+    expect(board.style.width).toBe("100%");
+    expect(screen.getByTestId("led-preview-cap-caption")).toHaveTextContent(
+      "Actual size · 16 × 10 · tap the board to fit",
+    );
+
+    await user.click(board);
+    expect(board).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Back fits an enlarged board instead of leaving the editor (497:81282)", async () => {
+    viewport(390, 844);
+    const user = userEvent.setup();
+    renderEditor();
+    const board = await screen.findByRole("button", { name: "Enlarge the board" }, { timeout: 5000 });
+    await user.click(board);
+    expect(board).toHaveAttribute("aria-pressed", "true");
+
+    act(() => window.history.back());
+    await waitFor(() => expect(board).toHaveAttribute("aria-pressed", "false"));
+  });
+
+  it("leaves a board that fits the box at full width, with no caption", async () => {
+    // At 390 × 1000 the same board takes 358 of 1000 px (36%).
+    viewport(390, 1000);
+    renderEditor();
+    await waitFor(() => expect(shown.at(-1)?.message).toBe(RENDERED), { timeout: 5000 });
+    expect(screen.queryByRole("button", { name: "Enlarge the board" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("led-preview-cap-caption")).not.toBeInTheDocument();
+  });
+});

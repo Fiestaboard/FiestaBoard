@@ -245,6 +245,12 @@ export interface LineOverflow {
   columns: number;
   maxColumns: number;
   cut: number;
+  /**
+   * The line's tiles the board shows before its edge, when that is not
+   * `maxColumns`: a flow canvas takes cells from the row (LED-A). The cut
+   * text the card quotes starts after them.
+   */
+  shown?: number;
 }
 
 /** The validator's `line_too_long` verdicts, each with the length it measured. */

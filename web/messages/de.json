@@ -4693,5 +4693,19 @@
     "zoomReadPill": "Tatsächliche Größe zum Lesen",
     "zoomActual": "Originalgröße · Spalten {first}–{last} von {total}",
     "zoomDragMap": "Karte ziehen zum Verschieben"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Canvas-Werkzeuge",
+    "canvasLayers": "Ebenen",
+    "canvasPan": "Verschieben",
+    "canvasBrush": "Pinsel",
+    "canvasShapes": "Formen",
+    "canvasText": "Text",
+    "canvasMore": "Mehr",
+    "canvasSource": "Quelle",
+    "boardFitCaption": "Einpassen · {cols} × {rows} · zum Vergrößern auf die Tafel tippen",
+    "boardActualCaption": "Originalgröße · {cols} × {rows} · zum Einpassen auf die Tafel tippen",
+    "boardEnlarge": "Tafel vergrößern",
+    "canvasKeptLastGood": "Letzte Änderung nicht übernommen · zeigt den letzten gültigen Canvas"
   }
 }

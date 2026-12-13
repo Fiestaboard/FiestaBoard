@@ -4693,5 +4693,19 @@
     "zoomReadPill": "Taille réelle pour lire",
     "zoomActual": "taille réelle · colonnes {first}–{last} sur {total}",
     "zoomDragMap": "faites glisser la carte pour vous déplacer"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Outils du canevas",
+    "canvasLayers": "Calques",
+    "canvasPan": "Déplacer",
+    "canvasBrush": "Pinceau",
+    "canvasShapes": "Formes",
+    "canvasText": "Texte",
+    "canvasMore": "Plus",
+    "canvasSource": "Source",
+    "boardFitCaption": "Ajusté · {cols} × {rows} · touchez le tableau pour l’agrandir",
+    "boardActualCaption": "Taille réelle · {cols} × {rows} · touchez le tableau pour l’ajuster",
+    "boardEnlarge": "Agrandir le tableau",
+    "canvasKeptLastGood": "Dernière modification non appliquée · le dernier canevas valide est affiché"
   }
 }

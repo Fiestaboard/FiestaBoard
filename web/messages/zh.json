@@ -4693,5 +4693,19 @@
     "zoomReadPill": "实际大小以阅读",
     "zoomActual": "实际大小 · 第 {first}–{last} 列，共 {total} 列",
     "zoomDragMap": "拖动地图以移动"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "画布工具",
+    "canvasLayers": "图层",
+    "canvasPan": "平移",
+    "canvasBrush": "画笔",
+    "canvasShapes": "形状",
+    "canvasText": "文字",
+    "canvasMore": "更多",
+    "canvasSource": "来源",
+    "boardFitCaption": "适应 · {cols} × {rows} · 轻点看板放大",
+    "boardActualCaption": "实际大小 · {cols} × {rows} · 轻点看板适应",
+    "boardEnlarge": "放大看板",
+    "canvasKeptLastGood": "上次更改未应用 · 显示最后一个有效画布"
   }
 }

@@ -235,7 +235,7 @@ export function LineOverflowWarnings({
       : t("overflowCheckedNoBoard", { time })
     : undefined;
   const title = (overflow: LineOverflow) => {
-    const text = overflowCutText(lines[overflow.line - 1] ?? "", overflow.maxColumns);
+    const text = overflowCutText(lines[overflow.line - 1] ?? "", overflow.shown ?? overflow.maxColumns);
     return text ? t("overflowCutTitle", { text }) : t("overflowCutColumns", { cut: overflow.cut });
   };
   const numbers = (overflow: LineOverflow) =>

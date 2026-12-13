@@ -4693,5 +4693,19 @@
     "zoomReadPill": "Реальный размер, чтобы прочитать",
     "zoomActual": "реальный размер · столбцы {first}–{last} из {total}",
     "zoomDragMap": "перетащите карту, чтобы сдвинуть"
+  },
+  "ledEditor": {
+    "canvasBarLabel": "Инструменты холста",
+    "canvasLayers": "Слои",
+    "canvasPan": "Сдвиг",
+    "canvasBrush": "Кисть",
+    "canvasShapes": "Фигуры",
+    "canvasText": "Текст",
+    "canvasMore": "Ещё",
+    "canvasSource": "Источник",
+    "boardFitCaption": "По размеру · {cols} × {rows} · коснитесь табло, чтобы увеличить",
+    "boardActualCaption": "Реальный размер · {cols} × {rows} · коснитесь табло, чтобы вписать",
+    "boardEnlarge": "Увеличить табло",
+    "canvasKeptLastGood": "Последнее изменение не применено · показан последний верный холст"
   }
 }

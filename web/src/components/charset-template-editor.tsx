@@ -119,6 +119,11 @@ export interface CharsetTemplateEditorProps {
   code62Glyph?: Code62Glyph;
   onSyncFromBoard?: () => void;
   syncFromBoardPending?: boolean;
+  /**
+   * The text tools are not offered: the page shows its Canvases surface, whose
+   * own bar replaces them on touch (LED walk 1 · L1-4). The editor stays mounted.
+   */
+  toolsHidden?: boolean;
 }
 
 export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTemplateEditorProps>(
@@ -141,6 +146,7 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
       code62Glyph,
       onSyncFromBoard,
       syncFromBoardPending,
+      toolsHidden = false,
     },
     ref,
   ) {
@@ -148,9 +154,9 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
     const sheets = useMediaQuery("(max-width: 639px)");
     const hostRef = useRef<HTMLDivElement>(null);
     const { editor, firstLine, lastLine } = useTiptapHostBridge(hostRef);
-    const tabletTools = touch && !sheets && editor !== null;
+    const tabletTools = touch && !sheets && editor !== null && !toolsHidden;
     const t = useTranslations("templateEditor");
-    const portalHost = useEditorToolbarPortal(touch, t("tools"));
+    const portalHost = useEditorToolbarPortal(touch && !toolsHidden, t("tools"));
     const tCanvas = useTranslations("canvasEditor");
     const { data: templateVars, isLoading } = useQuery({
       queryKey: ["template-variables"],
@@ -255,7 +261,7 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
           onChange={onChange}
           placeholder={placeholder}
           showAlignmentControls
-          showToolbar={!tabletTools}
+          showToolbar={!tabletTools && !toolsHidden}
           lineAlignments={lineAlignments}
           lineWrapEnabled={lineWrapEnabled}
           onLineAlignmentChange={onLineAlignmentChange}

@@ -20,13 +20,20 @@ export function charsetTokenText(token: BoardTokenJson): string {
  * With the template lines, the braces of a `{{token` still being typed at the
  * end of its line are not reported either: they are half-typed syntax the
  * variable list is completing, not text (FABLE-2681 S4).
+ *
+ * A no-break space (U+00A0) is a space: the kit wrote every typed space as
+ * one until FiestaUI#455, and pages saved before it keep them until edited
+ * (LED walk 1 · L1-1). The board draws it blank, as it draws a space.
  */
 export function drawnDifferently(
   issues: readonly CharsetIssue[] | null | undefined,
   templateLines?: readonly string[],
 ): CharsetIssue[] {
   return (issues ?? []).filter(
-    (issue) => issue.reason !== "case" && !(isBrace(issue) && endsWithOpenToken(templateLines?.[issue.row])),
+    (issue) =>
+      issue.reason !== "case" &&
+      !isNoBreakSpace(issue) &&
+      !(isBrace(issue) && endsWithOpenToken(templateLines?.[issue.row])),
   );
 }
 
@@ -34,3 +41,4 @@ export function drawnDifferently(
 const OPEN_TOKEN = /\{\{[A-Za-z0-9_.]*$/;
 const endsWithOpenToken = (line: string | undefined) => !!line && OPEN_TOKEN.test(line);
 const isBrace = (issue: CharsetIssue) => issue.token.type === "char" && issue.token.value === "{";
+const isNoBreakSpace = (issue: CharsetIssue) => issue.token.type === "char" && issue.token.value === "\u00a0";

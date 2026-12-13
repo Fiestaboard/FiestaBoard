@@ -358,7 +358,10 @@ async def render_template_with_canvases(request: TemplateRenderRequest, check: _
     """
     from src.pages.service import draws_pixels
 
-    result = await _render_canvas_page(request, geometry, check.display, check.render_kw)
+    # H5's line report, asked for: flow canvases count the cells a line skips
+    # ("36 of 32 columns"), so the editor's overflow card can say so (LED-A).
+    report = RenderReport() if request.diagnostics else None
+    result = await _render_canvas_page(request, geometry, check.display, check.render_kw, report=report)
     rendered = result.formatted
     lines = rendered.split("\n")
     extra: dict = {}
@@ -373,13 +376,12 @@ async def render_template_with_canvases(request: TemplateRenderRequest, check: _
         line_count=len(lines),
         **check.result(rendered),
         **extra,
-        # Not reported for a page with pixel canvases yet (H5): asked for, it is null.
-        **({"diagnostics": None} if request.diagnostics else {}),
+        **_diagnostics(report),
     )
 
 
-async def _render_canvas_page(request, geometry, display, render_kw):
-    """Render an unsaved page through the same canvas layout as saved pages."""
+async def _render_canvas_page(request, geometry, display, render_kw, report: RenderReport | None = None):
+    """Render an unsaved page through the same canvas layout as saved pages, filling *report* when given."""
     from src.devices import DEFAULT_DEVICE_TYPE
     from src.pages.models import Page
     from src.pages.service import get_page_service
@@ -402,7 +404,7 @@ async def _render_canvas_page(request, geometry, display, render_kw):
     except ValueError as e:  # pydantic ValidationError included
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    result = await asyncio.to_thread(get_page_service().render_page, page, display=display, **render_kw)
+    result = await asyncio.to_thread(get_page_service().render_page, page, display=display, report=report, **render_kw)
     if not result.available:
         raise HTTPException(status_code=400, detail=f"Template rendering failed: {result.error}")
     return result
@@ -554,13 +556,13 @@ async def render_template_live(request: TemplateRenderLiveRequest):
     # Explicit [] also renders/sends an empty page to clear removed canvases.
     layers = ()
     canvas_extra = {}
-    # A page with pixel canvases is not reported yet: diagnostics stay null.
-    report = None
+    # H5's line report, asked for: a page with canvases fills it too (LED-A).
+    report = RenderReport() if request.diagnostics else None
     if request.canvases is not None:
         from src.pages.service import draws_pixels
 
         result = await _render_canvas_page(
-            request, (device_type, notes_wide, notes_tall, grid_rows, grid_cols), display, render_kw
+            request, (device_type, notes_wide, notes_tall, grid_rows, grid_cols), display, render_kw, report=report
         )
         rendered = result.formatted
         layers = result.layers or ()
@@ -572,7 +574,6 @@ async def render_template_live(request: TemplateRenderLiveRequest):
 
     else:
         # Preserve the text-only render path for callers without canvases.
-        report = RenderReport() if request.diagnostics else None
         try:
             if isinstance(template, list):
                 rendered = await asyncio.to_thread(
