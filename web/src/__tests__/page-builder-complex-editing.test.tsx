@@ -14,7 +14,16 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import type { BoardSettings, Page } from "@/lib/api";
 import { api } from "@/lib/api";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+// `toast` is callable too: Wrap's "Line 1 wrapped · Undo" calls it directly (use-wrap-lines).
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+    dismiss: vi.fn(),
+  }),
+}));
 
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
