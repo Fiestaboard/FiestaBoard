@@ -561,6 +561,31 @@ describe("PageBuilder — pixel canvases", () => {
       );
     });
 
+    // FABLE-2702: the host has no canvas undo of its own. On the Canvases surface
+    // Ctrl+Z / Ctrl+Shift+Z go to the canvases panel (the pad's history), never
+    // to the template editor, wherever focus is on the surface.
+    it("routes Ctrl+Z and Ctrl+Shift+Z on the Canvases surface to the panel, not the template", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
+      await user.click(canvasesButton);
+      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      canvasesButton.focus();
+      fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels ?? []).toEqual([]), { timeout: 5000 });
+      fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true, shiftKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      // The template kept its text.
+      await user.click(screen.getByRole("button", { name: "Text" }));
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toHaveTextContent("Hello there");
+    });
+
     it("adds a canvas and saves it with the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
       vi.mocked(api.updatePage).mockResolvedValue({ page: PIXOO_PAGE, incompatible_references: [] });

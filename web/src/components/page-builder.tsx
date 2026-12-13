@@ -3239,6 +3239,30 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     return () => window.removeEventListener("keydown", onKey);
   }, [drawMode]);
 
+  // FABLE-2702: the host keeps no canvas undo. On the Canvases surface Ctrl/⌘+Z and
+  // Shift+Z (or Y) go to the canvases panel's history, never to the template editor
+  // (hidden there, it may still hold focus). A field keeps its own undo; the pad
+  // handles its own keys first.
+  const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
+  useEffect(() => {
+    if (!canvasesSurface) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (target?.closest('[data-testid="pixel-pad"]')) return;
+      const undo = matchesShortcut(e, EDITOR_SHORTCUTS.undo);
+      const redo = matchesShortcut(e, EDITOR_SHORTCUTS.redo);
+      if (!undo && !redo) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (redo) canvasesPanelRef.current?.redo();
+      else canvasesPanelRef.current?.undo();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [canvasesSurface]);
+
   /** The page as the editor holds it now, for Export (UX-1-4); the saved page fills what the editor doesn't edit. */
   const currentShareContent = (): Record<string, unknown> => {
     const { cleanedLines, metadata } = processLinesWithPrefixes(templateLines, lineAlignments, lineWrapEnabled);
