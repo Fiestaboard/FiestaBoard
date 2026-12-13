@@ -11,10 +11,17 @@ import { ThemeProvider } from "@/hooks/use-theme";
 
 import { server } from "./mocks/server";
 
+// F7-5: the size pills (and View's Fit / Actual size) show only where Fit is
+// smaller than actual size, which the kit measures; JSDOM has no layout.
+const fit = vi.hoisted(() => ({ shrinks: true }));
+vi.mock("@/components/board-viewport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/board-viewport")>()),
+  useFitShrinks: () => fit.shrinks,
+}));
 vi.mock("@/components/preview-target-popover", () => import("./mocks/preview-target-popover-inline"));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn(), getToasts: () => [] },
 }));
 const board = { id: "test-board", name: "Kitchen board", device_type: "flagship", enabled: true, board_color: "black" };
 function Wrapper({ children }: { children: ReactNode }) {
@@ -63,6 +70,27 @@ it("keeps the preview docked without a hide control below 1024 and has one contr
   expect(screen.queryByRole("button", { name: /hide preview/i })).not.toBeInTheDocument();
   expect(container.querySelectorAll('[data-slot="board-preview-mode-toggle"]')).toHaveLength(1);
 });
+it("draws no size pills below 1024 where Fit is already actual size (F7-5)", async () => {
+  fit.shrinks = false;
+  try {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (q) =>
+        ({
+          matches: q.includes("max-width"),
+          media: q,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    const { container } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(container.querySelector('[data-slot="editor-preview"]')).toHaveAttribute("data-variant", "docked"),
+    );
+    expect(container.querySelectorAll('[data-slot="board-preview-mode-toggle"]')).toHaveLength(0);
+  } finally {
+    fit.shrinks = true;
+  }
+});
 it("honors H3 baseline by exposing plain text and no palette", async () => {
   server.use(
     http.get("/api/v1/boards/test-board", () =>
@@ -71,7 +99,7 @@ it("honors H3 baseline by exposing plain text and no palette", async () => {
   );
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   expect(await screen.findByText("Can’t tell what this display draws")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Colors" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Color" })).toBeDisabled();
   expect(screen.queryByRole("group", { name: "Preview size" })).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: /template/i })).toBeInTheDocument();
 });
@@ -99,6 +127,8 @@ it("saves in place and updates rather than creates twice", async () => {
   await waitFor(() => expect(creates).toBe(1));
   await waitFor(() => expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled());
   expect(onClose).not.toHaveBeenCalled();
+  // An edit to save: an unchanged page writes nothing (Z-8).
+  fireEvent.change(screen.getByLabelText(/page name/i), { target: { value: "Kitchen morning 2" } });
   await user.click(screen.getByRole("button", { name: "Save page" }));
   await waitFor(() => expect(updates).toBe(1));
   expect(creates).toBe(1);
@@ -143,7 +173,7 @@ it("keeps the More-sheet mirror control available in the plain-text dock", async
   );
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   expect(await screen.findByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
 });
@@ -266,7 +296,10 @@ it.each([390, 768])("keeps page geometry controls reachable at %ipx", async (wid
   expect(wide).toHaveTextContent("2");
 });
 
-it("renders the kit first-save toast actions in Show now then Add to Schedule order", async () => {
+// F6-7 (FABLE-WALK-6, Figma 453:74799): the first save's toast is one line like
+// every editor toast, `Saved to Pages · Show now`. It was a 124 px card with a
+// description and Add to Schedule (now on the state line) over the next thing to press.
+it("says the first save in one line: Saved to Pages and a Show now action", async () => {
   server.use(
     http.post("/api/v1/pages", async ({ request }) =>
       HttpResponse.json({ ...((await request.json()) as object), id: "toast-page", revision: 1 }),
@@ -286,51 +319,17 @@ it("renders the kit first-save toast actions in Show now then Add to Schedule or
   await user.click(screen.getByRole("button", { name: "Save page" }));
   await waitFor(() => expect(container.querySelector("[data-sonner-toast]")).toHaveTextContent("Saved to Pages"));
   const toastElement = container.querySelector("[data-sonner-toast]")!;
-  expect(toastElement.querySelector("[data-description]")).toHaveTextContent("Toast morning is in your page library.");
+  expect(toastElement.querySelector("[data-description]")).toBeNull();
   expect(toastElement.querySelector("[data-close-button]")).toBeInTheDocument();
   expect(Array.from(toastElement.querySelectorAll("[data-button]")).map((button) => button.textContent)).toEqual([
     "Show now",
-    "Add to Schedule",
   ]);
   kitToast.dismiss();
 });
 
-it("opens Add to Schedule in the editor's display context after a first save", async () => {
-  const hall = { ...board, id: "hall", name: "Hall" };
-  localStorage.setItem("fiestaboard_current_board", "hall");
-  let saved: Record<string, unknown> | undefined;
-  server.use(
-    http.get("/api/settings/board", () =>
-      HttpResponse.json({ boards: [hall, board], devices: ["flagship"], board_type: "black" }),
-    ),
-    http.post("/api/v1/pages", async ({ request }) => {
-      saved = (await request.json()) as Record<string, unknown>;
-      return HttpResponse.json({ ...saved, id: "schedule-page", revision: 1 });
-    }),
-    http.get("/api/v1/pages/schedule-page", () => HttpResponse.json({ ...saved, id: "schedule-page", revision: 1 })),
-  );
-  const { CurrentBoardProvider } = await import("@/components/current-board-context");
-  const { Toaster, toast: kitToast } = await import("@fiestaboard/ui");
-  kitToast.dismiss();
-  const user = userEvent.setup();
-  const { container } = render(
-    <CurrentBoardProvider>
-      <Toaster />
-      <PageBuilder targetBoardId={board.id} onClose={vi.fn()} />
-    </CurrentBoardProvider>,
-    { wrapper: Wrapper },
-  );
-  fireEvent.change(await screen.findByLabelText(/page name/i), { target: { value: "Scheduled morning" } });
-  await user.click(screen.getByRole("button", { name: "Save page" }));
-  await waitFor(() => expect(container.querySelector("[data-sonner-toast]")).toHaveTextContent("Saved to Pages"));
-  expect(localStorage.getItem("fiestaboard_current_board")).toBe("hall");
-  await user.click(screen.getByRole("button", { name: "Add to Schedule" }));
-  expect(localStorage.getItem("fiestaboard_current_board")).toBe(board.id);
-  kitToast.dismiss();
-});
-
 // BB-B-24 (Figma 303:18724): in the phone More sheet, Delete and the page
-// transition are labelled rows, not bare icons.
+// transition are labelled rows, not bare icons. W-11: one Delete, in the
+// Inspector's words ("Delete page…", was "Delete page").
 it("labels Delete and Page transition in the phone More sheet", async () => {
   vi.spyOn(window, "matchMedia").mockImplementation(
     (q) =>
@@ -344,11 +343,11 @@ it("labels Delete and Page transition in the phone More sheet", async () => {
   const user = userEvent.setup();
   render(<PageBuilder pageId="page-1" onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByDisplayValue("Weather Page");
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
-  const remove = await screen.findByRole("button", { name: "Delete page" });
-  expect(remove).toHaveTextContent("Delete page");
-  expect(screen.getByRole("button", { name: "Page transition" })).toHaveTextContent("Page transition");
+  const remove = await screen.findByRole("button", { name: "Delete page…" });
+  expect(remove).toHaveTextContent("Delete page…");
+  expect(screen.getByRole("button", { name: /^Page transition/ })).toHaveTextContent("Page transition");
 });
 
 // D3 (DD-W159): a saved page's dock has no target icon; its board colour is a
@@ -368,7 +367,7 @@ it("moves a saved page's board colour into the dock's More and drops the target 
   await screen.findByDisplayValue("Weather Page");
   expect(screen.queryByTestId("preview-target-inline")).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Change board size" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Plain Text" }));
+  await user.click(screen.getByRole("button", { name: /^Plain$/ }));
   await user.click(screen.getByRole("button", { name: "More" }));
   const white = await screen.findByRole("button", { name: "Preview as white board" });
   expect(screen.getByRole("button", { name: "Preview as black board" })).toHaveAttribute("aria-pressed", "true");

@@ -331,13 +331,19 @@ jobs:
   # (ci.yml's "UI Tests (clock skew)"); this catches date bugs in code nobody
   # touched. Logic and instants: scripts/ci/clock-skew-tests.sh.
   clock-skew-full:
-    name: UI Tests (clock skew, full suite)
+    name: UI Tests (clock skew, full suite, ${{ matrix.instant }})
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    # One runner per instant: the full suite is ~15 minutes per instant.
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        instant: ['2026-11-21T12:00:00Z', '2026-12-31T23:00:00Z']
     env:
       TZ: UTC
       CLOCK_SKEW_MODE: full
+      CLOCK_SKEW_INSTANTS: ${{ matrix.instant }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

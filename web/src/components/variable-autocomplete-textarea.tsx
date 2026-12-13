@@ -22,6 +22,15 @@ interface VariableAutocompleteTextareaProps {
   className?: string;
   id?: string;
   ariaLabel?: string;
+  /** Marks the field invalid and names the sentence that says why. */
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
+  /**
+   * Suggest only inside an unclosed `{{`, and accept a row as `{{name}}`. A
+   * field that holds a value (a number, a colour) keeps what was typed:
+   * outside `{{`, Tab moves on and Enter does nothing (FABLE-2695).
+   */
+  expressionOnly?: boolean;
   disabled?: boolean;
 }
 
@@ -68,7 +77,19 @@ function cursorIsInString(text: string, caret: number): boolean {
 
 export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, VariableAutocompleteTextareaProps>(
   function VariableAutocompleteTextarea(
-    { value, onChange, onKnownVariablesChange, placeholder, className, id, ariaLabel, disabled },
+    {
+      value,
+      onChange,
+      onKnownVariablesChange,
+      placeholder,
+      className,
+      id,
+      ariaLabel,
+      ariaInvalid,
+      ariaDescribedBy,
+      expressionOnly = false,
+      disabled,
+    },
     ref,
   ) {
     const innerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -130,12 +151,19 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
         setOpen(false);
         return;
       }
+      if (expressionOnly) {
+        const before = text.slice(0, caret);
+        if (before.lastIndexOf("{{") === -1 || before.lastIndexOf("{{") < before.lastIndexOf("}}")) {
+          setOpen(false);
+          return;
+        }
+      }
       const { start, end, token } = findTokenAtCursor(text, caret);
       setTokenRange({ start, end });
       setFilterToken(token);
       setActiveIndex(0);
       setOpen(token.length > 0);
-    }, []);
+    }, [expressionOnly]);
 
     useEffect(() => {
       if (open && filtered.length === 0) setOpen(false);
@@ -145,8 +173,10 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
       (suggestion: VariableSuggestion) => {
         const el = innerRef.current;
         if (!el) return;
-        const next = el.value.slice(0, tokenRange.start) + suggestion.token + el.value.slice(tokenRange.end);
-        const newCaret = tokenRange.start + suggestion.token.length;
+        const after = el.value.slice(tokenRange.end);
+        const close = expressionOnly && !after.trimStart().startsWith("}}") ? "}}" : "";
+        const next = el.value.slice(0, tokenRange.start) + suggestion.token + close + after;
+        const newCaret = tokenRange.start + suggestion.token.length + close.length;
         onChange(next);
         setOpen(false);
         requestAnimationFrame(() => {
@@ -154,7 +184,7 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
           el.setSelectionRange(newCaret, newCaret);
         });
       },
-      [onChange, tokenRange.start, tokenRange.end],
+      [expressionOnly, onChange, tokenRange.start, tokenRange.end],
     );
 
     const handleKeyDown = useCallback(
@@ -185,6 +215,8 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
           ref={innerRef}
           id={id}
           aria-label={ariaLabel}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={ariaDescribedBy}
           value={value}
           onChange={(e) => {
             onChange(e.target.value);

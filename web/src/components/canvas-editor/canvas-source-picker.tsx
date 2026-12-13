@@ -83,7 +83,8 @@ export function CanvasSourcePicker({ source, onChange }: CanvasSourcePickerProps
         <Input
           id={exprId}
           value={source ?? ""}
-          placeholder="{{generative_ai_art.canvas}}"
+          // An example only when a plugin can fill it: never a variable that is not there (L1-13).
+          placeholder={variables[0] ? `{{${variables[0].token}}}` : undefined}
           spellCheck={false}
           className="h-8 font-mono text-xs"
           onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)}

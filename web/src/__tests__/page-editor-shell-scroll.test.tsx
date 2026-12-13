@@ -62,11 +62,12 @@ it("never asks for the page itself, and mounts no IDE before the page loaded", a
 it("mounts the IDE around a loaded page, with no extra toolbar room of its own", async () => {
   const { container } = renderShell("p1", { id: "p1", name: "Loaded" });
   expect(await screen.findByText("creator ide")).toBeInTheDocument();
-  expect(container.querySelector(".overflow-y-auto")).not.toHaveClass("max-md:pb-20");
+  expect(container.querySelector(".overflow-y-auto")).not.toHaveClass("max-md:pb-32");
 });
 
+// F6-7: the dock plus one toast (64 + 16 + 48 px).
 it("reserves toolbar room at the end of a new page's editor", async () => {
   const { container } = renderShell();
   await screen.findByText("builder");
-  expect(container.querySelector(".overflow-y-auto")).toHaveClass("max-md:pb-20");
+  expect(container.querySelector(".overflow-y-auto")).toHaveClass("max-md:pb-32");
 });

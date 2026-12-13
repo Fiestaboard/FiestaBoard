@@ -35,7 +35,7 @@ describe("DurationStep", () => {
   it("names the Schedule's next page in the outcome of the next-change chip", () => {
     renderStep();
     expect(
-      screen.getByText("Holds until 9:00 PM (2h 44m), then Schedule resumes with Good night."),
+      screen.getByText("Holds until 9:00 PM · 2h 44m, then Schedule resumes with Good night."),
     ).toBeInTheDocument();
   });
 
@@ -43,12 +43,12 @@ describe("DurationStep", () => {
     renderStep({ nextChange: null, value: "1h" });
     const labels = screen.getAllByRole("radio").map((r) => r.textContent?.trim());
     expect(labels).toEqual(["15 min", "1 hr", "Until I cancel"]);
-    expect(screen.getByText("Holds until 7:16 PM (1h), then Schedule resumes.")).toBeInTheDocument();
+    expect(screen.getByText("Holds until 7:16 PM · 1h, then Schedule resumes.")).toBeInTheDocument();
   });
 
   it("says what comes back after a timed hold in Manual Mode", () => {
     renderStep({ scheduleEnabled: false, nextChange: null, value: "15m", manualPageName: "Evening commute" });
-    expect(screen.getByText("Holds until 6:31 PM (15m), then Evening commute comes back.")).toBeInTheDocument();
+    expect(screen.getByText("Holds until 6:31 PM · 15m, then Evening commute comes back.")).toBeInTheDocument();
   });
 
   it("says Until I cancel holds until a cancel, or pins in Manual Mode when asked to", () => {

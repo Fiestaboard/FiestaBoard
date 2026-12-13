@@ -68,3 +68,16 @@ export function getOverflowAmount(lineContent: JSONContent[]): number {
   const length = calculateLineLength(lineContent);
   return Math.max(0, length - BOARD_WIDTH);
 }
+
+/**
+ * Each template row's tile count, from the editor's one paragraph: rows are
+ * split at hard breaks. Chips count as `calculateLineLength` counts them.
+ */
+export function rowTileCounts(doc: JSONContent): number[] {
+  const rows: JSONContent[][] = [[]];
+  for (const node of doc.content?.[0]?.content ?? []) {
+    if (node.type === "hardBreak") rows.push([]);
+    else rows[rows.length - 1].push(node);
+  }
+  return rows.map(calculateLineLength);
+}

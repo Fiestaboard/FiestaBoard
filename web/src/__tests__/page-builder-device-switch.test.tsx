@@ -7,7 +7,7 @@
  * for X" (D3, DD-W159), since a template does not survive a geometry change.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ vi.mock("sonner", () => ({
     error: vi.fn(),
     warning: vi.fn(),
     info: vi.fn(),
+    getToasts: () => [],
   },
 }));
 
@@ -296,6 +297,8 @@ describe("Page editor board-size switching", () => {
     await waitFor(() => expect(meta).toHaveTextContent(/22 × 6$/));
     expect(screen.queryByLabelText("Change board size")).toBeNull();
 
+    // An edit to save: an unchanged page writes nothing (Z-8).
+    fireEvent.change(screen.getByLabelText(/page name/i), { target: { value: "Renamed" } });
     await user.click(screen.getByRole("button", { name: "Save page" }));
     await waitFor(() =>
       expect(api.updatePage).toHaveBeenCalledWith("existing-1", expect.objectContaining({ device_type: "flagship" })),

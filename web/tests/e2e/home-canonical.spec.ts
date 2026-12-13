@@ -84,7 +84,8 @@ test.describe("Home (2.2)", () => {
     await dialog.getByRole("button", { name: /Taco Tuesday/ }).click();
     await expect(dialog.getByText("Not sent yet · Taco Tuesday on")).toBeVisible();
     await dialog.getByRole("radio", { name: "15 min" }).click();
-    await expect(dialog.getByText(/^Holds until .+ \(15m\), then Evening commute comes back\.$/)).toBeVisible();
+    // F7-1: the span follows a middle dot, after the hub's time ("· 15m", not "(15m)").
+    await expect(dialog.getByText(/^Holds until .+ · 15m, then Evening commute comes back\.$/)).toBeVisible();
     await expectNoSeriousAxe(page, "Change Page dialog");
     await dialog.getByRole("button", { name: "Show now" }).click();
     await expect(dialog).toHaveCount(0, { timeout: 10_000 });

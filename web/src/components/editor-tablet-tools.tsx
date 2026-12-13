@@ -52,17 +52,26 @@ export function EditorAnchoredTool({
   icon,
   children,
   disabled = false,
+  trigger = "tool",
 }: {
   label: string;
   icon: ReactNode;
   children: (close: () => void) => ReactNode;
   disabled?: boolean;
+  /** `tool`: the kit's icon over its word. `button`: the word on one line, as a header button (F8-5). */
+  trigger?: "tool" | "button";
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <EditorTool label={label} icon={icon} active={open} disabled={disabled} />
+        {trigger === "button" ? (
+          <Button variant="outline" size="sm" className="shrink-0 px-3" disabled={disabled} aria-expanded={open}>
+            {label}
+          </Button>
+        ) : (
+          <EditorTool label={label} icon={icon} active={open} disabled={disabled} />
+        )}
       </PopoverTrigger>
       <PopoverContent
         label={label}

@@ -23,11 +23,15 @@ test.describe("regression: pages.new", () => {
     page,
   }) => {
     await page.goto("/pages/new?device=note");
-    await page.getByRole("button", { name: "Plain Text", exact: true }).click();
+    await page.getByRole("button", { name: "Plain", exact: true }).click();
     const textarea = page.getByRole("textbox", { name: "Template", exact: true });
-    const overLimit = page.getByText(/exceeds the 3-line board limit/);
+    // Plain is the Rich editor (Y-5): lines past the board get the one
+    // "Past the last row" card, not the old plain editor's caption.
+    const overLimit = page.getByRole("status", { name: /Past the last row/ });
     await textarea.fill("L1\nL2\nL3\nL4\nL5\nL6\nL7");
-    await expect(overLimit).toBeVisible({ timeout: 5_000 });
+    await expect(overLimit).toHaveCount(1, { timeout: 5_000 });
+    await expect(overLimit).toBeVisible();
+    await expect(overLimit).toHaveAccessibleName(/^Lines 4–7 /);
     // Said once, by the editor's caption (BB-E-10): no second banner repeating it.
     await expect(page.getByText(/Template has \d+ lines but the board only displays \d+/)).toHaveCount(0);
     await textarea.fill("L1\nL2\nL3");
@@ -41,7 +45,7 @@ test.describe("regression: pages.new", () => {
   /** UX node: pages.new.wrap-budget-warning */
   test("pages.new.wrap-budget-warning — editor renders without crashing for long content", async ({ page }) => {
     await page.goto("/pages/new");
-    await page.getByRole("button", { name: "Plain Text", exact: true }).click();
+    await page.getByRole("button", { name: "Plain", exact: true }).click();
     const textarea = page.getByRole("textbox", { name: "Template", exact: true });
     // Fill with content that would trip wrap-budget heuristics — saturated text
     // on every line with no empty/wrap line below.
@@ -55,7 +59,7 @@ test.describe("regression: pages.new", () => {
   /** UX node: pages.new.editor-plain */
   test("pages.new.editor-plain — Plain toggle persists and surfaces textarea", async ({ page }) => {
     await page.goto("/pages/new");
-    const plainBtn = page.getByRole("button", { name: "Plain Text", exact: true });
+    const plainBtn = page.getByRole("button", { name: "Plain", exact: true });
     await plainBtn.click();
     await expect(plainBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("textbox", { name: "Template", exact: true })).toBeVisible();
@@ -64,7 +68,7 @@ test.describe("regression: pages.new", () => {
   });
 
   /** UX node: pages.new.draft-restored */
-  test("pages.new.draft-restored — saved draft restores banner", async ({ page }) => {
+  test("pages.new.draft-restored — a saved draft says so in the state line", async ({ page }) => {
     await page.addInitScript(() => {
       const draft = {
         name: "Restored Draft",
@@ -76,7 +80,12 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeVisible({ timeout: 10_000 });
+    // F7-2 (483:79151): the notice is the state line, with its way out; no banner.
+    await expect(page.getByTestId("page-editor-save-state").locator("visible=true")).toContainText(
+      "Restored what you were typing",
+      { timeout: 10_000 },
+    );
+    await expect(page.getByRole("button", { name: "Start fresh" })).toBeVisible();
   });
 
   /** UX node: pages.new.fresh-skips-draft */
@@ -92,7 +101,9 @@ test.describe("regression: pages.new", () => {
       localStorage.setItem("fiestaboard-page-draft-new", JSON.stringify(draft));
     });
     await page.goto("/pages/new?fresh=1");
-    await expect(page.getByText(/Draft restored from your previous session/)).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('[contenteditable="true"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Restored what you were typing")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start fresh" })).toHaveCount(0);
   });
 
   /** UX node: pages.new.live-output-on */

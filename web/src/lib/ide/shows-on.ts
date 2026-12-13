@@ -1,3 +1,5 @@
+import { formatInTimeZone } from "date-fns-tz";
+
 import type { ActiveScheduleResponse, BoardInstance, Collection, ScheduleEntry } from "@/lib/api";
 
 export interface ShowsOnEntry {
@@ -27,6 +29,12 @@ export interface ShowingNow {
    * its ISO end, null when it runs until cancelled (W-2).
    */
   override?: { expiresAt: string | null };
+  /**
+   * Manual Mode holds this page on the board ("Until I cancel" from Show now,
+   * or Home's pick): it stays until another page is chosen. Clearing the pin
+   * would not take it off the board, so there is no Stop for it.
+   */
+  pinned?: true;
 }
 
 export interface ShowsOnModel {
@@ -46,13 +54,26 @@ export interface ShowsOnInput {
   active: Readonly<Record<string, ActiveScheduleResponse | undefined>>;
   /** Fallback board for entries saved without one (the primary). */
   defaultBoardId?: string;
+  /**
+   * The hub's IANA zone (`general.timezone`, through `scheduleTimezone`). A
+   * Show now ends at an instant, said on the hub's clock as a schedule window
+   * is (F7-1): unset reads this device's clock.
+   */
+  timezone?: string;
 }
 
-/** "HH:MM" on this device's clock for an ISO instant; null when absent or unreadable. */
-function wallClock(iso: string | null | undefined): string | null {
+/** "HH:MM" on the hub's clock (else this device's) for an ISO instant; null when absent or unreadable. */
+export function wallClock(iso: string | null | undefined, timezone?: string): string | null {
   if (!iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
+  if (timezone) {
+    try {
+      return formatInTimeZone(at, timezone, "HH:mm");
+    } catch {
+      /* an unreadable zone keeps this device's reading */
+    }
+  }
   return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 }
 
@@ -97,6 +118,7 @@ export function showsOnModel({
   boards,
   active,
   defaultBoardId,
+  timezone,
 }: ShowsOnInput): ShowsOnModel {
   const holding = collections.filter((collection) => collection.page_ids.includes(pageId));
   const byId = new Map(holding.map((collection) => [collection.id, collection]));
@@ -128,7 +150,7 @@ export function showsOnModel({
         showingNow.push({
           boardId,
           boardName: boardName(boardId),
-          until: wallClock(override.expires_at),
+          until: wallClock(override.expires_at, timezone),
           override: { expiresAt: override.expires_at ?? null },
         });
       }
@@ -141,7 +163,13 @@ export function showsOnModel({
         ? window.schedule.resolved_end_time
         : window.schedule.end_time
       : null;
-    showingNow.push({ boardId, boardName: boardName(boardId), until: end ?? null });
+    showingNow.push({
+      boardId,
+      boardName: boardName(boardId),
+      until: end ?? null,
+      // A pinned collection that happens to resolve to this page is not a pin of this page.
+      ...(answer.source === "manual" && answer.page_id === pageId ? { pinned: true as const } : {}),
+    });
   }
 
   return {

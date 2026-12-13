@@ -31,6 +31,7 @@ from src.led.matrix import DEFAULT_LED_FONT, grid_layout
 from src.plugins.manifest import DemoPageSchema
 from src.request_trace import trace_phase
 from src.settings.service import get_settings_service
+from src.templates.diagnostics import RenderReport
 from src.templates.engine import extract_template_plugin_ids, get_template_engine
 from src.text_to_board import SPLIT_FLAP_EXTENDED_MARKUP
 
@@ -630,6 +631,7 @@ class PageService(PageDraftsMixin):
         *,
         extended_markup: bool = SPLIT_FLAP_EXTENDED_MARKUP,
         display: Any = None,
+        report: RenderReport | None = None,
     ) -> DisplayResult:
         """Render a page to formatted text.
 
@@ -642,6 +644,8 @@ class PageService(PageDraftsMixin):
             extended_markup: The target board speaks extended markup (its
                 output's character set is rich; plan D19). Template pages
                 only; the other page types have no template to render.
+            report: H5's line report, filled by a template page's render
+                (flow canvases included) for the page editor's overflow card.
 
         Returns:
             DisplayResult with formatted text
@@ -668,7 +672,9 @@ class PageService(PageDraftsMixin):
         elif page.type == "composite":
             result = self._render_composite(page)
         elif page.type == "template":
-            result = self._render_template(page, context=context, extended_markup=extended_markup, display=display)
+            result = self._render_template(
+                page, context=context, extended_markup=extended_markup, display=display, report=report
+            )
         else:
             return DisplayResult(
                 display_type="page", formatted="", raw={}, available=False, error=f"Unknown page type: {page.type}"
@@ -799,6 +805,7 @@ class PageService(PageDraftsMixin):
         *,
         extended_markup: bool = SPLIT_FLAP_EXTENDED_MARKUP,
         display: Any = None,
+        report: RenderReport | None = None,
     ) -> DisplayResult:
         """Render a template page with variable substitution.
 
@@ -844,6 +851,7 @@ class PageService(PageDraftsMixin):
                 extended_markup=extended_markup,
                 display=display,
                 free_spans=spans,
+                report=report,
             )
 
             # Note: We do NOT truncate/pad by character count here because:

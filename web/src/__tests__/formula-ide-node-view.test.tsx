@@ -72,7 +72,7 @@ describe("FormulaNodeView with the formula IDE", () => {
     const ide = bridge();
     const focus = vi.fn();
     renderChip(ide, vi.fn(), { editor: { isDestroyed: false, commands: { focus } }, getPos: () => 5 });
-    fireEvent.mouseDown(screen.getByTestId("formula-atom-chip"), { button: 0 });
+    fireEvent.doubleClick(screen.getByTestId("formula-atom-chip"), { button: 0 });
     vi.mocked(ide.openFormula).mock.calls[0][0].apply("1 + 1");
     act(() => vi.runAllTimers());
     expect(focus).toHaveBeenCalledWith(6);
@@ -89,11 +89,30 @@ describe("FormulaNodeView with the formula IDE", () => {
         throw new Error("removed");
       },
     });
-    fireEvent.mouseDown(screen.getByTestId("formula-atom-chip"), { button: 0 });
+    fireEvent.doubleClick(screen.getByTestId("formula-atom-chip"), { button: 0 });
     vi.mocked(ide.openFormula).mock.calls[0][0].cancel();
     act(() => vi.runAllTimers());
     expect(focus).toHaveBeenCalledWith();
     vi.useRealTimers();
+  });
+
+  // FABLE-WALK-6 F6-1 (470:78167): a click puts the caret before the chip; a
+  // double-click opens it.
+  it("puts the caret before itself on a click, and opens on a double-click (F6-1)", () => {
+    const ide = bridge();
+    const setTextSelection = vi.fn();
+    const focus = vi.fn();
+    renderChip(ide, vi.fn(), {
+      editor: { isDestroyed: false, commands: { setTextSelection }, view: { focus } },
+      getPos: () => 4,
+    });
+    const chip = screen.getByTestId("formula-atom-chip");
+    fireEvent.mouseDown(chip, { button: 0 });
+    fireEvent.click(chip, { button: 0 });
+    expect(setTextSelection).toHaveBeenCalledWith(4);
+    expect(ide.openFormula).not.toHaveBeenCalled();
+    fireEvent.doubleClick(chip, { button: 0 });
+    expect(ide.openFormula).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to its own dialog when there is no docked editor", () => {

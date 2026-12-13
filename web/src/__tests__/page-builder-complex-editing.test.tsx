@@ -14,7 +14,12 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import type { BoardSettings, Page } from "@/lib/api";
 import { api } from "@/lib/api";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+// sonner's `toast` is callable (`toast(message)`) and carries `.success` etc.;
+// a plain-object mock throws "toast is not a function" on a wrap's toast.
+const toast = vi.hoisted(() =>
+  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), dismiss: vi.fn() }),
+);
+vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
@@ -124,6 +129,12 @@ describe("page editor complex editing (2.9)", () => {
         line_metadata: expect.arrayContaining([expect.objectContaining({ wrap: true })]),
       }),
     );
+    // The wrap says what it did, with Undo.
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringMatching(/^Line 2 /),
+      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
     // A Flagship is not a big board: the plain Fit / Actual toggle stays.
     expect(screen.queryByRole("group", { name: "Preview zoom" })).toBeNull();
   });
@@ -153,10 +164,10 @@ describe("page editor complex editing (2.9)", () => {
     expect(screen.queryByText("Where lines are cut")).toBeNull();
     // The template's line numbers keep AA contrast on a tall board (axe in the
     // 2.9 layout spec): muted colour, not muted colour at 40 % opacity.
-    const editor = await screen.findByRole("textbox", { name: "Template editor" }, { timeout: 5000 });
-    let node: Element | null = editor;
-    while (node && node.previousElementSibling?.getAttribute("aria-hidden") !== "true") node = node.parentElement;
-    const gutter = node!.previousElementSibling!;
+    // The numbers are the card gutter's first column (Y-4: the bands sit beside them).
+    await screen.findByRole("textbox", { name: "Template editor" }, { timeout: 5000 });
+    const gutter = document.querySelector('[data-slot="template-line-numbers"]')!;
+    expect(gutter).toHaveAttribute("aria-hidden", "true");
     const numbers = Array.from(gutter.children) as HTMLElement[];
     expect(numbers.length).toBeGreaterThanOrEqual(24);
     for (const number of numbers) expect(number.style.opacity).toBe("");

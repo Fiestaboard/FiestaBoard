@@ -16,6 +16,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const boardProps = vi.fn();
+// F7-5: the size pills (and View's Fit / Actual size) show only where Fit is
+// smaller than actual size, which the kit measures; JSDOM has no layout.
+const fit = vi.hoisted(() => ({ shrinks: true }));
+vi.mock("@/components/board-viewport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/board-viewport")>()),
+  useFitShrinks: () => fit.shrinks,
+}));
 vi.mock("@/components/scaled-board-display", async () => {
   const actual = await vi.importActual<typeof import("@/components/scaled-board-display")>(
     "@/components/scaled-board-display",
@@ -132,7 +139,18 @@ describe("Preview card (BB-E-5, BB-E-6)", () => {
     expect(meta).toHaveTextContent("Living Room · Flagship 22 × 6");
     expect(meta).toHaveAttribute("title", "Living Room · Flagship 22 × 6");
     expect(meta.closest("button")).toBeNull();
-    expect(meta).toHaveClass("truncate", "min-w-0");
+    // X-16 (FABLE-2682): the board name leads and stays; squeezed, the model (which
+    // carries the separator) wraps onto the clipped line first, never the name.
+    expect(meta).toHaveClass("min-w-0", "flex-wrap", "overflow-hidden");
+    expect(meta).not.toHaveClass("flex-row-reverse");
+    const [board, model] = [
+      within(meta).getByTestId("preview-target-board"),
+      within(meta).getByTestId("preview-target-model"),
+    ];
+    expect(board.compareDocumentPosition(model) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(board).toHaveTextContent(/^Living Room$/);
+    expect(model).toHaveTextContent(/^· Flagship 22 × 6$/);
+    expect(model).toHaveClass("shrink-0");
     // The header meta's type (307:46094): 12 px muted mono, as the new page's popover trigger draws it.
     expect(meta).toHaveClass("font-mono", "text-xs", "text-muted-foreground", "font-medium");
     expect(meta).not.toHaveClass("text-sm");

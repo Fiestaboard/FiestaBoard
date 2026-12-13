@@ -102,8 +102,9 @@ describe("pasting text from outside the app (BB-E-1)", () => {
     });
     paste(editor.view.dom, { "text/plain": "one\ntwo\n" });
     await waitFor(() => expect(lastLines(onChange).slice(0, 3)).toEqual(["ONE", "TWO", ""]));
-    // Two lines into a 6-row template add one row (the break between them), not two.
-    expect(lastLines(onChange)).toHaveLength(7);
+    // Two lines into a 6-row template take one of its blank rows, and no blank
+    // row is left past the board (F6-3, FABLE-2689 Must-fix 4; was 7 rows).
+    expect(lastLines(onChange)).toHaveLength(6);
   });
 
   it("keeps every line of a rich (HTML) paste from a document", async () => {
@@ -161,7 +162,7 @@ describe("Esc from a toolbar picker (BB-E-15)", () => {
       act(() => {
         editor.commands.focus(3);
       });
-      const colors = await screen.findByRole("button", { name: "Colors" });
+      const colors = await screen.findByRole("button", { name: "Color" });
       fireEvent.click(colors);
       colors.focus();
       expect(document.activeElement).toBe(colors);
@@ -189,5 +190,18 @@ describe("Undo on an untouched page (BB-E-24)", () => {
     });
     expect(editor.can().undo()).toBe(false);
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+});
+
+// Opus should-fix on #2660: the prompt a screen reader hears follows the
+// board, not the one the editor mounted with.
+describe("the empty template's prompt for screen readers (W4-A)", () => {
+  it("follows a placeholder that changes after mount", async () => {
+    const { rerender } = renderEditor({ placeholder: "Type what the Kitchen should say…" });
+    await editorOf();
+    const textbox = screen.getByRole("textbox", { name: "Template editor" });
+    expect(textbox).toHaveAttribute("aria-placeholder", "Type what the Kitchen should say…");
+    rerender({ placeholder: "Type what the Den TV should say…" });
+    await waitFor(() => expect(textbox).toHaveAttribute("aria-placeholder", "Type what the Den TV should say…"));
   });
 });

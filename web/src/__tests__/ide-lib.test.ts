@@ -2,13 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ActiveScheduleResponse, BoardInstance, Collection, ScheduleEntry } from "@/lib/api";
 import { drawnDifferently } from "@/lib/charset-issues";
-import { deriveEditState, derivePreviewDisplay, offersDraft } from "@/lib/ide/edit-state";
+import {
+  deriveEditState,
+  derivePreviewDisplay,
+  holdsRestoredText,
+  type KeptText,
+  offersDraft,
+} from "@/lib/ide/edit-state";
 import { ideDataSources, inspectorTabIds, isIdeTabId, resolveInspectorTab } from "@/lib/ide/inspector-tabs";
 import { jumpToTemplateLine, lineStartPosition, textOffsetOfLine } from "@/lib/ide/jump-to-line";
 import { problemsFromValidation, substitutionSummary, warningsFromCharset } from "@/lib/ide/problems";
 import { changedRows, changeRegions } from "@/lib/ide/revision-diff";
 import { sendLogModel } from "@/lib/ide/sends";
 import { pageDisplayIds, showsOnModel, windowHolds } from "@/lib/ide/shows-on";
+
+/** The Console's words for a blank or missing fallback, as the IDE passes them from the locale. */
+const words = { space: "space", dropped: (from: string) => `${from} dropped` };
 
 describe("inspector tabs (Jev desktop_console_two_option)", () => {
   it("draws five tabs on desktop with Problems docked in the console", () => {
@@ -75,6 +84,49 @@ function fakeEditor(nodes: { name: string; pos: number }[]) {
     },
   };
 }
+
+// F7-2: the restore notice stands until the text is edited, not until the editor pads it.
+describe("restored text", () => {
+  // FABLE-2698 M2: everything the kept draft stores, not only the words.
+  const kept = (over: Partial<KeptText> = {}): KeptText => ({
+    name: "Untitled page",
+    templateLines: ["SECOND TRY", ""],
+    lineAlignments: ["left", "left"],
+    lineWrapEnabled: [false, false],
+    canvases: [],
+    ...over,
+  });
+  const restored = kept();
+  it("is still held when the editor only padded it to the board's rows", () => {
+    expect(
+      holdsRestoredText(
+        restored,
+        kept({
+          templateLines: ["SECOND TRY", "", "", "", "", ""],
+          lineAlignments: Array(6).fill("left"),
+          lineWrapEnabled: Array(6).fill(false),
+        }),
+      ),
+    ).toBe(true);
+  });
+  it("is no longer held after an edit to a line", () => {
+    expect(holdsRestoredText(restored, kept({ templateLines: ["SECOND TRY AGAIN"] }))).toBe(false);
+  });
+  it("is no longer held after a rename", () => {
+    expect(holdsRestoredText(restored, kept({ name: "Lunch" }))).toBe(false);
+  });
+  it("is no longer held after an alignment change", () => {
+    expect(holdsRestoredText(restored, kept({ lineAlignments: ["center", "left"] }))).toBe(false);
+  });
+  it("is no longer held after a wrap change", () => {
+    expect(holdsRestoredText(restored, kept({ lineWrapEnabled: [true, false] }))).toBe(false);
+  });
+  it("is no longer held after a canvas change", () => {
+    expect(holdsRestoredText(restored, kept({ canvases: [{ id: "c1" }] as unknown as KeptText["canvases"] }))).toBe(
+      false,
+    );
+  });
+});
 
 describe("jump to source", () => {
   it("finds the position after the (line-1)th hard break", () => {
@@ -145,11 +197,11 @@ describe("problems", () => {
       token: { type: "char" as const, value: from },
       fallback: { type: "char" as const, value: to },
     });
-    const warnings = warningsFromCharset([issue(0, "é", "E"), issue(0, "é", "E"), issue(2, "é", "E")]);
+    const warnings = warningsFromCharset([issue(0, "é", "E"), issue(0, "é", "E"), issue(2, "é", "E")], words);
     expect(warnings).toHaveLength(2);
     expect(warnings[1]).toMatchObject({ severity: "warning", kind: "substitution", line: 3, message: "é → E" });
     expect(substitutionSummary(warnings)).toEqual(["é → E"]);
-    expect(warningsFromCharset(null)).toEqual([]);
+    expect(warningsFromCharset(null, words)).toEqual([]);
   });
   it("drops lowercase the board just shows in capitals (BB-B-7)", () => {
     const fold = (col: number, from: string) => ({
@@ -160,22 +212,40 @@ describe("problems", () => {
       fallback: { type: "char" as const, value: from.toUpperCase() },
     });
     const issues = [...[..."aunch"].map((c, i) => fold(i + 4, c))];
-    expect(warningsFromCharset(issues)).toEqual([]);
+    expect(warningsFromCharset(issues, words)).toEqual([]);
     expect(drawnDifferently(issues)).toEqual([]);
     const accent = { ...fold(1, "é"), reason: "char" as const, fallback: { type: "char" as const, value: "E" } };
     expect(drawnDifferently([...issues, accent])).toEqual([accent]);
   });
-  it("names color substitutions by code", () => {
-    const [warning] = warningsFromCharset([
-      {
-        row: 1,
-        col: 0,
-        reason: "colorSpan",
-        token: { type: "color", code: "63" },
-        fallback: { type: "char", value: " " },
-      },
-    ]);
-    expect(warning.message).toBe("{63} →  ");
+  // W-11: a blank fallback was "{63} →  ", which read as nothing ("· → ").
+  it("names color substitutions by code, and a blank tile as a space", () => {
+    const [warning] = warningsFromCharset(
+      [
+        {
+          row: 1,
+          col: 0,
+          reason: "colorSpan",
+          token: { type: "color", code: "63" },
+          fallback: { type: "char", value: " " },
+        },
+      ],
+      words,
+    );
+    expect(warning.message).toBe("{63} → space");
+  });
+  it("says a character drawn as a blank tile becomes a space", () => {
+    const [warning] = warningsFromCharset(
+      [{ row: 0, col: 3, reason: "char", token: { type: "char", value: "·" }, fallback: { type: "char", value: " " } }],
+      words,
+    );
+    expect(warning.message).toBe("· → space");
+  });
+  it("says a character with no fallback at all is dropped", () => {
+    const [warning] = warningsFromCharset(
+      [{ row: 0, col: 3, reason: "char", token: { type: "char", value: "·" }, fallback: { type: "char", value: "" } }],
+      words,
+    );
+    expect(warning.message).toBe("· dropped");
   });
 });
 
@@ -326,6 +396,22 @@ describe("shows on (H8)", () => {
       { boardId: "den", boardName: "Den TV", until: null, override: { expiresAt: null } },
     ]);
     expect(model.entries[0].now).toBe(false);
+  });
+
+  // FABLE-2662 deferral 1: "Until I cancel" in Manual Mode pins the page; Shows on
+  // names the pin (no end, no Stop) so it agrees with the live state line.
+  it("names a Manual Mode pin of this page as pinned, with no end", () => {
+    const model = showsOnModel({
+      pageId: "commute",
+      schedules: [],
+      collections: [],
+      boards: [board("kitchen", "Kitchen"), board("den", "Den TV")],
+      active: {
+        kitchen: answer({ source: "manual", schedule_enabled: false, current_time: null }),
+        den: answer({ page_id: "other", source: "manual", schedule_enabled: false, current_time: null }),
+      },
+    });
+    expect(model.showingNow).toEqual([{ boardId: "kitchen", boardName: "Kitchen", until: null, pinned: true }]);
   });
 
   it("is not showing while silenced and not scheduled when its entries are off", () => {

@@ -5,7 +5,7 @@
  * them says why their areas are blank.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRef, type ReactNode } from "react";
@@ -21,7 +21,8 @@ import { api } from "@/lib/api";
 import { server } from "./mocks/server";
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  // Callable: deleting a canvas says so with `toast(…)` and an Undo (L1-6).
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
 }));
 
 vi.mock("@/lib/api", async () => {
@@ -202,18 +203,18 @@ describe("PageBuilder — pixel canvases", () => {
       expect(textMode).toHaveAttribute("aria-pressed", "true");
       expect(screen.queryByRole("button", { name: "Add canvas" })).not.toBeInTheDocument();
       await screen.findByRole("textbox", { name: "Template editor" });
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       const plainEditor = screen.getByRole("textbox", { name: "Template" });
       fireEvent.change(plainEditor, { target: { value: "Draft text" } });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.queryByRole("textbox", { name: "Template" })).not.toBeInTheDocument();
-      fireEvent.change(screen.getByRole("textbox", { name: "Canvas ID" }), { target: { value: "draft-sky" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "draft-sky" } });
       await user.click(screen.getByRole("tab", { name: "Shapes" }));
       expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled();
       expect(screen.getByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
       await user.click(textMode);
       expect(screen.getByRole("textbox", { name: "Template" })).toHaveValue("Draft text");
-      await user.click(screen.getByRole("button", { name: "Rich Editor" }));
+      await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       const retainedEditor = screen.getByRole("textbox", { name: "Template editor" });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
@@ -228,7 +229,31 @@ describe("PageBuilder — pixel canvases", () => {
       });
     });
 
-    it.each(["click", "Enter", "Space"])(
+    // L8-3 (498:81611): a click in Text selects in place; Enter, Space and a
+    // double-click open it. (Contract change: a single click used to open it.)
+    it("selects a canvas in place with a click: Text stays, the caret stays, the region is marked", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({
+        ...PIXOO_PAGE,
+        canvases: [SKY, { ...SKY, id: "sea", area: { row: 4, col: 1, rows: 2, cols: 4 } }],
+      });
+      const ref = createRef<PageBuilderHandle>();
+      const user = userEvent.setup();
+      render(<PageBuilder ref={ref} pageId="page-1" onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: TestWrapper });
+      const guide = await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 });
+      const editor = screen.getByRole("textbox", { name: "Template editor" });
+      await user.click(guide);
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toBe(editor);
+      expect(guide).toHaveAttribute("data-selected");
+      expect(guide).not.toHaveFocus();
+      // A second click on it (a double-click) opens it.
+      await user.dblClick(guide);
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
+      expect(ref.current?.hasUnsavedChanges()).toBe(false);
+    });
+
+    it.each(["Enter", "Space"])(
       "opens the selected canvas settings with %s without dirtying the page",
       async (activation) => {
         vi.mocked(api.getPage).mockResolvedValue({
@@ -244,17 +269,18 @@ describe("PageBuilder — pixel canvases", () => {
         const before = editor.textContent;
         const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
         scroll.mockClear();
-        if (activation === "click") await user.click(guide);
-        else {
-          guide.focus();
-          await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
-        }
-        expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("sea");
-        expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveFocus();
+        guide.focus();
+        await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
+        expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
+        // L8-3: selecting a canvas never puts the caret in its name.
+        expect(screen.getByRole("textbox", { name: "Name" })).not.toHaveFocus();
         expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
         expect(screen.queryByRole("textbox", { name: "Template editor" })).not.toBeInTheDocument();
         expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
         expect(editor.textContent).toBe(before);
+        // What the walk typed next (L8-3): it renames nothing.
+        await user.keyboard("XYZ");
+        expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
         expect(ref.current?.hasUnsavedChanges()).toBe(false);
       },
     );
@@ -266,23 +292,24 @@ describe("PageBuilder — pixel canvases", () => {
       });
       const user = userEvent.setup();
       renderExisting();
-      await user.click(await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 }));
+      // L8-3: a double-click opens the canvas (a click selects it in place).
+      await user.dblClick(await screen.findByRole("button", { name: /Edit canvas sea.*rows 4–5/ }, { timeout: 5000 }));
       fireEvent.change(screen.getByRole("spinbutton", { name: "Row" }), { target: { value: "5" } });
       fireEvent.change(screen.getByRole("spinbutton", { name: "Columns" }), { target: { value: "6" } });
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("button", { name: /Edit canvas sea.*rows 5–6.*columns 1–6/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
-      fireEvent.change(screen.getByRole("textbox", { name: "Canvas ID" }), { target: { value: "ocean" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "ocean" } });
       expect(screen.getByTestId("canvas-editor-ocean")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       await user.click(screen.getByRole("button", { name: "Add canvas" }));
-      expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("canvas1");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("canvas1");
       await user.click(screen.getByRole("button", { name: "Text" }));
-      await user.click(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ }));
+      await user.dblClick(screen.getByRole("button", { name: /Edit canvas ocean.*rows 5–6/ }));
       await user.click(screen.getByRole("button", { name: "Delete canvas ocean" }));
-      expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("sky");
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sky");
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.queryByRole("button", { name: /Edit canvas ocean.*rows/ })).not.toBeInTheDocument();
     });
@@ -290,7 +317,8 @@ describe("PageBuilder — pixel canvases", () => {
     it("shows canvas bounds in the rich editor and follows the existing area controls", async () => {
       const user = userEvent.setup();
       renderExisting();
-      await user.click(
+      // L8-3: a double-click opens the canvas (a click selects it in place).
+      await user.dblClick(
         await screen.findByRole("button", { name: /Edit canvas sky.*rows 1–2.*columns 1–4/ }, { timeout: 5000 }),
       );
       const row = screen.getByRole("spinbutton", { name: "Row" });
@@ -298,9 +326,9 @@ describe("PageBuilder — pixel canvases", () => {
       await user.keyboard("{Control>}a{/Control}3");
       await user.click(screen.getByRole("button", { name: "Text" }));
       expect(await screen.findByRole("button", { name: /Edit canvas sky.*rows 3–4/ })).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       expect(screen.queryByRole("button", { name: /Edit canvas sky.*rows/ })).toBeNull();
-      await user.click(screen.getByRole("button", { name: "Rich Editor" }));
+      await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       expect(await screen.findByRole("button", { name: /Edit canvas sky.*rows 3–4/ })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       await user.click(screen.getByRole("button", { name: "Delete canvas sky" }));
@@ -503,6 +531,184 @@ describe("PageBuilder — pixel canvases", () => {
       );
     });
 
+    // L8-2 (498:81611): on the Text surface a Hide canvas over text says what it
+    // hides, with Flow around; one change, and the line goes.
+    it("says on the Text surface what a Hide canvas covers, and Flow around clears it", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      expect(notice).toHaveTextContent("Covers “Hell…” on line 1");
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      await waitFor(
+        () => expect(lastRenderCanvases()).toEqual([expect.objectContaining({ id: "sky", text: "flow" })]),
+        {
+          timeout: 5000,
+        },
+      );
+    });
+
+    // FABLE-2702: Flow around is one canvas undo step: Ctrl+Z puts Hide back (and
+    // the line with it), and the template keeps its text.
+    it("undoes Flow around with one Ctrl+Z, without touching the template", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "z", ctrlKey: true });
+      expect(await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 })).toHaveTextContent(
+        "Covers “Hell…” on line 1",
+      );
+      await waitFor(
+        () => expect(lastRenderCanvases()).toEqual([expect.objectContaining({ id: "sky", text: "hide" })]),
+        { timeout: 5000 },
+      );
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toHaveTextContent("Hello there");
+    });
+
+    // FABLE-2702: the panel and the Text-surface line read the lines as the board
+    // draws them, alignment applied: right-aligned "Hi" sits in columns 15–16.
+    it.each([
+      ["a canvas over columns 1–4 covers nothing", { row: 1, col: 1, rows: 2, cols: 4 }, null],
+      ["a canvas over columns 13–16 covers it", { row: 1, col: 13, rows: 1, cols: 4 }, "Covers “Hi…” on line 1"],
+    ])("reads right-aligned text where the board draws it: %s", async (_name, area, words) => {
+      vi.mocked(api.getPage).mockResolvedValue({
+        ...PIXOO_PAGE,
+        template: ["Hi", ...Array(9).fill("")],
+        line_metadata: Array.from({ length: 10 }, (_, i) => ({
+          alignment: i === 0 ? ("right" as const) : ("left" as const),
+          wrap: false,
+        })),
+        canvases: [{ ...SKY, area }],
+      });
+      renderExisting();
+      await screen.findByRole("button", { name: /Edit canvas sky/ }, { timeout: 5000 });
+      if (words) expect(await screen.findByTestId("text-canvas-covers")).toHaveTextContent(words);
+      else expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument();
+    });
+
+    // FABLE-2703 must-fix 3: the form's own Flow around is one canvas undo step
+    // too: Ctrl+Z puts Hide back and leaves the stroke painted before it.
+    it("undoes the form's Flow around with one Ctrl+Z and keeps the stroke", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      const covers = await screen.findByTestId("canvas-covers");
+      await user.click(within(covers).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.text).toBe("flow"), { timeout: 5000 });
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "z", ctrlKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.text).toBe("hide"), { timeout: 5000 });
+      expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0);
+    });
+
+    // FABLE-2703 must-fix 4: the Text line's Flow around hands focus back to the
+    // template; Enter on a canvas region hands it to the canvas's chip.
+    it("keeps focus on the template after the Text line's Flow around", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      within(notice).getByRole("button", { name: "Flow around" }).focus();
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Template editor" }).contains(document.activeElement)).toBe(true),
+      );
+    });
+
+    it("focuses the canvas's chip after Enter opens a canvas from Text", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      const guide = await screen.findByRole("button", { name: /Edit canvas sky/ }, { timeout: 5000 });
+      guide.focus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      expect(document.activeElement?.closest('[data-slot="canvas-chips"]')).not.toBeNull();
+    });
+
+    // FABLE-2703 must-fix 5: the preview's 100 ms swap timer is cleared on
+    // unmount (clock-skew CI: "window is not defined" from a timer that outlived the test).
+    it("clears the preview's swap timer when the editor unmounts", async () => {
+      const timeouts = new Map<number, number>();
+      const realSet = window.setTimeout;
+      const setSpy = vi.spyOn(window, "setTimeout").mockImplementation(((
+        handler: TimerHandler,
+        delay?: number,
+        ...rest: unknown[]
+      ) => {
+        const id = realSet(handler, delay, ...rest) as unknown as number;
+        if (delay === 100) timeouts.set(id, delay);
+        return id;
+      }) as typeof window.setTimeout);
+      const clearSpy = vi.spyOn(window, "clearTimeout");
+      let call = 0;
+      vi.mocked(api.renderTemplate).mockImplementation(async () => {
+        call += 1;
+        return {
+          rendered: call === 1 ? "FIRST" : "SECOND",
+          lines: [call === 1 ? "FIRST" : "SECOND"],
+          line_count: 1,
+          layers: [],
+          canvas_issues: [],
+        };
+      });
+      const user = userEvent.setup();
+      const view = renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await waitFor(() => expect(call).toBeGreaterThan(0));
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(timeouts.size).toBeGreaterThan(0), { timeout: 5000 });
+      view.unmount();
+      const cleared = clearSpy.mock.calls.map(([id]) => id as unknown as number);
+      expect([...timeouts.keys()].some((id) => cleared.includes(id))).toBe(true);
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    });
+
+    // L8-2: with a canvas on the page the preview keeps its "Live data" caption.
+    it("keeps the preview's Live data caption with a canvas on the page", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      renderExisting();
+      await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await waitFor(() =>
+        expect(document.querySelector('#page-editor-preview [data-slot="preview-caption"]')).toHaveTextContent(
+          /^Live data/,
+        ),
+      );
+    });
+
+    // FABLE-2702: the host has no canvas undo of its own. On the Canvases surface
+    // Ctrl+Z / Ctrl+Shift+Z go to the canvases panel (the pad's history), never
+    // to the template editor, wherever focus is on the surface.
+    it("routes Ctrl+Z and Ctrl+Shift+Z on the Canvases surface to the panel, not the template", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
+      await user.click(canvasesButton);
+      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      canvasesButton.focus();
+      fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels ?? []).toEqual([]), { timeout: 5000 });
+      fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true, shiftKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      // The template kept its text.
+      await user.click(screen.getByRole("button", { name: "Text" }));
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toHaveTextContent("Hello there");
+    });
+
     it("adds a canvas and saves it with the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
       vi.mocked(api.updatePage).mockResolvedValue({ page: PIXOO_PAGE, incompatible_references: [] });
@@ -516,7 +722,9 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: /^Save/ }));
       await waitFor(() => expect(api.updatePage).toHaveBeenCalled());
       expect(vi.mocked(api.updatePage).mock.calls[0][1].canvases).toEqual([
-        expect.objectContaining({ id: "canvas1", area: { row: 1, col: 1, rows: 5, cols: 8 } }),
+        // L8-2 (04b 508:164059): the new canvas starts on the first rows with no text,
+        // clear of "Hello there" on row 1 (the page builder hands the panel its lines).
+        expect.objectContaining({ id: "canvas1", area: { row: 2, col: 1, rows: 5, cols: 8 } }),
       ]);
     });
 
@@ -535,7 +743,7 @@ describe("PageBuilder — pixel canvases", () => {
       const user = userEvent.setup();
       renderExisting();
       await screen.findByTestId("canvases-panel", {}, { timeout: 5000 });
-      await user.click(screen.getByRole("button", { name: "Plain Text" }));
+      await user.click(screen.getByRole("button", { name: /^Plain$/ }));
       const markers = await screen.findByTestId("line-markers");
       expect(markers).toHaveTextContent("{canvas:sky}");
       expect(screen.getByRole("textbox", { name: "Template" })).not.toHaveValue(expect.stringContaining("{canvas:"));

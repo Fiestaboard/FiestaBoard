@@ -190,7 +190,8 @@ for (const theme of ["light", "dark"] as const) {
                 };
               }),
             });
-          expect.soft(headerBounds!.height).toBeLessThanOrEqual(64);
+          // A phone's header has the state line as a second row (FABLE-2684 M3): 84 px.
+          expect.soft(headerBounds!.height).toBeLessThanOrEqual(width < 640 ? 84 : 64);
           expect.soft(Math.abs(previewBounds!.y - (headerBounds!.y + headerBounds!.height))).toBeLessThanOrEqual(8);
           // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1); a Flagship
           // at 390 fits either way (57:64661 draws Actual, where the two coincide).
@@ -350,7 +351,8 @@ test.describe("900px fine-pointer nested More actions", () => {
   test("selects a portaled transition without dismissing its parent before mousedown", async ({ page }) => {
     const popup = await openFinePointerMore(page);
     const transition = popup.getByRole("button", { name: "Page transition", exact: true });
-    await expect(transition.locator('span[aria-hidden="true"].bg-brand')).toHaveCount(0);
+    // W-12: the row names the transition that applies (its meta), not a dot.
+    await expect(transition).not.toContainText("Wave");
     // Baseline once the panel's own enter transition has settled.
     await popup.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     const panelTop = (await popup.boundingBox())!.y;
@@ -363,7 +365,7 @@ test.describe("900px fine-pointer nested More actions", () => {
     await clickThroughMouseDown(page, option);
     await expect(option).toBeHidden();
     await expect(popup).toBeVisible();
-    await expect(transition.locator('span[aria-hidden="true"].bg-brand')).toBeVisible();
+    await expect(transition).toContainText("Wave");
     await transition.click();
     await expect(page.getByRole("menuitemradio", { name: "Wave", exact: true })).toHaveAttribute(
       "aria-checked",
@@ -378,7 +380,8 @@ test.describe("900px fine-pointer nested More actions", () => {
     });
     const popup = await openFinePointerMore(page);
     const openDelete = async () => {
-      await popup.getByRole("button", { name: "Delete page", exact: true }).click();
+      // W-11: More's Delete reads as the Inspector's, "Delete page…".
+      await popup.getByRole("button", { name: "Delete page…", exact: true }).click();
       // UX-8-4: the dialog names the page.
       const dialog = page.getByRole("alertdialog", { name: /^Delete “.+”\?$/ });
       await expect(dialog).toBeVisible();
@@ -425,7 +428,7 @@ for (const { width, coarse } of [
 
       const toolbar = page.locator('[data-slot="editor-toolbar"][data-size="touch"][data-capabilities="plain-text"]');
       await expect(toolbar).toBeVisible();
-      await expect(toolbar.getByRole("button", { name: "Colors", exact: true })).toBeDisabled();
+      await expect(toolbar.getByRole("button", { name: "Color", exact: true })).toBeDisabled();
       await expect(toolbar.getByRole("button", { name: "Spacing", exact: true })).toBeDisabled();
       const trigger = toolbar.getByRole("button", { name: "More", exact: true });
       await trigger.click();
@@ -562,16 +565,17 @@ test.describe("1280px template field (BB-E-8, BB-E-16)", () => {
     expect(outside).toBe(false);
   });
 
-  // W-7: squeezed, the card header drops the line count, never the caret.
-  test("a narrow template card keeps the caret and drops the line count", async ({ page }) => {
+  // W-7, F7-3 (481:79121): squeezed, the card header keeps the caret; the line
+  // count lives in the card's last row, where it is never dropped.
+  test("a narrow template card keeps the caret and its line count", async ({ page }) => {
     await openTemplate(page, kitchenMorning.template);
     const meta = page.getByTestId("template-card-meta");
     const caret = page.getByTestId("template-caret");
-    const lines = page.getByTestId("template-line-count");
-    const shown = (locator: typeof meta) =>
-      locator.evaluate((el) => {
+    const lines = page.locator('[data-slot="chip-readout"]').getByTestId("template-line-count");
+    const within = (locator: typeof meta, box: string) =>
+      locator.evaluate((el, selector) => {
         const r = el.getBoundingClientRect();
-        const m = el.closest('[data-testid="template-card-meta"]')!.getBoundingClientRect();
+        const m = el.closest(selector)!.getBoundingClientRect();
         return (
           r.width > 0 &&
           r.top >= m.top - 1 &&
@@ -579,15 +583,16 @@ test.describe("1280px template field (BB-E-8, BB-E-16)", () => {
           r.left >= m.left - 1 &&
           r.right <= m.right + 1
         );
-      });
-    expect(await shown(caret)).toBe(true);
-    expect(await shown(lines)).toBe(true);
+      }, box);
+    expect(await within(caret, '[data-testid="template-card-meta"]')).toBe(true);
+    expect(await within(lines, '[data-slot="chip-readout"]')).toBe(true);
+    await expect(meta.getByTestId("template-line-count")).toHaveCount(0);
     // Squeeze the card as the Explorer or a 1024 px window does.
     await page.locator('[data-slot="template-card"]').evaluate((el) => {
       (el as HTMLElement).style.width = "300px";
     });
-    await expect.poll(() => shown(lines)).toBe(false);
-    expect(await shown(caret)).toBe(true);
+    expect(await within(caret, '[data-testid="template-card-meta"]')).toBe(true);
+    expect(await within(lines, '[data-slot="chip-readout"]')).toBe(true);
     // Dropped, not ellipsised.
     expect(await meta.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe("ellipsis");
   });

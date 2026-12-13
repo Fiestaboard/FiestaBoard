@@ -112,7 +112,8 @@ describe("phone formula editing", () => {
   it("keeps the centred dialog from 640px", () => {
     setPhone(false);
     renderChip();
-    fireEvent.mouseDown(screen.getAllByRole("button")[0], { button: 0 });
+    // From 640 px a double-click opens the chip; a click puts the caret before it (F6-1).
+    fireEvent.doubleClick(screen.getAllByRole("button")[0], { button: 0 });
     expect(screen.getByRole("dialog", { name: "Formula editor" })).not.toHaveAttribute("data-slot", "sheet-content");
   });
 

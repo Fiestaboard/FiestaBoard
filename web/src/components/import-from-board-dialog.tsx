@@ -135,8 +135,8 @@ export function ImportFromBoardDialog({
           {body && <AlertDialogDescription>{body}</AlertDialogDescription>}
         </AlertDialogHeader>
         {askReplace && (
-          // Boards keep their real tiles (owner rule 9): a tall one scrolls here, so
-          // the buttons stay on screen.
+          // At Fit (X-11) the board scales to the dialog; a tall one still scrolls here,
+          // so the buttons stay on screen.
           <Box
             data-slot="import-from-board-preview"
             aria-busy={!ready}
@@ -145,6 +145,8 @@ export function ImportFromBoardDialog({
             {ready && data ? (
               <InlineBoardPreview
                 size="md"
+                // X-11: the whole board about to replace the template, not "Columns 1–15 of 34".
+                fit
                 deviceType={data.device_type}
                 regionLabel={t("previewLabel", { board: boardName })}
                 snapshot={{

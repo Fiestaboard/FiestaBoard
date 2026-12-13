@@ -84,16 +84,16 @@ it.each([390, 1440])("keeps supported H3 tools and explains disabled tools at %i
   baseline();
   const { container } = render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByText("Can’t tell what this display draws");
-  expect(await screen.findByRole("button", { name: "Variables" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Variable" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Formula" })).toBeEnabled();
-  for (const name of ["Colors", "Spacing"]) {
+  for (const name of ["Color", "Spacing"]) {
     const tool = screen.getByRole("button", { name });
     expect(tool).toBeDisabled();
     expect(tool).toHaveAccessibleDescription(/display type unknown/i);
   }
   expect(container.querySelector('[data-slot="board-preview-mode-toggle"]')).not.toBeInTheDocument();
   if (width === 390) {
-    expect(screen.getByRole("button", { name: "Variables" }).closest("section")).toHaveAccessibleName(/editor tools/i);
+    expect(screen.getByRole("button", { name: "Variable" }).closest("section")).toHaveAccessibleName(/editor tools/i);
   }
 });
 
@@ -123,8 +123,8 @@ it("inserts an H3 variable at the textarea selection", async () => {
   fireEvent.change(input, { target: { value: "Open HERE today" } });
   input.focus();
   input.setSelectionRange(5, 9);
-  await user.click(await screen.findByRole("button", { name: "Variables" }));
-  await user.click(await screen.findByRole("button", { name: /^temperature/i }));
+  await user.click(await screen.findByRole("button", { name: "Variable" }));
+  await user.click(await screen.findByRole("option", { name: /weather\.temperature/ }));
   expect(input).toHaveValue("Open {{weather.temperature}} today");
   await waitFor(() => expect(input).toHaveFocus());
   expect(ref.current?.hasUnsavedChanges()).toBe(true);
@@ -135,9 +135,9 @@ it("inserts an H3 variable at the textarea selection", async () => {
   await user.click(screen.getByRole("button", { name: "Redo" }));
   expect(input).toHaveValue("Open {{weather.temperature}} today");
   await waitFor(() => expect(input).toHaveFocus());
-  const trigger = screen.getByRole("button", { name: "Variables" });
+  const trigger = screen.getByRole("button", { name: "Variable" });
   await user.click(trigger);
-  await user.click(await screen.findByRole("textbox", { name: /search variables/i }));
+  await user.click(await screen.findByRole("combobox", { name: /search variables/i }));
   await user.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
 });
@@ -187,7 +187,7 @@ it.each([390, 1440])("starts an empty new page with a prompt and working variabl
   expect(screen.getByRole("link", { name: "Browse Staff Picks" })).toHaveAttribute("href", "/picks");
   expect(ref.current?.hasUnsavedChanges()).toBe(false);
   await user.click(insert);
-  await user.click(await screen.findByRole("button", { name: /^temperature/i }));
+  await user.click(await screen.findByRole("option", { name: /weather\.temperature/ }));
   await waitFor(() => expect(ref.current?.getCurrentPage()?.template).toContain("{{weather.temperature}}"));
   expect(screen.queryByRole("button", { name: "Insert a variable" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Browse Staff Picks" })).not.toBeInTheDocument();
@@ -205,7 +205,7 @@ it("does not show new-page starter actions for a saved page", async () => {
 it("keeps leading whitespace when the new page receives its first plain-text edit", async () => {
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   const input = screen.getByRole("textbox", { name: /template/i });
   fireEvent.change(input, { target: { value: " " } });
   expect(input).toHaveValue(" ");
@@ -216,7 +216,7 @@ it("preserves an authored blank first line before typing plain text", async () =
   const user = userEvent.setup();
   const ref = createRef<PageBuilderHandle>();
   render(<PageBuilder ref={ref} onClose={vi.fn()} />, { wrapper: Wrapper });
-  await user.click(await screen.findByRole("button", { name: "Plain Text" }));
+  await user.click(await screen.findByRole("button", { name: /^Plain$/ }));
   const input = screen.getByRole("textbox", { name: /template/i });
   await user.type(input, "{Enter}");
   expect(input).toHaveValue("\n");
@@ -232,9 +232,9 @@ it.each([390, 1440])("returns focus to Variables when its picker is dismissed wi
   const user = userEvent.setup();
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   await screen.findByText("Can’t tell what this display draws");
-  const trigger = await screen.findByRole("button", { name: "Variables" });
+  const trigger = await screen.findByRole("button", { name: "Variable" });
   await user.click(trigger);
-  await user.click(await screen.findByRole("textbox", { name: /search variables/i }));
+  await user.click(await screen.findByRole("combobox", { name: /search variables/i }));
   await user.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
 });
@@ -245,7 +245,7 @@ it("returns focus to the new-page starter when its variable sheet is closed", as
   render(<PageBuilder onClose={vi.fn()} />, { wrapper: Wrapper });
   const trigger = await screen.findByRole("button", { name: "Insert a variable" });
   await user.click(trigger);
-  await screen.findByRole("textbox", { name: /search variables/i });
+  await screen.findByRole("combobox", { name: /search variables/i });
   await user.click(screen.getByRole("button", { name: "Close" }));
   await waitFor(() => expect(trigger).toHaveFocus());
 });

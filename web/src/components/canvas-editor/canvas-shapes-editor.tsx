@@ -27,9 +27,54 @@ import {
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
+import { type FieldKind, type FieldProblem, shapeFieldProblem } from "@/components/canvas-editor/canvas-field-checks";
 import { VariableAutocompleteTextarea } from "@/components/variable-autocomplete-textarea";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasShape } from "@/lib/api";
+
+type Translate = ReturnType<typeof useTranslations>;
+
+/** The `{{…}}` shown in the field sentences (kept out of the messages, which treat braces as placeholders). */
+const EXPRESSION_EXAMPLE = "{{…}}";
+
+/** The sentence under a shape field that the hub would refuse (L1-7). */
+export function fieldProblemSentence(t: Translate, field: string, problem: FieldProblem): string {
+  const example = EXPRESSION_EXAMPLE;
+  switch (problem.kind) {
+    case "required":
+      return t("fieldRequired", { field });
+    case "number":
+      return t("fieldNeedsNumber", { field, example });
+    case "numberRange":
+      return t("fieldNumberRange", { field, min: problem.min, max: problem.max });
+    case "color":
+      return t("fieldNeedsColor", { field, example });
+    case "condition":
+      return t("fieldNeedsCondition", { field, example });
+    case "list":
+      return t("fieldNeedsList", { field, example });
+    case "name":
+      return t("fieldNeedsName", { field });
+  }
+}
+
+/** The problem a render issue or refusal implies for a field of *kind* named *name*. */
+export function impliedProblem(name: string, kind: FieldKind): FieldProblem | null {
+  if (name === "if") return { kind: "condition" };
+  if (name === "foreach") return { kind: "list" };
+  if (name === "as") return { kind: "name" };
+  if (kind === "num") return { kind: "number" };
+  if (kind === "color") return { kind: "color" };
+  return null;
+}
+
+/** A shape field's label: its own name, or the loop fields' labels. */
+export function shapeFieldLabel(t: Translate, name: string): string {
+  if (name === "if") return t("conditionLabel");
+  if (name === "foreach") return t("foreachLabel");
+  if (name === "as") return t("asLabel");
+  return t(`fields.${name}`);
+}
 
 export type ShapeType = CanvasShape["type"];
 
@@ -147,9 +192,11 @@ function fieldText(value: unknown): string {
 interface CanvasShapesEditorProps {
   shapes: CanvasShape[];
   onChange: (shapes: CanvasShape[]) => void;
+  /** Fields the last render or the hub's refusal named: `"<shape index>.<field>"` → the sentence to show. */
+  fieldProblems?: ReadonlyMap<string, string>;
 }
 
-export function CanvasShapesEditor({ shapes, onChange }: CanvasShapesEditorProps) {
+export function CanvasShapesEditor({ shapes, onChange, fieldProblems }: CanvasShapesEditorProps) {
   const t = useTranslations("canvasEditor");
   const [newType, setNewType] = useState<ShapeType>("rect");
   const [jsonMode, setJsonMode] = useState(false);
@@ -227,6 +274,7 @@ export function CanvasShapesEditor({ shapes, onChange }: CanvasShapesEditorProps
                   shape={shape}
                   index={index}
                   count={shapes.length}
+                  fieldProblems={fieldProblems}
                   onChange={(s) => update(index, s)}
                   onMove={(by) => move(index, by)}
                   onDelete={() => onChange(shapes.filter((_, i) => i !== index))}
@@ -243,12 +291,13 @@ interface ShapeCardProps {
   shape: CanvasShape;
   index: number;
   count: number;
+  fieldProblems?: ReadonlyMap<string, string>;
   onChange: (shape: CanvasShape) => void;
   onMove: (by: number) => void;
   onDelete: () => void;
 }
 
-function ShapeCard({ shape, index, count, onChange, onMove, onDelete }: ShapeCardProps) {
+function ShapeCard({ shape, index, count, fieldProblems, onChange, onMove, onDelete }: ShapeCardProps) {
   const t = useTranslations("canvasEditor");
   const n = index + 1;
   const record = shape as unknown as Record<string, unknown>;
@@ -272,6 +321,7 @@ function ShapeCard({ shape, index, count, onChange, onMove, onDelete }: ShapeCar
             <Button
               size="icon-xs"
               variant="ghost"
+              className="pointer-coarse:size-11"
               aria-label={t("moveUp", { index: n })}
               disabled={index === 0}
               onClick={() => onMove(-1)}
@@ -281,13 +331,20 @@ function ShapeCard({ shape, index, count, onChange, onMove, onDelete }: ShapeCar
             <Button
               size="icon-xs"
               variant="ghost"
+              className="pointer-coarse:size-11"
               aria-label={t("moveDown", { index: n })}
               disabled={index === count - 1}
               onClick={() => onMove(1)}
             >
               <ArrowDown aria-hidden="true" />
             </Button>
-            <Button size="icon-xs" variant="ghost" aria-label={t("deleteShape", { index: n })} onClick={onDelete}>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              className="pointer-coarse:size-11"
+              aria-label={t("deleteShape", { index: n })}
+              onClick={onDelete}
+            >
               <Trash2 aria-hidden="true" />
             </Button>
           </Flex>
@@ -296,25 +353,28 @@ function ShapeCard({ shape, index, count, onChange, onMove, onDelete }: ShapeCar
           {fields.map((field) => (
             <ShapeField
               key={field.name}
+              name={field.name}
+              kind={field.kind}
               label={t(`fields.${field.name}`)}
               required={field.required}
+              flagged={fieldProblems?.get(`${index}.${field.name}`)}
               value={fieldText(record[field.name])}
               onChange={(raw) => setField(field.name, raw)}
             />
           ))}
         </Grid>
         <Grid cols="1" sm="3" gap="2">
-          <ShapeField
-            label={t("conditionLabel")}
-            value={fieldText(record.if)}
-            onChange={(raw) => setField("if", raw)}
-          />
-          <ShapeField
-            label={t("foreachLabel")}
-            value={fieldText(record.foreach)}
-            onChange={(raw) => setField("foreach", raw)}
-          />
-          <ShapeField label={t("asLabel")} value={fieldText(record.as)} onChange={(raw) => setField("as", raw)} />
+          {(["if", "foreach", "as"] as const).map((name) => (
+            <ShapeField
+              key={name}
+              name={name}
+              kind="text"
+              label={shapeFieldLabel(t, name)}
+              flagged={fieldProblems?.get(`${index}.${name}`)}
+              value={fieldText(record[name])}
+              onChange={(raw) => setField(name, raw)}
+            />
+          ))}
         </Grid>
       </CardContent>
     </Card>
@@ -322,16 +382,24 @@ function ShapeCard({ shape, index, count, onChange, onMove, onDelete }: ShapeCar
 }
 
 function ShapeField({
+  name,
+  kind,
   label,
   value,
-  required,
+  required = false,
+  flagged,
   onChange,
 }: {
+  name: string;
+  kind: FieldKind;
   label: string;
   value: string;
   required?: boolean;
+  /** The sentence the last render or the hub's refusal gave for this field. */
+  flagged?: string;
   onChange: (raw: string) => void;
 }) {
+  const t = useTranslations("canvasEditor");
   const id = useId();
   // Typed text is kept as typed ("1." stays "1." until it parses), and
   // refreshed when the shape changes from outside (JSON edit, reorder).
@@ -341,6 +409,11 @@ function ShapeField({
     setSeen(value);
     setDraft(value);
   }
+  // A value the hub would refuse stays here with its sentence; the shape keeps
+  // its last good value, so the preview keeps drawing (L1-7).
+  const local = shapeFieldProblem(name, kind, required, draft);
+  const sentence = local ? fieldProblemSentence(t, label, local) : flagged && draft === value ? flagged : null;
+  const sentenceId = `${id}-problem`;
   return (
     <Stack gap="1">
       <Label htmlFor={id} className="text-xs">
@@ -350,13 +423,21 @@ function ShapeField({
       <VariableAutocompleteTextarea
         id={id}
         value={draft}
+        expressionOnly
+        ariaInvalid={!!sentence}
+        ariaDescribedBy={sentence ? sentenceId : undefined}
         onChange={(next) => {
           const single = next.replace(/\n/g, "");
           setDraft(single);
-          onChange(single);
+          if (!shapeFieldProblem(name, kind, required, single)) onChange(single);
         }}
         className="min-h-8 resize-none py-1 font-mono text-xs"
       />
+      {sentence && (
+        <Text id={sentenceId} size="xs" tone="destructive">
+          {sentence}
+        </Text>
+      )}
     </Stack>
   );
 }

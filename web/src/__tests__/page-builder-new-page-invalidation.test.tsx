@@ -10,7 +10,7 @@
  * `pageId || data.id` short-circuits on the left.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -105,6 +105,8 @@ describe("PageBuilder — saving a new page", () => {
     await user.click(await screen.findByRole("button", { name: /save page/i }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(NEW_PAGE_ID));
+    // An edit to save: an unchanged page writes nothing (Z-8).
+    fireEvent.change(screen.getByLabelText(/page name/i), { target: { value: "Fresh Page 2" } });
     await user.click(await screen.findByRole("button", { name: /save page/i }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
     expect(onCreated).toHaveBeenCalledTimes(1);

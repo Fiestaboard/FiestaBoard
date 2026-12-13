@@ -32,7 +32,7 @@ import {
   type ToolbarTemplateVariables,
 } from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
-import { forwardRef, lazy, type ReactNode, Suspense, useMemo, useRef } from "react";
+import { forwardRef, lazy, type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
 
 import { EditorTabletTools } from "@/components/editor-tablet-tools";
 import { HomeAssistantEntityPicker } from "@/components/home-assistant-entity-picker";
@@ -103,7 +103,14 @@ const TOOLBAR_STRING_KEYS = [
 export interface CharsetTemplateEditorProps {
   moreContent?: ReactNode;
   canvasRegions?: readonly TemplateCanvasRegion[];
-  onCanvasActivate?: (id: string) => void;
+  /**
+   * L8-3 (07c 498:81611): a click on a canvas in Text selects it in place
+   * (`select`: focus stays in the template); Enter, Space or a double-click
+   * open it (`open`).
+   */
+  onCanvasActivate?: (id: string, how: "select" | "open") => void;
+  /** The canvas selected in place: its region is outlined. */
+  selectedCanvasId?: string | null;
   /** The target board's character set (resolved; an output plugin's own set included). */
   charset: CharacterSet;
   value: string;
@@ -119,6 +126,11 @@ export interface CharsetTemplateEditorProps {
   code62Glyph?: Code62Glyph;
   onSyncFromBoard?: () => void;
   syncFromBoardPending?: boolean;
+  /**
+   * The text tools are not offered: the page shows its Canvases surface, whose
+   * own bar replaces them on touch (LED walk 1 · L1-4). The editor stays mounted.
+   */
+  toolsHidden?: boolean;
 }
 
 export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTemplateEditorProps>(
@@ -127,6 +139,7 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
       moreContent,
       canvasRegions,
       onCanvasActivate,
+      selectedCanvasId = null,
       charset,
       value,
       onChange,
@@ -141,16 +154,30 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
       code62Glyph,
       onSyncFromBoard,
       syncFromBoardPending,
+      toolsHidden = false,
     },
     ref,
   ) {
     const touch = useMediaQuery("(max-width: 767px), (pointer: coarse)");
     const sheets = useMediaQuery("(max-width: 639px)");
     const hostRef = useRef<HTMLDivElement>(null);
+    // How the last press on a canvas region came: a pointer's click count (1 a
+    // click, 2 a double-click) or 0 from the keyboard (Enter, Space).
+    const regionPressRef = useRef(0);
+    // The kit's regions take no selection yet (LED-K): the host marks the one
+    // selected in place, which the host's CSS outlines.
+    useEffect(() => {
+      const host = hostRef.current;
+      if (!host) return;
+      for (const region of host.querySelectorAll<HTMLElement>(".template-canvas-region")) {
+        if (region.dataset.canvasId === selectedCanvasId) region.setAttribute("data-selected", "");
+        else region.removeAttribute("data-selected");
+      }
+    });
     const { editor, firstLine, lastLine } = useTiptapHostBridge(hostRef);
-    const tabletTools = touch && !sheets && editor !== null;
+    const tabletTools = touch && !sheets && editor !== null && !toolsHidden;
     const t = useTranslations("templateEditor");
-    const portalHost = useEditorToolbarPortal(touch, t("tools"));
+    const portalHost = useEditorToolbarPortal(touch && !toolsHidden, t("tools"));
     const tCanvas = useTranslations("canvasEditor");
     const { data: templateVars, isLoading } = useQuery({
       queryKey: ["template-variables"],
@@ -231,11 +258,27 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
     };
 
     return (
-      <Box ref={hostRef} data-slot="charset-editor-host" data-toolbar={tabletTools ? "tablet" : "kit"}>
+      <Box
+        ref={hostRef}
+        data-slot="charset-editor-host"
+        data-toolbar={tabletTools ? "tablet" : "kit"}
+        className="[&_.template-canvas-region[data-selected]]:outline-2 [&_.template-canvas-region[data-selected]]:outline-primary"
+        // A pointer press on a region keeps the caret in the template (498:81611).
+        onMouseDownCapture={(event) => {
+          if ((event.target as HTMLElement).closest(".template-canvas-region")) event.preventDefault();
+        }}
+        onClickCapture={(event) => {
+          if ((event.target as HTMLElement).closest(".template-canvas-region")) regionPressRef.current = event.detail;
+        }}
+      >
         <TemplateEditor
           ref={ref}
           canvasRegions={canvasRegions}
-          onCanvasActivate={onCanvasActivate}
+          onCanvasActivate={
+            onCanvasActivate
+              ? (id) => onCanvasActivate(id, regionPressRef.current === 1 ? "select" : "open")
+              : undefined
+          }
           canvasLabels={{
             name: (id) => tCanvas("richRegionName", { id }),
             description: ({ id, area, text }) =>
@@ -255,7 +298,7 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
           onChange={onChange}
           placeholder={placeholder}
           showAlignmentControls
-          showToolbar={!tabletTools}
+          showToolbar={!tabletTools && !toolsHidden}
           lineAlignments={lineAlignments}
           lineWrapEnabled={lineWrapEnabled}
           onLineAlignmentChange={onLineAlignmentChange}

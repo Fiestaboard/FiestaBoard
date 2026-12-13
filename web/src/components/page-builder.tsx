@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -36,6 +37,11 @@ import {
   EditorPreview,
   EmptyState,
   Flex,
+  ListRow,
+  ListRowChevron,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   readStoredBoardPreviewMode,
   Select,
   SelectContent,
@@ -59,16 +65,22 @@ import {
   writeStoredBoardPreviewMode,
 } from "@fiestaboard/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TiptapEditorHTMLElement } from "@tiptap/react";
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronLeft,
+  CircleHelp,
+  Download,
   Ellipsis,
   FileQuestion,
   Play,
   Save,
   Send,
   Sparkles,
+  Square,
   Trash2,
+  Undo2,
   Upload,
   Variable,
   Zap,
@@ -93,7 +105,11 @@ import {
 import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
+import { useFitShrinks } from "@/components/board-viewport";
+import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
+import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
+import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { PreviewCutMarkers } from "@/components/complex-editing/preview-cut-markers";
 import { useComplexEditing } from "@/components/complex-editing/use-complex-editing";
@@ -101,20 +117,32 @@ import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import type { StrokeCell } from "@/components/drawable-board-preview";
 import { DrawableBoardPreview } from "@/components/drawable-board-preview";
+import { closeMoreThen, MoreSection } from "@/components/editor-more-rows";
 import { EditorShortcutList, useEditorShortcutList } from "@/components/editor-shortcut-list";
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
-import { PreviewHeaderControls, type PreviewZoom } from "@/components/formula-ide/preview-data-controls";
+import type { CaptionZoomNote } from "@/components/formula-ide/missing-values-card";
+import {
+  PreviewDataControls,
+  PreviewHeaderControls,
+  previewHeaderHoldsModes,
+  type PreviewZoom,
+} from "@/components/formula-ide/preview-data-controls";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
 import { boardMeta } from "@/components/home/home-board";
 import { scheduleNextChange } from "@/components/home/home-status";
 import { useBoardDetail } from "@/components/home/use-home-data";
 import { ImportFromBoardDialog } from "@/components/import-from-board-dialog";
+import { LedPreviewCap } from "@/components/led-preview-cap";
 import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
+import { DeletePageDialog } from "@/components/pages/delete-page-dialog";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { PlainTemplateToolbar, PlainTemplateVariablePicker } from "@/components/plain-template-toolbar";
-import { PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
+import { PlainSyntaxHelp, PlainTextEditor, type PlainTextEditorHandle } from "@/components/plain-text-editor";
 import { PreviewTargetPopover } from "@/components/preview-target-popover";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { setChipsShow, useChipsShow } from "@/components/tiptap-template-editor/chips-show";
+import { ChipsShowMoreRow, ChipsShowSwitch } from "@/components/tiptap-template-editor/components/ChipsShowSwitch";
+import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { TemplateCardPlaceholder } from "@/components/tiptap-template-editor/template-card-placeholder";
 import type {
   DrawHistoryEvent,
@@ -136,9 +164,13 @@ import {
   useStatus,
 } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
+import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
+import { useBoardVisibleRows } from "@/hooks/use-board-visible-rows";
+import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
 import { useEditorViewportDock } from "@/hooks/use-editor-viewport-dock";
+import { useLedPreviewCap } from "@/hooks/use-led-preview-cap";
 import { useLineOverflow } from "@/hooks/use-line-overflow";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useDisplayTargets } from "@/hooks/use-panel-targets";
@@ -149,6 +181,7 @@ import { useTransitionPlugins } from "@/hooks/use-transition-plugins";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { CurrentPageSnapshot, EditorToolCall } from "@/lib/ai-chat-types";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
+import type { PageDeleteResponse } from "@/lib/api";
 import type {
   BoardInstance,
   Canvas,
@@ -174,8 +207,16 @@ import type { PageContent } from "@/lib/api/page-history";
 import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
+import { canvasOverflows } from "@/lib/canvas-overflows";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
-import { seamStraddles, usedLineCount } from "@/lib/complex-editing";
+import {
+  isBigBoard,
+  measuredNowWidth,
+  seamStraddles,
+  splitOverflows,
+  stoppedDataWraps,
+  usedLineCount,
+} from "@/lib/complex-editing";
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import { boardForShape, isLedModel, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { editTimeTitle, formatEditTime, useNow } from "@/lib/edit-time";
@@ -187,6 +228,12 @@ import {
   previewBindsBoardViewportKeys,
 } from "@/lib/editor-shortcuts";
 import { templateHasFormula } from "@/lib/formula-ide/hints";
+import { holdsRestoredText, type KeptText } from "@/lib/ide/edit-state";
+import type { CardedLines } from "@/lib/ide/problems";
+import { onRovingKeyDown, rovingTabIndex } from "@/lib/ide/roving-group";
+import { endEditToasts } from "@/lib/ide/state-toasts";
+import { sameTemplate } from "@/lib/ide/template-compare";
+import { useLibraryPageState } from "@/lib/library-page-state";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
 import { getDraftKey } from "@/lib/page-draft";
@@ -262,7 +309,6 @@ const ComplexPreviewSeams = chunkComponent(previewTools, () => loadedTools.previ
 const ComplexPreviewOverview = chunkComponent(previewTools, () => loadedTools.preview?.ComplexPreviewOverview);
 const ComplexTemplateHeader = chunkComponent(templateTools, () => loadedTools.template?.ComplexTemplateHeader);
 const NoteSeamSummary = chunkComponent(templateTools, () => loadedTools.template?.NoteSeamSummary);
-const RowBandGutter = chunkComponent(templateTools, () => loadedTools.template?.RowBandGutter);
 const complexTools = () => Promise.all([previewTools(), templateTools()]);
 
 interface PageBuilderProps {
@@ -311,6 +357,14 @@ interface PageBuilderProps {
    * it, so the first save never changes it.
    */
   onDeviceTypeChange?: (deviceType: DeviceType) => void;
+  /**
+   * The editor holds edits the published page doesn't (the header's "Unsaved
+   * changes" / "Draft saved"): fired on every change of that state, false once
+   * saved or discarded. An autosaved draft still counts as dirty here — it is
+   * not published; only the leave guards treat it as safe (X-2). For the tab
+   * title's "• " (X-15).
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export interface PageBuilderWorkspaceSlots {
@@ -326,14 +380,33 @@ export interface PageBuilderWorkspaceSlots {
 /** What the header meta says about the hub draft ("Draft restored · Discard", "Draft saved 7:44 AM"). */
 export interface PageBuilderDraftState {
   label?: string;
+  /**
+   * Y-9 (Figma 453:74799): the phone header's second line. `lead` is where the
+   * page stands ("Live on Kitchen", "Scheduled", "Not scheduled"); `detail` is
+   * when ("until 4:00 PM", "12:00 PM–1:30 PM"), shown while there is no save
+   * state to say instead.
+   */
+  phoneLine?: { lead: string; live: boolean; detail?: string };
+  /** Y-9: end this page's timed hold on the display that shows it (More's NOW group). */
+  stopShowing?: { board: string; until?: string; stop: () => void };
   /** Where the page is live ("Live on Kitchen"), which is why Save reads Save draft / Save & update board. */
   live?: string;
   /** The display it is live on, by name (the leave guard says it keeps the saved version). */
   liveBoard?: string;
   /** The board `live` names ("Live on Kitchen", "Scheduled on Kitchen"): the meta then doesn't name it twice. */
   liveBoardMeta?: string;
-  /** Drop the restored draft and its edits. */
+  /**
+   * Drop the hub draft and its edits: the published page back in the editor,
+   * with an Undo (X-3). Offered beside "Draft restored" and "Draft saved".
+   */
   onDiscard?: () => void | Promise<void>;
+  /**
+   * The hub draft holds exactly what the editor holds now (X-2): nothing would
+   * be lost by leaving, so neither the browser nor the editor asks.
+   */
+  draftHoldsEdits?: () => boolean;
+  /** The page's name was saved on its own: the page's revision moved under the draft. */
+  onRenamed?: () => void;
   /** Drop the hub draft this session owns (the leave guard's Discard changes). */
   discardDraft?: () => Promise<void>;
   /** When the hub draft that holds exactly these edits was written ("Draft saved 6:15 AM"). */
@@ -388,6 +461,11 @@ export interface PageBuilderHandle {
   applyContent: (content: PageContent) => void;
   /** Drop every unsaved edit: the editor shows the saved page again (D4's Discard). */
   discardContent: () => void;
+  /**
+   * The leave guard's "Discard changes" on a page never saved (Y-3): drop the
+   * text kept in this browser for a closed tab, and keep nothing after it.
+   */
+  discardLocalDraft: () => void;
   /** Ask to delete the page (D6: the Inspector's Page tab, not the header). */
   requestDelete: () => void;
   /**
@@ -397,6 +475,8 @@ export interface PageBuilderHandle {
   setPageSettings: (settings: { duration_seconds?: number; transition_strategy?: string | null }) => void;
   /** Preview and mirror on another display of the page's size (D3: Inspector › Shows on). */
   setPreviewBoard: (boardId: string) => void;
+  /** The lines shown as problem cards above the Console (Y-8), so it doesn't list them twice. */
+  getCardedLines?: () => CardedLines;
 }
 
 interface PageSnapshot {
@@ -441,6 +521,12 @@ const MAX_CHARSET_ISSUES_SHOWN = 5;
 const NOTE_AXIS_OPTIONS = Array.from({ length: MAX_NOTES_PER_AXIS }, (_, i) => i + 1);
 
 const EDITOR_MODE_KEY = "fiestaboard_editor_mode";
+
+/**
+ * The Template card header width that holds Template, Rich | Plain, Names |
+ * Values and `Ln 14, Col 69` (F7-3: the line count is in the card's last row).
+ */
+const CHIPS_HEADER_MIN = 400;
 
 function getStoredEditorMode(): "rich" | "plain" {
   if (typeof window === "undefined") return "rich";
@@ -489,6 +575,17 @@ function geometryFields(
   return {};
 }
 
+/** A new page with nothing in it: no name of its own, no text, no canvases (FABLE-2684 M1). */
+function isBlankNewPage(
+  name: string | undefined,
+  lines: readonly string[],
+  canvases: readonly unknown[],
+  untitled: string,
+) {
+  const unnamed = !name?.trim() || name === untitled;
+  return unnamed && lines.every((line) => !line.trim()) && canvases.length === 0;
+}
+
 interface DraftData {
   name: string;
   templateLines: string[];
@@ -497,6 +594,9 @@ interface DraftData {
   canvases?: Canvas[];
   timestamp: number;
 }
+
+/** How long a line the hub calls too long waits for the render's measure (as the Console's first count, #2691). */
+const OVERFLOW_MEASURE_WAIT_MS = 3000;
 
 export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(function PageBuilder(
   {
@@ -513,6 +613,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     workspaceSlots,
     explorerOpen = false,
     onDeviceTypeChange,
+    onDirtyChange,
   },
   ref,
 ) {
@@ -534,18 +635,43 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The sticky preview travels as far down as the template card reaches (BB-E-7).
   // Measured on the card alone, so the formula workbench opening under the
   // card never stretches the preview column (UX-8-3). A CSS variable: no render.
+  // On a pixel board's Canvases surface the card is hidden and the canvas form
+  // is what scrolls: the preview travels as far as it, so it stays beside the
+  // pad (LED walk 1 · L1-3, Figma 496:81282).
   const [workspaceElement, setWorkspaceElement] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const column = workspaceElement?.querySelector<HTMLElement>('[data-slot="page-editor-template-column"]');
     if (!workspaceElement || !column || typeof ResizeObserver === "undefined") return;
     const update = () => {
-      const card = column.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]');
+      const shown = (el: HTMLElement | null) => (el && el.getClientRects().length > 0 ? el : null);
+      const card =
+        shown(column.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]')) ??
+        shown(column.querySelector<HTMLElement>('[data-slot="page-editor-canvases-panel"]'));
       const reach = card ? card.getBoundingClientRect().bottom - column.getBoundingClientRect().top : 0;
       workspaceElement.style.setProperty("--template-card-reach", `${Math.max(0, Math.round(reach))}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(column);
+    return () => observer.disconnect();
+  }, [workspaceElement]);
+  // W-9 (UX-3-1): side by side, the template card is at least as tall as the
+  // preview card, so the two columns read as one workspace and the card's quiet
+  // area takes the clicks under the rows. A CSS variable: no render.
+  useLayoutEffect(() => {
+    const preview = workspaceElement?.querySelector<HTMLElement>("#page-editor-preview");
+    if (!workspaceElement || !preview || typeof ResizeObserver === "undefined") return;
+    // The card's bottom meets the preview's, even where the card starts lower (900: FABLE-2677).
+    const update = () => {
+      const card = workspaceElement.querySelector<HTMLElement>('[data-slot="page-editor-template-card"]');
+      const previewBox = preview.getBoundingClientRect();
+      const reach = card ? previewBox.bottom - card.getBoundingClientRect().top : previewBox.height;
+      workspaceElement.style.setProperty("--preview-card-h", `${Math.max(0, Math.round(reach))}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(preview);
+    observer.observe(workspaceElement);
     return () => observer.disconnect();
   }, [workspaceElement]);
   const tTouch = useTranslations("editorTouch");
@@ -558,6 +684,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const useTouchToolbar = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   // Under 390px Save is its icon, so the page name keeps two readable lines (BB-B-3).
   const narrowHeader = useMediaQuery("(max-width: 389px)");
+  // Z-2: under 480 px Names | Values is a More row, not a header switch.
+  const chipsInMore = useMediaQuery("(max-width: 479px)");
+  // F6-6 (Figma 473:78197): one home per width for Live | Sample | Missing and
+  // Names | Values. From 1280 each in its header; 480–1279 both in the preview's
+  // View menu; under 480 the View group at the top of More.
+  const switchesFromWidth = useMediaQuery("(min-width: 1280px)");
+  // Names | Values: its header from 1280 when that header holds it; else View (480 up) or More.
+  const chipsShow = useChipsShow();
   // D8 (DD-W157): one breakpoint. From 1280 every header button is labelled;
   // at 1024–1279 Save / Save draft and Export are icon + tooltip, "‹ Pages" is
   // the chevron and an open Explorer overlays the template. The primary keeps
@@ -591,9 +725,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const requestShowNowRef = useRef<(savedId?: string) => void>(() => {});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const t = useTranslations("pageBuilder");
+  const tPlain = useTranslations("plainTextEditor");
   const tHeader = useTranslations("editorHeader");
   const tPhone = useTranslations("editorHeaderPhone");
   const tIde = useTranslations("creatorIde");
+  const tView = useTranslations("previewView");
+  const tBoard = useTranslations("boardDisplay");
   const locale = useLocale();
   // UX-8-1 (306:28127): a new page is called "Untitled page", a real name, so
   // its first Save never waits on the title.
@@ -601,6 +738,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tCommon = useTranslations("common");
   const tNav = useTranslations("navigation");
   const tCanvas = useTranslations("canvasEditor");
+  const tLed = useTranslations("ledEditor");
   const tDisplaySettings = useTranslations("displaySettings");
   const tPanels = useTranslations("fiestaPanels");
   // Shared with the global transition settings card so both surfaces label the
@@ -611,7 +749,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Fetch board settings for display type
   const { data: boardSettings } = useBoardSettings();
   const { data: status } = useStatus();
-  const { currentBoardId, currentBoard, setCurrentBoardId } = useCurrentBoard();
+  const { currentBoardId, currentBoard } = useCurrentBoard();
 
   // Device type: from prop (new pages), the requested or sidebar board (a new
   // page that asked for no device — see below), or the existing page (editing)
@@ -741,6 +879,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   }
   const [editorMode, setEditorMode] = useState<"rich" | "plain">(getStoredEditorMode);
   const [editingSurface, setEditingSurface] = useState<"text" | "canvases">("text");
+  // The canvas form, which the phone's canvas bar drives (L1-4), and its Pan.
+  const [canvasesPanelElement, setCanvasesPanelElement] = useState<HTMLElement | null>(null);
+  const [canvasPan, setCanvasPan] = useState(false);
 
   // Per-page transition override. `null` means "inherit the display's transition"
   // — the backend clears a stored override only when it is sent an explicit
@@ -752,6 +893,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // (`layers` + `canvas_issues` for the preview board, or its refusal).
   const [canvases, setCanvases] = useState<Canvas[]>([]);
   const canvasesPanelRef = useRef<CanvasesPanelHandle>(null);
+  // The preview's 100 ms swap (old render → new), cleared on unmount.
+  const previewSwapRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+    },
+    [],
+  );
+  // L8-3: the canvas a click in Text selected in place (outlined on the template).
+  const [textCanvasId, setTextCanvasId] = useState<string | null>(null);
   const [debouncedCanvases, setDebouncedCanvases] = useState<Canvas[]>([]);
   const [previewLayers, setPreviewLayers] = useState<CanvasLayerJson[] | null>(null);
   const [canvasIssues, setCanvasIssues] = useState<CanvasIssue[]>([]);
@@ -830,6 +981,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tipTapRef = useRef<TipTapTemplateEditorHandle>(null);
   const plainTextRef = useRef<PlainTextEditorHandle>(null);
   const [plainHistory, setPlainHistory] = useState({ canUndo: false, canRedo: false });
+  const [plainSelection, setPlainSelection] = useState(false);
   const richTemplateContainerRef = useRef<HTMLDivElement>(null);
   const plainTemplateContainerRef = useRef<HTMLDivElement>(null);
   // Metadata history keyed to stroke boundaries: done/undone mirror the
@@ -918,42 +1070,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   useEffect(() => {
     panelGridRef.current = panelGrid;
   }, [panelGrid]);
-
-  const hasUnsavedChanges = useMemo(() => {
-    if (!savedSnapshot)
-      return (
-        !pageId &&
-        ((name.trim().length > 0 && name !== untitledName) ||
-          templateLines.some((line) => line.trim().length > 0) ||
-          canvases.length > 0)
-      );
-    return (
-      name !== savedSnapshot.name ||
-      deviceType !== savedSnapshot.deviceType ||
-      JSON.stringify(geometryFields(deviceType, notesWide, notesTall, panelGrid)) !== savedSnapshot.geometry ||
-      JSON.stringify(templateLines) !== JSON.stringify(savedSnapshot.templateLines) ||
-      JSON.stringify(lineAlignments) !== JSON.stringify(savedSnapshot.lineAlignments) ||
-      JSON.stringify(lineWrapEnabled) !== JSON.stringify(savedSnapshot.lineWrapEnabled) ||
-      transitionStrategy !== savedSnapshot.transitionStrategy ||
-      durationSeconds !== savedSnapshot.durationSeconds ||
-      JSON.stringify(canvases) !== JSON.stringify(savedSnapshot.canvases)
-    );
-  }, [
-    savedSnapshot,
-    pageId,
-    name,
-    untitledName,
-    deviceType,
-    notesWide,
-    notesTall,
-    panelGrid,
-    templateLines,
-    lineAlignments,
-    lineWrapEnabled,
-    transitionStrategy,
-    durationSeconds,
-    canvases,
-  ]);
 
   const pushUndoSnapshot = useCallback(() => {
     const snap: PageSnapshot = {
@@ -1179,12 +1295,22 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       discardStaging,
       reloadFromServer,
       applyContent,
+      discardLocalDraft: () => {
+        localDraftDiscardedRef.current = true;
+        localDraftCurrentRef.current = false;
+        try {
+          localStorage.removeItem(getDraftKey(pageId));
+        } catch {
+          // Storage unavailable: there is nothing kept to drop.
+        }
+      },
       requestDelete: () => setDeleteOpen(true),
       setPageSettings: (settings) => {
         if (settings.duration_seconds !== undefined) applyDuration(settings.duration_seconds);
         if (settings.transition_strategy !== undefined) setTransitionStrategy(settings.transition_strategy);
       },
       setPreviewBoard: (boardId) => setChosenLiveBoardId(boardId),
+      getCardedLines: () => cardedLinesRef.current,
       discardContent: () => {
         if (savedPageRef.current) applyContent(savedPageRef.current as unknown as PageContent);
       },
@@ -1347,12 +1473,69 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // An LED target's character set: the rich editor then reads and offers that
   // set's extended markup and keeps its case. null for a split-flap target.
   const editorCharset = useMemo(() => ledEditorCharacterSet(previewBoard, previewModel), [previewBoard, previewModel]);
+  const hasUnsavedChanges = useMemo(() => {
+    if (!savedSnapshot)
+      return (
+        !pageId &&
+        ((name.trim().length > 0 && name !== untitledName) ||
+          templateLines.some((line) => line.trim().length > 0) ||
+          canvases.length > 0)
+      );
+    return (
+      name !== savedSnapshot.name ||
+      deviceType !== savedSnapshot.deviceType ||
+      JSON.stringify(geometryFields(deviceType, notesWide, notesTall, panelGrid)) !== savedSnapshot.geometry ||
+      // Y-2: on what Save would write, so `{red}` re-spelt `{{red}}` by the flap editor is
+      // not an edit. An LED set may draw case (FABLE-2684 M2): there, compare exactly.
+      (editorCharset
+        ? JSON.stringify(templateLines) !== JSON.stringify(savedSnapshot.templateLines)
+        : !sameTemplate(templateLines, savedSnapshot.templateLines)) ||
+      JSON.stringify(lineAlignments) !== JSON.stringify(savedSnapshot.lineAlignments) ||
+      JSON.stringify(lineWrapEnabled) !== JSON.stringify(savedSnapshot.lineWrapEnabled) ||
+      transitionStrategy !== savedSnapshot.transitionStrategy ||
+      durationSeconds !== savedSnapshot.durationSeconds ||
+      JSON.stringify(canvases) !== JSON.stringify(savedSnapshot.canvases)
+    );
+  }, [
+    editorCharset,
+    savedSnapshot,
+    pageId,
+    name,
+    untitledName,
+    deviceType,
+    notesWide,
+    notesTall,
+    panelGrid,
+    templateLines,
+    lineAlignments,
+    lineWrapEnabled,
+    transitionStrategy,
+    durationSeconds,
+    canvases,
+  ]);
   // The preview board as a pixel matrix (its size and face), when it is one:
   // only then are the page's canvases drawn, and so edited.
   const pixelBoard = useMemo(
     () => (baselineDisplay ? null : pixelBoardOf(previewModel, previewBoard?.led_layout)),
     [previewModel, previewBoard?.led_layout, baselineDisplay],
   );
+  // L1-4 (497:81282): on touch, Canvases gets its own bar (Layers · Pan · Brush ·
+  // Shapes · Text · More) in place of the text tools.
+  const canvasBarShown = useTouchToolbar && !!pixelBoard && editingSurface === "canvases";
+  // The bar's Text: a text shape on that canvas, as Shapes › Text › Add shape adds it.
+  const addTextShape = (id: string) => {
+    const canvas = canvases.find((c) => c.id === id);
+    if (!canvas?.content) return false;
+    setCanvases((previous) =>
+      previous.map((c) =>
+        c.id === id && c.content
+          ? { ...c, content: { ...c.content, shapes: [...(c.content.shapes ?? []), defaultShape("text")] } }
+          : c,
+      ),
+    );
+    return true;
+  };
+  if (canvasPan && !canvasBarShown) setCanvasPan(false);
   // Cells of the last render that board's character set draws differently
   // (POST /templates/render with board_id); [] when none or no board.
   const [charsetIssues, setCharsetIssues] = useState<CharsetIssue[]>([]);
@@ -1383,10 +1566,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     if (enabled) setChosenLiveBoardId(selectedBoardId);
     setLiveOutputEnabled(enabled);
   };
+  // Mirror as a More row (W-12): the title labels the switch, the why under it.
   const mirrorControl = (
-    <Stack gap="2">
-      <Flex align="center" justify="between" gap="3">
-        <label htmlFor="editor-more-mirror">{tTouch("mirror") || DEFAULT_EDITOR_PREVIEW_LABELS.liveLabel}</label>
+    <ListRow
+      title={<label htmlFor="editor-more-mirror">{tTouch("mirror") || DEFAULT_EDITOR_PREVIEW_LABELS.liveLabel}</label>}
+      description={
+        <Text as="span" id="editor-more-mirror-hint" size="xs" tone="muted">
+          {mirrorUnavailable ? tTouch("targetUnavailable") : tTouch("mirrorHint")}
+        </Text>
+      }
+      trailing={
         <Switch
           id="editor-more-mirror"
           checked={liveOutputEnabled}
@@ -1394,11 +1583,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           onCheckedChange={changeMirroring}
           aria-describedby="editor-more-mirror-hint"
         />
-      </Flex>
-      <Text id="editor-more-mirror-hint" size="xs" tone="muted">
-        {mirrorUnavailable ? tTouch("targetUnavailable") : tTouch("mirrorHint")}
-      </Text>
-    </Stack>
+      }
+    />
   );
   const [liveOverrideSilence, setLiveOverrideSilence] = useState(false);
   // The last live render came back `silenced: true` (the board was left alone).
@@ -1648,8 +1834,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // page, and re-seed later only while the editor is clean. Read through a
   // ref so the effect does not re-run on every keystroke.
   const hasUnsavedChangesRef = useRef(false);
+  const cardedLinesRef = useRef<CardedLines>({ overflow: [], pastBoard: [], settled: false });
+  // Y-3: a new page's text kept in this browser holds exactly what the editor
+  // shows, so a reload loses nothing; and once discarded, nothing is kept again.
+  const localDraftCurrentRef = useRef(false);
+  const localDraftDiscardedRef = useRef(false);
+  // F7-2: the text a new page's kept draft brought back, until the first edit.
+  // `shown` once the editor holds it: until then a run of the autosave sees the page before the restore.
+  const restoredDraftRef = useRef<(KeptText & { shown?: boolean }) | null>(null);
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
+  }, [hasUnsavedChanges]);
+  // Reported once per change of the state, not per render (a new callback identity is no change).
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  }, [onDirtyChange]);
+  useEffect(() => {
+    onDirtyChangeRef.current?.(hasUnsavedChanges);
   }, [hasUnsavedChanges]);
   const seededPageIdRef = useRef<string | null>(null);
   const [seededPageId, setSeededPageId] = useState<string | null>(null);
@@ -1759,7 +1961,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             const draftAge = Date.now() - draft.timestamp;
             const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-            if (draftAge < maxAge) {
+            // FABLE-2684 M1: a kept draft with nothing in it is not a draft.
+            if (isBlankNewPage(draft.name, draft.templateLines ?? [], draft.canvases ?? [], untitledName)) {
+              localStorage.removeItem(draftKey);
+            } else if (draftAge < maxAge) {
               const restoredLines = draft.templateLines || ["", "", "", "", "", ""];
               setName(draft.name || untitledName);
               setTemplateLines(restoredLines);
@@ -1770,11 +1975,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               setDebouncedLineWrapEnabled(draft.lineWrapEnabled || [false, false, false, false, false, false]);
               setCanvases(draft.canvases ?? []);
               setDebouncedCanvases(draft.canvases ?? []);
+              // F7-2: what came back, so a reload before any edit asks nothing and
+              // the first edit ends the notice.
+              restoredDraftRef.current = {
+                name: draft.name || untitledName,
+                templateLines: restoredLines,
+                lineAlignments: draft.lineAlignments || ["left", "left", "left", "left", "left", "left"],
+                lineWrapEnabled: draft.lineWrapEnabled || [false, false, false, false, false, false],
+                canvases: draft.canvases ?? [],
+              };
+              localDraftCurrentRef.current = true;
               setDraftRestored(true);
               setHasRestoredDraft(true);
-
-              // Auto-dismiss the alert after 5 seconds
-              setTimeout(() => setDraftRestored(false), 5000);
+              // Y-3: said for as long as the restored text stands unsaved, not for 5 s.
             } else {
               // Draft too old, remove it
               localStorage.removeItem(draftKey);
@@ -1831,26 +2044,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     }
   }, [pageId, panelSizedGrid, deviceType, gridRows, gridCols, boardSettings?.boards, currentBoardId, panelTargets]);
 
+  // One debounce for the rows and their flags: a wrap pushes the rows and sets
+  // the wrap in separate updates, and three timers let the hub check (and the
+  // render) see the pushed rows with the old flags, a state the editor never
+  // showed (editor-wrap-truth X-1 read wrap: false for the wrapped rows).
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedTemplateLines(templateLines);
-    }, 150);
-    return () => clearTimeout(timeoutId);
-  }, [templateLines]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
       setDebouncedLineAlignments(lineAlignments);
-    }, 150);
-    return () => clearTimeout(timeoutId);
-  }, [lineAlignments]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
       setDebouncedLineWrapEnabled(lineWrapEnabled);
     }, 150);
     return () => clearTimeout(timeoutId);
-  }, [lineWrapEnabled]);
+  }, [templateLines, lineAlignments, lineWrapEnabled]);
 
   // Canvases preview a little later than text: a paint stroke sends many edits.
   useEffect(() => {
@@ -1872,9 +2077,37 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     if (stagingActive) {
       return;
     }
+    // F7-2: the restored text, as the browser keeps it: nothing to write, nothing to
+    // ask on a reload. Any other text is an edit, and the line says Unsaved again.
+    const restored = restoredDraftRef.current;
+    if (restored && holdsRestoredText(restored, { name, templateLines, lineAlignments, lineWrapEnabled, canvases })) {
+      restored.shown = true;
+      localDraftCurrentRef.current = true;
+      return;
+    }
+    // The run in the restore's own commit still sees the blank page from before it.
+    if (restored && !restored.shown) return;
+    if (restored) {
+      restoredDraftRef.current = null;
+      setDraftRestored(false);
+    }
+    localDraftCurrentRef.current = false;
+    if (localDraftDiscardedRef.current) return;
 
     // Debounce draft saving
     const timeoutId = setTimeout(() => {
+      if (localDraftDiscardedRef.current) return;
+      // FABLE-2684 M1: nothing typed is nothing kept. Emptying the page is "start fresh".
+      if (isBlankNewPage(name, templateLines, canvases, untitledName)) {
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // Storage unavailable: nothing kept.
+        }
+        localDraftCurrentRef.current = true;
+        setDraftRestored(false);
+        return;
+      }
       try {
         const draft: DraftData = {
           name,
@@ -1885,6 +2118,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           timestamp: Date.now(),
         };
         localStorage.setItem(draftKey, JSON.stringify(draft));
+        localDraftCurrentRef.current = true;
       } catch (error) {
         // Ignore localStorage errors (quota exceeded, etc.)
         console.warn("Failed to save draft:", error);
@@ -1892,7 +2126,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     }, 1000); // Save draft 1 second after last change
 
     return () => clearTimeout(timeoutId);
-  }, [name, templateLines, lineAlignments, lineWrapEnabled, canvases, pageId, existingPage, stagingActive]);
+  }, [
+    name,
+    templateLines,
+    lineAlignments,
+    lineWrapEnabled,
+    canvases,
+    pageId,
+    existingPage,
+    stagingActive,
+    untitledName,
+  ]);
 
   // Auto-resize textareas when content changes
   useEffect(() => {
@@ -2054,6 +2298,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // mutationFn — reading `data.id` here was undefined and silently skipped
       // every id-keyed cleanup below when creating a new page (issue #1586).
       const targetPageId = data.page.id;
+      // Z-6: the editing toasts ("Line 1 wrapped · Undo") said what the save now settles.
+      endEditToasts();
       const newerEdits = JSON.stringify(snapshotForm()) !== JSON.stringify(data.submitted);
       hasUnsavedChangesRef.current = newerEdits;
 
@@ -2063,6 +2309,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         localStorage.removeItem(draftKey);
         if (!pageId) localStorage.removeItem(getDraftKey());
       }
+      // The restored text is a page now: "Restored what you were typing" is done (Y-3).
+      restoredDraftRef.current = null;
+      setDraftRestored(false);
 
       // Clear preview cache for this page
       if (targetPageId) {
@@ -2086,21 +2335,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
 
       if (!pageId) {
+        // F6-7 (Figma 453:74799): one line, as every editor toast, `Saved to Pages ·
+        // Show now`. The 124 px card with a description and Add to Schedule covered
+        // the Inspector and, on a phone, the overflow card's Wrap; Add to schedule
+        // is on the state line, Show now in the header too.
         kitToast.success(tTouch("savedToPages"), {
-          description: tTouch("savedToPagesDescription", { name: data.page.name }),
           closeButton: true,
           duration: 6000,
           // No position of its own: the toast host puts editor toasts bottom-right (UX-8-2, W-3).
           action: { label: tTouch("showNow"), onClick: () => requestShowNowRef.current(data.page.id) },
-          cancel: {
-            label: tTouch("addToSchedule"),
-            onClick: () => {
-              // The Schedule owns the globally selected display. Carry the
-              // explicit editor target into that destination before loading it.
-              if (selectedBoardId) setCurrentBoardId(selectedBoardId);
-              window.location.assign(appUrl(`/schedule?prefill_page_id=${encodeURIComponent(data.page.id)}`));
-            },
-          },
         });
       }
       seededRevisionRef.current = data.page.revision;
@@ -2128,6 +2371,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     },
   });
 
+  // Z-8: Save with nothing to save writes nothing (no PUT, no new updated_at, the
+  // header keeps its time) and says so. Assigned after the header's time below.
+  const alreadySavedRef = useRef<() => boolean>(() => false);
+  // Review of #2688 M1: Save draft asks the same question (an unchanged page wrote a draft of nothing).
+  const requestSaveDraft = draftState?.saveDraft
+    ? () => {
+        if (!alreadySavedRef.current()) draftState.saveDraft?.();
+      }
+    : undefined;
+
   requestShowNowRef.current = (savedId) => {
     if (saveMutation.isPending || stagingActive) return;
     if (hasUnsavedChangesRef.current || !(pageId ?? savedId)) {
@@ -2137,7 +2390,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (hasUnsavedChangesRef.current) {
+      // X-2: edits the hub draft already holds come back as "Draft restored";
+      // a new page's text this browser keeps comes back too (Y-3).
+      if (
+        hasUnsavedChangesRef.current &&
+        !draftState?.draftHoldsEdits?.() &&
+        !(!existingPage && localDraftCurrentRef.current)
+      ) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -2153,8 +2412,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Show now needs a display, as its button does.
       if (primary && !saveDraft) {
         if (selectedBoardId) requestShowNowRef.current();
-      } else if (!primary && saveDraft) saveDraft();
-      else saveMutation.mutate();
+      } else if (!primary && saveDraft) {
+        if (!alreadySavedRef.current()) saveDraft();
+      } else if (!alreadySavedRef.current()) saveMutation.mutate();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("keydown", onKey);
@@ -2162,53 +2422,80 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("keydown", onKey);
     };
-  }, [saveMutation, stagingActive, draftState, selectedBoardId]);
+  }, [saveMutation, stagingActive, draftState, selectedBoardId, existingPage]);
 
   // Delete mutation
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const deleteMutation = useMutation({
-    mutationFn: () => api.deletePage(pageId!, seededRevisionRef.current),
-    onSuccess: (data) => {
-      // Clear preview cache for deleted page
-      if (pageId) {
-        clearPreviewCacheForPage(pageId);
-      }
-
+  // The rename ruling (review of #2679): a name is a label, not board content.
+  // It saves itself, name only, when editing ends (Docs); the template and any
+  // draft are untouched, so the Library, Schedule and Collections show it at once.
+  const renameMutation = useMutation({
+    mutationFn: ({ next }: { next: string; previous: string }) =>
+      api.updatePage(pageId!, { expected_revision: seededRevisionRef.current, name: next }),
+    onSuccess: ({ page: saved }) => {
+      seededRevisionRef.current = saved.revision;
+      setSavedSnapshot((previous) => (previous ? { ...previous, name: saved.name } : previous));
+      // Only the name and revision: the published template is what it was.
+      queryClient.setQueryData<Page>(["page", saved.id], (previous) =>
+        previous ? { ...previous, name: saved.name, revision: saved.revision, updated_at: saved.updated_at } : previous,
+      );
       queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
-
-      // Drop the deleted page and its preview from the cache. Invalidating
-      // them refetched a page that no longer exists: a 404 after every
-      // delete (BB-B-27).
-      if (pageId) {
-        setPageDeleted(true);
-        queryClient.removeQueries({ queryKey: ["page", pageId] });
-        queryClient.removeQueries({ queryKey: queryKeys.pagePreview(pageId) });
-      }
-
-      // Invalidate all page previews
-      queryClient.invalidateQueries({ queryKey: ["pagePreview"], refetchType: "active" });
-
-      // Also invalidate active page if it was updated
-      if (data.active_page_updated) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
-        queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
-      }
-
-      // Show appropriate message
-      if (data.default_page_created) {
-        toast.success(t("toastDeletedDefaultCreated"));
-      } else if (data.active_page_updated) {
-        toast.success(t("toastDeletedActiveUpdated"));
-      } else {
-        toast.success(t("toastPageDeleted"));
-      }
-      hasUnsavedChangesRef.current = false;
-      onClose();
+      setSavedAt(new Date());
+      draftState?.onRenamed?.();
     },
-    onError: () => {
-      toast.error(t("toastDeleteFailed"));
+    // The name stays in the field, an unsaved change again, for Save or the draft.
+    onError: (_error, { previous }) => {
+      setSavedSnapshot((current) => (current ? { ...current, name: previous } : current));
+      toast.error(tHeader("renameFailed"));
     },
   });
+  const renameCancelledRef = useRef(false);
+  const commitRename = () => {
+    if (renameCancelledRef.current) {
+      renameCancelledRef.current = false;
+      return;
+    }
+    const next = name.trim();
+    if (!pageId || !savedSnapshot || !next || next === savedSnapshot.name) return;
+    if (saveMutation.isPending || renameMutation.isPending || stagingActive) return;
+    // Counted as saved at once, so a link clicked to leave (the click that
+    // ended the edit) finds nothing to guard; a failure puts it back.
+    setSavedSnapshot((current) => (current ? { ...current, name: next } : current));
+    renameMutation.mutate({ next, previous: savedSnapshot.name });
+  };
+
+  // What the editor does once the shared delete dialog has deleted the page
+  // (the dialog says so itself, with the board it stopped, F6-4).
+  const handleDeleted = (data: PageDeleteResponse) => {
+    // Clear preview cache for deleted page
+    if (pageId) {
+      clearPreviewCacheForPage(pageId);
+    }
+
+    queryClient.invalidateQueries({ queryKey: queryKeys.pages, refetchType: "active" });
+
+    // Drop the deleted page and its preview from the cache. Invalidating
+    // them refetched a page that no longer exists: a 404 after every
+    // delete (BB-B-27).
+    if (pageId) {
+      setPageDeleted(true);
+      queryClient.removeQueries({ queryKey: ["page", pageId] });
+      queryClient.removeQueries({ queryKey: queryKeys.pagePreview(pageId) });
+    }
+
+    // Invalidate all page previews
+    queryClient.invalidateQueries({ queryKey: ["pagePreview"], refetchType: "active" });
+
+    // Also invalidate active page if it was updated
+    if (data.active_page_updated) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.status, refetchType: "active" });
+    }
+
+    hasUnsavedChangesRef.current = false;
+    onClose();
+  };
+  const pageShowing = useLibraryPageState(pageId)?.showing ?? [];
 
   // Import from board… (DD-W167): a dialog shows what the board shows now; Replace
   // template swaps the rows in as ONE undo step (the editor's history carries the
@@ -2262,7 +2549,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       }
 
       // Canvases ride along only when there are some: every other render's
-      // request is exactly what it always was.
+      // request is exactly what it always was. A canvas page always asks for
+      // H5's line report: a flow canvas pushes a line past the edge that the
+      // hub's text-only width check passes (LED-A, #2694: "36 of 32 columns").
       if (hasCanvases) {
         return api.renderTemplate(
           cleanedLines,
@@ -2273,12 +2562,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           panelGrid,
           previewBoardId,
           debouncedCanvases,
+          { diagnostics: true },
         );
       }
       // Web 2.10: a page with formulas asks this render for their values (H5),
       // so the formula chips cost no second render per edit. Other pages'
       // requests are exactly what they always were.
-      const hasFormula = templateHasFormula(cleanedLines);
+      // Z-1 (FABLE-2687 M1): any data part asks for H5's line report too, so a
+      // line's width today is measured, not guessed from the preview row.
+      const hasFormula = templateHasFormula(cleanedLines) || cleanedLines.some((line) => line.includes("{{"));
       if (hasFormula) {
         return api.renderTemplate(
           cleanedLines,
@@ -2299,7 +2591,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         shouldIgnoreNextResponse.current = false;
         return;
       }
-      setCharsetIssues(drawnDifferently(data.charset_issues));
+      setCharsetIssues(drawnDifferently(data.charset_issues, debouncedTemplateLines));
       setPreviewDiagnostics(data.diagnostics ?? null);
       setPreviewLayers(data.layers ?? null);
       setCanvasIssues(data.canvas_issues ?? []);
@@ -2322,7 +2614,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         setIsTransitioning(true);
         setPendingPreview(data.rendered);
 
-        setTimeout(() => {
+        // FABLE-2703: one swap at a time, cleared on unmount (it outlived a test
+        // into a torn-down window on the clock-skew CI run).
+        if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+        previewSwapRef.current = window.setTimeout(() => {
+          previewSwapRef.current = null;
           setPreview(data.rendered);
           setIsTransitioning(false);
           setPendingPreview(null);
@@ -2338,13 +2634,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       }
     },
     onError: (error: Error) => {
+      // With canvases, a refusal is most likely theirs (a 422 naming the field):
+      // the board keeps its last good frame, text and layers alike, and the
+      // error says what was not applied (LED-A, #2695). A 422 never blanks it.
+      if (debouncedCanvases.length > 0) {
+        setCanvasError(error.message);
+        return;
+      }
       setPreview(null);
       setCharsetIssues([]);
       setPreviewDiagnostics(null);
       setPreviewLayers(null);
       setCanvasIssues([]);
-      // With canvases, a refusal is most likely theirs (a 422 naming the field).
-      setCanvasError(debouncedCanvases.length > 0 ? error.message : null);
+      setCanvasError(null);
     },
     onSettled: () => {
       // Canvas-only responses have blank rendered text and return early above.
@@ -2528,7 +2830,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             canvases,
             // Web 2.10: a page with formulas takes their values from this
             // render, the only one per edit while mirroring (FABLE-2541 M2).
-            diagnostics: templateHasFormula(cleanedLines),
+            // A canvas page's line report drives its overflow card (LED-A).
+            diagnostics:
+              canvases.length > 0 ||
+              templateHasFormula(cleanedLines) ||
+              cleanedLines.some((line) => line.includes("{{")),
           },
         ]);
 
@@ -2734,6 +3040,40 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // in the template column (07 `57:27771`; DD-W30).
   const shortcutList = useEditorShortcutList();
   const templateHeadingRef = useRef<HTMLDivElement>(null);
+  // FABLE-2691 M2: whether the rich card's header (the size container the switch
+  // queries) has its 420 px for Names | Values. Measured, not a breakpoint: from
+  // 1280 to 1339 the header was under it and the switch had no home at all.
+  const [templateTitleEl, setTemplateTitleEl] = useState<HTMLDivElement | null>(null);
+  const setTemplateTitleElement = useCallback((el: HTMLDivElement | null) => {
+    templateHeadingRef.current = el;
+    setTemplateTitleEl(el);
+  }, []);
+  const [chipsHeaderFits, setChipsHeaderFits] = useState(false);
+  useLayoutEffect(() => {
+    const header = templateTitleEl?.closest<HTMLElement>('[class~="@container/card-header"]');
+    if (!header) {
+      setChipsHeaderFits(false);
+      return;
+    }
+    // The container query's width is the content box, inside the header's padding.
+    const measure = () => {
+      const style = getComputedStyle(header);
+      const content = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      setChipsHeaderFits(content >= CHIPS_HEADER_MIN);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [templateTitleEl]);
+  // F7-3 (481:79121): one test decides both switches. From 1280 each is in its
+  // header only if BOTH headers hold theirs; if either cannot, neither does and
+  // View has both groups (Preview data, then Chips show).
+  const [previewHeaderFits, setPreviewHeaderFits] = useState(false);
+  // L8-5: an LED page has no Names | Values, so only the preview's header decides.
+  const switchesInHeader = switchesFromWidth && (chipsHeaderFits || !!editorCharset) && previewHeaderFits;
+  const switchesInMenu = !switchesInHeader && !chipsInMore;
   const templateCardAnchorRef = useRef<HTMLDivElement>(null);
   const shortcutListProps = {
     state: shortcutList,
@@ -2741,18 +3081,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     // from the trigger that opened it (or its gutter on touch).
     // In the rich editor the title sits inside the card's padding, so the list
     // hangs from the card's header row at its left edge, right of any band
-    // gutter (templateCardAnchorRef); drawing hides the card, then the title row.
+    // gutter (templateCardAnchorRef); the card stays while drawing (X-6).
     anchorRef:
       pixelBoard && editingSurface !== "text"
         ? undefined
-        : editorMode === "rich" && !baselineDisplay && !editorCharset && !drawMode
+        : editorMode === "rich" && !baselineDisplay && !editorCharset
           ? templateCardAnchorRef
           : templateHeadingRef,
     // Only a split-flap preview can bind BoardViewport's keys; an LED board
     // previews through DevicePreview (draw mode always paints flaps).
     boardViewport: previewBindsBoardViewportKeys({ ledPreview: !drawMode && isLedModel(previewModel) }),
   };
-  const isXlUp = useMediaQuery("(min-width: 1280px)");
   // The toolbar row: the rich tools (fine pointer), the Explorer toggle's place
   // and "? All shortcuts" (≥ 1024 px, any pointer). Where it shows, its hint is
   // the list's one entry, so `?` opens the list from there (D5, UX-1-6).
@@ -2769,18 +3108,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // The rich editor (lazy) portals its toolbar into the chrome's toolbar row:
   // the row keeps that height from the first paint (BB-E-32).
   const richToolbarExpected = !useTouchToolbar && editorMode === "rich" && !baselineDisplay && !editorCharset;
+  // X-6: Draw and Plain hold the toolbar box where the rich tools drew it, so
+  // entering either moves nothing: the box keeps the rich toolbar's last width
+  // and height, and the draw palette or the plain tools sit inside it.
+  const [heldToolbar, setHeldToolbar] = useState<{ width: number; height: number } | null>(null);
+  const holdToolbar = drawMode || editorMode === "plain";
+  useEffect(() => {
+    if (!toolbarContainer || holdToolbar || !richToolbarExpected) return;
+    const measure = () => {
+      const { width, height } = toolbarContainer.getBoundingClientRect();
+      if (width > 0) setHeldToolbar({ width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(toolbarContainer);
+    return () => observer.disconnect();
+  }, [toolbarContainer, holdToolbar, richToolbarExpected]);
   // The rich editor's card has a square top for a header to sit on (UX-3-3).
   const templateCardHeader = editorMode === "rich" && !baselineDisplay && !editorCharset;
+  // The Plain editor (not an unknown display's plain field) holds the rich card's place (X-6).
+  const plainCard = editorMode === "plain" && !baselineDisplay;
   // "Template" and Rich | Plain: the rich editor's card title, or the row above
   // the plain and LED editors. Also the shortcut list's anchor.
   const templateTitle = (
     <Flex
-      ref={templateHeadingRef}
+      ref={setTemplateTitleElement}
       data-slot="page-editor-template-title"
       align="center"
       gap="2"
       // In the card the title keeps its width and the count truncates first (Den TV, 1440).
-      className={cn(templateCardHeader && !drawMode ? "shrink-0" : "w-full min-w-0 justify-between")}
+      className={cn(templateCardHeader || plainCard ? "shrink-0" : "w-full min-w-0 justify-between")}
     >
       <label htmlFor="page-template-plain" className="text-sm font-semibold">
         {baselineDisplay ? tTouch("plainTemplate") : t("templateLabel")}
@@ -2790,15 +3147,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         role="group"
         aria-label={t("editorModeAriaLabel")}
         className="border rounded-md overflow-hidden"
+        // F6-8: one Tab stop, the arrows inside (as the toolbar).
+        onKeyDown={onRovingKeyDown}
       >
         <Button
           size="sm"
           variant="ghost"
           onClick={() => handleEditorModeChange("rich")}
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          aria-label={t("richEditorAriaLabel")}
           disabled={baselineDisplay}
           aria-pressed={!baselineDisplay && editorMode === "rich"}
+          tabIndex={rovingTabIndex(!baselineDisplay && editorMode === "rich")}
         >
           {t("richEditor")}
         </Button>
@@ -2807,14 +3166,61 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           variant="ghost"
           onClick={() => handleEditorModeChange("plain")}
           className={`h-7 pointer-coarse:h-11 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-          aria-label={t("plainTextAriaLabel")}
           aria-pressed={baselineDisplay || editorMode === "plain"}
+          tabIndex={rovingTabIndex(baselineDisplay || editorMode === "plain")}
         >
           {t("plainEditor")}
         </Button>
       </Flex>
+      {/* F6-6: in the Template header from 1280 only, as the segments; the "{}"
+          toggle the switch draws in a narrow header is gone (its home is View). */}
+      {!baselineDisplay && switchesInHeader && <ChipsShowSwitch plain={editorMode === "plain"} placed />}
+      {/* X-6: the syntax notes are one "?" away, not four bullet lines under the field;
+        after Rich | Plain, so the switch sits where the rich card has it (Y-5). */}
+      {plainCard && (
+        <Popover>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>
+                <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={tPlain("syntaxTitle")}>
+                  <CircleHelp aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+            </TooltipTrigger>
+            <TooltipContent>{tPlain("syntaxTitle")}</TooltipContent>
+          </Tooltip>
+          <PopoverContent label={tPlain("syntaxTitle")} className="w-80 p-3">
+            <Stack gap="2">
+              <Text as="p" size="sm" weight="semibold">
+                {tPlain("syntaxTitle")}
+              </Text>
+              <PlainSyntaxHelp boardWidth={dims.cols} />
+            </Stack>
+          </PopoverContent>
+        </Popover>
+      )}
     </Flex>
   );
+
+  // F6-5 (474:78212): while drawing, the caption takes the template ruler row's
+  // box (the column numbers give way), so nothing moves. Measured once on entry.
+  // FABLE-2691: a finger taps, and the way out of Draw there is Done, not Esc.
+  const coarseDrawing = useMediaQuery("(pointer: coarse)");
+  const [drawRulerBox, setDrawRulerBox] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const card = richTemplateContainerRef.current;
+    // The rich editor's column ruler (1 · 10 · 20 · 30 · 34): its numbers' box.
+    // Kit ask for W8-A: a data-slot on the ruler row itself.
+    const ruler = drawMode ? card?.querySelector<HTMLElement>('[data-testid="template-ruler"]')?.parentElement : null;
+    if (!card || !ruler) {
+      setDrawRulerBox(null);
+      return;
+    }
+    const outer = card.getBoundingClientRect();
+    const box = ruler.getBoundingClientRect();
+    if (box.height <= 0) return setDrawRulerBox(null);
+    setDrawRulerBox({ top: box.top - outer.top, height: box.height });
+  }, [drawMode]);
 
   // Keyboard shortcuts while drawing: Esc exits; undo/redo work even though
   // the editor itself is visually hidden (and thus not focused) in draw mode.
@@ -2825,6 +3231,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // Keys come from the shortcut registry the `?` list reads (slice 2.7).
       if (matchesShortcut(e, EDITOR_SHORTCUTS.exitDrawMode)) {
         setDrawMode(false);
+        // The palette unmounts with Draw: focus lands on the Draw toggle, not <body> (FABLE-2682).
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          if (!active || active === document.body)
+            document.querySelector<HTMLElement>('[data-testid="draw-mode-toggle"]')?.focus();
+        });
         return;
       }
       if (matchesShortcut(e, EDITOR_SHORTCUTS.undo)) {
@@ -2838,6 +3250,89 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawMode]);
+
+  // FABLE-2702: Flow around from the Text surface is one canvas undo step. The
+  // panel's history holds strokes only, so the host keeps this one change: Ctrl/⌘+Z
+  // right after it puts Hide back, Shift+Z (or Y) flows again. Any later canvas
+  // change ends it (the snapshot no longer matches).
+  const canvasesRef = useRef(canvases);
+  canvasesRef.current = canvases;
+  // The step holds while nothing else changed: neither the canvases nor the template
+  // (typing after it makes Ctrl+Z the template's again).
+  const flowLinesRef = useRef(templateLines);
+  flowLinesRef.current = templateLines;
+  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; lines: string[]; undone: boolean } | null>(null);
+  const flowAround = (id: string) => {
+    const before = canvasesRef.current;
+    const after = before.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item));
+    flowStepRef.current = { before, after, lines: flowLinesRef.current, undone: false };
+    setCanvases(after);
+    // FABLE-2703: the link goes with the line; the caret goes back to the template
+    // (the LED editor's, on the Text surface the link is on).
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-slot="charset-editor-host"] [contenteditable="true"]')?.focus(),
+    );
+  };
+  // FABLE-2703: the form's own Flow around (the panel's onChange) is the same one
+  // step: a change that only turns one canvas's Hide into Flow is recorded here.
+  const onPanelCanvasesChange = (next: Canvas[]) => {
+    const before = canvasesRef.current;
+    const changed = next.filter((item, index) => item !== before[index]);
+    const flowOnly =
+      next.length === before.length &&
+      changed.length === 1 &&
+      (() => {
+        const index = next.indexOf(changed[0]);
+        const { text: was, ...rest } = before[index];
+        const { text: now, ...nextRest } = changed[0];
+        return was !== "flow" && now === "flow" && JSON.stringify(rest) === JSON.stringify(nextRest);
+      })();
+    flowStepRef.current = flowOnly
+      ? { before, after: next, lines: flowLinesRef.current, undone: false }
+      : flowStepRef.current;
+    setCanvases(next);
+  };
+  // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases panel's
+  // history, never to the template editor (hidden there, it may still hold
+  // focus). A field keeps its own undo; the pad and the form handle theirs first.
+  const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
+  useEffect(() => {
+    if (!pixelBoard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const undo = matchesShortcut(e, EDITOR_SHORTCUTS.undo);
+      const redo = matchesShortcut(e, EDITOR_SHORTCUTS.redo);
+      if (!undo && !redo) return;
+      const target = e.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (target?.closest('[data-testid="pixel-pad"]')) return;
+      const step = flowStepRef.current;
+      const current = canvasesRef.current;
+      const flowStep =
+        step &&
+        flowLinesRef.current === step.lines &&
+        (redo ? step.undone && current === step.before : !step.undone && current === step.after);
+      // On the Text surface the template's own Ctrl+Z stays its own, but right after
+      // Flow around (nothing typed since) the first Ctrl+Z is that step's (507:81864).
+      if (!canvasesSurface && !flowStep) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (flowStep) {
+        step.undone = !redo;
+        setCanvases(redo ? step.after : step.before);
+      } else if (redo) canvasesPanelRef.current?.redo();
+      else canvasesPanelRef.current?.undo();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [pixelBoard, canvasesSurface]);
+  // FABLE-2702: the lines as the board draws them (alignment applied), for where a
+  // new canvas goes and what a Hide canvas covers. Not the hub's render: it blanks
+  // the cells a Hide canvas covers.
+  const boardLines = useMemo<CanvasBoardLine[]>(
+    () => templateLines.map((text, index) => ({ text, alignment: lineAlignments[index] ?? "left" })),
+    [templateLines, lineAlignments],
+  );
 
   /** The page as the editor holds it now, for Export (UX-1-4); the saved page fills what the editor doesn't edit. */
   const currentShareContent = (): Record<string, unknown> => {
@@ -2858,180 +3353,121 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
   // Compact editors keep Save and Show now in the bar. Secondary actions
   // share their original handlers/dialogs between desktop chrome and More.
+  // The page transition choices: a radio list in the dock's More (the desktop
+  // Inspector's Page tab has its own, D6).
+  const transitionRadioGroup = (
+    <DropdownMenuRadioGroup
+      value={transitionStrategy ?? TRANSITION_INHERIT}
+      onValueChange={(value) => setTransitionStrategy(value === TRANSITION_INHERIT ? null : String(value))}
+    >
+      {/* Base UI's MenuRadioItem defaults closeOnClick to
+       *  false; without this the menu stays open after a
+       *  pick and its inert backdrop swallows clicks on
+       *  Save. Picking a transition is a one-shot choice,
+       *  so every item closes the menu. */}
+      <DropdownMenuRadioItem value={TRANSITION_INHERIT} className="text-xs" closeOnClick>
+        {t("transitionUseDisplayTransition")}
+      </DropdownMenuRadioItem>
+      <DropdownMenuLabel className="text-[11px] text-muted-foreground">{t("transitionBuiltInGroup")}</DropdownMenuLabel>
+      {BUILT_IN_TRANSITIONS.map((strategy) => (
+        <DropdownMenuRadioItem key={strategy.value} value={strategy.value} className="text-xs" closeOnClick>
+          {tTransitions(`strategies.${strategy.labelKey}.label`)}
+        </DropdownMenuRadioItem>
+      ))}
+      {transitionPlugins.length > 0 && (
+        <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+          {t("transitionPluginsGroup")}
+        </DropdownMenuLabel>
+      )}
+      {transitionPlugins.map((plugin) => (
+        <DropdownMenuRadioItem
+          key={plugin.id}
+          value={`${PLUGIN_STRATEGY_PREFIX}${plugin.id}`}
+          className="text-xs"
+          closeOnClick
+        >
+          {plugin.name}
+        </DropdownMenuRadioItem>
+      ))}
+      {unknownPluginStrategy && (
+        <DropdownMenuRadioItem value={transitionStrategy!} className="text-xs" closeOnClick>
+          {unknownPluginStrategy}
+        </DropdownMenuRadioItem>
+      )}
+    </DropdownMenuRadioGroup>
+  );
+  const openExport = () => {
+    setExportShareString(encodePageShareString(currentShareContent()));
+    setExportOpen(true);
+  };
+  // ≥ 1024 the header's one secondary action; below, Export is a More row (W-12).
   const secondaryActions = (
     <TooltipProvider skipDelayDuration={0}>
       <Flex align="center" gap="1.5" className="flex-wrap">
-        {/* Transition: a labelled row in the phone's More sheet; on desktop the
-            Inspector's Page tab has it (D6, Figma 53:137378 draws no header icon). */}
-        {/* Per-page transition override. Null (the default) inherits
-         *  the global setting; the trigger carries a dot when this
-         *  page overrides it. */}
-        {dockedPreview && (
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size={dockedPreview ? "touch" : "icon"}
-                    // In the phone More sheet a labelled row, not a bare icon (BB-B-24).
-                    className={cn("relative", dockedPreview ? "gap-2" : "h-9 w-9")}
-                    aria-label={t("transitionPickerAriaLabel")}
-                  >
-                    <Sparkles className={`h-4 w-4 ${transitionStrategy ? "text-brand" : ""}`} />
-                    {dockedPreview && t("transitionPickerAriaLabel")}
-                    {transitionStrategy && (
-                      <Text
-                        as="span"
-                        aria-hidden="true"
-                        className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-brand"
-                      />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>
-                <Text>{t("transitionPickerTooltip", { strategy: transitionLabel })}</Text>
-              </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-xs font-medium">{t("transitionMenuTitle")}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={transitionStrategy ?? TRANSITION_INHERIT}
-                onValueChange={(value) => setTransitionStrategy(value === TRANSITION_INHERIT ? null : String(value))}
-              >
-                {/* Base UI's MenuRadioItem defaults closeOnClick to
-                 *  false; without this the menu stays open after a
-                 *  pick and its inert backdrop swallows clicks on
-                 *  Save. Picking a transition is a one-shot choice,
-                 *  so every item closes the menu. */}
-                <DropdownMenuRadioItem value={TRANSITION_INHERIT} className="text-xs" closeOnClick>
-                  {t("transitionUseDisplayTransition")}
-                </DropdownMenuRadioItem>
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                  {t("transitionBuiltInGroup")}
-                </DropdownMenuLabel>
-                {BUILT_IN_TRANSITIONS.map((strategy) => (
-                  <DropdownMenuRadioItem key={strategy.value} value={strategy.value} className="text-xs" closeOnClick>
-                    {tTransitions(`strategies.${strategy.labelKey}.label`)}
-                  </DropdownMenuRadioItem>
-                ))}
-                {transitionPlugins.length > 0 && (
-                  <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                    {t("transitionPluginsGroup")}
-                  </DropdownMenuLabel>
-                )}
-                {transitionPlugins.map((plugin) => (
-                  <DropdownMenuRadioItem
-                    key={plugin.id}
-                    value={`${PLUGIN_STRATEGY_PREFIX}${plugin.id}`}
-                    className="text-xs"
-                    closeOnClick
-                  >
-                    {plugin.name}
-                  </DropdownMenuRadioItem>
-                ))}
-                {unknownPluginStrategy && (
-                  <DropdownMenuRadioItem value={transitionStrategy!} className="text-xs" closeOnClick>
-                    {unknownPluginStrategy}
-                  </DropdownMenuRadioItem>
-                )}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {/* Delete: a labelled row in the phone's More sheet; on desktop it is
-            the Inspector's Page tab (D6), never beside the title. */}
-        {pageId && dockedPreview && (
+        {/* Export ▾: on every page, saved or not, and it exports the editor's
+            current content, as Docs does (UX-1-4). Import from board… moved here
+            from the template toolbar (X-7, 07c 435:58992), so the trigger is named
+            "Export or import" (FABLE-2681 S1). 1024–1279: icon + tooltip (D8). */}
+        <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size={dockedPreview ? "touch" : "icon"}
-                className={cn(
-                  "text-destructive hover:text-destructive hover:bg-destructive/10",
-                  dockedPreview ? "gap-2" : "h-9 w-9",
-                )}
-                aria-label={t("deletePageTooltip")}
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-                {dockedPreview && t("deletePageTooltip")}
-              </Button>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className={cn("gap-1.5", compactHeader ? "px-3" : "px-4 text-sm")}
+                  aria-label={t("exportOrImport")}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {!compactHeader && t("exportPage")}
+                  <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent>
-              <Text>{t("deletePageTooltip")}</Text>
+              <Text>{t("exportOrImport")}</Text>
             </TooltipContent>
           </Tooltip>
-        )}
-        {/* Only where the toolbar row (and its "? All shortcuts") is not shown:
-            the list keeps one entry (D5 as Fable ruled it). */}
-        {dockedPreview && !toolbarRowShown && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="h-8 gap-1.5 px-3 text-xs"
-            aria-keyshortcuts="?"
-            onClick={() => shortcutList.setOpenFrom("header")}
-          >
-            <Zap className="h-3.5 w-3.5" aria-hidden />
-            {tShortcuts("button")}
-          </Button>
-        )}
-        {/* Export: on every page, saved or not, and it exports the editor's
-            current content, as Docs does (UX-1-4). 1024–1279: icon + tooltip (D8). */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="secondary"
-              size={dockedPreview ? "sm" : "lg"}
-              className={cn("gap-1.5", dockedPreview ? "h-8 px-3 text-xs" : compactHeader ? "px-3" : "px-4 text-sm")}
-              onClick={() => {
-                setExportShareString(encodePageShareString(currentShareContent()));
-                setExportOpen(true);
-              }}
-              aria-label={t("exportPageAriaLabel")}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {!compactHeader && t("exportPage")}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <Text>{t("exportPageTooltip")}</Text>
-          </TooltipContent>
-        </Tooltip>
+          <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuItem onClick={openExport}>
+              <Upload aria-hidden className="size-4" />
+              {t("exportPageItem")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setImportOpen(true)} className="items-start">
+              <Download aria-hidden className="mt-0.5 size-4" />
+              <Stack gap="0.5">
+                <Text as="span" size="sm">
+                  {t("importFromBoard")}
+                </Text>
+                <Text as="span" size="xs" tone="muted">
+                  {t("importFromBoardHint", { board: previewBoard?.name ?? tTouch("thisDisplay") })}
+                </Text>
+              </Stack>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </Flex>
     </TooltipProvider>
   );
 
+  // F6-4: the library's delete confirmation, so a page that is showing names its
+  // board and offers Stop showing and delete here too (#2690's DeletePageDialog).
   const deleteDialog = pageId ? (
-    <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          {/* UX-8-4: the dialog names the page and says what deleting it does. */}
-          <AlertDialogTitle>
-            {tHeader("deleteTitle", { name: existingPage?.name || name.trim() || untitledName })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{tHeader("deleteDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => deleteMutation.mutate()}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {deleteMutation.isPending ? tCommon("deleting") : tHeader("deleteAction")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DeletePageDialog
+      page={{ id: pageId, name: existingPage?.name || name.trim() || untitledName }}
+      open={deleteOpen}
+      onOpenChange={setDeleteOpen}
+      showing={pageShowing}
+      expectedRevision={seededRevisionRef.current}
+      onDeleted={handleDeleted}
+    />
   ) : null;
   // The header's mono meta line (BB-E-13, Figma 53:137378): "Flagship 22 × 6 ·
   // Kitchen · Live on Kitchen · Saved 2 min ago". D6 (DD-W158): it is the one
   // place for the save state — Unsaved changes → Saving draft… → Draft saved
-  // 6:15 AM while a display shows the page, Unsaved changes → Saved 2 min ago
-  // otherwise — with relative times (UX-1-3).
+  // 6:15 AM on every saved page, live or not, since autosave keeps every one's
+  // edits in the hub draft (X-2); Saved 2 min ago once saved — with relative
+  // times (UX-1-3).
   const now = useNow();
   const editTime = (at: Date | string) =>
     formatEditTime(at, {
@@ -3049,7 +3485,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     ? null
     : saveMutation.isPending || draftState?.savingDraft
       ? null
-      : draftState?.draftSavedAt && draftState.saveDraft
+      : draftState?.draftSavedAt
         ? draftState.draftSavedAt
         : hasUnsavedChanges
           ? null
@@ -3060,9 +3496,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       ? tHeader("saving")
       : !pageId
         ? tHeader("unsaved")
-        : draftState?.savingDraft && draftState.saveDraft
+        : draftState?.savingDraft
           ? tHeader("savingDraft")
-          : draftState?.draftSavedAt && draftState.saveDraft
+          : draftState?.draftSavedAt
             ? timed
               ? tHeader("draftSaved", { time: editTime(draftState.draftSavedAt) })
               : tPhone("draftSaved")
@@ -3074,6 +3510,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   : tPhone("saved")
                 : "";
   const saveStateLabel = saveStateText(true);
+  // The dirty compare is the one Unsaved changes uses (#2684 Y-2): nothing it counts, nothing to save.
+  // Set after each commit, never during render; a key or a click always follows one.
+  useEffect(() => {
+    alreadySavedRef.current = () => {
+      if (!pageId || hasUnsavedChanges || !savedSnapshot) return false;
+      // One toast however often it is pressed (review of #2688).
+      toast.info(lastSaved ? tHeader("alreadySaved", { time: editTime(lastSaved) }) : tHeader("alreadySavedNoTime"), {
+        id: "already-saved",
+      });
+      return true;
+    };
+  });
   const geometryMeta = boardMeta(previewBoard ?? undefined, {
     deviceType,
     notesWide,
@@ -3081,39 +3529,53 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     gridRows: gridRows ?? undefined,
     gridCols: gridCols ?? undefined,
   });
-  // A new page, as 306:28127 draws it: "New Page · Kitchen board · Flagship 22 × 6 · Unsaved".
+  const restoredNotice = !pageId && draftRestored;
+  // F7-4 (d): a new page's meta is the one it has once saved, in that order:
+  // "Flagship 22 × 6 · Kitchen · Unsaved" becomes "Flagship 22 × 6 · Kitchen · Saved".
   const headerMeta = (
     pageId
       ? // FABLE-2652 §3.2: "Live on Den TV (Panel)" already names the board.
         [geometryMeta, previewBoard?.name !== draftState?.liveBoardMeta && previewBoard?.name, draftState?.live]
-      : [tHeader("newPage"), previewBoard?.name && tHeader("boardLabel", { board: previewBoard.name }), geometryMeta]
+      : [geometryMeta, previewBoard?.name]
   )
     .filter(Boolean)
     .join(" · ");
   // The save/draft state never truncates: it carries "Draft restored · Discard".
-  const headerState = draftState?.label ?? saveStateLabel;
+  // F7-2: a restored new page's state is the notice, "Restored what you were typing", with Start fresh after it.
+  const headerState = draftState?.label ?? (restoredNotice ? tHeader("restoredTyping") : saveStateLabel);
   const headerStateTitle = !draftState?.label && stateAt ? editTimeTitle(stateAt, locale) : undefined;
   // Under the name on a phone: no time, which never fits; the timed state and the
   // full timestamp are its title and the first line of the dock's More.
-  const phoneState = draftState?.label ?? saveStateText(false);
+  const phoneSaveState = draftState?.label ?? (restoredNotice ? tHeader("restoredTyping") : saveStateText(false));
+  // Y-9 (Figma 453:74799): "Live on Kitchen · until 4:00 PM", "Scheduled · Draft saved",
+  // "Not scheduled · Saved". The tail is the save state whenever there is one to say
+  // beyond Saved; otherwise when the page shows (the until, the schedule's window).
+  const plainSaved =
+    !draftState?.label && !!pageId && !hasUnsavedChanges && !stateIsBusy() && !draftState?.draftSavedAt;
+  function stateIsBusy() {
+    return saveMutation.isPending || !!draftState?.savingDraft;
+  }
+  const phoneLine = pageId ? draftState?.phoneLine : undefined;
+  const phoneTail = phoneLine && plainSaved ? (phoneLine.detail ?? phoneSaveState) : phoneSaveState;
+  const phoneState = phoneLine ? (
+    <>
+      <Text
+        as="span"
+        size="xs"
+        weight="semibold"
+        data-testid="page-editor-state-lead"
+        className={cn("font-sans", phoneLine.live ? "text-success" : "text-foreground")}
+      >
+        {phoneLine.lead}
+      </Text>
+      {phoneTail ? ` · ${phoneTail}` : ""}
+    </>
+  ) : (
+    phoneSaveState
+  );
   const phoneStateTitle = draftState?.label
     ? undefined
     : [saveStateLabel, headerStateTitle].filter(Boolean).join(" · ") || undefined;
-  // UX-1-7: discarding a restored draft can be undone for a few seconds (Gmail/Docs).
-  const discardRestoredDraft = draftState?.onDiscard
-    ? async () => {
-        // The whole content (text, geometry, transition, canvases, duration), not
-        // just the text; the toast comes once the discard has landed, so an Undo
-        // can't be overwritten by it.
-        const kept = getCurrentPageSnapshot();
-        await draftState.onDiscard?.();
-        if (!kept) return;
-        toast(tHeader("draftDiscarded"), {
-          duration: 8000,
-          action: { label: tHeader("undo"), onClick: () => applyContent(kept as unknown as PageContent) },
-        });
-      }
-    : undefined;
 
   // Web 2.10 (04c): formula values, Live/Sample/Missing, Inspect and the
   // docked formula workbench. Inert for canvases and plain-text-only boards.
@@ -3146,8 +3608,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
     previewBoardId,
   ]);
+  // The board a formula renders against even while the template is empty (FABLE-2685 M4).
+  const formulaIdeBoard = useMemo(
+    () => ({ deviceType, notesWide, notesTall, grid: panelGrid, boardId: previewBoardId, rows: dims.rows }),
+    [deviceType, notesWide, notesTall, panelGrid, previewBoardId, dims.rows],
+  );
   const formulaIde = useFormulaIde({
     target: formulaIdeTarget,
+    board: formulaIdeBoard,
     live: {
       diagnostics: previewDiagnostics,
       lines: (preview ?? "").split("\n"),
@@ -3159,6 +3627,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     mirroring: liveOutputEnabled,
     stopMirroring: () => changeMirroring(false),
     boardCols: dims.cols,
+    // Z-4: "Sample data · not what Kitchen has now", "Live data · as of 9:55 AM".
+    boardName: previewBoard?.name ?? null,
+    liveAt: previewMutation.submittedAt || null,
+    // Review of #2688 M5: every two-column width keeps the caption line (768 px and up).
+    // F6-5 (474:78212): one caption builder at every width, the phone too: the
+    // same lead ("Live data · as of …") and the same zoom words.
+    captionReserved: true,
+    // L8-2: an LED page with canvases keeps "Live data · as of" under its board.
+    keepCaption: !baselineDisplay && !!pixelBoard,
     editTemplateLine: (index, edit) => {
       setTemplateInputStarted(true);
       setTemplateLines((lines) => lines.map((line, i) => (i === index ? edit(line) : line)));
@@ -3166,16 +3643,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   });
   // The preview's board colour: in the new page's target popover and the phone
   // dock's More (a saved page's pane has it in View, D3).
-  const boardColorControl = (
-    <Flex align="center" gap="1.5" className="shrink-0">
-      <Text as="span" size="xs" tone="muted" className="mr-0.5">
-        {t("boardColorLabel")}
-      </Text>
+  const boardColorSwatches = (
+    <Flex align="center" gap="1.5" className="shrink-0 pointer-coarse:gap-3">
       <button
         onClick={() => setPreviewBoardColor("black")}
         aria-label={t("previewAsBlack")}
         aria-pressed={effectiveBoardColor === "black"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`size-6 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "black"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3185,7 +3659,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onClick={() => setPreviewBoardColor("white")}
         aria-label={t("previewAsWhite")}
         aria-pressed={effectiveBoardColor === "white"}
-        className={`h-5 w-5 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+        className={`size-6 pointer-coarse:size-11 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
           effectiveBoardColor === "white"
             ? "border-primary ring-1 ring-primary/30"
             : "border-border hover:border-muted-foreground"
@@ -3193,34 +3667,186 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       />
     </Flex>
   );
+  const boardColorControl = (
+    <Flex align="center" gap="1.5" className="shrink-0">
+      <Text as="span" size="xs" tone="muted" className="mr-0.5">
+        {t("boardColorLabel")}
+      </Text>
+      {boardColorSwatches}
+    </Flex>
+  );
+  // The dock's More (W-12, Figma 07c "More · phone (W4-C)"): kit ListRows in
+  // labelled groups. Preview: data, time, board colour, Mirror. Page: the
+  // page's actions. Delete page… last, alone, in the Inspector's words.
   const mirrorMoreContent = (
-    <Stack gap="3">
+    <Stack gap="2" data-testid="editor-more">
       {/* DD-W166: a phone says the full save state here, and offers the early draft flush. */}
-      {sheetPickers && pageId && (draftState?.label ?? saveStateLabel) && (
+      {/* Without the draft row the state is its own line (with it, the row's description). */}
+      {sheetPickers && pageId && !phoneDraftInMore && (draftState?.label ?? saveStateLabel) && (
         <Text size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
           {draftState?.label ?? saveStateLabel}
         </Text>
       )}
-      {phoneDraftInMore && (
-        <Button
-          variant="ghost"
-          size="touch"
-          className="justify-start gap-2"
-          disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
-          onClick={draftState?.saveDraft}
-        >
-          <Save className="h-4 w-4" aria-hidden="true" />
-          {tPhone("saveDraftNow")}
-        </Button>
+      {/* F6-6: under 480 the two view switches are More's first group, "View". */}
+      {chipsInMore && !baselineDisplay && (
+        <MoreSection label={tView("view")} data-testid="editor-more-view">
+          {formulaIde.dataView && <PreviewDataControls data={formulaIde.dataView} rows="source" />}
+          <ChipsShowMoreRow plain={editorMode === "plain"} />
+        </MoreSection>
       )}
-      {/* The dock's data modes live here, not in a row over the board (UX-10-2). */}
-      {formulaIde.moreControls}
-      {/* A saved page's board colour, under the data modes (D3: no target icon in the dock). */}
-      {dockedPreview && !!pageId && boardColorControl}
-      {mirrorControl}
-      {dockedPreview && secondaryActions}
+      {/* Y-9 (453:74799): what ends the page's state, one tap away, as rows. */}
+      {dockedPreview && (draftState?.stopShowing || draftState?.onDiscard) && (
+        <MoreSection label={tPhone("moreGroupNow")} data-testid="editor-more-now">
+          {draftState?.stopShowing && (
+            <ListRow
+              render={<button type="button" />}
+              leading={<Square aria-hidden className="size-4" />}
+              title={tPhone("stopShowingOn", { board: draftState.stopShowing.board })}
+              description={
+                draftState.stopShowing.until
+                  ? tPhone("stopShowingWhy", {
+                      time: draftState.stopShowing.until,
+                      board: draftState.stopShowing.board,
+                    })
+                  : tPhone("stopShowingWhyNoEnd", { board: draftState.stopShowing.board })
+              }
+              onClick={(event) => closeMoreThen(event, () => draftState.stopShowing?.stop())}
+            />
+          )}
+          {draftState?.onDiscard && (
+            <ListRow
+              render={<button type="button" />}
+              leading={<Undo2 aria-hidden className="size-4" />}
+              title={tIde("discardDraft")}
+              description={tPhone("discardDraftWhy")}
+              onClick={(event) => closeMoreThen(event, () => void draftState.onDiscard?.())}
+            />
+          )}
+        </MoreSection>
+      )}
+      <MoreSection label={tTouch("moreGroupPreview")}>
+        {/* The dock's render-at time lives here (UX-10-2); its data modes are in
+            View, or More's View group under 480 (F6-6). */}
+        {formulaIde.moreControls && formulaIde.dataView && (
+          <PreviewDataControls data={formulaIde.dataView} rows="time" />
+        )}
+        {/* A saved page's board colour (D3: no target icon in the dock). */}
+        {dockedPreview && !!pageId && <ListRow title={t("boardColorLabel")} trailing={boardColorSwatches} />}
+        {mirrorControl}
+      </MoreSection>
+      {dockedPreview && (
+        <MoreSection label={tTouch("moreGroupPage")}>
+          {phoneDraftInMore && (
+            <ListRow
+              render={
+                <button
+                  type="button"
+                  aria-label={tPhone("saveDraftNow")}
+                  disabled={
+                    saveMutation.isPending || stagingActive || !!draftState?.savingDraft || !!draftState?.draftSavedAt
+                  }
+                />
+              }
+              leading={<Save aria-hidden className="size-4" />}
+              title={tPhone("saveDraftNow")}
+              // DD-W166's full save state, as the row's description (FABLE-2677: one row, not two).
+              description={
+                pageId && (draftState?.label ?? saveStateLabel) ? (
+                  <Text as="span" size="xs" tone="muted" className="font-mono" data-testid="more-save-state">
+                    {draftState?.label ?? saveStateLabel}
+                  </Text>
+                ) : undefined
+              }
+              onClick={requestSaveDraft}
+            />
+          )}
+          {/* Per-page transition override; the meta says what applies now. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ListRow
+                // Its name stays "Page transition"; the open menu marks the current one.
+                render={<button type="button" aria-label={t("transitionPickerAriaLabel")} />}
+                leading={<Sparkles aria-hidden className={cn("size-4", transitionStrategy && "text-brand")} />}
+                title={t("transitionPickerAriaLabel")}
+                // The Inspector's words for the inherited value (FABLE-2677).
+                meta={transitionStrategy ? transitionLabel : tIde("displayDefault")}
+                trailing={<ListRowChevron />}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="text-xs font-medium">{t("transitionMenuTitle")}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {transitionRadioGroup}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* Only where the toolbar row (and its "? All shortcuts") is not shown:
+              the list keeps one entry (D5 as Fable ruled it). */}
+          {!toolbarRowShown && (
+            <ListRow
+              render={<button type="button" aria-keyshortcuts="?" />}
+              leading={<Zap aria-hidden className="size-4" />}
+              title={tShortcuts("button")}
+              onClick={(event) => closeMoreThen(event, () => shortcutList.setOpenFrom("header"))}
+            />
+          )}
+          {/* Export: on every page, saved or not (UX-1-4). */}
+          <ListRow
+            render={<button type="button" />}
+            leading={<Upload aria-hidden className="size-4" />}
+            title={t("exportPageTooltip")}
+            onClick={(event) => closeMoreThen(event, openExport)}
+          />
+        </MoreSection>
+      )}
+      {dockedPreview && pageId && (
+        <MoreSection data-testid="editor-more-delete">
+          <ListRow
+            render={<button type="button" />}
+            className="text-destructive [&_[data-slot=list-row-title]]:text-destructive"
+            leading={<Trash2 aria-hidden className="size-4" />}
+            title={tIde("deletePage")}
+            onClick={(event) => closeMoreThen(event, () => setDeleteOpen(true))}
+          />
+        </MoreSection>
+      )}
     </Stack>
   );
+  // A new, empty page's ways to start (306:28127).
+  const starterRow = newPageEmpty ? (
+    <Stack gap="2">
+      {!dockedPreview && (
+        <Text size="sm" tone="muted">
+          {tTouch("startFrom")}
+        </Text>
+      )}
+      <Flex gap="2" className="flex-col lg:flex-row lg:flex-wrap">
+        <PlainTemplateVariablePicker
+          trigger={
+            <Button variant="outline" size={dockedPreview ? "touch" : "sm"}>
+              <Variable />
+              {tTouch("insertVariable")}
+            </Button>
+          }
+          onInsert={(text) => {
+            if (baselineDisplay || editorMode === "plain") plainTextRef.current?.insert(text);
+            else {
+              setTemplateInputStarted(true);
+              setTemplateLines([text]);
+              requestAnimationFrame(() => {
+                richTemplateContainerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+              });
+            }
+          }}
+        />
+        <Button asChild variant="outline" size={dockedPreview ? "touch" : "sm"}>
+          <TextLink href={appUrl("/picks")} className="text-foreground no-underline">
+            <Sparkles />
+            {tTouch("browseStaffPicks")}
+          </TextLink>
+        </Button>
+      </Flex>
+    </Stack>
+  ) : null;
   // What the live preview shows. Keeps the previous message visible during
   // loading/transition, so tiles cycle through characters (like a real board)
   // instead of flashing empty.
@@ -3252,19 +3878,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   });
   const boardAnimationsEnabled = useBoardAnimationsEnabled();
   // Nothing to replay when the user's settings (or reduced motion) turn the flaps off.
-  const canReplay = boardAnimationsEnabled && !drawMode && !baselineDisplay && !isLedModel(previewModel);
-  const previewTargetLabel = [
-    previewBoard?.name,
-    boardMeta(previewBoard ?? undefined, {
-      deviceType,
-      notesWide,
-      notesTall,
-      gridRows: gridRows ?? undefined,
-      gridCols: gridCols ?? undefined,
-    }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // While drawing Replay stays, disabled with a reason, so the card keeps its height (X-6, 437:72076).
+  const showsReplay = boardAnimationsEnabled && !baselineDisplay && !isLedModel(previewModel);
+  const canReplay = showsReplay && !drawMode;
+  const previewTargetModel = boardMeta(previewBoard ?? undefined, {
+    deviceType,
+    notesWide,
+    notesTall,
+    gridRows: gridRows ?? undefined,
+    gridCols: gridCols ?? undefined,
+  });
+  const previewTargetLabel = [previewBoard?.name, previewTargetModel].filter(Boolean).join(" · ");
   // D3 (BB-E-6): a NEW page's target, board size and board colour, behind the
   // preview header's meta. A saved page has none of this: its display is
   // Inspector › Shows on's, where another size is a copy (DD-W159).
@@ -3428,13 +4052,94 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     else (document.activeElement as HTMLElement | null)?.blur();
   };
 
+  // F7-2 (Figma 483:79151): "Start fresh" empties the template as ONE undo step
+  // (⌘Z brings the text back, as Import from board's Replace does) and drops the
+  // kept text. No confirm and no toast: the line says Unsaved and the count 0 / 6.
+  const startFresh = () => {
+    restoredDraftRef.current = null;
+    setDraftRestored(false);
+    // The kept text stays until the empty page is itself kept (the autosave drops
+    // it then), so the one undo step below never outlives what it restores.
+    const rows = numLinesRef.current;
+    const after: RowMeta = {
+      lines: Array.from({ length: rows }, () => ""),
+      alignments: Array.from({ length: rows }, () => "left" as LineAlignment),
+      wraps: Array.from({ length: rows }, () => false),
+    };
+    // FABLE-2698 M1: Plain empties its own field, so its Ctrl+Z brings the text back.
+    if (editorMode === "plain" && plainTextRef.current?.replaceAll(after.lines.join("\n"))) return;
+    const before: RowMeta = {
+      lines: templateLinesRef.current.slice(),
+      alignments: lineAlignmentsRef.current.slice(),
+      wraps: lineWrapEnabledRef.current.slice(),
+    };
+    if (tipTapRef.current?.replaceTemplate(after.lines.join("\n"))) {
+      const hist = strokeMetaHistoryRef.current;
+      hist.done.push({ rows: [], alignments: [], wraps: [], replace: { before, after } });
+      hist.undone = [];
+    }
+    setTemplateInputStarted(true);
+    setTemplateLines(after.lines);
+    setLineAlignments(after.alignments);
+    setLineWrapEnabled(after.wraps);
+    // The button goes with the notice: the caret goes to line 1, not <body>.
+    requestAnimationFrame(() => {
+      // Through the editor, not the DOM: ProseMirror puts its own selection back on focus.
+      const rich = richTemplateContainerRef.current?.querySelector<TiptapEditorHTMLElement>(".ProseMirror");
+      if (rich?.editor && rich.offsetParent !== null) rich.editor.commands.focus("start");
+      else focusTemplate();
+    });
+  };
+  // `line`: the desktop meta line (24 px box, 44 to a finger). `row`: the tablet
+  // state row, 44 px to a finger, holding the whole target. `phone`: the phone's
+  // 32 px row; to a finger the target is 44 px from 2 px under Show now to 4 px
+  // into the dock's padding, so the preview still docks under 100 px (BB-B-4).
+  // To a mouse the docked box grows down (24 px), never up into the name
+  // (FABLE-2698 M3).
+  const startFreshButton = (fit: "line" | "row" | "phone") => (
+    <button
+      type="button"
+      onClick={startFresh}
+      data-testid="page-editor-start-fresh"
+      // A text button in the line: underlined, one Tab stop, 44 px tall to a finger.
+      className={cn(
+        "pointer-events-auto relative shrink-0 cursor-pointer rounded-sm font-mono text-xs text-foreground underline underline-offset-2 before:absolute before:inset-x-0 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        fit === "line"
+          ? "before:-inset-y-1 pointer-coarse:before:-inset-y-3.5"
+          : fit === "row"
+            ? "before:top-0 before:-bottom-2 pointer-coarse:before:-inset-y-3.5"
+            : "before:top-0 before:-bottom-2 pointer-coarse:before:-top-3 pointer-coarse:before:-bottom-4",
+      )}
+    >
+      {tHeader("startFresh")}
+    </button>
+  );
+
   const requestSave = () => {
+    if (alreadySavedRef.current()) return;
     saveMutation.mutate();
   };
 
   // Web 2.9 (04b): complex-editing lenses for big boards and note arrays on
   // the desktop pane, and the hub's real-width overflow check (H4) everywhere.
   const [previewStage, setPreviewStage] = useState<HTMLElement | null>(null);
+  // F7-3: the preview header's half of the one test (the Template header's is chipsHeaderFits).
+  const previewChip = !!formulaIde.view?.atTime;
+  useLayoutEffect(() => {
+    const header = previewStage
+      ?.closest('[data-slot="editor-preview"]')
+      ?.querySelector<HTMLElement>('[data-slot="editor-preview-header"]');
+    if (!header) {
+      setPreviewHeaderFits(false);
+      return;
+    }
+    const measure = () => setPreviewHeaderFits(previewHeaderHoldsModes(header.clientWidth, previewChip));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [previewStage, previewChip]);
   // One stage element serves 2.9's lenses and 2.10's Inspect. The ref must be
   // stable: an inline callback runs again on every commit, and its
   // setPreviewStage(null) / (el) pair kept the whole editor re-committing.
@@ -3459,6 +4164,180 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     onPreviewModeChange: changePreviewMode,
   });
   const complexMinimapId = useId();
+  // Z-4 (Figma 463:75965): Fit and Actual size draw in the same board box. The
+  // box's Fit height is kept; at Actual size the board scrolls inside it, so the
+  // card, the status line and the Inspector under it never move. The rule is the
+  // two-column layout's (768 px and up), not only the desktop pane's (review of
+  // #2688 M5: at 900 Actual size pushed the Inspector 98 px).
+  // An LED board draws through DevicePreview, not BoardViewport: Fit | Actual
+  // size and the "overview · Actual size to read" caption mean nothing on it
+  // (LED walk 1 · L1-14); a phone's tall LED board has its own fit (L1-4).
+  const ledPreview = !drawMode && isLedModel(previewModel);
+  const twoColumnBig =
+    splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && !ledPreview && isBigBoard(dims);
+  // F6-5: a phone says the same caption as 900 ("Live data · overview, 34 columns
+  // · Actual size to read") in place of the kit's "Overview · … · tap Actual" line.
+  const phoneBig = !splitWorkspace && dockedPreview && !drawMode && !baselineDisplay && !ledPreview && isBigBoard(dims);
+  // L1-4 (497:81282): on a phone a pixel board taller than 38% of the screen at
+  // full width (a portrait panel) is fitted into that box, so the caret row
+  // and the board are on screen together; a tap on the board enlarges it.
+  const ledCap = useLedPreviewCap(
+    !baselineDisplay && ledPreview ? pixelBoard : null,
+    splitWorkspace
+      ? { phone: false, stage: previewStage, stickyTop: dockedPreview ? (sheetPickers ? 84 : 64) : chromeHeight }
+      : { phone: true },
+  );
+  const ledCapped = ledCap.binds && pixelBoard !== null;
+  // A phone taps its board to enlarge it; side by side it is only fitted, never captioned.
+  const ledCapTouch = ledCapped && !splitWorkspace;
+  const [ledEnlarged, setLedEnlarged] = useState(false);
+  if (ledEnlarged && !ledCapTouch) setLedEnlarged(false);
+  // 497:81282: "tap again or Back returns": Back fits the board, it never leaves the editor.
+  const fitLedBoard = useCallback(() => setLedEnlarged(false), []);
+  useCloseOnBack(ledEnlarged, fitLedBoard);
+  const ledCaption = (
+    <Text as="p" size="xs" tone="muted" data-testid="led-preview-cap-caption" className="text-center font-mono">
+      {tLed(ledEnlarged ? "boardActualCaption" : "boardFitCaption", { cols: dims.cols, rows: dims.rows })}
+    </Text>
+  );
+  const dockBig = twoColumnBig || phoneBig;
+  const bigPreview = complexEditing.bigBoard || dockBig;
+  const dockViewport = useBoardViewportScroll(previewStage, dims.cols, dockBig);
+  const zoomedIn = complexEditing.bigBoard ? complexEditing.zoom !== "fit" : dockBig && previewMode === "actual";
+  // The Fit height is held only side by side; a phone's board grows at Actual size as before.
+  const holdBoxHeight = zoomedIn && !phoneBig;
+  const [boardBox, setBoardBox] = useState<HTMLElement | null>(null);
+  // The box that clips the board at Actual size (it keeps the Fit height and scrolls).
+  const [boardClip, setBoardClip] = useState<HTMLElement | null>(null);
+  const [fitBoxHeight, setFitBoxHeight] = useState<number | null>(null);
+  useEffect(() => {
+    if (!boardBox || zoomedIn || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setFitBoxHeight(boardBox.getBoundingClientRect().height));
+    observer.observe(boardBox);
+    return () => observer.disconnect();
+  }, [boardBox, zoomedIn]);
+  const { first: firstColumn, last: lastColumn } = complexEditing.bigBoard
+    ? complexEditing.geometry
+    : dockViewport.geometry;
+  // Said once, in the caption line (the kit's own line under the board is hidden for a big board).
+  // F7-4 (c): one caption builder; the board's live region reads these same strings.
+  const captionColumns = useCallback(
+    (first: number, last: number, total: number) => tView("zoomActual", { first, last, total }),
+    [tView],
+  );
+  // F8-4 (505:81849): under 1280 Actual size cuts the bottom too; the caption names
+  // both axes it cuts and leaves out one that fits.
+  const visibleRows = useBoardVisibleRows(boardClip, previewStage, dims.rows, holdBoxHeight && !!fitBoxHeight);
+  const columnsCropped = firstColumn > 1 || lastColumn < dims.cols;
+  const rowsCropped = visibleRows.first > 1 || visibleRows.last < dims.rows;
+  const zoomActualWords =
+    columnsCropped && rowsCropped
+      ? tView("zoomActualBoth", {
+          first: firstColumn,
+          last: lastColumn,
+          total: dims.cols,
+          firstRow: visibleRows.first,
+          lastRow: visibleRows.last,
+          rows: dims.rows,
+        })
+      : rowsCropped
+        ? tView("zoomActualRows", { first: visibleRows.first, last: visibleRows.last, total: dims.rows })
+        : captionColumns(firstColumn, lastColumn, dims.cols);
+  const zoomCropped = columnsCropped || rowsCropped;
+  // F6-5 (474:78212): the words name the control on screen. From 1024 a big
+  // board's zoom is in the View menu; under it, the Fit | Actual size pills, with
+  // a mouse or a finger alike (no "tap").
+  const zoomReadKey = complexEditing.bigBoard ? "zoomReadMouse" : "zoomReadPill";
+  const captionOverview = useCallback(
+    (columns: number) => `${tView("zoomOverview", { columns })} · ${tView(zoomReadKey)}`,
+    [tView, zoomReadKey],
+  );
+  // F7-5: Fit | Actual size only where Fit is smaller than actual size; on a
+  // board that fits (Kitchen, a Note) Actual size changes no rect and no tile.
+  const fitShrinks = useFitShrinks(previewStage);
+  // With both axes cut the map's hint leaves, so the caption stays one line (505:81849).
+  // FABLE-2703: only where the map is drawn (it comes when the columns are cut), and
+  // not with both axes cut, where the caption would run past one line.
+  const dragMapHint = complexEditing.bigBoard && columnsCropped && !rowsCropped;
+  // F8-4 (c): where Fit already is actual size (Den TV at 1440) the caption says
+  // nothing about size: no "Actual size to read" that would change nothing.
+  const captionZoom: CaptionZoomNote | undefined = !bigPreview
+    ? undefined
+    : zoomedIn
+      ? zoomCropped
+        ? {
+            node: (
+              <>
+                {zoomActualWords}
+                {dragMapHint && ` · ${tView("zoomDragMap")}`}
+              </>
+            ),
+            text: [zoomActualWords, dragMapHint && tView("zoomDragMap")].filter(Boolean).join(" · "),
+          }
+        : undefined
+      : fitShrinks
+        ? {
+            node: captionOverview(dims.cols),
+            text: captionOverview(dims.cols),
+          }
+        : undefined;
+  // Under 1024 the header leads with the board, whole: "Kitchen · 22 × 6".
+  const dockTitleText = (
+    <>
+      {/* F8-5 (505:81849): a drop order, not an ellipsis. The size carries its
+          separator and wraps whole onto the line the fixed height clips ("Den TV
+          (Panel)", never "Den TV (Panel) · 3…"); only a name too long alone is cut. */}
+      <Text
+        as="span"
+        size="xs"
+        weight="medium"
+        data-testid="preview-dock-title"
+        className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre leading-4"
+      >
+        {previewBoard?.name && (
+          <Text as="span" size="xs" weight="medium" data-testid="preview-dock-board" className="min-w-0 truncate">
+            {previewBoard.name}
+          </Text>
+        )}
+        <Text as="span" size="xs" weight="medium" data-testid="preview-dock-size" className="shrink-0">
+          {`${previewBoard?.name ? " · " : ""}${dims.cols} × ${dims.rows}`}
+        </Text>
+      </Text>
+    </>
+  );
+  // F8-5: a new page's display picker is the title with a chevron from 640 up, as
+  // from 1024 (not a second icon); a phone keeps its 44 px icon.
+  const titlePicker = dockedPreview && !pageId && !sheetPickers;
+  const dockTitle = (
+    <>
+      <Text as="span" className="sr-only">
+        {`${tTouch("livePreview")} · `}
+      </Text>
+      {titlePicker ? (
+        <PreviewTargetPopover
+          target={previewTargetLabel}
+          variant="title"
+          title={dockTitleText}
+          triggerProps={anchorProps("page-editor.device")}
+        >
+          {previewTargetControls}
+        </PreviewTargetPopover>
+      ) : (
+        dockTitleText
+      )}
+    </>
+  );
+  // F7-4 (c): the board's live region says the caption builder's own strings,
+  // not the kit's "Overview · 34 columns · tap Actual size to read".
+  const viewportLabels = useMemo(
+    () => ({
+      // A note array keeps its Notes ("Overview · 4 notes"): the caption has no words for them.
+      overview: (notes: number | null, columns: number) =>
+        notes === null ? captionOverview(columns) : tBoard("viewportOverviewNotes", { notes }),
+      columns: captionColumns,
+    }),
+    [captionOverview, captionColumns, tBoard],
+  );
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
     ? {
@@ -3501,6 +4380,86 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     panelGrid,
   ]);
   const lineOverflow = useLineOverflow(overflowTarget, dims.cols, !baselineDisplay && !newPageEmpty);
+  // FABLE-2687 M1: the line report of the render that is shown (Sample, Missing, At: the IDE's own).
+  const shownLineReports =
+    !drawMode && formulaIde.previewOverride !== null ? formulaIde.overrideLineReports : previewDiagnostics?.lines;
+  // LED-A (#2694): the hub's width check measures text only; a flow canvas's
+  // cells push a line further, as the canvas render's line report counts.
+  const lineOverflows = canvasOverflows(
+    lineOverflow.overflows,
+    canvases,
+    shownLineReports,
+    templateLines,
+    dims.cols,
+    dims.rows,
+  );
+  // F8-4: the first cut row the pane shows, in its lower half, sends the map to the top.
+  const shownCutRow = lineOverflows
+    .map((overflow) => overflow.line)
+    .find((line) => line >= visibleRows.first && line <= visibleRows.last);
+  const mapAtTop =
+    zoomedIn &&
+    shownCutRow !== undefined &&
+    shownCutRow - visibleRows.first >= (visibleRows.last - visibleRows.first + 1) / 2;
+  // Z-1: what each line measures today splits the hub's verdicts into cut now and can grow.
+  const overflowsNow = useMemo(
+    () =>
+      splitOverflows(
+        lineOverflows,
+        measuredNowWidth(templateLines, (shownPreviewMessage ?? "").split("\n"), shownLineReports, dims.cols),
+        dims.rows,
+      ),
+    [lineOverflows, templateLines, shownPreviewMessage, shownLineReports, dims.cols, dims.rows],
+  );
+  // The render that says what each line measures today (Z-1) has landed for the
+  // lines on screen: a pending render shows "" or the last one, which measure
+  // nothing true.
+  const renderMeasured =
+    !previewMutation.isPending &&
+    (formulaIde.previewOverride !== null ||
+      preview !== null ||
+      !debouncedTemplateLines.some((line) => line.trim().length > 0)) &&
+    debouncedTemplateLines.length === templateLines.length &&
+    debouncedTemplateLines.every((line, index) => line === templateLines[index]);
+  // Until then a line the hub calls too long holds its card's slot as "Checking
+  // line N…", for as long as the Console's first count waits (#2691); past that,
+  // the card goes by the hub's count.
+  const [measureWaitOver, setMeasureWaitOver] = useState(false);
+  useEffect(() => {
+    if (renderMeasured) {
+      setMeasureWaitOver(false);
+      return;
+    }
+    const timer = setTimeout(() => setMeasureWaitOver(true), OVERFLOW_MEASURE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [renderMeasured]);
+  const overflowMeasuring = !renderMeasured && !measureWaitOver;
+  // Y-8: what the cards below the template show, read by the Console through the handle.
+  useEffect(() => {
+    const stopped = stoppedDataWraps(templateLines, lineWrapEnabled, dims.rows, dims.cols, shownLineReports);
+    cardedLinesRef.current = {
+      overflow: overflowsNow.cut.map((overflow) => overflow.line),
+      pastBoard: [...lineOverflow.pastBoard.map((row) => row.line), ...stopped.map((short) => short.line)],
+      grow: overflowsNow.grow.map((line) => ({ line: line.line, now: line.now })),
+      stopped: stopped.map((short) => ({ line: short.line, hidden: short.hidden })),
+      // The Console's flicker (38 → 104 → 38 px after every load): the hub's
+      // check counted a growable line as a problem before the render said so.
+      // Settled for the template on screen: a check of the lines as they were a
+      // beat ago (or of the empty editor before the page loaded) is not one.
+      settled: lineOverflow.settled && renderMeasured,
+    };
+  }, [
+    renderMeasured,
+    overflowsNow,
+    lineOverflow.pastBoard,
+    lineOverflow.settled,
+    shownPreviewMessage,
+    templateLines,
+    lineWrapEnabled,
+    dims.rows,
+    dims.cols,
+    shownLineReports,
+  ]);
   // The lenses describe the board on screen, so they read the shown message
   // (a Sample/Missing/render-at override included), never the live one behind it.
   const renderedRows = useMemo(() => (shownPreviewMessage ?? "").split("\n"), [shownPreviewMessage]);
@@ -3508,7 +4467,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     () => (complexEditing.noteArray ? seamStraddles(renderedRows, notesWide) : []),
     [complexEditing.noteArray, renderedRows, notesWide],
   );
-  const rowBandsEnabled = complexEditing.bigBoard && isXlUp;
+  // Not `bigBoard`, which drawing pauses: the bands stay while drawing, inert
+  // and dimmed with the card, so the text neither moves nor re-wraps (FABLE-2682).
+  // They live in the card's gutter, which decides labels or a rail (FABLE-WALK-4 Y-4).
+  const rowBandsEnabled = complexEditing.ownsZoom;
   const applyTemplateRows = (next: { lines: string[]; alignments: LineAlignment[]; wraps: boolean[] }) => {
     setTemplateInputStarted(true);
     setTemplateLines(next.lines);
@@ -3602,11 +4564,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               className={cn(
                 "bg-background flex-shrink-0 gap-0 px-2 lg:px-4",
                 dockedPreview && "sticky top-0 z-20",
-                // Docked: one fixed height, so the preview docks right under it.
-                dockedPreview ? "h-16 py-1" : "h-14 lg:min-h-16 py-0",
+                // Docked: one fixed height. A phone's second row is the page's state at
+                // full width (FABLE-2684 M3). F8-2 (504:81834): to a finger the state row
+                // is 44 px (Start fresh's target) on every page, new, restored or saved,
+                // so neither the notice nor the first save moves anything: the phone's
+                // header is 96 (6 + 44 buttons + 2 + 44 state row), a coarse tablet's 92.
+                dockedPreview
+                  ? sheetPickers
+                    ? "h-21 py-1 pointer-coarse:h-24 pointer-coarse:pt-1.5 pointer-coarse:pb-0"
+                    : "h-16 py-1 pointer-coarse:h-23"
+                  : "h-14 lg:min-h-16 py-0",
               )}
             >
-              <Flex align="center" className="h-full min-w-0 flex-nowrap gap-1.5">
+              <Flex
+                align="center"
+                className={cn(
+                  "min-w-0 flex-nowrap gap-1.5",
+                  dockedPreview && sheetPickers ? "h-14 pointer-coarse:h-11" : "h-full",
+                )}
+              >
                 {/* The editor's own way back: the section draws no breadcrumb
                 around it (BB-B-4, BB-B-19). "‹ Pages" on desktop (184:159319). */}
                 {dockedPreview ? (
@@ -3669,6 +4645,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     // and both hand the caret back to the template.
                     onFocus={(event) => {
                       nameBeforeEditRef.current = name;
+                      renameCancelledRef.current = false;
                       // A new page's "Untitled page" is selected, so typing replaces it (UX-8-1).
                       if (!pageId && name === untitledName) event.currentTarget.select();
                     }}
@@ -3676,7 +4653,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       if (event.nativeEvent.isComposing) return;
                       if (event.key !== "Enter" && event.key !== "Escape") return;
                       event.preventDefault();
-                      if (event.key === "Escape") setName(nameBeforeEditRef.current);
+                      if (event.key === "Escape") {
+                        // The blur that follows sees the edited name still: it must not save it.
+                        renameCancelledRef.current = true;
+                        setName(nameBeforeEditRef.current);
+                      }
                       focusTemplate();
                     }}
                     // Show the name from its start again once editing ends; a blank name
@@ -3685,6 +4666,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       event.currentTarget.scrollTop = 0;
                       event.currentTarget.scrollLeft = 0;
                       if (!name.trim()) setName(nameBeforeEditRef.current.trim() || untitledName);
+                      else commitRename();
                     }}
                     placeholder={t("pageNamePlaceholder")}
                     enterKeyHint="done"
@@ -3697,15 +4679,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     )}
                   />
                   {dockedPreview ? (
-                    <Text
-                      size="xs"
-                      tone="muted"
-                      className="pointer-events-none block truncate font-mono"
-                      title={sheetPickers ? phoneStateTitle : headerStateTitle}
-                      data-testid="page-editor-save-state"
-                    >
-                      {sheetPickers ? phoneState : headerState}
-                    </Text>
+                    // FABLE-2684 M3: on a phone the state has its own full-width row below.
+                    !sheetPickers && (
+                      <Text
+                        size="xs"
+                        tone="muted"
+                        // A finger's 44 px row on every page (F8-2). With the notice the row
+                        // does not clip: its words truncate in their own span, so Start
+                        // fresh's target is whole.
+                        className={cn(
+                          "pointer-events-none font-mono pointer-coarse:h-11 pointer-coarse:leading-11",
+                          restoredNotice ? "flex min-w-0 items-center" : "block truncate",
+                        )}
+                        title={headerStateTitle}
+                        data-testid="page-editor-save-state"
+                      >
+                        {restoredNotice ? (
+                          <>
+                            <Text as="span" size="xs" className="min-w-0 truncate">
+                              {headerState}
+                            </Text>
+                            <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
+                              {" · "}
+                            </Text>
+                            {startFreshButton("row")}
+                          </>
+                        ) : (
+                          headerState
+                        )}
+                      </Text>
+                    )
                   ) : (
                     // BB-E-13: the mono meta line under the name (Figma 53:137378).
                     <Flex
@@ -3741,14 +4744,39 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           >
                             {headerState}
                           </Text>
+                          {restoredNotice && (
+                            <>
+                              <Text
+                                as="span"
+                                size="xs"
+                                tone="muted"
+                                aria-hidden
+                                className="shrink-0 whitespace-pre font-mono"
+                              >
+                                {" · "}
+                              </Text>
+                              {startFreshButton("line")}
+                            </>
+                          )}
                         </>
                       )}
                       {draftState?.onDiscard && (
                         <Button
-                          variant="link"
+                          variant="ghost"
                           size="sm"
-                          className="h-auto shrink-0 p-0 font-mono text-xs"
-                          onClick={discardRestoredDraft}
+                          // Y-13: a 28 px button (44 on touch), not a 16 px text link.
+                          className="h-7 shrink-0 px-2 font-mono text-xs pointer-coarse:h-11"
+                          // The IDE's one discard (History's too): it says "Draft discarded · Undo" (UX-1-7, X-3).
+                          // It goes with the draft, so focus goes to the template, not <body> (Y-13).
+                          onClick={(event) => {
+                            const button = event.currentTarget;
+                            void Promise.resolve(draftState.onDiscard?.()).finally(() =>
+                              requestAnimationFrame(() => {
+                                const active = document.activeElement;
+                                if (!active || active === document.body || active === button) focusTemplate();
+                              }),
+                            );
+                          }}
                         >
                           {tTouch("discardDraft")}
                         </Button>
@@ -3785,8 +4813,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           // DD-W166: a phone's live page has it in More ("Save draft now").
                           hidden={phoneDraftInMore || undefined}
                           {...(!draftState?.saveDraft && anchorProps("page-editor.save"))}
-                          onClick={draftState?.saveDraft ?? requestSave}
-                          disabled={saveMutation.isPending || stagingActive || !!draftState?.savingDraft}
+                          onClick={requestSaveDraft ?? requestSave}
+                          // Review of #2679 should-fix 4: nothing to save while the draft holds the edits.
+                          disabled={
+                            saveMutation.isPending ||
+                            stagingActive ||
+                            !!draftState?.savingDraft ||
+                            (!!draftState?.saveDraft && !!draftState.draftSavedAt)
+                          }
                           aria-label={draftState?.saveDraft ? tIde("saveDraft") : t("savePageAriaLabel")}
                           aria-keyshortcuts={ariaKeyShortcuts(EDITOR_SHORTCUTS.save)}
                         >
@@ -3802,6 +4836,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       variant="brand"
                       size={dockedPreview ? "touch" : "lg"}
                       className="shrink-0 gap-1.5 px-3 text-sm"
+                      data-slot="page-editor-primary-action"
                       {...(draftState?.saveDraft && anchorProps("page-editor.save"))}
                       disabled={saveMutation.isPending || stagingActive || (!draftState?.saveDraft && !selectedBoardId)}
                       onClick={draftState?.saveDraft ? requestSave : () => requestShowNowRef.current()}
@@ -3813,6 +4848,41 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Flex>
                 </TooltipProvider>
               </Flex>
+              {dockedPreview && sheetPickers && (
+                <Text
+                  size="xs"
+                  tone="muted"
+                  // A finger's 44 px row on every page, 2 px under the buttons (F8-2,
+                  // 504:81834); with the notice the row does not clip, so Start fresh's
+                  // target is whole.
+                  className={cn(
+                    "pointer-events-none block h-5 px-1.5 font-mono leading-5",
+                    "pointer-coarse:mt-0.5 pointer-coarse:h-11 pointer-coarse:leading-11",
+                    restoredNotice && !draftState?.label ? "overflow-visible" : "truncate",
+                  )}
+                  title={phoneStateTitle}
+                  data-testid="page-editor-save-state"
+                >
+                  {restoredNotice && !draftState?.label ? (
+                    // F7-2: the notice and its way out on one line that never wraps;
+                    // where the words cannot fit, "Restored · Start fresh".
+                    <Text as="span" size="xs" className="@container/state-line flex h-full w-full min-w-0 items-center">
+                      <Text as="span" size="xs" className="hidden truncate @min-[19rem]/state-line:inline">
+                        {tHeader("restoredTyping")}
+                      </Text>
+                      <Text as="span" size="xs" className="truncate @min-[19rem]/state-line:hidden">
+                        {tHeader("restoredShort")}
+                      </Text>
+                      <Text as="span" size="xs" aria-hidden className="shrink-0 whitespace-pre">
+                        {" · "}
+                      </Text>
+                      {startFreshButton("phone")}
+                    </Text>
+                  ) : (
+                    phoneState
+                  )}
+                </Text>
+              )}
             </CardHeader>
             <Box className="px-0 lg:px-4">
               {pixelBoard && (
@@ -3857,7 +4927,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     <Box
                       ref={setToolbarContainer}
                       data-slot="page-editor-toolbar"
-                      className={cn("min-w-0 *:rounded-md", richToolbarExpected && "min-h-12.5")}
+                      className={cn(
+                        "min-w-0 *:rounded-md",
+                        richToolbarExpected && "min-h-12.5",
+                        holdToolbar && heldToolbar && "flex flex-col *:flex-1",
+                      )}
+                      style={
+                        holdToolbar && heldToolbar
+                          ? { width: heldToolbar.width, minHeight: heldToolbar.height }
+                          : undefined
+                      }
                     />
                   )}
                   <Box className="ml-auto shrink-0">
@@ -3865,13 +4944,22 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   </Box>
                 </Flex>
               )}
-              {baselineDisplay && (
+              {/* X-6: Plain keeps a toolbar, in the rich tools' box (desktop) or the touch dock. */}
+              {/* FABLE-2684 S4: on touch, Plain keeps the dock, so More and the switch stay put. */}
+              {(baselineDisplay || editorMode === "plain") && (
                 <PlainTemplateToolbar
+                  variant={baselineDisplay ? "baseline" : useTouchToolbar ? "plainTouch" : "plain"}
+                  container={baselineDisplay ? undefined : toolbarContainer}
+                  onCut={() => plainTextRef.current?.cut()}
+                  onCopy={() => plainTextRef.current?.copy()}
+                  onPaste={() => plainTextRef.current?.paste()}
                   canUndo={plainHistory.canUndo}
                   canRedo={plainHistory.canRedo}
                   onUndo={() => plainTextRef.current?.undo()}
                   onRedo={() => plainTextRef.current?.redo()}
                   onInsert={(text) => plainTextRef.current?.insert(text)}
+                  hasSelection={plainSelection}
+                  onFocus={() => plainTextRef.current?.focus()}
                   moreContent={mirrorMoreContent}
                 />
               )}
@@ -3884,13 +4972,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             at every width (BB-B-29). Standalone, the builder keeps it. */}
           <CardContent className={cn("flex flex-col flex-1 min-h-0 px-0 lg:px-4 pt-0", embedded ? "pb-4" : "pb-20")}>
             <Box className="min-w-0">
-              {/* Draft restored notification */}
-              {draftRestored && (
-                <Alert className="bg-info/10 border-info/20">
-                  <AlertDescription className="text-sm">{t("draftRestored")}</AlertDescription>
-                </Alert>
-              )}
-
+              {/* F7-2: a restored new page says so in the state line; no banner row moves the workspace. */}
               {/* One workspace (184:159319; BB-E-7): Explorer | template, Console and
                 Timeline | preview and Inspector. Each column is its own stack (UX-8-3),
                 so nothing that opens in one column moves the other. The Creator IDE
@@ -3911,7 +4993,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       // Below 1280 an open Explorer overlays the template instead (D8).
                       explorerColumn
                       ? "lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
-                      : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+                      : // A board wider than 22 columns keeps 26rem for the template, which
+                        // holds its numbers, a band rail and the columns at the 10 px floor
+                        // (FABLE-2685 M3, 445:72720 draws 34 × 10 px fitting at 1024).
+                        dims.cols > 22
+                        ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
+                        : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                     : "lg:grid-cols-2",
                 )}
               >
@@ -3963,41 +5050,33 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         and Rich | Plain go in as its title, the count and caret are its own,
                         all in one card row (184:159319, UX-3-3). The other editors keep the
                         title row above the field, before it at every width (UX-10-1). */}
-                      {/* Draw mode hides the card, so its title (the shortcut list's anchor) comes out above. */}
-                      {(!templateCardHeader || drawMode) && templateTitle}
+                      {/* Plain's title is in its card (X-6), so the card starts where the rich one does. */}
+                      {!templateCardHeader && !plainCard && templateTitle}
                       {editorMode === "rich" && !baselineDisplay ? (
                         <Box
                           ref={richTemplateContainerRef}
                           data-slot="page-editor-template-card"
                           {...anchorProps("page-editor.template")}
-                          className={cn("relative", rowBandsEnabled && "pl-38")}
+                          className={cn(
+                            "relative",
+                            drawRulerBox &&
+                              "[&_[data-testid=template-ruler-end]]:invisible [&_[data-testid=template-ruler]]:invisible",
+                            // W-9: as tall as the preview card when side by side, drawing or not (X-6).
+                            splitWorkspace && "flex min-h-(--preview-card-h) flex-col",
+                          )}
                         >
-                          {/* The card's header row, right of the band gutter: the shortcut list's anchor. */}
+                          {/* The card's header row: the shortcut list's anchor. */}
                           <Box
                             ref={templateCardAnchorRef}
                             aria-hidden
-                            className={cn(
-                              "pointer-events-none absolute right-0 top-0 h-10",
-                              rowBandsEnabled ? "left-38" : "left-0",
-                            )}
+                            className="pointer-events-none absolute left-0 right-0 top-0 h-10"
                           />
-                          {rowBandsEnabled && (
-                            <Suspense fallback={null}>
-                              <RowBandGutter
-                                enabled
-                                state={{ lines: templateLines, alignments: lineAlignments, wraps: lineWrapEnabled }}
-                                rows={numLines}
-                                editorRootRef={richTemplateContainerRef}
-                                onChange={(next) => applyTemplateRows(next as Parameters<typeof applyTemplateRows>[0])}
-                              />
-                            </Suspense>
-                          )}
                           {/* Template editor with device-specific dimensions */}
                           <Suspense
                             fallback={
                               <TemplateCardPlaceholder
                                 boardLines={numLines}
-                                cardTitle={templateCardHeader && !drawMode ? templateTitle : undefined}
+                                cardTitle={templateCardHeader ? templateTitle : undefined}
                               />
                             }
                           >
@@ -4007,11 +5086,33 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               // No draw mode — it paints flap tiles.
                               <CharsetTemplateEditor
                                 canvasRegions={pixelBoard ? canvases : undefined}
-                                onCanvasActivate={(id) => {
-                                  setEditingSurface("canvases");
+                                // L8-3 (498:81611): a click selects the canvas in place; Enter,
+                                // Space or a double-click open it. Selecting moves no focus (LED-B2).
+                                selectedCanvasId={textCanvasId}
+                                onCanvasActivate={(id, how) => {
+                                  setTextCanvasId(id);
+                                  if (how === "open") setEditingSurface("canvases");
                                   canvasesPanelRef.current?.activateCanvas(id);
+                                  // FABLE-2703: the region goes with the Text surface; focus goes
+                                  // to the canvas's chip, never <body>.
+                                  if (how === "open")
+                                    requestAnimationFrame(() => {
+                                      // Focus left on the hidden region (or dropped to <body>) moves.
+                                      const active = document.activeElement;
+                                      if (
+                                        active &&
+                                        active !== document.body &&
+                                        active.isConnected &&
+                                        !active.closest('[data-slot="charset-editor-host"]')
+                                      )
+                                        return;
+                                      canvasesPanelElement
+                                        ?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')
+                                        ?.focus();
+                                    });
                                 }}
                                 moreContent={mirrorMoreContent}
+                                toolsHidden={canvasBarShown}
                                 charset={editorCharset}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
                                 onChange={handleRichEditorChange}
@@ -4031,11 +5132,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return next;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 boardWidth={dims.cols}
                                 boardLines={numLines}
                                 deviceType={deviceType}
@@ -4045,7 +5145,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               />
                             ) : (
                               <TipTapTemplateEditor
-                                cardTitle={drawMode ? undefined : templateTitle}
+                                className="flex-1"
+                                cardTitle={templateTitle}
+                                cardFooter={newPageEmpty ? starterRow : undefined}
+                                reserveCaptionLine
                                 ref={tipTapRef}
                                 scrollMargin={caretScrollMargin}
                                 value={newPageEmpty ? "" : templateLines.join("\n")}
@@ -4066,11 +5169,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     return newWrapStates;
                                   });
                                 }}
-                                placeholder={
-                                  newPageEmpty
-                                    ? tTouch("emptyPrompt", { board: previewBoard?.name ?? tTouch("thisDisplay") })
-                                    : t("richEditorPlaceholder")
-                                }
+                                // X-14: any empty template asks what the board should say, saved or new.
+                                placeholder={tTouch("emptyPrompt", {
+                                  board: previewBoard?.name ?? tTouch("thisDisplay"),
+                                })}
                                 showAlignmentControls={true}
                                 showToolbar={true}
                                 boardWidth={dims.cols}
@@ -4083,19 +5185,57 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 drawBrush={drawBrush}
                                 onDrawBrushChange={setDrawBrush}
                                 onDrawHistoryEvent={handleDrawHistoryEvent}
+                                boardName={previewBoard?.name}
+                                cutLines={lineOverflows.map((overflow) => overflow.line)}
+                                rowBands={rowBandsEnabled ? { onChange: applyTemplateRows } : undefined}
+                                previewRows={renderedRows}
+                                previewLineReports={shownLineReports}
                                 toolbarContainer={toolbarContainer}
                                 toolbarMoreContent={mirrorMoreContent}
                               />
                             )}
                           </Suspense>
+                          {/* While drawing, the disabled Replay says why on hover (X-6). */}
+                          {drawMode && (
+                            <DisabledToolReasons reasons={{ [tTouch("replay")]: t("finishDrawingToReplay") }} />
+                          )}
+                          {/* X-6: said in the card's own foot, so the caption moves nothing.
+                              F6-5 (474:78212): on a page with a column ruler it takes the
+                              ruler row's box instead, the column numbers giving way. */}
+                          {drawMode && (
+                            <Text
+                              as="p"
+                              size="xs"
+                              tone="muted"
+                              data-slot="page-editor-drawing-caption"
+                              data-in-ruler={drawRulerBox ? "" : undefined}
+                              className={cn(
+                                "pointer-events-none absolute left-3 right-3 truncate",
+                                drawRulerBox ? "flex items-center bg-warning/15 px-2 text-foreground" : "bottom-2",
+                              )}
+                              style={drawRulerBox ? { top: drawRulerBox.top, height: drawRulerBox.height } : undefined}
+                            >
+                              {t(coarseDrawing ? "drawingCaptionTouch" : "drawingCaption")}
+                            </Text>
+                          )}
                         </Box>
                       ) : (
                         <Box
                           ref={plainTemplateContainerRef}
                           data-slot="page-editor-template-card"
                           {...anchorProps("page-editor.template")}
+                          className={cn(
+                            plainCard && "flex flex-col gap-2",
+                            // FABLE-2677: as tall as the preview card when side by side, as Rich is.
+                            plainCard && splitWorkspace && "min-h-(--preview-card-h)",
+                          )}
                         >
                           <PlainTextEditor
+                            // Y-5: one card header in both modes, the title and count inside the card.
+                            header={plainCard ? templateTitle : undefined}
+                            variableSuggestions={plainCard}
+                            onSelectionChange={setPlainSelection}
+                            fill={plainCard && splitWorkspace}
                             ref={plainTextRef}
                             onHistoryChange={setPlainHistory}
                             id="page-template-plain"
@@ -4123,43 +5263,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           />
                         </Box>
                       )}
-                      {newPageEmpty && (
-                        <Stack gap="2">
-                          {!dockedPreview && (
-                            <Text size="sm" tone="muted">
-                              {tTouch("startFrom")}
-                            </Text>
-                          )}
-                          <Flex gap="2" className="flex-col lg:flex-row lg:flex-wrap">
-                            <PlainTemplateVariablePicker
-                              trigger={
-                                <Button variant="outline" size={dockedPreview ? "touch" : "sm"}>
-                                  <Variable />
-                                  {tTouch("insertVariable")}
-                                </Button>
-                              }
-                              onInsert={(text) => {
-                                if (baselineDisplay || editorMode === "plain") plainTextRef.current?.insert(text);
-                                else {
-                                  setTemplateInputStarted(true);
-                                  setTemplateLines([text]);
-                                  requestAnimationFrame(() => {
-                                    richTemplateContainerRef.current
-                                      ?.querySelector<HTMLElement>('[contenteditable="true"]')
-                                      ?.focus();
-                                  });
-                                }
-                              }}
-                            />
-                            <Button asChild variant="outline" size={dockedPreview ? "touch" : "sm"}>
-                              <TextLink href={appUrl("/picks")} className="text-foreground no-underline">
-                                <Sparkles />
-                                {tTouch("browseStaffPicks")}
-                              </TextLink>
-                            </Button>
-                          </Flex>
-                        </Stack>
-                      )}
+                      {/* The starter row; the rich card has it in its quiet area (W-9). */}
+                      {newPageEmpty && !(editorMode === "rich" && !baselineDisplay && !editorCharset) && starterRow}
 
                       {/* Line count warning, only where the editor's own caption is
                       replaced; elsewhere the caption already says it (BB-E-10). */}
@@ -4230,7 +5335,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
                       {/* H4: lines the hub measured past the board's real width. */}
                       <LineOverflowWarnings
-                        overflows={lineOverflow.overflows}
+                        overflows={lineOverflows}
                         pastBoard={lineOverflow.pastBoard}
                         lines={templateLines}
                         rows={dims.rows}
@@ -4239,7 +5344,64 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         touch={useTouchToolbar}
                         wrapped={lineWrapEnabled}
                         onWrap={wrapTemplateLine}
+                        // L8-1: only the flap editor takes the plan as one editor step. An LED
+                        // page's editor (the kit's) has no handle for it yet, so its rows take
+                        // the plan (hostRows): Wrap moves the lines below, as it says.
+                        onWrapLines={
+                          editorCharset
+                            ? undefined
+                            : (lines, measure) => tipTapRef.current?.wrapLines(lines, measure) ?? false
+                        }
+                        onDeletePastLines={
+                          editorCharset ? undefined : () => tipTapRef.current?.deletePastLines() ?? false
+                        }
+                        previewRows={renderedRows}
+                        lineReports={shownLineReports}
+                        cols={dims.cols}
+                        measuring={overflowMeasuring}
+                        hostRows={{
+                          lines: templateLines,
+                          alignments: lineAlignments,
+                          wraps: lineWrapEnabled,
+                          apply: applyTemplateRows,
+                        }}
                       />
+                      {/* L8-2 (498:81611): what a Hide canvas covers, said where the text
+                          is, with the panel's one quiet line and its Flow around. */}
+                      {pixelBoard &&
+                        canvases.map((canvas) => {
+                          const covered =
+                            canvas.text === "flow" ? null : coveredText(canvas.area, boardLines, dims.cols);
+                          if (!covered) return null;
+                          return (
+                            <Flex
+                              key={canvas.id}
+                              align="center"
+                              gap="1"
+                              className="w-fit flex-wrap rounded-md border px-2.5 py-1"
+                              data-testid="text-canvas-covers"
+                            >
+                              <Text size="xs" tone="muted">
+                                {tCanvas(covered.first === covered.last ? "coversLine" : "coversLines", {
+                                  text: covered.text,
+                                  first: covered.first,
+                                  last: covered.last,
+                                })}
+                              </Text>
+                              <Text size="xs" tone="muted" aria-hidden="true">
+                                ·
+                              </Text>
+                              <Button
+                                size="sm"
+                                variant="link"
+                                className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
+                                onClick={() => flowAround(canvas.id)}
+                              >
+                                {tCanvas("textFlow")}
+                              </Button>
+                            </Flex>
+                          );
+                        })}
                       {complexEditing.noteArray && (
                         <Suspense fallback={null}>
                           <NoteSeamSummary straddles={straddles} />
@@ -4252,16 +5414,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   {/* Pixel canvases: edited for an LED pixel board; on any other
                       board a page that has them says why their areas are blank. */}
                   {pixelBoard ? (
-                    <Box hidden={editingSurface !== "canvases"} className="order-1 min-w-0 lg:order-none">
+                    <Box
+                      ref={setCanvasesPanelElement}
+                      hidden={editingSurface !== "canvases"}
+                      data-slot="page-editor-canvases-panel"
+                      data-pan={canvasPan ? "" : undefined}
+                      className={cn(
+                        // Positioned, so the form's sr-only labels are laid out in the editor's
+                        // scroller and never make the document itself scroll (FABLE-2700 must-fix 1).
+                        "relative order-1 min-w-0 lg:order-none",
+                        // Pan (the phone's canvas bar): a finger scrolls the pad, never paints.
+                        "data-pan:[&_[data-testid=pixel-pad]]:pointer-events-none",
+                        // The pad ends above the phone's canvas bar (L1-4, 497:81282).
+                        canvasBarShown && "pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
+                        // A scroll to the pad (the bar's Brush) stops above the bar (must-fix 2).
+                        canvasBarShown &&
+                          "[&_[data-testid=pixel-pad]]:scroll-mb-[calc(4rem+env(safe-area-inset-bottom))]",
+                      )}
+                    >
                       <CanvasesPanel
                         ref={canvasesPanelRef}
                         canvases={canvases}
-                        onChange={setCanvases}
+                        onChange={onPanelCanvasesChange}
                         gridRows={dims.rows}
                         gridCols={dims.cols}
                         board={pixelBoard}
                         issues={canvasIssues}
                         error={canvasError}
+                        // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
+                        // canvas says what it covers: the lines as the board draws them.
+                        templateLines={boardLines}
                       />
                     </Box>
                   ) : (
@@ -4286,7 +5468,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     card reaches, and never over the Inspector under it (BB-E-7). */}
                   <Box
                     data-slot="page-editor-preview-stack"
-                    className="contents md:flex md:min-w-0 md:flex-col md:gap-4 lg:min-h-(--template-card-reach)"
+                    className={cn(
+                      "contents md:flex md:min-w-0 md:flex-col md:gap-4 lg:min-h-(--template-card-reach)",
+                      // L1-3: on the Canvases surface the board stays beside the form at
+                      // every two-column width (768 up); in Text, 768–1023 keeps its
+                      // workbench right under the preview as before.
+                      pixelBoard && editingSurface === "canvases" && "md:min-h-(--template-card-reach)",
+                    )}
                   >
                     {/* Preview is shared by both modes; the dock stays visible below 1024 px. */}
                     <EditorPreview
@@ -4296,21 +5484,42 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       className={cn(
                         "@container/preview order-first lg:order-none min-w-0",
                         dockedPreview
-                          ? "top-16 scroll-mt-16 px-0"
+                          ? !splitWorkspace
+                            ? // F8-1 (503:81624): one column, the header scrolls away and the
+                              // preview docks at the top of the viewport: nothing is painted
+                              // above a docked board.
+                              "top-[env(safe-area-inset-top,0px)] scroll-mt-[env(safe-area-inset-top,0px)] px-0"
+                            : "top-16 scroll-mt-16 px-0 pointer-coarse:top-23 pointer-coarse:scroll-mt-23"
                           : "top-[var(--editor-chrome-h,4rem)] scroll-mt-[var(--editor-chrome-h,4rem)]",
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).
                         dockedPreview && "[@media(max-height:500px)]:static",
+                        // F7-5: at 900 the board's name keeps 14 characters before the controls
+                        // give way. Narrower (768's half-width card, with a new page's picker)
+                        // there is no such room, and View and More must stay in the card (M3).
+                        dockedPreview && "min-[880px]:[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
+                        // FABLE-2703: the title picker's 44 px finger target reaches past the
+                        // title's own line; its text truncates in its own spans.
+                        titlePicker && "pointer-coarse:[&_[data-slot=editor-preview-header]>[id]]:overflow-visible",
                       )}
                       // One stable title (BB-E-5): Sample shows in the switch and the dot, not
-                      // by renaming the card, so the header never reflows.
-                      title={baselineDisplay ? tTouch("plainText") : tTouch("livePreview")}
+                      // by renaming the card, so the header never reflows. F7-5 (482:79136):
+                      // under 1024 the words give way to the board, "Den TV (Panel) · 34 × 14";
+                      // the dot stays and a screen reader still hears "Live preview".
+                      title={
+                        dockedPreview && !baselineDisplay
+                          ? // Kit ask (KIT-ASKS W9-A): EditorPreview's `title` as a ReactNode.
+                            (dockTitle as unknown as string)
+                          : baselineDisplay
+                            ? tTouch("plainText")
+                            : tTouch("livePreview")
+                      }
                       dotStatus={baselineDisplay ? "warning" : (formulaIde.dotStatus ?? "success")}
                       // D3 (DD-W159): a saved page's meta is plain text (its display is
                       // Inspector › Shows on's); a new page's is the target popover. The dock keeps the name.
-                      boardName={dockedPreview ? previewBoard?.name : undefined}
+                      boardName={dockedPreview && baselineDisplay ? previewBoard?.name : undefined}
                       details={
-                        dockedPreview ? undefined : pageId ? (
+                        dockedPreview ? undefined : pageId || drawMode ? (
                           <Text
                             as="span"
                             size="xs"
@@ -4319,13 +5528,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             {...anchorProps("page-editor.device")}
                             title={previewTargetLabel}
                             data-testid="preview-target-meta"
-                            className="block min-w-0 truncate font-mono"
+                            // X-16 (FABLE-2682): a drop order, not an ellipsis. The board name
+                            // leads and stays: it is what the preview is of. The second part
+                            // (the model, or while drawing the paint hint, X-6) carries the
+                            // separator and wraps whole onto the line the fixed height clips.
+                            // Only a name too long for the slot alone is cut, as a last resort.
+                            className="flex h-4 min-w-0 flex-wrap overflow-hidden whitespace-pre font-mono leading-4"
                           >
-                            {previewTargetLabel}
+                            {/* With no name to hold the line, this keeps a part too wide for it
+                                from sitting there cut: flex-wrap never moves a line's only item. */}
+                            {!previewBoard?.name && <Text as="span" size="xs" aria-hidden="true" className="h-4 w-0" />}
+                            {previewBoard?.name && (
+                              <Text as="span" size="xs" data-testid="preview-target-board" className="min-w-0 truncate">
+                                {previewBoard.name}
+                              </Text>
+                            )}
+                            {(drawMode || previewTargetModel) && (
+                              <Text
+                                as="span"
+                                size="xs"
+                                data-testid={drawMode ? "preview-target-hint" : "preview-target-model"}
+                                className="shrink-0"
+                              >
+                                {`${previewBoard?.name ? " · " : ""}${drawMode ? t("drawPaintHint") : previewTargetModel}`}
+                              </Text>
+                            )}
                           </Text>
                         ) : (
                           <PreviewTargetPopover
                             target={previewTargetLabel}
+                            parts={{ name: previewBoard?.name, model: previewTargetModel }}
                             triggerProps={anchorProps("page-editor.device")}
                           >
                             {previewTargetControls}
@@ -4333,13 +5565,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         )
                       }
                       liveAction={
-                        canReplay ? (
+                        showsReplay ? (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={previewReplay.replay}
-                            title={tTouch("replayHint")}
+                            disabled={!canReplay}
+                            title={canReplay ? tTouch("replayHint") : undefined}
                             data-testid="preview-replay"
+                            // The disabled Replay still takes the hover that says why (DisabledToolReasons).
+                            className="disabled:pointer-events-auto disabled:cursor-not-allowed"
                           >
                             <Play aria-hidden />
                             {tTouch("replay")}
@@ -4360,8 +5595,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       }
                       headerAction={
                         // One row (BB-E-5): the meta truncates, the controls never wrap.
-                        <Flex align="center" gap="1" className="shrink-0 flex-nowrap justify-end">
-                          {dockedPreview && !pageId && (
+                        // FABLE-2691 M3: the row is never wider than the card; the View
+                        // label gives way, the picker, pills and More keep their size.
+                        <Flex
+                          align="center"
+                          gap="1"
+                          className="min-w-0 shrink flex-nowrap justify-end [&>*:not([data-testid=preview-data-controls])]:shrink-0"
+                        >
+                          {dockedPreview && !pageId && !titlePicker && (
                             <PreviewTargetPopover
                               target={previewTargetLabel}
                               variant="icon"
@@ -4373,8 +5614,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           {/* UX-4-1: Live | Sample | Missing, the time chip and ⋯ View (DD-W156). */}
                           {!baselineDisplay && (
                             <PreviewHeaderControls
-                              data={formulaIde.view}
-                              zoom={previewZoom}
+                              data={switchesInMenu ? formulaIde.dataView : formulaIde.view}
+                              zoom={complexEditing.ownsZoom || fitShrinks ? previewZoom : null}
+                              zoomKeys={previewZoom}
                               ruler={
                                 complexEditing.bigBoard
                                   ? { on: complexEditing.rulerOpen, onChange: complexEditing.setRulerOpen }
@@ -4386,11 +5628,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   : null
                               }
                               size={dockedPreview ? "touch" : "default"}
+                              switchesInMenu={switchesInMenu}
+                              chips={
+                                baselineDisplay || chipsInMore || switchesInHeader
+                                  ? null
+                                  : { value: chipsShow, onChange: setChipsShow, disabled: editorMode === "plain" }
+                              }
                             />
                           )}
                           {dockedPreview &&
                             !baselineDisplay &&
-                            (editorMode === "plain" || !useTouchToolbar) &&
+                            // Plain keeps the dock (and its More) on touch too (FABLE-2684 S4).
+                            !useTouchToolbar &&
                             (sheetPickers ? (
                               <ToolbarDropdown
                                 label={tToolbar("more")}
@@ -4401,7 +5650,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 {mirrorMoreContent}
                               </ToolbarDropdown>
                             ) : (
-                              <EditorAnchoredTool label={tToolbar("more")} icon={<Ellipsis />}>
+                              // F8-5 (505:81849): More is one line, a word in the header's button style.
+                              <EditorAnchoredTool label={tToolbar("more")} icon={<Ellipsis />} trigger="button">
                                 {() => mirrorMoreContent}
                               </EditorAnchoredTool>
                             ))}
@@ -4413,129 +5663,193 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           <ComplexPreviewRuler complex={complexEditing} />
                         </Suspense>
                       )}
-                      {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
-                      <Flex
-                        justify="center"
-                        {...formulaIde.boardProps}
-                        ref={setPreviewStageElement}
-                        className={cn("relative min-w-0", formulaIde.boardProps.className)}
+                      {/* Enlarged, the board runs past the screen: the way back is said above it. */}
+                      {ledCapTouch && ledEnlarged && ledCaption}
+                      <Box
+                        ref={setBoardBox}
+                        data-slot="preview-board-box"
+                        className={cn(
+                          "relative min-w-0",
+                          // F6-5: while drawing too, or the kit's "Overview · 34 columns" line
+                          // comes back under the board and pushes the card 26 px.
+                          (bigPreview || (drawMode && isBigBoard(dims) && !baselineDisplay)) &&
+                            "[&_[data-slot=board-viewport-indicator]]:hidden",
+                        )}
                       >
-                        {formulaIde.boardOverlay}
-                        {/* H4: where the board cuts a line (BB-E-10, 307:41698). */}
-                        {!drawMode && !baselineDisplay && (
-                          <PreviewCutMarkers
-                            stage={previewStage}
-                            overflows={lineOverflow.overflows}
-                            rows={dims.rows}
-                            cols={dims.cols}
-                            wrapped={lineWrapEnabled}
-                          />
-                        )}
-                        {baselineDisplay ? (
-                          <Alert variant="warning" className="w-full">
-                            <AlertDescription>
-                              <Stack gap="2">
-                                <Text weight="semibold">{tTouch("unknownDisplay")}</Text>
-                                <Text>{tTouch("plainTextOnly")}</Text>
-                                <Box className="rounded-lg border bg-background p-3">
-                                  <Text className="whitespace-pre-wrap font-mono">{editorPreviewMessage}</Text>
-                                </Box>
-                              </Stack>
-                            </AlertDescription>
-                          </Alert>
-                        ) : (
-                          <DrawableBoardPreview
-                            active={drawMode}
-                            onStrokePreview={setStrokePreviewCells}
-                            onStrokeCommit={handleStrokeCommit}
+                        {/* Review of #2688 M3: 10 px under the board, always, for the
+                            "+51 cut off" badge, so it never lies on the caption. */}
+                        <Box
+                          ref={setBoardClip}
+                          className={cn("min-w-0 pb-2.5", holdBoxHeight && fitBoxHeight && "overflow-auto")}
+                          style={holdBoxHeight && fitBoxHeight ? { height: fitBoxHeight } : undefined}
+                        >
+                          {/* One stage element serves 2.9's lenses (previewStage) and 2.10's Inspect (board ref). */}
+                          <Flex
+                            justify="center"
+                            {...formulaIde.boardProps}
+                            ref={setPreviewStageElement}
+                            className={cn("relative min-w-0", formulaIde.boardProps.className)}
                           >
-                            {/* An LED target board previews as its LED matrix; draw
-                            mode hit-tests flap tiles, so it stays on the flaps. */}
-                            <DevicePreview
-                              model={drawMode ? null : previewModel}
-                              ledLayout={previewBoard?.led_layout}
-                              layers={drawMode ? undefined : previewLayers}
-                              message={shownPreviewMessage}
-                              size={dockedPreview ? "sm" : "md"}
-                            >
-                              <ScaledBoardDisplay
-                                message={previewReplay.message}
-                                // D7: edits snap; only Replay flaps.
-                                animate={previewReplay.animate}
-                                isLoading={
-                                  drawMode
-                                    ? false
-                                    : (() => {
-                                        const hasContent = debouncedTemplateLines.some(
-                                          (line) => line.trim().length > 0,
-                                        );
-                                        const isPending = previewMutation.isPending;
-                                        const shouldIgnore = shouldIgnoreNextResponse.current;
-
-                                        if (isTransitioning) return true;
-                                        if (preview !== null) return false;
-                                        if (!hasContent) return false;
-                                        if (shouldIgnore) return false;
-                                        return isPending && hasContent;
-                                      })()
-                                }
-                                isStatic={drawMode}
-                                size={
-                                  complexEditing.ownsZoom ? complexEditing.previewSize : dockedPreview ? "sm" : "md"
-                                }
-                                // Hero layouts settle a board that overflows by a
-                                // little into the pane (tiles stay >= 13 px): a
-                                // Flagship shows whole, Den TV still scrolls (BB-B-11).
-                                layout={dockedPreview ? "phone-hero" : "medium-hero"}
-                                mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
-                                onModeChange={complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode}
-                                // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
-                                showModeToggle={false}
-                                boardType={effectiveBoardColor}
-                                deviceType={deviceType}
-                                code62Glyph={effectiveCode62Glyph}
-                                notesWide={notesWide}
-                                notesTall={notesTall}
-                                gridRows={panelGrid?.rows}
-                                gridCols={panelGrid?.cols}
-                                // DrawableBoardPreview hit-tests strokes through the
-                                // tiles' data-row/data-col attributes; only this
-                                // editor preview opts into emitting them.
-                                emitCellMetadata
+                            {formulaIde.boardOverlay}
+                            {/* H4: where the board cuts a line (BB-E-10, 307:41698). */}
+                            {!drawMode && !baselineDisplay && (
+                              <PreviewCutMarkers
+                                stage={previewStage}
+                                overflows={lineOverflows}
+                                rows={dims.rows}
+                                cols={dims.cols}
+                                wrapped={lineWrapEnabled}
+                                lines={templateLines}
+                                previewRows={renderedRows}
+                                lineReports={shownLineReports}
+                                // F8-3 (W10-B): no cut claim on the board while the card is checking.
+                                measuring={overflowMeasuring}
                               />
-                            </DevicePreview>
-                          </DrawableBoardPreview>
+                            )}
+                            {baselineDisplay ? (
+                              <Alert variant="warning" className="w-full">
+                                <AlertDescription>
+                                  <Stack gap="2">
+                                    <Text weight="semibold">{tTouch("unknownDisplay")}</Text>
+                                    <Text>{tTouch("plainTextOnly")}</Text>
+                                    <Box className="rounded-lg border bg-background p-3">
+                                      <Text className="whitespace-pre-wrap font-mono">{editorPreviewMessage}</Text>
+                                    </Box>
+                                  </Stack>
+                                </AlertDescription>
+                              </Alert>
+                            ) : (
+                              <DrawableBoardPreview
+                                active={drawMode}
+                                onStrokePreview={setStrokePreviewCells}
+                                onStrokeCommit={handleStrokeCommit}
+                              >
+                                {/* An LED target board previews as its LED matrix; draw
+                            mode hit-tests flap tiles, so it stays on the flaps. */}
+                                <LedPreviewCap
+                                  board={ledCapped ? pixelBoard : null}
+                                  height={ledCap.height}
+                                  interactive={ledCapTouch}
+                                  enlarged={ledEnlarged}
+                                  onEnlargedChange={setLedEnlarged}
+                                  label={tLed("boardEnlarge")}
+                                >
+                                  <DevicePreview
+                                    model={drawMode ? null : previewModel}
+                                    ledLayout={previewBoard?.led_layout}
+                                    layers={drawMode ? undefined : previewLayers}
+                                    message={shownPreviewMessage}
+                                    size={dockedPreview ? "sm" : "md"}
+                                  >
+                                    <ScaledBoardDisplay
+                                      message={previewReplay.message}
+                                      // D7: edits snap; only Replay flaps.
+                                      animate={previewReplay.animate}
+                                      isLoading={
+                                        drawMode
+                                          ? false
+                                          : (() => {
+                                              const hasContent = debouncedTemplateLines.some(
+                                                (line) => line.trim().length > 0,
+                                              );
+                                              const isPending = previewMutation.isPending;
+                                              const shouldIgnore = shouldIgnoreNextResponse.current;
+
+                                              if (isTransitioning) return true;
+                                              if (preview !== null) return false;
+                                              if (!hasContent) return false;
+                                              if (shouldIgnore) return false;
+                                              return isPending && hasContent;
+                                            })()
+                                      }
+                                      isStatic={drawMode}
+                                      size={
+                                        complexEditing.ownsZoom
+                                          ? complexEditing.previewSize
+                                          : dockedPreview
+                                            ? "sm"
+                                            : "md"
+                                      }
+                                      // Hero layouts settle a board that overflows by a
+                                      // little into the pane (tiles stay >= 13 px): a
+                                      // Flagship shows whole, Den TV still scrolls (BB-B-11).
+                                      layout={dockedPreview ? "phone-hero" : "medium-hero"}
+                                      mode={complexEditing.ownsZoom ? complexEditing.previewMode : previewMode}
+                                      onModeChange={
+                                        complexEditing.ownsZoom ? complexEditing.setMode : changePreviewMode
+                                      }
+                                      // Zoom is the header's (Fit / Actual, or the View menu): one place (UX-4-2).
+                                      showModeToggle={false}
+                                      // X-16: one caption line at Actual size; the keys are in the shortcut list.
+                                      showHint={false}
+                                      labelOverrides={viewportLabels}
+                                      boardType={effectiveBoardColor}
+                                      deviceType={deviceType}
+                                      code62Glyph={effectiveCode62Glyph}
+                                      notesWide={notesWide}
+                                      notesTall={notesTall}
+                                      gridRows={panelGrid?.rows}
+                                      gridCols={panelGrid?.cols}
+                                      // DrawableBoardPreview hit-tests strokes through the
+                                      // tiles' data-row/data-col attributes; only this
+                                      // editor preview opts into emitting them.
+                                      emitCellMetadata
+                                    />
+                                  </DevicePreview>
+                                </LedPreviewCap>
+                              </DrawableBoardPreview>
+                            )}
+                            {complexEditing.noteArray && (
+                              <Suspense fallback={null}>
+                                <ComplexPreviewSeams complex={complexEditing} />
+                              </Suspense>
+                            )}
+                          </Flex>
+                        </Box>
+                        {/* Z-4: the map floats in the board's lower-right corner, 8 px in. F8-4
+                            (505:81849): when the cut row is in the lower half of the pane it
+                            takes the top-right corner, so the map never sits on the cut. */}
+                        {complexEditing.bigBoard && (
+                          <Box
+                            data-slot="preview-minimap-overlay"
+                            data-corner={mapAtTop ? "top" : "bottom"}
+                            // Review of #2688 M4: the map only, 110 px wide; the caption says
+                            // its title, range and hint.
+                            className={cn(
+                              "absolute right-2 z-10 w-[110px] empty:hidden",
+                              mapAtTop ? "top-2" : "bottom-4.5",
+                              "[&_[data-slot=board-minimap]]:gap-0 [&_[data-slot=board-minimap]]:border-0 [&_[data-slot=board-minimap]]:bg-transparent [&_[data-slot=board-minimap]]:p-0",
+                              "[&_[data-slot=board-minimap]>*:not([data-slot=board-minimap-surface]):not(.sr-only)]:hidden",
+                              "[&_[data-slot=board-minimap-surface]]:w-[110px]",
+                            )}
+                          >
+                            <Suspense fallback={null}>
+                              <ComplexPreviewOverview
+                                complex={complexEditing}
+                                board={{
+                                  message: shownPreviewMessage,
+                                  boardType: effectiveBoardColor,
+                                  deviceType,
+                                  code62Glyph: effectiveCode62Glyph,
+                                  notesWide,
+                                  notesTall,
+                                  gridRows: panelGrid?.rows,
+                                  gridCols: panelGrid?.cols,
+                                }}
+                                minimapId={complexMinimapId}
+                              />
+                            </Suspense>
+                          </Box>
                         )}
-                        {complexEditing.noteArray && (
-                          <Suspense fallback={null}>
-                            <ComplexPreviewSeams complex={complexEditing} />
-                          </Suspense>
-                        )}
-                      </Flex>
-                      {formulaIde.caption}
-                      {complexEditing.bigBoard && (
-                        <Suspense fallback={null}>
-                          <ComplexPreviewOverview
-                            complex={complexEditing}
-                            board={{
-                              message: shownPreviewMessage,
-                              boardType: effectiveBoardColor,
-                              deviceType,
-                              code62Glyph: effectiveCode62Glyph,
-                              notesWide,
-                              notesTall,
-                              gridRows: panelGrid?.rows,
-                              gridCols: panelGrid?.cols,
-                            }}
-                            minimapId={complexMinimapId}
-                          />
-                        </Suspense>
-                      )}
-                      {drawMode && (
-                        <Text tone="muted" size="xs" className="mt-1 text-center">
-                          {t("drawModeHint")}
+                      </Box>
+                      {ledCapTouch && !ledEnlarged && ledCaption}
+                      {/* L1-3: the pinned board says a refused canvas edit is not on it (496:81282). */}
+                      {pixelBoard && canvasError && (
+                        <Text as="p" size="xs" tone="destructive" data-testid="preview-canvas-kept">
+                          {tLed("canvasKeptLastGood")}
                         </Text>
                       )}
+                      {formulaIde.renderCaption(captionZoom)}
 
                       {liveTargetPaused && (
                         <Alert id="live-output-paused-notice" className="mt-2">
@@ -4553,24 +5867,43 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       />
                       {formulaIde.previewFooter}
                       {/* The IDE's status line, in the card's foot (UX-6-2, 184:159319). Its
-                      height is kept before the IDE loads, so the card never grows. */}
+                      height is kept before the IDE loads, so the card never grows: the
+                      saved line's 32 px (its Add to schedule row), not 28 (F6-5). */}
                       {workspaceSlots && splitWorkspace && (
                         <Box
                           ref={workspaceSlots.status}
                           data-slot="page-editor-status-slot"
-                          className="min-h-7 min-w-0"
+                          // F8-2: a finger's 44 px from the first paint, the saved line's row.
+                          className="min-h-8 min-w-0 pointer-coarse:min-h-11"
                         />
                       )}
                     </EditorPreview>
                   </Box>
-                  {/* After the stack, so the sticky preview never travels over it (FABLE-2649). */}
-                  {formulaIde.rightSlot && (
-                    <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
-                      {formulaIde.rightSlot}
+                  {/* The foot of the preview column: the Inspector (desktop). The formula
+                      workbench takes its rect while open (FABLE-WALK-4 Y-6, 448:72407): one
+                      grid cell holds both, the Inspector kept mounted (its tab comes back)
+                      but hidden, so neither column moves. After the stack, so the sticky
+                      preview never travels over it (FABLE-2649). */}
+                  {workspaceSlots && !dockedPreview ? (
+                    <Box data-slot="page-editor-preview-foot" className="grid min-w-0 *:[grid-area:1/1]">
+                      <Box
+                        ref={workspaceSlots.preview}
+                        inert={!!formulaIde.rightSlot}
+                        className={cn("min-w-0", formulaIde.rightSlot && "invisible")}
+                      />
+                      {formulaIde.rightSlot && (
+                        <Box data-slot="page-editor-workbench" className="min-w-0">
+                          {formulaIde.rightSlot}
+                        </Box>
+                      )}
                     </Box>
+                  ) : (
+                    formulaIde.rightSlot && (
+                      <Box data-slot="page-editor-workbench" className="order-2 min-w-0 lg:order-none">
+                        {formulaIde.rightSlot}
+                      </Box>
+                    )
                   )}
-                  {/* The foot of the preview column: the Inspector (desktop). */}
-                  {workspaceSlots && !dockedPreview && <Box ref={workspaceSlots.preview} className="min-w-0" />}
                 </Box>
                 {/* Below 1024 px the IDE stacks under the pair, across both columns (M5). */}
                 {workspaceSlots && dockedPreview && (
@@ -4635,6 +5968,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onReplace={replaceFromBoard}
       />
       {formulaIde.overlays}
+      {canvasBarShown && (
+        <CanvasTouchBar
+          panel={canvasesPanelElement}
+          // LED-B2: the bar drives the form through its handle, not the DOM.
+          controls={canvasesPanelRef}
+          pan={canvasPan}
+          onPanChange={setCanvasPan}
+          onAddText={addTextShape}
+        />
+      )}
     </FormulaIdeContext.Provider>
   );
 });

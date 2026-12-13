@@ -36,172 +36,92 @@ describe("VariablePickerContent", () => {
     });
   });
 
+  // X-8 (07c 437:60609) replaced the identifier chips with rows: label · mono
+  // id · sample, grouped by integration. These assert the same behaviours on
+  // that contract.
+  const option = (id: string) => screen.findByRole("option", { name: new RegExp(id.replace(".", "\\.")) });
+  const search = () => screen.findByPlaceholderText("Search variables...");
+
   it("shows all variables without truncation", async () => {
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      const weatherCategory = screen.getByText(/weather/i);
-      expect(weatherCategory).toBeInTheDocument();
-    });
-
-    const weatherSection = screen.getByText(/weather/i).closest("div")?.parentElement;
-    if (weatherSection) {
-      const variablePills = within(weatherSection).getAllByRole("button");
-      expect(variablePills.length).toBeGreaterThanOrEqual(11);
-    }
-
+    const weather = await screen.findByRole("group", { name: "Weather" });
+    expect(within(weather).getAllByRole("option")).toHaveLength(11);
     expect(screen.queryByText(/\+ \d+ more/i)).not.toBeInTheDocument();
   });
 
   it("filters variables by search query", async () => {
     const user = userEvent.setup();
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search variables...")).toBeInTheDocument();
-    });
-
-    const searchInput = screen.getByPlaceholderText("Search variables...");
-    await user.type(searchInput, "temp");
-
-    await waitFor(() => {
-      const temperaturePill = screen.getByText("temperature");
-      expect(temperaturePill).toBeInTheDocument();
-    });
+    await user.type(await search(), "temp");
+    expect(await option("weather.temperature")).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /datetime\.date/ })).toBeNull();
   });
 
   it("shows all variables when category name matches search", async () => {
     const user = userEvent.setup();
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search variables...")).toBeInTheDocument();
-    });
-
-    const searchInput = screen.getByPlaceholderText("Search variables...");
-    await user.type(searchInput, "weather");
-
-    await waitFor(() => {
-      const weatherCategory = screen.getByText(/weather/i);
-      expect(weatherCategory).toBeInTheDocument();
-    });
-
-    const weatherSection = screen.getByText(/weather/i).closest("div")?.parentElement;
-    if (weatherSection) {
-      const variablePills = within(weatherSection).getAllByRole("button");
-      expect(variablePills.length).toBeGreaterThanOrEqual(11);
-    }
+    await user.type(await search(), "weather");
+    const weather = await screen.findByRole("group", { name: "Weather" });
+    await waitFor(() => expect(within(weather).getAllByRole("option")).toHaveLength(11));
   });
 
   it("shows no results message when search has no matches", async () => {
     const user = userEvent.setup();
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search variables...")).toBeInTheDocument();
-    });
-
-    const searchInput = screen.getByPlaceholderText("Search variables...");
-    await user.type(searchInput, "nonexistentvariable123");
-
-    await waitFor(() => {
-      expect(screen.getByText(/No variables found matching/i)).toBeInTheDocument();
-    });
+    await user.type(await search(), "nonexistentvariable123");
+    expect(await screen.findByText("No variable matches “nonexistentvariable123”")).toBeInTheDocument();
   });
 
   it("calls onInsert when variable is clicked", async () => {
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      const temperaturePill = screen.getByText("temperature");
-      expect(temperaturePill).toBeInTheDocument();
-    });
-
-    const temperaturePill = screen.getByText("temperature");
-    await userEvent.click(temperaturePill);
-
+    await userEvent.click(await option("weather.temperature"));
     expect(mockOnInsert).toHaveBeenCalledWith("{{weather.temperature}}");
   });
 
   it("filters case-insensitively", async () => {
     const user = userEvent.setup();
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search variables...")).toBeInTheDocument();
-    });
-
-    const searchInput = screen.getByPlaceholderText("Search variables...");
-    await user.type(searchInput, "TEMP");
-
-    await waitFor(() => {
-      const temperaturePill = screen.getByText("temperature");
-      expect(temperaturePill).toBeInTheDocument();
-    });
+    await user.type(await search(), "TEMP");
+    expect(await option("weather.temperature")).toBeInTheDocument();
   });
 
   it("matches partial strings in variable names", async () => {
     const user = userEvent.setup();
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search variables...")).toBeInTheDocument();
-    });
-
-    const searchInput = screen.getByPlaceholderText("Search variables...");
-    await user.type(searchInput, "cond");
-
-    await waitFor(() => {
-      const conditionPill = screen.getByText("condition");
-      expect(conditionPill).toBeInTheDocument();
-    });
+    await user.type(await search(), "cond");
+    expect(await option("weather.condition")).toBeInTheDocument();
   });
 
   it("renders preview values from metadata", async () => {
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByText("temperature")).toBeInTheDocument();
-    });
-
-    // The mock metadata for temperature has preview "72"
-    await waitFor(() => {
-      expect(screen.getByText("72")).toBeInTheDocument();
-    });
+    // The mock metadata for condition has preview "Sunny".
+    expect(within(await option("weather.condition")).getByText("Sunny")).toBeInTheDocument();
   });
 
-  it("renders variable groups when defined", async () => {
+  it("orders a plugin's variables by its declared groups", async () => {
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(screen.getByText("temperature")).toBeInTheDocument();
-    });
-
-    // The mock has variable_groups for weather with "Current Conditions"
-    await waitFor(() => {
-      expect(screen.getByText("Current Conditions")).toBeInTheDocument();
-    });
+    // datetime declares Time before Date: time, then date and day.
+    const datetime = (await option("datetime.time")).closest<HTMLElement>('[role="group"]')!;
+    const ids = within(datetime)
+      .getAllByRole("option")
+      .map((row) => row.getAttribute("data-variable"));
+    expect(ids).toEqual(["datetime.time", "datetime.date", "datetime.day"]);
   });
 
-  it("renders group headings for datetime plugin", async () => {
+  it("labels a variable with its description, without the bracketed format", async () => {
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      // datetime mock has groups "Time" and "Date"
-      expect(screen.getByText("Time")).toBeInTheDocument();
-      expect(screen.getByText("Date")).toBeInTheDocument();
-    });
+    expect(within(await option("datetime.time")).getByText("Current time")).toBeInTheDocument();
   });
 
   it("works with no metadata (backward compat)", async () => {
-    // Even without metadata, the component should still render variable pills
+    server.use(
+      http.get("/api/v1/variables", () =>
+        HttpResponse.json({ variables: { datetime: ["time", "day_of_week"] }, max_lengths: {} }),
+      ),
+    );
     render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      // datetime variables should still render
-      expect(screen.getByText("time")).toBeInTheDocument();
-      expect(screen.getByText("date")).toBeInTheDocument();
-    });
+    // No description: the id, humanised, is the label.
+    expect(within(await option("datetime.day_of_week")).getByText("Day of week")).toBeInTheDocument();
   });
 
   it("renders array item fields declared in the map form, with their descriptions", async () => {
@@ -327,10 +247,16 @@ describe("VariablePickerContent", () => {
       useGamesFixture();
       const { container } = render(<VariablePickerContent onInsert={mockOnInsert} />, { wrapper: TestWrapper });
 
-      await screen.findByText("NYY @ BOS");
+      const item = await screen.findByText("NYY @ BOS");
       // Only the picker's own list should scroll; a nested max-height
-      // ScrollArea clipped expanded indexes without letting them scroll.
-      expect(container.querySelectorAll("[data-slot='scroll-area']")).toHaveLength(1);
+      // scroller clipped expanded indexes without letting them scroll.
+      const scrollers: Element[] = [];
+      for (let node = item.parentElement; node && node !== container; node = node.parentElement) {
+        if (/\boverflow-y-auto\b/.test(node.className) || node.getAttribute("data-slot") === "scroll-area") {
+          scrollers.push(node);
+        }
+      }
+      expect(scrollers).toHaveLength(1);
     });
   });
 });

@@ -144,8 +144,8 @@ it.each(["blank response", "request error"])(
     render(<PageBuilder pageId="canvas-only" onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: Wrapper });
     await waitFor(() => expect(api.renderTemplate).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("button", { name: "Canvases" }));
-    fireEvent.change(screen.getByLabelText("Canvas ID"), { target: { value: "intermediate-sky" } });
-    fireEvent.change(screen.getByLabelText("Canvas ID"), { target: { value: "changed-sky" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "intermediate-sky" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "changed-sky" } });
     await settleEditDebounce();
     expect(api.renderTemplate).toHaveBeenCalledTimes(1);
     await act(async () => {

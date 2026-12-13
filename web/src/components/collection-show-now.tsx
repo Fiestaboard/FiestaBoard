@@ -56,12 +56,26 @@ export function CollectionShowNow({ collection, onClose }: { collection: Collect
   return <ShowNow itemId={collection.id} onClose={onClose} />;
 }
 
+interface ShowNowProps {
+  itemId: string;
+  onClose: () => void;
+  /**
+   * The editor's page-scoped step (W-2): only this page, the one question is
+   * how long, no Back to the whole library. The library card's Show now… (X-10).
+   */
+  pageScoped?: boolean;
+  /** The page's name for the scoped title. */
+  pageName?: string;
+  /** After a send, and after the toast's Stop: callers re-read what boards show. */
+  onShown?: () => void;
+}
+
 /**
  * Show a page or collection now: the Home Change Page dialog, opened on the
  * item's duration step for the current display. Resolves the intended display
  * before mounting any actionable send controls.
  */
-export function ShowNow({ itemId, onClose }: { itemId: string; onClose: () => void }) {
+export function ShowNow({ itemId, onClose, pageScoped, pageName, onShown }: ShowNowProps) {
   const { currentBoardId, currentBoard, boards, isLoading } = useCurrentBoard();
   const settings = useBoardSettings();
   const allBoards = settings.data?.boards ?? boards;
@@ -77,10 +91,27 @@ export function ShowNow({ itemId, onClose }: { itemId: string; onClose: () => vo
       />
     );
   }
-  return <ReadyShowNow key={board.id} board={board} itemId={itemId} onClose={onClose} />;
+  return (
+    <ReadyShowNow
+      key={board.id}
+      board={board}
+      itemId={itemId}
+      onClose={onClose}
+      pageScoped={pageScoped}
+      pageName={pageName}
+      onShown={onShown}
+    />
+  );
 }
 
-function ReadyShowNow({ board, itemId, onClose }: { board: BoardInstance; itemId: string; onClose: () => void }) {
+function ReadyShowNow({
+  board,
+  itemId,
+  onClose,
+  pageScoped,
+  pageName,
+  onShown,
+}: ShowNowProps & { board: BoardInstance }) {
   const tn = useTranslations("home.nowShowing");
   // Entry reads are fresh and explicitly scoped even for the primary board.
   // Unknown override/silence state must never become a guessed false value.
@@ -139,6 +170,9 @@ function ReadyShowNow({ board, itemId, onClose }: { board: BoardInstance; itemId
       nextChange={scheduleNextChange(detail.data, new Date())}
       silence={silence.data!.active ? { until: silenceEndsAtLabel(silence.data) } : null}
       initialPageId={itemId}
+      pageScoped={pageScoped}
+      pageName={pageName}
+      onShown={onShown}
     />
   );
 }

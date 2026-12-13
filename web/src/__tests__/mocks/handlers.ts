@@ -848,6 +848,9 @@ export const handlers = [
     });
   }),
 
+  // H9a: the pages that hold a draft. The library asks once for its Draft chips (Z-3).
+  http.get(`${API_BASE}/pages/drafts`, () => HttpResponse.json({ drafts: [] })),
+
   http.get(`${API_BASE}/schedules/active/page`, ({ request }) => {
     const url = new URL(request.url);
     return HttpResponse.json({

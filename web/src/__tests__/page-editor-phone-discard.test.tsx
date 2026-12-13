@@ -50,15 +50,16 @@ function setup() {
 }
 beforeEach(() => media(true));
 
-// BB-B-22 (Figma 316:91801): "Discard changes to <page>?", the saved version
-// stays on the board, Keep editing / Discard changes, and the title clear of X.
+// BB-B-22 (Figma 316:91801): "Discard changes to <page>?", Keep editing /
+// Discard changes, and the title clear of X. This page is new (/pages/new): it
+// has no saved version on a display, so the sheet says it isn't saved (F7-4b).
 it("uses a modal bottom sheet with Keep editing before full-width Discard on phones", async () => {
   const router = setup();
   await act(async () => {
     await router.navigate(-1);
   });
   const dialog = await screen.findByRole("alertdialog", { name: "Discard changes to Kitchen draft?" });
-  expect(within(dialog).getByText(/keep showing the saved version/)).toBeInTheDocument();
+  expect(within(dialog).getByText("This page isn’t saved. If you leave now, it’s gone.")).toBeInTheDocument();
   expect(dialog.querySelector('[data-slot="sheet-header"]')).toHaveClass("pr-12");
   expect(dialog).toHaveAttribute("data-slot", "sheet-content");
   expect(dialog).toHaveAttribute("data-side", "bottom");

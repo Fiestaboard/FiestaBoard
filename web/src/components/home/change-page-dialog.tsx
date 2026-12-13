@@ -41,6 +41,8 @@ import { useLocale, useTranslations } from "@/i18n/translations";
 import type { BoardInstance, Collection, Page, SetTemporaryOverrideRequest } from "@/lib/api";
 import { api, isCollectionId } from "@/lib/api";
 import { pagesCompatibleWithBoard } from "@/lib/board-dimensions";
+import { formatHubClock, useHubTimezone } from "@/lib/edit-time";
+import { showNowToastId } from "@/lib/ide/state-toasts";
 
 import { defaultDurationChoice, DurationStep } from "./duration-step";
 import { boardGeometry, deviceFamilyLabel, HomeBoard } from "./home-board";
@@ -81,6 +83,11 @@ export interface ChangePageDialogProps {
   onShown?: () => void;
   /** Injectable clock, for tests. */
   now?: () => Date;
+  /**
+   * F7-1: say the hold's end on the hub's clock, as the editor's state line and
+   * the library card do. The editor's Show now (`pageScoped`) always does.
+   */
+  hubClock?: boolean;
 }
 
 type Kind = "pages" | "collections";
@@ -117,8 +124,12 @@ export function ChangePageDialog({
   pageName,
   onShown,
   now = () => new Date(),
+  hubClock = false,
 }: ChangePageDialogProps) {
   const t = useTranslations("changePage");
+  const onHubClock = hubClock || pageScoped;
+  const hubTimezone = useHubTimezone(onHubClock && open);
+  const timezone = onHubClock ? hubTimezone : undefined;
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -252,9 +263,11 @@ export function ChangePageDialog({
         revert_mode: "schedule",
       };
       await api.setTemporaryOverride(request);
-      return { picked, pinned: false, paused: board?.paused === true, notSent: false };
+      const until = minutes !== undefined ? new Date(now().getTime() + minutes * 60_000) : null;
+      return { picked, pinned: false, paused: board?.paused === true, notSent: false, until };
     },
-    onSuccess: ({ picked, pinned, paused, notSent }) => {
+    onSuccess: ({ picked, pinned, paused, notSent, ...result }) => {
+      const until = "until" in result ? result.until : null;
       refresh();
       // A pin is sent by its own PUT; an override waits for the display
       // loop's next pass, so nudge that one display (any extra pass after a
@@ -262,7 +275,36 @@ export function ChangePageDialog({
       if (!pinned) nudgeDisplay(board?.id);
       if (notSent) toast.error(t("toastNotSent", { board: displayName }));
       else if (paused) toast.info(t("toastPaused", { page: picked.name, board: displayName }));
-      else toast.success(t("toastShown", { page: picked.name, board: displayName }));
+      else if (pageScoped && !pinned) {
+        // Y-9 (Figma 453:74799): the editor's Show now says until when, and Stop is one tap away.
+        const time = until ? formatHubClock(until, locale, timezone) : null;
+        toast.success(
+          time ? t("toastShownUntil", { board: displayName, time }) : t("toastShownNow", { board: displayName }),
+          {
+            // Z-6: whatever ends the hold (Shows on's Stop, More's Stop, its end) takes this down.
+            id: showNowToastId(board?.id),
+            // FABLE-2684 S2: the only one-tap Stop stays up long enough to reach.
+            duration: 10_000,
+            action: {
+              label: t("toastStop"),
+              onClick: () =>
+                void api
+                  .clearTemporaryOverride(board?.id)
+                  .then(() => {
+                    refresh();
+                    nudgeDisplay(board?.id);
+                    onShown?.();
+                    toast(t("toastStopped", { board: displayName }));
+                    // Focus goes back to the editor's Show now, as Shows on's Stop does (S2).
+                    requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>('[data-slot="page-editor-primary-action"]')?.focus(),
+                    );
+                  })
+                  .catch(() => toast.error(t("toastStopFailed", { board: displayName }))),
+            },
+          },
+        );
+      } else toast.success(t("toastShown", { page: picked.name, board: displayName }));
       onShown?.();
       onOpenChange(false);
     },
@@ -355,6 +397,8 @@ export function ChangePageDialog({
         replacesName={overrideName}
         layout={isPhone ? "grid" : "row"}
         now={now()}
+        timezone={timezone}
+        boardName={displayName}
       />
     </Stack>
   ) : null;
@@ -422,9 +466,8 @@ export function ChangePageDialog({
                   )}
                   <Stack gap="1" className="min-w-0 text-start">
                     <SheetTitle>{scopedTitle ?? selected?.name}</SheetTitle>
-                    <SheetDescription>
-                      {pageScoped ? t("showPageDescription") : t("stepTwo", { board: displayName })}
-                    </SheetDescription>
+                    {/* X-11: from the editor the duration step asks "How long…?"; no subtitle repeats it. */}
+                    {!pageScoped && <SheetDescription>{t("stepTwo", { board: displayName })}</SheetDescription>}
                   </Stack>
                 </Flex>
               </SheetHeader>
@@ -447,9 +490,8 @@ export function ChangePageDialog({
       <DialogContent variant="wide" className="max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>{scopedTitle ?? t("title")}</DialogTitle>
-          <DialogDescription>
-            {pageScoped ? t("showPageDescription") : t("description", { board: displayName })}
-          </DialogDescription>
+          {/* X-11: from the editor the duration step asks "How long…?"; no subtitle repeats it. */}
+          {!pageScoped && <DialogDescription>{t("description", { board: displayName })}</DialogDescription>}
         </DialogHeader>
         <Stack gap="4" className="min-h-0 overflow-y-auto">
           <HomeConnectionNotice />
@@ -512,6 +554,8 @@ function PreviewRow({
             message={data?.message ?? null}
             isLoading={!data}
             size="sm"
+            // X-11: the whole board it is about to show, not 21 of 22 columns and "swipe".
+            fit
           />
         </Flex>
       )}

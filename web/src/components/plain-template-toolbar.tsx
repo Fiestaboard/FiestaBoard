@@ -20,22 +20,32 @@ import {
   Stack,
   Text,
   ToolbarDropdown,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@fiestaboard/ui";
 import { Ellipsis, Palette, Redo2, Sigma, Type, Undo2, Variable } from "lucide-react";
-import { lazy, type ReactElement, type ReactNode, Suspense, useId, useRef, useState } from "react";
+import { lazy, type ReactElement, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { EditorAnchoredTool } from "@/components/editor-tablet-tools";
+import { DisabledToolReasons } from "@/components/tiptap-template-editor/components/disabled-tool-reasons";
 import { useEditorToolbarPortal } from "@/hooks/use-editor-toolbar-portal";
 import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useVisualViewportBottom } from "@/hooks/use-visual-viewport-bottom";
 import { useTranslations } from "@/i18n/translations";
+import { EDITOR_SHORTCUTS, matchesShortcut } from "@/lib/editor-shortcuts";
 import { cn } from "@/lib/utils";
 
 const VariablePickerContent = lazy(() =>
   import("@/components/tiptap-template-editor/components/VariablePickerContent").then((m) => ({
     default: m.VariablePickerContent,
+  })),
+);
+const TemplateEditorToolbar = lazy(() =>
+  import("@/components/tiptap-template-editor/components/TemplateEditorToolbar").then((m) => ({
+    default: m.TemplateEditorToolbar,
   })),
 );
 const FormulaEditorPanel = lazy(() =>
@@ -48,9 +58,12 @@ const FormulaEditorPanel = lazy(() =>
 export function PlainTemplateVariablePicker({
   trigger,
   onInsert,
+  tooltip,
 }: {
   trigger: ReactElement;
   onInsert: (text: string) => void;
+  /** A kit tooltip on the trigger (the Plain toolbar's icon-only Variables, FABLE-2682). */
+  tooltip?: string;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -92,10 +105,22 @@ export function PlainTemplateVariablePicker({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild ref={triggerRef}>
-        {trigger}
-      </PopoverTrigger>
-      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="max-h-[60dvh] overflow-y-auto p-3">
+      {tooltip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild ref={triggerRef}>
+              {trigger}
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild ref={triggerRef}>
+          {trigger}
+        </PopoverTrigger>
+      )}
+      {/* The picker sizes itself (400 px, min(560px, 70vh)) and scrolls its own list (X-8). */}
+      <PopoverContent label={t("variables")} finalFocus={finalFocus} className="w-auto overflow-hidden p-0">
         {content}
       </PopoverContent>
     </Popover>
@@ -110,6 +135,13 @@ export function PlainTemplateToolbar({
   canRedo = false,
   onUndo,
   onRedo,
+  variant = "baseline",
+  container,
+  onCut,
+  onCopy,
+  onPaste,
+  hasSelection = false,
+  onFocus,
 }: {
   onInsert: (text: string) => void;
   moreContent: ReactNode;
@@ -117,6 +149,22 @@ export function PlainTemplateToolbar({
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  /**
+   * `baseline`: a display of unknown type, whose tools depend on it (H3).
+   * `plain`: the Plain editor (X-6, Figma 437:72279), on a fine pointer: the
+   * rich toolbar's box keeps its tools, the ones that insert syntax live and
+   * the rest disabled with "<Tool> works in Rich".
+   */
+  variant?: "baseline" | "plain" | "plainTouch";
+  /** Where the `plain` toolbar goes: the rich toolbar's box in the toolbar row. */
+  container?: Element | null;
+  onCut?: () => void;
+  onCopy?: () => void;
+  onPaste?: () => void;
+  /** The field has a selection: Cut and Copy are live (`plain`). */
+  hasSelection?: boolean;
+  /** Put focus back in the field (`plain`: a picker closed without a pick). */
+  onFocus?: () => void;
 }) {
   const t = useTranslations("templateEditor");
   const tCard = useTranslations("templateCard");
@@ -130,6 +178,8 @@ export function PlainTemplateToolbar({
   const [formulaOpen, setFormulaOpen] = useState(false);
   const formulaTriggerRef = useRef<HTMLButtonElement>(null);
   const insertedFormula = useRef(false);
+  // The labelled toolbar's Formula (Y-5) has no ref here: the dialog returns focus to whatever opened it.
+  const formulaOpener = useRef<HTMLElement | null>(null);
   const openFormula = () => {
     insertedFormula.current = false;
     setFormulaOpen(true);
@@ -143,6 +193,92 @@ export function PlainTemplateToolbar({
         {label}
       </Button>
     );
+  const formulaDialog = (
+    <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
+      <DialogContent
+        finalFocus={() =>
+          insertedFormula.current ? false : (formulaTriggerRef.current ?? formulaOpener.current ?? false)
+        }
+        className="max-h-[90dvh] overflow-y-auto"
+      >
+        <DialogHeader>
+          <DialogTitle>{t("formula")}</DialogTitle>
+        </DialogHeader>
+        <Stack gap="2">
+          <Suspense fallback={<Box />}>
+            <FormulaEditorPanel
+              mode="create"
+              onConfirm={(expression) => {
+                insertedFormula.current = true;
+                setFormulaOpen(false);
+                onInsert(`{{= ${expression} }}`);
+              }}
+            />
+          </Suspense>
+        </Stack>
+      </DialogContent>
+    </Dialog>
+  );
+  // Y-5: Formula's tooltip names its shortcut; in the Plain field it opens the same dialog.
+  useEffect(() => {
+    if (variant !== "plain") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!matchesShortcut(event, EDITOR_SHORTCUTS.insertFormula)) return;
+      const target = event.target as Element | null;
+      if (!(target instanceof HTMLTextAreaElement) || !target.closest('[data-slot="page-editor-template-card"]'))
+        return;
+      event.preventDefault();
+      formulaOpener.current = target;
+      insertedFormula.current = false;
+      setFormulaOpen(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [variant]);
+  if (variant === "plain") {
+    // Y-5 (Figma 437:72279): the Rich toolbar itself, driving the field. The
+    // same tools, names and places; Variable and Formula write syntax, the
+    // rich-only tools stay focusable and say "<Tool> works in Rich".
+    const rich = (tool: string) => t("worksInRich", { tool });
+    return (
+      <>
+        {container && (
+          <Suspense fallback={null}>
+            <TemplateEditorToolbar
+              editor={null}
+              container={container}
+              moreContent={moreContent}
+              plain={{
+                canUndo,
+                canRedo,
+                hasSelection,
+                undo: () => onUndo?.(),
+                redo: () => onRedo?.(),
+                cut: () => onCut?.(),
+                copy: () => onCopy?.(),
+                paste: () => onPaste?.(),
+                insert: onInsert,
+                focus: () => onFocus?.(),
+                openFormula: () => {
+                  formulaOpener.current = document.activeElement as HTMLElement | null;
+                  openFormula();
+                },
+                offReason: {
+                  homeAssistant: rich(t("homeAssistantEntities")),
+                  color: rich(t("toolColor")),
+                  draw: rich(t("toolDraw")),
+                  spacing: rich(tCard("spacing")),
+                  wrap: rich(t("wrap")),
+                  align: rich(t("align")),
+                },
+              }}
+            />
+          </Suspense>
+        )}
+        {formulaDialog}
+      </>
+    );
+  }
   const toolbar = (
     <Flex
       role="group"
@@ -158,8 +294,9 @@ export function PlainTemplateToolbar({
       )}
       style={touch ? { bottom, left, width: "auto" } : undefined}
     >
-      <PlainTemplateVariablePicker trigger={tool(t("variables"), <Variable />)} onInsert={onInsert} />
-      {tool(t("colors"), <Palette />, true)}
+      {/* The same tool names as the rich toolbar at every width (FABLE-2681). */}
+      <PlainTemplateVariablePicker trigger={tool(t("toolVariable"), <Variable />)} onInsert={onInsert} />
+      {tool(t("toolColor"), <Palette />, true)}
       {/* "Spacing", as the rich toolbar calls the same menu (UX-2-4). */}
       {tool(tCard("spacing"), <Type />, true)}
       {touch ? (
@@ -197,35 +334,22 @@ export function PlainTemplateToolbar({
         </EditorAnchoredTool>
       )}
       <Text id={reasonId} size="xs" tone="muted" className={touch ? "sr-only" : undefined}>
-        {tTouch("displayToolsUnavailable")}
+        {variant === "plainTouch"
+          ? [t("toolColor"), tCard("spacing")].map((tool) => t("worksInRich", { tool })).join(" · ")
+          : tTouch("displayToolsUnavailable")}
       </Text>
     </Flex>
   );
   return (
     <>
       {touch ? portal && createPortal(toolbar, portal) : toolbar}
-      <Dialog open={formulaOpen} onOpenChange={setFormulaOpen}>
-        <DialogContent
-          finalFocus={() => (insertedFormula.current ? false : formulaTriggerRef.current)}
-          className="max-h-[90dvh] overflow-y-auto"
-        >
-          <DialogHeader>
-            <DialogTitle>{t("formula")}</DialogTitle>
-          </DialogHeader>
-          <Stack gap="2">
-            <Suspense fallback={<Box />}>
-              <FormulaEditorPanel
-                mode="create"
-                onConfirm={(expression) => {
-                  insertedFormula.current = true;
-                  setFormulaOpen(false);
-                  onInsert(`{{= ${expression} }}`);
-                }}
-              />
-            </Suspense>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      {/* A disabled Undo or Redo says why on hover, as Word does (W-12). */}
+      {!touch && (
+        <DisabledToolReasons
+          reasons={{ [t("undoAriaLabel")]: t("nothingToUndo"), [t("redoAriaLabel")]: t("nothingToRedo") }}
+        />
+      )}
+      {formulaDialog}
     </>
   );
 }

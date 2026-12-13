@@ -72,7 +72,7 @@ test.describe("regression: pages.import-dialog", () => {
     // Dialog mounts with the expected title and a (non-Cancel) Import button.
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await expect(dialog.getByText("Import Page", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Import page", { exact: true })).toBeVisible();
 
     const cancelBtn = dialog.getByRole("button", { name: "Cancel", exact: true });
     // The submit button inside the dialog labelled "Import".

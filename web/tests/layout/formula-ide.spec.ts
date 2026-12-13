@@ -261,28 +261,42 @@ for (const theme of ["light", "dark"] as const) {
         await expect(chip).toContainText("= NICE");
         expect(renders.some((body) => body.diagnostics === true)).toBe(true);
 
-        // H6: Live · Sample · Missing is one radio group (DataSourceSwitch): in the
-        // header on desktop, in the dock's ⋯ More below 1024 px (UX-10-2).
-        const docked = width < 1024;
-        const openMore = async () => {
-          if (docked) await page.getByRole("button", { name: "More", exact: true }).last().click();
+        // H6: Live · Sample · Missing. F6-6 (473:78197): one home per width, the
+        // header's radio group from 1280, View's "Preview data" from 480, and
+        // More's View group under 480.
+        const pick = async (mode: "Live" | "Missing") => {
+          if (width >= 1280) {
+            await page.getByRole("radiogroup", { name: "Preview data" }).getByRole("radio", { name: mode }).click();
+          } else if (width >= 480) {
+            await page.getByTestId("preview-view-menu").click();
+            await page
+              .getByRole("menu")
+              .getByRole("menuitemradio", { name: new RegExp(`^${mode}`) })
+              .click();
+          } else {
+            await page.getByRole("button", { name: "More", exact: true }).last().click();
+            const sources = page.getByRole("radiogroup", { name: "Preview data" });
+            await expect(sources).toBeVisible();
+            expect(await sources.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+            await sources.getByRole("radio", { name: mode }).click();
+            await page.keyboard.press("Escape");
+          }
         };
-        const closeMore = async () => {
-          if (docked) await page.keyboard.press("Escape");
-        };
-        if (docked) {
+        if (width < 1280) {
           const preview = page.locator("#page-editor-preview");
           await expect(preview.getByRole("radiogroup", { name: "Preview data" })).toHaveCount(0);
         }
-        await openMore();
-        const sources = page.getByRole("radiogroup", { name: "Preview data" });
-        await expect(sources).toBeVisible();
-        expect(await sources.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        await sources.getByRole("radio", { name: "Missing" }).click();
-        await closeMore();
+        await pick("Missing");
         const missing = page.getByTestId("missing-values");
-        await expect(missing).toContainText("2 missing");
+        // Z-4, F6-5: every width keeps the caption line, which counts the board's
+        // blanks and opens the card from Details; no card pushes the column.
+        const captionLine = page.locator('#page-editor-preview [data-slot="preview-caption"]');
+        await expect(captionLine).toContainText("Missing data · 3 values are blank");
+        await expect(missing).toHaveCount(0);
+        await captionLine.getByRole("button", { name: "Details" }).click();
+        await expect(missing).toContainText("3 missing");
         await expect(missing).toContainText("weather.temperature");
+        await page.keyboard.press("Escape");
         await expect(chip).toContainText("#REF");
         expect(renders.some((body) => (body.preview as { missing?: string[] })?.missing?.includes("weather"))).toBe(
           true,
@@ -291,18 +305,20 @@ for (const theme of ["light", "dark"] as const) {
         await injectAxe(page);
         await checkA11y(page, "main");
         await page.screenshot({ path: path.join(shots, `impl-${width}-${theme}-missing.png`), fullPage: true });
-        await openMore();
-        await sources.getByRole("radio", { name: "Live" }).click();
-        await closeMore();
+        await pick("Live");
         await expect(missing).toHaveCount(0);
 
         if (width >= 1024) {
           // 04c C1: the chip opens the docked Code editor.
-          await chip.click();
+          // A double-click opens a chip; a click puts the caret before it (F6-1).
+          await chip.dblclick();
           const codeCard = page.getByTestId("formula-code-card");
           await expect(codeCard).toBeVisible();
           await expect(codeCard).toContainText("Formula · line 3");
-          await expect(page.getByTestId("line-produces")).toContainText("Line 3 produces");
+          // Y-6: the result row inside the editor says what the formula puts on the
+          // board; the separate "Line 3 produces" card is gone.
+          await expect(codeCard.getByTestId("formula-result-row")).toContainText(/→ \S+.* · \d+ of \d+ columns/);
+          await expect(page.getByTestId("line-produces")).toHaveCount(0);
           await checkA11y(page, "main");
           await page.screenshot({ path: path.join(shots, `impl-${width}-${theme}-code.png`), fullPage: true });
 
@@ -363,17 +379,18 @@ for (const width of [1280, 1440]) {
     await expect(header).toContainText("Live preview");
     expect(await height()).toBeLessThanOrEqual(40);
 
-    // D3 (DD-W159): a saved page's meta is plain text that truncates; no popup, no size row.
+    // D3 (DD-W159): a saved page's meta is plain text; no popup, no size row.
     await expect(page.getByRole("combobox", { name: "Change board size" })).toHaveCount(0);
     await expect(header.getByTestId("preview-target-trigger")).toHaveCount(0);
     const target = header.getByTestId("preview-target-meta");
     await expect(target).toHaveText("Kitchen board · Flagship 22 × 6");
     await expect(target).toHaveAttribute("title", "Kitchen board · Flagship 22 × 6");
-    const style = await target.evaluate((el) => {
+    // X-16: a drop order, not an ellipsis (editor-header.spec.ts measures it).
+    const style = await target.getByTestId("preview-target-model").evaluate((el) => {
       const cs = getComputedStyle(el);
       return { overflow: cs.textOverflow, size: cs.fontSize, family: cs.fontFamily };
     });
-    expect(style.overflow).toBe("ellipsis");
+    expect(style.overflow).not.toBe("ellipsis");
     // The header meta's 12 px mono (307:46094), not body text.
     expect(style.size).toBe("12px");
     expect(style.family).toMatch(/mono/i);
@@ -391,7 +408,8 @@ for (const width of [1280, 1440]) {
 // Editor UX FP-3 (UX-4-1, UX-4-4, UX-9-3; DD-W156): the header is one 40 px row
 // of `Live | Sample | Missing` and ⋯ View; the caption slot under the board
 // keeps its height in every mode, so nothing moves; Esc leaves Inspect.
-for (const width of [1024, 1440]) {
+// F6-6: under 1280 the modes are in View (editor-view-switches.spec.ts).
+for (const width of [1280, 1440]) {
   test(`calm preview card at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mockEditorApi(page);
@@ -412,8 +430,9 @@ for (const width of [1024, 1440]) {
     const menu = page.getByRole("menu");
     await expect(menu.getByRole("menuitem", { name: "Preview at a time…" })).toBeVisible();
     await expect(menu.getByRole("menuitemcheckbox", { name: /Inspect/ })).toContainText("I");
-    await expect(menu.getByRole("menuitemradio", { name: /Fit/ })).toContainText("F");
-    await expect(menu.getByRole("menuitemradio", { name: /Actual size/ })).toContainText("1");
+    // F7-5 (482:79136): this board fits, so Actual size changes nothing and View has no size.
+    await expect(menu.getByRole("menuitemradio", { name: /^Fit/ })).toHaveCount(0);
+    await expect(menu.getByRole("menuitemradio", { name: /^Actual size/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
     // The caption slot: same place and height in Live, Sample and Inspect.
@@ -518,10 +537,11 @@ for (const width of [900, 1440]) {
     await expect(card).toHaveCount(0);
     await expect(template).toBeFocused();
 
-    // Clicking an existing chip opens the same editor with the caret in its code.
+    // Double-clicking an existing chip opens the same editor with the caret in
+    // its code (F6-1, 470:78167: a single click puts the template's caret before it).
     const chips = page.getByTestId("formula-atom-chip");
     await expect(chips).toHaveCount(1);
-    await chips.first().click();
+    await chips.first().dblclick();
     await expect(card).toBeVisible();
     await expect(card.getByText("Formula · line 3")).toBeVisible();
     await expect(card.getByRole("button", { name: "Update formula" })).toBeVisible();
@@ -542,5 +562,50 @@ for (const width of [900, 1440]) {
     await expect(card).toHaveCount(0);
     await expect(template).toContainText("1 + 1");
     await expect(template).toBeFocused();
+  });
+}
+
+// Editor UX W4-A (FABLE-2661): an Esc pressed while the completion list is
+// still drawn but re-querying (just after typing "(") closes the list and keeps
+// the formula; a cancelled new formula comes back when New formula reopens on
+// the same line; the 640–1023 sheet has one cancel.
+for (const width of [900, 1440]) {
+  test(`formula Esc keeps the draft at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockEditorApi(page);
+    await page.goto(`/tests/layout/formula-ide.html?theme=light`);
+    const template = page.locator('[contenteditable="true"]');
+    await expect(template).toBeVisible();
+    await template.click();
+    await page.keyboard.press("Control+e");
+    const card = page.getByTestId("formula-code-card");
+    await expect(card.locator(".cm-content")).toBeFocused();
+
+    if (width < 1024) {
+      const sheet = page.getByTestId("formula-sheet");
+      await expect(sheet.getByRole("button", { name: "Close" })).toHaveCount(0);
+      await expect(sheet.getByRole("button", { name: "Cancel" })).toBeVisible();
+    }
+
+    await page.keyboard.type("FORMAT");
+    const completions = page.locator(".cm-tooltip-autocomplete");
+    await expect(completions).toBeVisible();
+    // "(" ends the word: the list stays drawn while completion asks again.
+    await page.keyboard.type("(");
+    await page.keyboard.press("Escape");
+    await expect(completions).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+
+    // A second Esc cancels; New formula on the same line brings the draft back.
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(template).toBeFocused();
+    await page.keyboard.press("Control+e");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(");
+    // Typing carries on after the draft (FABLE-2676).
+    await page.keyboard.type("1");
+    await expect(card.locator(".cm-content")).toHaveText("FORMAT(1");
   });
 }

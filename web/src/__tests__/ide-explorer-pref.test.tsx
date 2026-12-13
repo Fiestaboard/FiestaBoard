@@ -1,21 +1,41 @@
 /**
  * Owner decision D2 (BB-E-3): the Explorer opens by default for multi-board
- * (Note array) and big-board (FiestaPanel) pages and starts closed for a
- * single Flagship or Note; the reader's toggle is remembered per board kind.
+ * (Note array) pages and starts closed for a single Flagship or Note; the
+ * reader's toggle is remembered per board kind. Z-7 (FABLE-WALK-5): a
+ * FiestaPanel page starts closed too, so its big board keeps the width.
  */
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { explorerOpenByDefault, useExplorerOpen } from "@/lib/ide/explorer-pref";
 
-beforeEach(() => localStorage.clear());
+/** The viewport: at least 1280 px wide (an Explorer column beside the template) or narrower. */
+function setWide(wide: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: wide && query.includes("min-width: 1280px"),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+const originalMatchMedia = window.matchMedia;
+beforeEach(() => {
+  localStorage.clear();
+  setWide(true);
+});
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+});
 
 describe("explorerOpenByDefault", () => {
   it.each([
     ["flagship", false],
     ["note", false],
     ["note_array", true],
-    ["panel", true],
+    ["panel", false],
   ] as const)("%s → %s", (kind, open) => {
     expect(explorerOpenByDefault(kind)).toBe(open);
   });
@@ -24,6 +44,16 @@ describe("explorerOpenByDefault", () => {
 describe("useExplorerOpen", () => {
   it("follows the default for a kind the reader has not toggled", () => {
     expect(renderHook(() => useExplorerOpen("flagship")).result.current[0]).toBe(false);
+    expect(renderHook(() => useExplorerOpen("note_array")).result.current[0]).toBe(true);
+  });
+
+  // Z-7: Den TV and Frame Art arrived with the Explorer open at 1440 (board 541 → 445 px).
+  it("opens a panel page with the Explorer closed when the reader has not chosen", () => {
+    expect(renderHook(() => useExplorerOpen("panel")).result.current[0]).toBe(false);
+  });
+
+  it("opens a panel page with the Explorer open when the reader left it open", () => {
+    localStorage.setItem("fiestaboard_ide_explorer:panel", "open");
     expect(renderHook(() => useExplorerOpen("panel")).result.current[0]).toBe(true);
   });
 
@@ -61,9 +91,31 @@ describe("useExplorerOpen", () => {
       throw new Error("blocked");
     };
     try {
-      expect(renderHook(() => useExplorerOpen("panel")).result.current[0]).toBe(true);
+      expect(renderHook(() => useExplorerOpen("note_array")).result.current[0]).toBe(true);
     } finally {
       Storage.prototype.getItem = original;
     }
+  });
+
+  // X-4 (a): below 1280 the open Explorer lies over the template, so it never
+  // opens there on arrival: not by default, not from a remembered choice.
+  it("arrives closed below 1280 for a kind that opens by default (X-4 a)", () => {
+    setWide(false);
+    expect(renderHook(() => useExplorerOpen("note_array")).result.current[0]).toBe(false);
+  });
+
+  it("arrives closed below 1280 even when the reader left it open (X-4 a)", () => {
+    localStorage.setItem("fiestaboard_ide_explorer:flagship", "open");
+    setWide(false);
+    expect(renderHook(() => useExplorerOpen("flagship")).result.current[0]).toBe(false);
+  });
+
+  it("does not remember a toggle made below 1280, where the Explorer is an overlay (X-4 a)", () => {
+    setWide(false);
+    const { result } = renderHook(() => useExplorerOpen("panel"));
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    act(() => result.current[1](false));
+    expect(localStorage.getItem("fiestaboard_ide_explorer:panel")).toBeNull();
   });
 });

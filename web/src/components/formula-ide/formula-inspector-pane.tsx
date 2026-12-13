@@ -25,13 +25,29 @@ import {
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 import { useTranslations } from "@/i18n/translations";
+import type { LineDiagnostic } from "@/lib/api/formula-debug";
 import { limitForeach } from "@/lib/formula-ide/fixes";
 import { findLine } from "@/lib/formula-ide/hints";
 import { iterationCount } from "@/lib/formula-ide/pretty";
 import { traceSteps } from "@/lib/formula-ide/trace-steps";
 
-import { clipSummaryKey } from "./line-produces-card";
 import type { WorkbenchProps } from "./workbench-types";
+
+/** The fit report's reason a line lost rows, as a message key. */
+export function clipSummaryKey(line: LineDiagnostic): string | null {
+  switch (line.clip) {
+    case "stopped_by_line":
+      return "clipStoppedByLine";
+    case "board_end":
+      return "clipBoardEnd";
+    case "covered":
+      return "clipCovered";
+    case "beyond_board":
+      return "clipBeyondBoard";
+    default:
+      return null;
+  }
+}
 
 export function FormulaInspectorPane(props: WorkbenchProps) {
   const { focus, setFocus, formula, cell, diagnostics, rendered, traceLoading, traceFailed, iteration } = props;

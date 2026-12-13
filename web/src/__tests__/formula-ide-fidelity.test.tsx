@@ -12,7 +12,6 @@ import { BoardCellHighlight } from "@/components/formula-ide/board-cell-highligh
 import { FormulaCodeCard } from "@/components/formula-ide/formula-code-card";
 import { type FormulaIdeBridge, FormulaIdeContext } from "@/components/formula-ide/formula-ide-context";
 import { FormulaInspectorPane } from "@/components/formula-ide/formula-inspector-pane";
-import { LineProducesCard } from "@/components/formula-ide/line-produces-card";
 import { activeTemplateLine, type OpenFormulaState } from "@/components/formula-ide/use-formula-ide";
 import { WorkbenchHeader } from "@/components/formula-ide/workbench-header";
 import type { WorkbenchProps } from "@/components/formula-ide/workbench-types";
@@ -114,26 +113,6 @@ describe("docked formula panel (BB-FP-15)", () => {
     wrap(<FormulaCodeCard {...props()} />);
     const css = [...document.querySelectorAll("style")].map((style) => style.textContent ?? "").join("\n");
     expect(css).toMatch(/\.cm-scroller\s*\{[^}]*font-family:\s*var\(--font-mono-stack\)/);
-  });
-
-  it("heads the line card in 14 px semibold", () => {
-    render(
-      <LineProducesCard
-        line={{
-          line: 1,
-          first_row: 1,
-          rows_wanted: 1,
-          rows_shown: 1,
-          clip: null,
-          clip_line: null,
-          widest: 6,
-          cut: false,
-          hidden: [],
-        }}
-        rendered={["FRIDAY"]}
-      />,
-    );
-    expect(screen.getByRole("heading", { name: "Line 1 produces" })).toHaveClass("text-sm");
   });
 
   it("tints the template line the IDE is about", () => {

@@ -387,12 +387,15 @@ jobs:
   # instead of every PR that weekend (#2571 broke UI Tests on 2026-11-20/21
   # until #2611 pinned its clock). To stay cheap, a PR runs only the tests
   # `vitest --changed` selects (changed tests plus every test importing a
-  # changed module), both instants back to back on one runner; the full suite
-  # runs when the clock or test setup changes, on changeset-release/* PRs and
-  # nightly on v11 (integration-tests.yml, dispatched by nightly-integration.yml).
+  # changed module), one runner per instant; the full suite runs when the
+  # clock or test setup changes, on changeset-release/* PRs and nightly on v11
+  # (integration-tests.yml, dispatched by nightly-integration.yml). The two
+  # instants used to share one runner: once the full suite took 14.3 minutes
+  # per instant (December 2026, 466 files) the pair outran 25 minutes and was
+  # cancelled with every test green (run 49070211177).
   # Logic and instants: scripts/ci/clock-skew-tests.sh.
   test-ui-clock-skew:
-    name: UI Tests (clock skew)
+    name: UI Tests (clock skew ${{ matrix.instant }})
     runs-on: ubuntu-latest
     needs: detect-changes
     if: >-
@@ -400,6 +403,11 @@ jobs:
       && (needs.detect-changes.outputs.ui == 'true'
           || needs.detect-changes.outputs.shared == 'true')
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # The script's two instants (CLOCK_SKEW_INSTANTS), one per runner.
+        instant: ['2026-11-21T12:00:00Z', '2026-12-31T23:00:00Z']
     env:
       # The year-end instant is a year boundary only in UTC (and east of it).
       TZ: UTC
@@ -425,10 +433,11 @@ jobs:
       env:
         BASE_REF: ${{ github.base_ref }}
         HEAD_REF: ${{ github.head_ref }}
+        CLOCK_SKEW_INSTANTS: ${{ matrix.instant }}
       run: bash scripts/ci/clock-skew-tests.sh
 
   test-ui-layout:
-    name: UI Layout Tests (${{ matrix.shard }}/3)
+    name: UI Layout Tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     needs: detect-changes
     # Same gate as UI Tests: the layout suite covers the same UI paths.
@@ -437,13 +446,16 @@ jobs:
       && (needs.detect-changes.outputs.ui == 'true'
           || needs.detect-changes.outputs.shared == 'true')
     # The serial layout suite took 8-11 minutes on one runner and keeps
-    # growing; each of three shards runs about a third of it. 15 minutes
-    # leaves room for setup, the browser install and a slow runner.
+    # growing; each shard runs a quarter of it. Three shards stopped fitting
+    # in December 2026: with the editor UX stack combined, shard 1/3 took
+    # 11, then 13.5 minutes and was cancelled at 15 with 158 of 196 tests
+    # done (run 49054559532). 15 minutes leaves room for setup, the browser
+    # install and a slow runner.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
 
     steps:
     - uses: actions/checkout@v7
@@ -468,7 +480,7 @@ jobs:
       # Passed through env: a spaced ${{ }} in the command line would read
       # as spec filters to tests/test_e2e_spec_reachability.py.
       env:
-        LAYOUT_SHARD: ${{ matrix.shard }}/3
+        LAYOUT_SHARD: ${{ matrix.shard }}/4
       run: npx playwright test --config tests/layout/playwright.config.ts --shard="$LAYOUT_SHARD"
 
     - name: Preserve browser layout evidence

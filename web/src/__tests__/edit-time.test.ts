@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editTimeTitle, formatEditTime } from "@/lib/edit-time";
+import { editTimeTitle, formatBoardClock, formatEditTime } from "@/lib/edit-time";
 
 const words = {
   justNow: () => "just now",
@@ -43,5 +43,26 @@ describe("formatEditTime (UX-1-3)", () => {
 
   it("titles the time with the full date", () => {
     expect(editTimeTitle(at(7, 16, 27), "en-US")).toBe("Friday, November 27, 2026 at 7:16 AM");
+  });
+});
+
+// F8-6: a time read on the hub's clock says whose clock it is when this device's
+// zone reads it differently ("as of 9:06 PM (Den TV’s time)"), and nothing more
+// when the two agree.
+describe("formatBoardClock (F8-6)", () => {
+  const at = new Date("2026-12-13T05:06:00Z");
+  const suffix = (time: string, board: string) => `${time} (${board}’s time)`;
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const other = device === "Asia/Tokyo" ? "America/Los_Angeles" : "Asia/Tokyo";
+
+  it("names the board's clock when the zones read the instant differently", () => {
+    const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: other }).format(at);
+    expect(formatBoardClock(at, "en-US", other, "Den TV", suffix)).toBe(`${time} (Den TV’s time)`);
+  });
+
+  it("says the time alone where the device's clock agrees, or with no board to name", () => {
+    const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(at);
+    expect(formatBoardClock(at, "en-US", device, "Den TV", suffix)).toBe(time);
+    expect(formatBoardClock(at, "en-US", other, null, suffix)).not.toContain("’s time");
   });
 });

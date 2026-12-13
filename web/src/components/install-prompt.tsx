@@ -71,9 +71,15 @@ export function InstallPrompt() {
   const t = useTranslations("installPrompt");
   const [offer, setOffer] = useState<Offer>(null);
   const deferred = useRef<BeforeInstallPromptEvent | null>(null);
-  // An offer earned in the editor (its first Save) waits for the editor to
-  // be left, so the Saved toast is what that moment shows (316:91196).
+  // Nothing opens in the editor, so the Saved toast is what its first Save
+  // shows (316:91196). An offer earned there is not opened on the way back
+  // either: a sheet over the library after Back reads as a non sequitur
+  // (X-10). The counts stay due, so the next success elsewhere offers it.
   const editing = isEditing(usePathname());
+  const editingRef = useRef(editing);
+  useEffect(() => {
+    editingRef.current = editing;
+  }, [editing]);
   // The offer counts as made (counts restart, 30-day hold) only once it is
   // on screen: one held back in the editor is not spent by a reload there.
   const shownOffer = useRef<Offer>(null);
@@ -110,8 +116,13 @@ export function InstallPrompt() {
         if (!kind) return;
         if (isStandalone() || isPanelPath(window.location.pathname)) return;
         if (!canInstallOnSecureOrigin()) return;
+        // An update to a page outside the editor is the library's Rename… (a
+        // name-only PUT): not the "saved a page" moment, and the offer would
+        // open over its own toast (review S3, FABLE-2678).
+        if (kind === "save" && event.method === "PUT" && !editingRef.current) return;
         const counts = readInstallTrigger();
         if (!recordInstallSuccess(kind)) return;
+        if (editingRef.current) return;
         let next: Offer;
         if (!isSecureOrigin()) {
           next = { kind: "card", state: "needs-https", reason: kind, count: counts.sends + 1 };

@@ -46,6 +46,19 @@ export type BoardViewportProps = Omit<
    * still follows the user's animation and reduced-motion settings.
    */
   animate?: boolean;
+  /**
+   * `false` drops the keyboard / "swipe" hint after the indicator: one caption
+   * line, "Columns 1–28 of 34" (X-16, the editor preview, whose keys the
+   * shortcut list already teaches).
+   */
+  showHint?: boolean;
+  /**
+   * F7-4 (c): words for the indicator and its live region, in place of the
+   * kit's ("Overview · 34 columns · tap Actual size to read"), so a screen
+   * reader hears what the host's caption shows ("overview, 34 columns · Actual
+   * size to read"). Keep the object stable: the viewport is memoised.
+   */
+  labelOverrides?: Partial<Pick<BoardViewportLabels, "overview" | "columns">>;
 };
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -129,14 +142,48 @@ export function useScrollOnlyTabStop(root: HTMLElement | null) {
   }, [root]);
 }
 
+/**
+ * F7-5 (07c 482:79136): whether Fit is smaller than actual size for the board
+ * under `root`, i.e. whether Fit | Actual size changes anything. It reads the
+ * kit's own answer (`data-overflow` on `board-viewport`: the board is wider
+ * than its bezel and not settled into it), which it also uses to draw its own
+ * pills. False for a board that fits (Kitchen, a Note) and where there is no
+ * BoardViewport at all (an LED matrix).
+ */
+export function useFitShrinks(root: HTMLElement | null): boolean {
+  const [shrinks, setShrinks] = useState(false);
+  useEffect(() => {
+    if (!root) {
+      setShrinks(false);
+      return;
+    }
+    // The stage re-renders its tiles on every edit: set only on a change.
+    let last: boolean | null = null;
+    const read = () => {
+      const next = root.querySelector("[data-slot=board-viewport]")?.getAttribute("data-overflow") === "true";
+      if (next === last) return;
+      last = next;
+      setShrinks(next);
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-overflow"] });
+    return () => observer.disconnect();
+  }, [root]);
+  return shrinks;
+}
+
 export const BoardViewport = memo(function BoardViewport({
   flapSpeed,
   regionLabel,
   animate = true,
+  showHint = true,
+  labelOverrides,
   ...props
 }: BoardViewportProps) {
   const chrome = useBoardChrome(flapSpeed);
-  const labels = useBoardViewportLabels(regionLabel);
+  const translated = useBoardViewportLabels(regionLabel);
+  const labels = useMemo(() => ({ ...translated, ...labelOverrides }), [translated, labelOverrides]);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useScrollOnlyTabStop(root);
   return (
@@ -147,7 +194,7 @@ export const BoardViewport = memo(function BoardViewport({
         {...chrome}
         animationsEnabled={chrome.animationsEnabled && animate}
         labels={labels}
-        hint={<BoardViewportHint deviceType={props.deviceType} />}
+        hint={showHint ? <BoardViewportHint deviceType={props.deviceType} /> : undefined}
       />
     </Box>
   );

@@ -197,7 +197,7 @@ describe("PageBuilder formula values on the preview render", () => {
     // Edit the formula's condition in the Plain editor (a real template change),
     // then return to Rich so the chip renders again.
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /plain text/i }));
+    await user.click(screen.getByRole("button", { name: /^Plain$/ }));
     const plain = await screen.findByLabelText(/^template$/i, undefined, { timeout: 5000 });
     const before = liveBodies.length;
     fireEvent.change(plain, {
@@ -205,7 +205,7 @@ describe("PageBuilder formula values on the preview render", () => {
     });
     await waitFor(() => expect(liveBodies.length).toBeGreaterThan(before), { timeout: 5000 });
     expect((liveBodies.at(-1) as { template: string[] }).template[1]).toContain("3 > 2");
-    await user.click(screen.getByRole("button", { name: /rich editor/i }));
+    await user.click(screen.getByRole("button", { name: /^Rich$/ }));
     // The chip shows the value of the edited formula, from the live render.
     expect(await screen.findByTestId("formula-atom-chip", undefined, { timeout: 5000 })).toHaveTextContent("= HOT");
     expect(vi.mocked(api.renderTemplate).mock.calls.length).toBeLessThanOrEqual(1);

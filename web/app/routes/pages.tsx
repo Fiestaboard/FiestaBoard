@@ -3,11 +3,13 @@ import { useCallback, useState } from "react";
 import { Outlet } from "react-router";
 
 import { CreatedPageContext } from "@/components/pages/created-page-context";
+import { LibraryReturnProvider } from "@/components/pages/library-return";
 import { SectionShell } from "@/components/section-shell";
 import { usePages } from "@/hooks/use-board";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useParams, usePathname, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
+import { useDocumentTitle } from "@/lib/document-title";
 
 /**
  * Which page the editor routes are on: "new", an id, or none (the list).
@@ -34,6 +36,7 @@ function useOpenPageId(created: string | null): string | null {
 export function PagesSection({ children }: { children: React.ReactNode }) {
   const t = useTranslations("pages");
   const tCommon = useTranslations("common");
+  const tMeta = useTranslations("metadata");
   const pathname = usePathname();
   // The page this visit to /pages/new created. Forgotten as soon as the route
   // moves on, so the next New Page starts as "new" again.
@@ -51,18 +54,29 @@ export function PagesSection({ children }: { children: React.ReactNode }) {
       }
     : null;
 
+  // X-15: the tab names where the reader is. A page still loading keeps the
+  // section's name rather than flashing "Loading…" or an id into the tab.
+  // (The editor's unsaved-changes "• " needs the builder to report its dirty
+  // state upward; it only exposes it through a ref today.)
+  const tabName = openId === "new" ? tMeta("newPage") : (page?.name ?? t("title"));
+  useDocumentTitle(tMeta("titleFormat", { name: tabName }));
+
+  // Outside the shell: its outlet is keyed by the path, and the library's
+  // return point has to outlive the trip to the editor (X-10).
   return (
-    <SectionShell
-      icon={LayoutGrid}
-      title={t("title")}
-      description={t("description")}
-      href="/pages"
-      detail={detail}
-      fill={detail != null}
-      bare
-    >
-      <CreatedPageContext.Provider value={reportCreated}>{children}</CreatedPageContext.Provider>
-    </SectionShell>
+    <LibraryReturnProvider>
+      <SectionShell
+        icon={LayoutGrid}
+        title={t("title")}
+        description={t("description")}
+        href="/pages"
+        detail={detail}
+        fill={detail != null}
+        bare
+      >
+        <CreatedPageContext.Provider value={reportCreated}>{children}</CreatedPageContext.Provider>
+      </SectionShell>
+    </LibraryReturnProvider>
   );
 }
 

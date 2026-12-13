@@ -19,6 +19,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { DeviceType } from "@/lib/api";
 import { hasOpenOverlay, isTypingTarget } from "@/lib/editor-shortcuts";
 import { useExplorerOpen } from "@/lib/ide/explorer-pref";
+import { jumpToTemplateLine } from "@/lib/ide/jump-to-line";
 import type { TemplateReferences } from "@/lib/ide/references";
 
 import type { CreatorIdeState } from "./use-creator-ide";
@@ -196,10 +197,13 @@ export function IdeExplorer({
   ide,
   pageId,
   references,
+  onJump,
 }: {
   ide: CreatorIdeState;
   pageId: string;
   references: TemplateReferences;
+  /** After a Parts row put the caret on its row: the overlay (< 1280) gets out of the template's way. */
+  onJump?: () => void;
 }) {
   const t = useTranslations("creatorIde");
   const page = ide.pages.find((entry) => entry.id === pageId);
@@ -249,8 +253,15 @@ export function IdeExplorer({
         {parts.length ? (
           <ListRowGroup variant="plain">
             {parts.map((part) => (
+              // X-4 (b): a row is a way to the part, as the Console's and
+              // Inspector's rows are: click or Enter puts the caret on its first row.
               <ListRow
                 key={part.formulas ? "=" : part.name}
+                render={<button type="button" />}
+                className="w-full text-start pointer-coarse:min-h-11"
+                onClick={() => {
+                  if (jumpToTemplateLine(part.rows[0])) onJump?.();
+                }}
                 title={part.formulas ? t("formulasPart") : part.name}
                 description={t(part.rows.length === 1 ? "partRow" : "partRows", { rows: part.rows.join(", ") })}
               />

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useScrollOnlyTabStop } from "@/components/board-viewport";
 import { IdeExplorerToggle, useExplorerOverlayDismiss, useExplorerToggle } from "@/components/ide/ide-explorer";
@@ -32,10 +32,17 @@ const toggleButton = () => screen.getByRole("button", { name: "Explorer" });
 const nav = () => screen.queryByRole("navigation", { name: "Explorer" });
 
 beforeEach(() => localStorage.removeItem("fiestaboard_ide_explorer:flagship"));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("the Explorer toggle", () => {
   it("is one pressed/unpressed button with a constant name, remembered per board kind", () => {
+    // At 1280 px and wider, where the Explorer is a column and a choice is remembered (X-4 a).
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) => ({ matches: query.includes("min-width: 1280px") }) as MediaQueryList,
+    );
     render(<Harness overlay={false} />);
     expect(toggleButton()).toHaveAttribute("aria-pressed", "false");
     expect(nav()).toBeNull();

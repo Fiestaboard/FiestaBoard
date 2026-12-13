@@ -364,9 +364,33 @@ const sonnerToastWatcher = new MutationObserver((records) => {
 });
 sonnerToastWatcher.observe(document.documentElement, { childList: true, subtree: true });
 
+// TipTap's React binding does not destroy an editor when its component
+// unmounts: `useEditor`'s EditorInstanceManager.scheduleDestroy() starts a real
+// 1 ms timer and destroys it then (so a quick remount can keep it). After the
+// last test's cleanup() that timer can fire once Vitest has deleted `window`,
+// and Editor.destroy() fails with "ReferenceError: window is not defined"
+// (seen on integ/editor-ux-w6 @2a1b6dba1). Any file that mounted an editor waits
+// a few ms in afterAll so the destroy runs while jsdom is still here.
+const TIPTAP_DESTROY_MS = 1;
+let sawTipTapEditor = false;
+const tipTapWatcher = new MutationObserver((records) => {
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node instanceof Element && (node.matches(".ProseMirror") || node.querySelector(".ProseMirror"))) {
+        sawTipTapEditor = true;
+        tipTapWatcher.disconnect();
+        return;
+      }
+    }
+  }
+});
+tipTapWatcher.observe(document.documentElement, { childList: true, subtree: true });
+
 afterAll(async () => {
   sonnerToastWatcher.disconnect();
+  tipTapWatcher.disconnect();
   if (sawSonnerToast) await new Promise((resolve) => realSetTimeout(resolve, SONNER_TIMER_MS + 50));
+  else if (sawTipTapEditor) await new Promise((resolve) => realSetTimeout(resolve, TIPTAP_DESTROY_MS + 20));
 });
 
 afterEach(() => {

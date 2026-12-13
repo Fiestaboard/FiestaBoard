@@ -113,7 +113,7 @@ describe("CanvasesPanel", () => {
     render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
     const pad = screen.getByRole("application");
     fireEvent.change(screen.getByLabelText("Hex colour"), { target: { value: "#12ab34" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Canvas ID" }), { target: { value: "renamed" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "renamed" } });
     expect(screen.getByRole("application")).toBe(pad);
     expect(screen.getByLabelText("Hex colour")).toHaveValue("#12ab34");
   });
@@ -152,11 +152,11 @@ describe("CanvasesPanel", () => {
     await user.click(screen.getByRole("tab", { name: "Shapes" }));
     await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Shapes JSON" }), { target: { value: "[{" } });
-    const idInput = screen.getByRole("textbox", { name: "Canvas ID" });
+    const idInput = screen.getByRole("textbox", { name: "Name" });
     fireEvent.change(idInput, { target: { value: "renamed" } });
-    expect(screen.getByRole("textbox", { name: "Canvas ID" })).toBe(idInput);
+    expect(screen.getByRole("textbox", { name: "Name" })).toBe(idInput);
     await user.click(screen.getByRole("button", { name: "Edit canvas sea" }));
-    expect(screen.getAllByRole("textbox", { name: "Canvas ID" })).toHaveLength(1);
+    expect(screen.getAllByRole("textbox", { name: "Name" })).toHaveLength(1);
     expect(screen.getByTestId("canvas-editor-renamed")).not.toBeVisible();
     await user.click(screen.getByRole("button", { name: "Edit canvas renamed" }));
     expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
@@ -207,7 +207,7 @@ describe("CanvasesPanel", () => {
     expect(screen.getByRole("switch", { name: "Edit as JSON" })).toHaveAttribute("aria-checked", "false");
   });
 
-  it("activates another canvas, scrolls and focuses its settings without changing content", async () => {
+  it("activates another canvas and scrolls its settings into view without moving focus or changing content", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
     render(
@@ -221,17 +221,19 @@ describe("CanvasesPanel", () => {
     );
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     scroll.mockClear();
-    await user.click(screen.getByRole("button", { name: "Open sea settings" }));
-    expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveValue("sea");
-    expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveFocus();
+    const opener = screen.getByRole("button", { name: "Open sea settings" });
+    await user.click(opener);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("sea");
+    // L8-3: the caret never lands in the name, so typing can't rename the canvas.
+    expect(opener).toHaveFocus();
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-    expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole("textbox", { name: "Canvas ID" }));
+    expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByRole("textbox", { name: "Name" }));
     expect(spy).not.toHaveBeenCalled();
     scroll.mockClear();
-    await user.click(screen.getByRole("button", { name: "Open sea settings" }));
-    expect(screen.getByRole("textbox", { name: "Canvas ID" })).toHaveFocus();
+    await user.click(opener);
+    expect(opener).toHaveFocus();
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-    expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole("textbox", { name: "Canvas ID" }));
+    expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByRole("textbox", { name: "Name" }));
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -312,11 +314,12 @@ describe("CanvasesPanel", () => {
         ]}
       />,
     );
-    const id = screen.getByRole("textbox", { name: "Canvas ID" });
+    const id = screen.getByRole("textbox", { name: "Name" });
     fireEvent.change(id, { target: { value: "sea" } });
     expect(spy).not.toHaveBeenCalled();
     expect(id).toHaveAttribute("aria-invalid", "true");
-    fireEvent.change(id, { target: { value: "Bad Id" } });
+    // A name gives its id (L8-7); one with no letter or digit gives none.
+    fireEvent.change(id, { target: { value: "!!!" } });
     expect(spy).not.toHaveBeenCalled();
     fireEvent.change(id, { target: { value: "sun" } });
     expect(spy.mock.calls.at(-1)![0].map((c: Canvas) => c.id)).toEqual(["sun", "sea"]);
@@ -458,7 +461,7 @@ describe("CanvasDrawTab (pixel pad)", () => {
     const red = Object.entries(content.palette!).find(([, v]) => v === "#ff0000")![0];
     expect(content.pixels).toEqual([`a${red}${red}${red}`, red.repeat(4)]);
 
-    await user.click(screen.getByRole("button", { name: "Eyedropper" }));
+    await user.click(screen.getByRole("button", { name: "Pick colour" }));
     fireEvent.pointerDown(pad, { clientX: 1, clientY: 1, pointerId: 1 });
     fireEvent.pointerUp(pad, { pointerId: 1 });
     expect(screen.getByLabelText("Hex colour")).toHaveValue("#123456");

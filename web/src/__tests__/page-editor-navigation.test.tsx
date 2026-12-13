@@ -71,23 +71,33 @@ function setup(initialPath = "/pages/edit/page-1") {
   return { router, user: userEvent.setup() };
 }
 
+// The rename ruling (review of #2679): the name saves itself when the field
+// loses focus, and clicking a link is that moment, so a rename alone leaves no
+// unsaved change to guard. Edits that are not saved keep the guard (below).
 it.each(["Pages breadcrumb", "Settings sidebar"])(
-  "keeps a dirty name when cancelling %s, then allows discard",
+  "saves a rename as %s is clicked and leaves without prompting",
   async (link) => {
     const { user } = setup();
     const name = await screen.findByDisplayValue("Weather Page");
     await user.clear(name);
-    await user.type(name, "Unsaved name");
+    await user.type(name, "Renamed page");
     await user.click(screen.getByRole("link", { name: link }));
-    const guard = await screen.findByRole("alertdialog", { name: /^Discard changes( to .*)?\?$/ });
-    expect(guard).toHaveTextContent("Displays keep showing the saved version.");
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect(screen.getByDisplayValue("Unsaved name")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: link }));
-    await user.click(await screen.findByRole("button", { name: "Discard changes" }));
     expect(await screen.findByRole("heading", { name: /destination/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   },
 );
+
+it("keeps a dirty name when cancelling the guard, then allows discard", async () => {
+  const { router, user } = setup();
+  await user.type(await screen.findByDisplayValue("Weather Page"), " changed");
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  const guard = await screen.findByRole("alertdialog", { name: /^Discard changes( to .*)?\?$/ });
+  expect(guard).toHaveTextContent("Displays keep showing the saved version.");
+  await user.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(screen.getByDisplayValue("Weather Page changed")).toBeInTheDocument();
+});
 
 it("blocks history back for unsaved edits", async () => {
   const { router, user } = setup();
@@ -196,9 +206,12 @@ it("leaves after confirming deletion without another discard prompt", async () =
 
 it("guards the legacy query-string editor route too", async () => {
   window.history.replaceState({}, "", "/pages/edit?id=page-1");
-  const { user } = setup("/pages/edit?id=page-1");
+  const { router, user } = setup("/pages/edit?id=page-1");
   await user.type(await screen.findByDisplayValue("Weather Page"), " changed");
-  await user.click(screen.getByRole("link", { name: "Pages breadcrumb" }));
+  // Navigated away without the click that would end the name edit (a click saves a rename).
+  await act(async () => {
+    void router.navigate("/pages");
+  });
   expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(screen.getByDisplayValue("Weather Page changed")).toBeInTheDocument();

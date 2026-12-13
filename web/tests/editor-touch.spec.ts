@@ -5,7 +5,17 @@
 import type { Page } from "@playwright/test";
 import { getViolations, injectAxe } from "axe-playwright";
 
-import { configureBoard, createPage, deletePage, expect, setScheduleEnabled, suppressWizard, test } from "./helpers";
+import {
+  API_URL,
+  authHeaders,
+  configureBoard,
+  createPage,
+  deletePage,
+  expect,
+  setScheduleEnabled,
+  suppressWizard,
+  test,
+} from "./helpers";
 
 const PREVIEW = '[data-slot="editor-preview"]';
 const TOUCH_TOOLS = '[data-slot="editor-toolbar"][data-size="touch"]';
@@ -47,11 +57,11 @@ test.describe("Editor breakpoint contracts with a fine pointer", () => {
     test(`Colors uses ${width < 640 ? "a sheet" : "an anchored picker"} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1024 });
       await openEditor(page);
-      await page.locator(TOUCH_TOOLS).getByRole("button", { name: "Colors", exact: true }).click();
+      await page.locator(TOUCH_TOOLS).getByRole("button", { name: "Color", exact: true }).click();
       const sheet = page.locator('[data-slot="sheet-content"]');
       if (width < 640) {
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByText("Colors", { exact: true }).first()).toBeVisible();
+        await expect(sheet.getByText("Color", { exact: true }).first()).toBeVisible();
       } else {
         await expect(sheet).toHaveCount(0);
         await expect(page.getByRole("listbox", { name: "Color picker" })).toBeVisible();
@@ -70,7 +80,8 @@ test.describe("Editor coarse pointer", () => {
     await openEditor(page);
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await expect(page.locator(PREVIEW)).toHaveAttribute("data-variant", "pane");
-    for (const label of ["Variables", "Colors", "Spacing", "Formula", "More"]) {
+    // One vocabulary with the desktop row (FABLE-2681).
+    for (const label of ["Variable", "Color", "Spacing", "Formula", "More"]) {
       await expect(page.locator(TOUCH_TOOLS).getByRole("button", { name: label, exact: true })).toBeVisible();
     }
   });
@@ -118,26 +129,53 @@ test.describe("Editor phone flows", () => {
     expect(requests).toHaveLength(count);
   });
 
+  // F7-5 (482:79136): Fit | Actual size only where Fit is smaller than actual
+  // size. A Flagship on a phone settles into the dock (Actual size changed no
+  // tile), so it has no toggle; a 3-wide Note array does not fit, so it has one.
+  test("a Flagship that fits the dock has no size toggle", async ({ page }) => {
+    await openEditor(page);
+    await expect(page.locator(`${PREVIEW} [data-slot="board-viewport"]`)).toHaveAttribute("data-overflow", "false");
+    await expect(page.locator(MODE_TOGGLE)).toHaveCount(0);
+  });
+
   test("has one controlled size toggle, opens at Fit, persists Actual size and restores it on reopen", async ({
     page,
   }) => {
-    await openEditor(page);
-    await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
-    const toggle = page.locator(MODE_TOGGLE);
-    // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1).
-    await expect(toggle.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await toggle.getByRole("button", { name: "Actual size", exact: true }).click();
-    await expect(toggle.getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(await page.evaluate(() => sessionStorage.getItem("fiestaboard:boardPreviewMode"))).toBe("actual");
-    await page.reload();
-    await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
-    await expect(page.locator(MODE_TOGGLE).getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const response = await fetch(`${API_URL}/v1/pages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        name: "Touch size toggle array",
+        type: "template",
+        device_type: "note_array",
+        notes_wide: 3,
+        notes_tall: 1,
+        template: ["TOGGLE THIS ARRAY", "", ""],
+      }),
+    });
+    expect(response.ok).toBe(true);
+    const { id } = (await response.json()) as { id: string };
+    try {
+      await openEditor(page, id);
+      await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
+      const toggle = page.locator(MODE_TOGGLE);
+      // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1).
+      await expect(toggle.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await toggle.getByRole("button", { name: "Actual size", exact: true }).click();
+      await expect(toggle.getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(await page.evaluate(() => sessionStorage.getItem("fiestaboard:boardPreviewMode"))).toBe("actual");
+      await page.reload();
+      await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
+      await expect(page.locator(MODE_TOGGLE).getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    } finally {
+      await deletePage(id);
+    }
   });
 
   test("Save persists without sending; Show now saves current edits before activating that page", async ({ page }) => {
@@ -204,7 +242,8 @@ test.describe("Editor phone flows", () => {
       const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Saved to Pages" });
       await expect(toast).toBeVisible();
       await expect(toast.getByRole("button", { name: "Show now", exact: true })).toBeVisible();
-      await expect(toast.getByRole("button", { name: "Add to Schedule", exact: true })).toBeVisible();
+      // F6-7: one line; Add to schedule is on the state line.
+      await expect(toast.getByRole("button", { name: "Add to Schedule", exact: true })).toHaveCount(0);
       expect(activationRequests).toEqual([]);
     } finally {
       if (createdId) await deletePage(createdId);

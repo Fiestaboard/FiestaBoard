@@ -52,15 +52,13 @@ for (const width of [1440, 1280, 1024]) {
     const chrome = await box(page.locator('[data-slot="page-editor-chrome"]'));
     expect(explorer.y).toBeGreaterThanOrEqual(chrome.y + chrome.height - 1);
 
-    // The Console and Timeline are in the template column; the status row and Inspector in the preview column.
+    // The Console is in the template column (no Timeline card until the WeekStrip, X-13);
+    // the status row and Inspector in the preview column.
     const consoleBox = await box(consoleRegion);
-    const week = await box(page.locator('[data-slot="ide-timeline"]'));
     // The card, not the tablist: the kit's tab strip scrolls inside it when narrow.
     const inspectorBox = await box(page.locator("#ide-inspector"));
-    for (const b of [consoleBox, week]) {
-      expect(b.x).toBeGreaterThanOrEqual(template.x - 1);
-      expect(b.x + b.width).toBeLessThanOrEqual(template.x + template.width + 1);
-    }
+    expect(consoleBox.x).toBeGreaterThanOrEqual(template.x - 1);
+    expect(consoleBox.x + consoleBox.width).toBeLessThanOrEqual(template.x + template.width + 1);
     // Under, not beside: the Console starts below the template, the Inspector below the preview card.
     const templateCard = await box(page.locator('[data-slot="page-editor-template-card"]'));
     const previewCard = await box(page.locator('[data-slot="editor-preview"]'));
@@ -212,10 +210,12 @@ for (const width of [1440, 1024]) {
 
 test("a new page on a FiestaPanel display: the first save moves nothing either (BB-E-11)", async ({ page }) => {
   await mockHub(page, { deviceType: "panel", panelBoard: true });
+  // The reader left the Explorer open for panel pages (Z-7: they open with it closed).
+  await page.addInitScript(() => localStorage.setItem("fiestaboard_ide_explorer:panel", "open"));
   await open(page, 1440, "/pages/new");
   const name = page.getByRole("textbox", { name: /page name/i });
   await expect(name).toBeVisible();
-  // The new page adopts the display's kind before it is saved, and so does the Explorer (D2: open for panels).
+  // The new page adopts the display's kind before it is saved, and so does the Explorer (the panel kind's choice).
   await expect(page.getByRole("navigation", { name: "Explorer" })).toBeVisible();
   // The rich editor is lazy-loaded and portals its toolbar into the chrome
   // above the workspace. Measuring before it arrives takes the frame 50px too

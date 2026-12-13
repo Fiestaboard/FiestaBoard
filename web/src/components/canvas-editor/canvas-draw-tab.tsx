@@ -4,9 +4,22 @@
 // canvas (brush, eraser, fill bucket, eyedropper, any RGB colour) that writes
 // the canvas's `content.pixels` + `palette` (design PIXEL_CANVAS.md §5).
 
-import { Box, Button, Flex, Input, Label, Stack, Switch, Text, ToolRail, type ToolRailTool } from "@fiestaboard/ui";
+import {
+  Box,
+  Button,
+  cn,
+  Flex,
+  Input,
+  Label,
+  Stack,
+  Switch,
+  Text,
+  ToolRail,
+  type ToolRailTool,
+  useKbdPlatform,
+} from "@fiestaboard/ui";
 import { Trash2, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type Ref, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import { useCanvasHistory } from "@/components/complex-editing/use-canvas-history";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -21,16 +34,34 @@ import {
   type PixelColor,
   type PixelGrid,
 } from "@/lib/canvas-editing";
+import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcuts";
 
 export type PadTool = "brush" | "eraser" | "fill" | "picker";
 
-const ZOOMS = [2, 4, 6, 8, 12, 16];
+const ZOOMS = [1, 2, 3, 4, 6, 8, 12, 16];
+/** The zoom before the pad has measured its room (and in tests, where nothing is measured). */
+const DEFAULT_ZOOM = 8;
+/** The pad's frame: 1px border + 4px padding each side. */
+const PAD_FRAME = 10;
 
 /** The pad's tools in 04b's Tool rail (`135:140352`); shapes on the pad are not built yet (DD-W). */
 const RAIL_TOOLS: readonly ToolRailTool[] = ["brush", "eraser", "fill", "eyedropper"];
 const toRail = (tool: PadTool): ToolRailTool => (tool === "picker" ? "eyedropper" : tool);
 const fromRail = (tool: ToolRailTool): PadTool => (tool === "eyedropper" ? "picker" : (tool as PadTool));
-const DEFAULT_ZOOM_INDEX = 3;
+
+/**
+ * The pad box's height cap: 28rem, or under half the screen on a short one,
+ * the room between a phone's pinned board and its bar (FABLE-2700). Kept in
+ * step with the box's `max-h-[min(28rem,45svh)]`.
+ */
+const padRoomHeight = () =>
+  Math.min(448, Math.floor((typeof window === "undefined" ? 1000 : window.innerHeight) * 0.45));
+
+/** The largest zoom at which the pad fits its card's width and the room's height (L1-3, FABLE-2700). */
+export function fitZoom(room: number, width: number, roomHeight = Infinity, height = 0): number {
+  const fits = ZOOMS.filter((zoom) => width * zoom <= room - PAD_FRAME && height * zoom <= roomHeight - PAD_FRAME);
+  return Math.min(DEFAULT_ZOOM * 2, fits.at(-1) ?? ZOOMS[0]);
+}
 
 interface CanvasDrawTabProps {
   content: CanvasContent | null | undefined;
@@ -39,18 +70,68 @@ interface CanvasDrawTabProps {
   width: number;
   height: number;
   onContentChange: (content: CanvasContent) => void;
+  /** The pad's tool, when the host holds it (the canvases panel, for the phone bar); else the tab's own. */
+  tool?: PadTool;
+  onToolChange?: (tool: PadTool) => void;
+  /** The pad's history, for the host's Undo and Redo (the phone bar's More). */
+  historyRef?: Ref<DrawHistoryHandle>;
 }
 
+export interface DrawHistoryHandle {
+  undo: () => void;
+  redo: () => void;
+}
+
+/**
+ * The rail is one row above a full-width pad at every width (496:81282), so
+ * the pad keeps its zoom. It wraps rather than scrolls, so Undo and Redo are
+ * always in sight (FABLE-2702 must-fix 3).
+ */
+const RAIL_ROW = "flex-wrap overflow-visible";
+/**
+ * The tools' words beside their icons (L8-7) where the row has room for them
+ * on one line; Undo and Redo stay icons with their names as tooltips, so the
+ * row fits beside a full-width pad. Below that, every tool is an icon. The kit's ToolRail draws icons with an aria-label,
+ * so the label is shown as the button's own text until the kit takes a
+ * labelled rail (LED-K).
+ */
+const LABELLED_RAIL = [
+  "[&_[data-slot=tool-rail-tool]]:w-auto [&_[data-slot=tool-rail-tool]]:gap-2 [&_[data-slot=tool-rail-tool]]:px-2.5",
+  "[&_[data-slot=tool-rail-tool]]:after:text-xs [&_[data-slot=tool-rail-tool]]:after:font-medium",
+  "[&_[data-slot=tool-rail-tool]]:after:content-[attr(aria-label)]",
+].join(" ");
+/** The width the worded tools need on one line (Brush · Eraser · Fill · Pick colour), with room to spare. */
+const WORDS_ROOM = 400;
+
 /** Draw tab: tool bar + pixel pad. Painting writes `pixels`/`palette` and pins `size` to the pad. */
-export function CanvasDrawTab({ content, source, width, height, onContentChange }: CanvasDrawTabProps) {
+export function CanvasDrawTab({
+  content,
+  source,
+  width,
+  height,
+  onContentChange,
+  tool: hostTool,
+  onToolChange,
+  historyRef,
+}: CanvasDrawTabProps) {
   const t = useTranslations("canvasEditor");
   const tRail = useTranslations("complexEditing");
-  const desktop = useMediaQuery("(min-width: 1024px)");
+  const coarse = useMediaQuery("(pointer: coarse)");
   const history = useCanvasHistory(content, onContentChange);
-  const [tool, setTool] = useState<PadTool>("brush");
+  const [ownTool, setOwnTool] = useState<PadTool>("brush");
+  const tool = hostTool ?? ownTool;
+  const setTool = (next: PadTool) => {
+    setOwnTool(next);
+    onToolChange?.(next);
+  };
+  useImperativeHandle(historyRef, () => ({ undo: history.undo, redo: history.redo }), [history.undo, history.redo]);
+  const platform = useKbdPlatform();
   const [color, setColor] = useState("#ff0000");
   const [hexDraft, setHexDraft] = useState("#ff0000");
-  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  // null: fit the pad to its card; a number once the person zooms.
+  const [chosenZoom, setChosenZoom] = useState<number | null>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const gridSwitchId = useId();
@@ -59,8 +140,27 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
 
   const grid = useMemo(() => decodePixels(content, width, height), [content, width, height]);
 
+  useEffect(() => {
+    const element = roomRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const measured = Math.floor(entry?.contentRect.width ?? 0);
+      if (measured > 0) setRoom(measured);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  // Unmeasured (tests, the first frame): words, as at desktop widths.
+  const labelled = room === null || room >= WORDS_ROOM;
+  const zoom = chosenZoom ?? (room ? fitZoom(room, width, padRoomHeight(), height) : DEFAULT_ZOOM);
+  const zoomOut = ZOOMS.filter((z) => z < zoom).at(-1);
+  const zoomIn = ZOOMS.find((z) => z > zoom);
+
+  // One stroke (a drag, a fill, a Space press) is one Undo step: its first
+  // change is recorded, the rest of the stroke rides on it.
+  const recordedStrokeRef = useRef<number | null>(null);
   const commit = useCallback(
-    (next: PixelGrid) => {
+    (next: PixelGrid, stroke?: number) => {
       if (next === grid) return;
       try {
         const references = [content?.background, ...(content?.shapes ?? []).flatMap(Object.values)].filter(
@@ -68,12 +168,18 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
         );
         const { palette, pixels } = encodePixels(next, content?.palette ?? {}, references);
         setError(null);
-        history.commit({ ...(content ?? {}), size: content?.size ?? [width, height], palette, pixels });
+        const nextContent = { ...(content ?? {}), size: content?.size ?? [width, height], palette, pixels };
+        if (stroke !== undefined && recordedStrokeRef.current === stroke) {
+          onContentChange(nextContent);
+          return;
+        }
+        recordedStrokeRef.current = stroke ?? null;
+        history.commit(nextContent);
       } catch {
         setError(t("tooManyColors", { max: MAX_PALETTE_COLORS }));
       }
     },
-    [content, grid, height, history, t, width],
+    [content, grid, height, history, onContentChange, t, width],
   );
 
   const chooseColor = (value: string) => {
@@ -118,8 +224,9 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
             size="icon-sm"
             variant="outline"
             aria-label={t("zoomOut")}
-            disabled={zoomIndex === 0}
-            onClick={() => setZoomIndex((z) => Math.max(0, z - 1))}
+            className="pointer-coarse:size-11"
+            disabled={zoomOut === undefined}
+            onClick={() => zoomOut !== undefined && setChosenZoom(zoomOut)}
           >
             <ZoomOut aria-hidden="true" />
           </Button>
@@ -127,8 +234,9 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
             size="icon-sm"
             variant="outline"
             aria-label={t("zoomIn")}
-            disabled={zoomIndex === ZOOMS.length - 1}
-            onClick={() => setZoomIndex((z) => Math.min(ZOOMS.length - 1, z + 1))}
+            className="pointer-coarse:size-11"
+            disabled={zoomIn === undefined}
+            onClick={() => zoomIn !== undefined && setChosenZoom(zoomIn)}
           >
             <ZoomIn aria-hidden="true" />
           </Button>
@@ -147,40 +255,52 @@ export function CanvasDrawTab({ content, source, width, height, onContentChange 
       <Text size="xs" tone="muted">
         {t("padSize", { width, height })}
       </Text>
-      <Flex gap="3" className={desktop ? "flex-row items-start" : "flex-col"}>
-        <ToolRail
-          className="shrink-0 self-start"
-          orientation={desktop ? "vertical" : "horizontal"}
-          tools={RAIL_TOOLS}
-          selected={toRail(tool)}
-          onSelectedChange={(next) => setTool(fromRail(next))}
-          onUndo={history.undo}
-          onRedo={history.redo}
-          canUndo={history.canUndo}
-          canRedo={history.canRedo}
-          labels={{
-            rail: tRail("railLabel"),
-            tools: t("toolsLabel"),
-            brush: t("toolBrush"),
-            eraser: t("toolEraser"),
-            fill: t("toolFill"),
-            eyedropper: t("toolPicker"),
-            pan: tRail("toolPan"),
-            rectangle: tRail("toolRectangle"),
-            circle: tRail("toolCircle"),
-            text: tRail("toolText"),
-            undo: tRail("undo"),
-            redo: tRail("redo"),
-          }}
-        />
-        <Box className="min-w-0">
+      <Flex gap="3" className="flex-col">
+        <Stack gap="1" className="max-w-full min-w-0 self-start">
+          <ToolRail
+            data-testid="canvas-tool-rail"
+            data-labelled={labelled ? "" : undefined}
+            className={cn(RAIL_ROW, labelled && LABELLED_RAIL)}
+            orientation="horizontal"
+            tools={RAIL_TOOLS}
+            selected={toRail(tool)}
+            onSelectedChange={(next) => setTool(fromRail(next))}
+            onUndo={history.undo}
+            onRedo={history.redo}
+            canUndo={history.canUndo}
+            canRedo={history.canRedo}
+            labels={{
+              rail: tRail("railLabel"),
+              tools: t("toolsLabel"),
+              brush: t("toolBrush"),
+              eraser: t("toolEraser"),
+              fill: t("toolFill"),
+              eyedropper: t("toolPicker"),
+              pan: tRail("toolPan"),
+              rectangle: tRail("toolRectangle"),
+              circle: tRail("toolCircle"),
+              text: tRail("toolText"),
+              undo: tRail("undo"),
+              redo: tRail("redo"),
+            }}
+          />
+          {/* A keyboard's shortcut: not on touch, where the bar's More has Undo. */}
+          {!coarse && (
+            <Text size="xs" tone="muted">
+              {t("undoShortcut", { keys: chordText(primaryChord(EDITOR_SHORTCUTS.undo), platform) })}
+            </Text>
+          )}
+        </Stack>
+        <Box ref={roomRef} className="w-full min-w-0">
           <PixelPad
             grid={grid}
             tool={tool}
             color={color}
-            zoom={ZOOMS[zoomIndex]}
+            zoom={zoom}
             showGrid={showGrid}
             onChange={commit}
+            onUndo={history.undo}
+            onRedo={history.redo}
             onPick={(picked) => {
               if (picked) {
                 setColor(picked);
@@ -207,8 +327,12 @@ interface PixelPadProps {
   /** Screen pixels per canvas pixel. */
   zoom: number;
   showGrid: boolean;
-  onChange: (grid: PixelGrid) => void;
+  /** A changed grid; *stroke* names the stroke it belongs to (one Undo step per stroke). */
+  onChange: (grid: PixelGrid, stroke: number) => void;
   onPick: (color: PixelColor) => void;
+  /** Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (or Ctrl+Y) on the pad: the pad's own history, never the page's fields. */
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 /**
@@ -216,7 +340,7 @@ interface PixelPadProps {
  * keys move a cursor and Space (or Enter) applies the tool there; the
  * cursor's position and colour are announced.
  */
-export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }: PixelPadProps) {
+export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick, onUndo, onRedo }: PixelPadProps) {
   const t = useTranslations("canvasEditor");
   const height = grid.length;
   const width = grid[0]?.length ?? 0;
@@ -227,6 +351,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
   // its own result before the parent re-renders.
   const strokeGridRef = useRef<PixelGrid>(grid);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const strokeRef = useRef(0);
   const hintId = useId();
 
   useEffect(() => {
@@ -283,7 +408,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
         if (continuing) return;
         const next = floodFill(base, x, y, color);
         strokeGridRef.current = next;
-        onChange(next);
+        onChange(next, strokeRef.current);
         return;
       }
       const paint: PixelColor = tool === "eraser" ? null : color;
@@ -317,7 +442,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
       }
       if (!changed) return;
       strokeGridRef.current = next;
-      onChange(next);
+      onChange(next, strokeRef.current);
     },
     [color, grid, height, onChange, onPick, tool, width],
   );
@@ -333,6 +458,16 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
+      // The browser's own undo would step back the last typed field (Columns);
+      // on the pad, Undo is the pad's (LED walk 1, L1-6).
+      e.preventDefault();
+      e.stopPropagation();
+      if (key === "y" || e.shiftKey) onRedo?.();
+      else onUndo?.();
+      return;
+    }
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -347,6 +482,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
     } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       setCursor(at);
+      strokeRef.current += 1;
       apply(at.x, at.y, false);
     }
   };
@@ -355,7 +491,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
 
   return (
     <Stack gap="1">
-      <Box className="max-h-[28rem] max-w-full overflow-auto rounded-md border bg-muted/30 p-1">
+      <Box className="max-h-[min(28rem,45svh)] max-w-full overflow-auto rounded-md border bg-muted/30 p-1">
         <canvas
           ref={canvasRef}
           role="application"
@@ -370,6 +506,7 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick }
           onPointerDown={(e) => {
             paintingRef.current = tool === "brush" || tool === "eraser";
             e.currentTarget.setPointerCapture?.(e.pointerId);
+            strokeRef.current += 1;
             const { x, y } = cellAt(e);
             apply(x, y, false);
           }}
