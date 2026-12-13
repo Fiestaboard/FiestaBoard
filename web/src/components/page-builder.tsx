@@ -1958,26 +1958,18 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     }
   }, [pageId, panelSizedGrid, deviceType, gridRows, gridCols, boardSettings?.boards, currentBoardId, panelTargets]);
 
+  // One debounce for the rows and their flags: a wrap pushes the rows and sets
+  // the wrap in separate updates, and three timers let the hub check (and the
+  // render) see the pushed rows with the old flags, a state the editor never
+  // showed (editor-wrap-truth X-1 read wrap: false for the wrapped rows).
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedTemplateLines(templateLines);
-    }, 150);
-    return () => clearTimeout(timeoutId);
-  }, [templateLines]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
       setDebouncedLineAlignments(lineAlignments);
-    }, 150);
-    return () => clearTimeout(timeoutId);
-  }, [lineAlignments]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
       setDebouncedLineWrapEnabled(lineWrapEnabled);
     }, 150);
     return () => clearTimeout(timeoutId);
-  }, [lineWrapEnabled]);
+  }, [templateLines, lineAlignments, lineWrapEnabled]);
 
   // Canvases preview a little later than text: a paint stroke sends many edits.
   useEffect(() => {
