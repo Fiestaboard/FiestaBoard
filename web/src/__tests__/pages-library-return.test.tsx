@@ -4,7 +4,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentBoardProvider } from "@/components/current-board-context";
@@ -134,6 +134,55 @@ describe("Back to the library (X-10)", () => {
     const alpha = await card("Alpha");
     await waitFor(() => expect(alpha).toHaveFocus());
     expect(screen.queryByText("Bravo")).not.toBeInTheDocument();
+  });
+
+  // FABLE-2693 must-fix 2: on a phone the library came back while its list still held the
+  // deleted page; the section shell focused that stale card, which then unmounted, and
+  // focus fell to BODY. Focus waits for the list without it and lands on a card that stays.
+  it("after a delete in the editor, never leaves focus on the deleted page's stale card", async () => {
+    server.use(
+      http.delete("/api/v1/pages/alpha", () => {
+        pages = allPages.filter((page) => page.id !== "alpha");
+        return HttpResponse.json({ deleted: true, active_page_updated: false });
+      }),
+    );
+    const view = render(<Tree inEditor={false} />);
+    await card("Alpha").then((el) => act(() => el.click()));
+    const deleted = vi.fn();
+    view.rerender(
+      <Tree
+        inEditor
+        editor={
+          <DeletePageDialog
+            page={{ id: "alpha", name: "Alpha" }}
+            open
+            onOpenChange={() => {}}
+            showing={[]}
+            onDeleted={deleted}
+          />
+        }
+      />,
+    );
+    await act(async () => screen.getByRole("button", { name: "Delete page" }).click());
+    await waitFor(() => expect(deleted).toHaveBeenCalled());
+    // The library's cache still lists the deleted page, and its refetch is slow.
+    client.setQueryData(["pages"], { pages: allPages, total: allPages.length });
+    void client.invalidateQueries({ queryKey: ["pages"], refetchType: "none" });
+    server.use(
+      http.get("/api/v1/pages", async () => {
+        await delay(150);
+        return HttpResponse.json({ pages, total: pages.length });
+      }),
+    );
+    view.rerender(<Tree inEditor={false} />);
+    // As SectionShell does on coming back: focus the card of the item that was open.
+    const stale = await card("Alpha");
+    act(() => stale.focus());
+    await waitFor(() => expect(screen.queryByText("Alpha")).not.toBeInTheDocument());
+    const bravo = await card("Bravo");
+    await waitFor(() => expect(bravo).toHaveFocus());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bravo).toHaveFocus();
   });
 
   it("leaves a first visit at the top", async () => {

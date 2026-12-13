@@ -193,9 +193,18 @@ export function DeletePageDialog({
                       : "toastPageDeleted",
                 ),
       );
-      // F7-6: from the editor, the library it returns to has no card for this page.
-      forgetLibraryReturn(page.id);
+      // F7-6: from the editor, the library it returns to has no card for this page,
+      // and none is drawn from the cache before the refetch lands (FABLE-2693). From
+      // a card, the card's menu hands focus on itself once the library refetches.
+      const fromEditor = forgetLibraryReturn(page.id);
       latest.current.onDeleted(data);
+      if (fromEditor) {
+        queryClient.setQueryData<{ pages: { id: string }[]; total: number }>(["pages"], (cached) =>
+          cached?.pages
+            ? { ...cached, pages: cached.pages.filter((other) => other.id !== page.id), total: cached.total - 1 }
+            : cached,
+        );
+      }
     } finally {
       setPending(false);
       if (stopped.length || pinned.length) {
