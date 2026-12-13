@@ -154,4 +154,57 @@ describe("usePreviewReplay", () => {
     expect(result.current.animate).toBe(false);
     expect(result.current.replaying).toBe(false);
   });
+
+  // FABLE-2704 must-fix 1: an LED board's picture is its message AND its
+  // canvas layers. The replay blanks both, and any change to either ends it.
+  describe("with an LED board's canvas layers", () => {
+    const LOGO = [{ x: 0, y: 0, width: 2, height: 2, rgba: "AAAA" }];
+    const MOVED = [{ x: 4, y: 0, width: 2, height: 2, rgba: "AAAA" }];
+
+    it("passes the layers through while editing", () => {
+      const { result } = renderHook(({ layers }) => usePreviewReplay("HI", { layers }), {
+        initialProps: { layers: LOGO },
+      });
+      expect(result.current.layers).toBe(LOGO);
+    });
+
+    it("drops the layers on the blank frames, so the whole picture plays", async () => {
+      const frames: Array<[string | null, unknown]> = [];
+      const { result } = renderHook(
+        ({ layers }) => {
+          const replay = usePreviewReplay("HI", { layers });
+          frames.push([replay.message, replay.layers]);
+          return replay;
+        },
+        { initialProps: { layers: LOGO } },
+      );
+      frames.length = 0;
+      act(() => result.current.replay());
+      await waitFor(() => expect(result.current.message).toBe("HI"));
+      expect(frames.filter(([m]) => m === "").every(([, layers]) => layers == null)).toBe(true);
+      expect(frames.some(([m]) => m === "")).toBe(true);
+      expect(result.current.layers).toBe(LOGO);
+    });
+
+    it("plays a canvas-only page: blank frames have nothing on them", async () => {
+      const { result } = renderHook(() => usePreviewReplay("", { layers: LOGO }));
+      act(() => result.current.replay());
+      expect(result.current.layers ?? null).toBeNull();
+      await waitFor(() => expect(result.current.layers).toBe(LOGO));
+      expect(result.current.animate).toBe(true);
+    });
+
+    it("a canvas edit after Replay snaps", async () => {
+      const { result, rerender } = renderHook(({ layers }) => usePreviewReplay("HI", { layers }), {
+        initialProps: { layers: LOGO },
+      });
+      act(() => result.current.replay());
+      await waitFor(() => expect(result.current.layers).toBe(LOGO));
+      expect(result.current.animate).toBe(true);
+      rerender({ layers: MOVED });
+      expect(result.current.layers).toBe(MOVED);
+      expect(result.current.animate).toBe(false);
+      expect(result.current.replaying).toBe(false);
+    });
+  });
 });

@@ -40,7 +40,8 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
   // it stays a still (empty) board. A paused board never animates.
   const loading = isLoading && !paused && errorUpdateCount === 0;
   // An LED display plays its transition on its own page only; the list's
-  // thumbnails snap, as its split-flap thumbnails are static.
+  // thumbnails snap, as its split-flap thumbnails are static, and a paused
+  // display never animates.
   const animationsOn = useBoardAnimationsEnabled();
   const message = state?.message ?? null;
   // A rich board's frame as its cells (colour, case, icons), when it was sent with them.
@@ -52,7 +53,7 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
       message={message}
       cells={cells}
       size={size}
-      animate={size !== "sm" && animationsOn}
+      animate={size !== "sm" && animationsOn && !paused}
       transition={board.transition}
     >
       <ScaledBoardDisplay

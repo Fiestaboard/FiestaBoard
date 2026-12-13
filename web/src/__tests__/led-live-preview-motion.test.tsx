@@ -74,6 +74,13 @@ describe("DisplayLivePreview on an LED display", () => {
     wrap(<DisplayLivePreview board={PANEL} size="md" />);
     expect(seen.at(-1)?.animate).toBe(false);
   });
+
+  // A paused display is hands-off: read once, never animated (as its
+  // split-flap board never runs the loading drum).
+  it("snaps a paused display", () => {
+    wrap(<DisplayLivePreview board={{ ...PANEL, paused: true }} size="md" />);
+    expect(seen.at(-1)?.animate).toBe(false);
+  });
 });
 
 describe("HomeBoard on an LED display", () => {
@@ -87,7 +94,7 @@ describe("HomeBoard on an LED display", () => {
 
   it("snaps unless its surface animates it", () => {
     wrap(<HomeBoard board={PANEL} geometry={geometry} message="HI" />);
-    expect(seen.at(-1)?.animate).toBeFalsy();
+    expect(seen.at(-1)?.animate).toBe(false);
   });
 
   it("hands an animated surface the board's transition", () => {

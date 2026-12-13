@@ -3876,7 +3876,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // BB-E-33: Replay pressed while the preview's render is in flight (or not yet
   // sent for a template with content) waits for it. A failed or blank render is
   // not loading, so nothing stays queued for the next edit.
+  // An LED board's picture is its text and its canvas layers: Replay blanks
+  // both, and a change to either ends it (FABLE-2704).
   const previewReplay = usePreviewReplay(shownPreviewMessage, {
+    layers: previewLayers,
     loading:
       !drawMode &&
       (previewMutation.isPending ||
@@ -5750,7 +5753,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   <DevicePreview
                                     model={drawMode ? null : previewModel}
                                     ledLayout={previewBoard?.led_layout}
-                                    layers={drawMode ? undefined : previewLayers}
+                                    layers={drawMode ? undefined : previewReplay.layers}
                                     // D7 on an LED board too: edits snap, only Replay plays.
                                     message={drawMode ? shownPreviewMessage : previewReplay.message}
                                     animate={!drawMode && previewReplay.animate}
