@@ -44,6 +44,7 @@ from src.markup import count_tiles as markup_count_tiles
 from src.plugins import get_plugin_registry
 from src.plugins.manifest import resolve_color_rules
 from src.text_to_board import SPLIT_FLAP_EXTENDED_MARKUP, needs_extended_markup
+from src.text_to_board import take_tiles as take_tiles_any
 from src.text_utils import extract_alignment_from_line
 
 from .colors import COLOR_CODES
@@ -721,9 +722,8 @@ class TemplateEngine:
             limit = max(REPORT_VALUE_LIMIT, num_rows * (board_width + 1))
             self._report_formulas(list(template_lines), context, report, limit=limit)
         if flow:
-            if report is not None:
-                report.lines = None
-            return self._render_flow(
+            flow_reports: list[LineReport | None] = [None] * num_rows
+            result = self._render_flow(
                 contents,
                 alignments,
                 wraps,
@@ -732,7 +732,21 @@ class TemplateEngine:
                 overflow_budget=_overflow_budget,
                 board_width=board_width,
                 extended_markup=extended_markup,
+                line_reports=flow_reports if report is not None else None,
             )
+            if report is not None:
+                report.lines = [
+                    (flow_reports[index] if index < num_rows else None)
+                    or LineReport(
+                        line=index + 1,
+                        first_row=None,
+                        rows_wanted=1,
+                        rows_shown=0,
+                        clip="beyond_board" if index >= num_rows else None,
+                    )
+                    for index in range(len(template_lines))
+                ]
+            return result
 
         # H5 report: one entry per template line; rows the loop below fills.
         line_reports: list[LineReport | None] = [None] * len(template_lines)
@@ -890,17 +904,27 @@ class TemplateEngine:
         overflow_budget: Callable[[int], int],
         board_width: int,
         extended_markup: bool,
+        line_reports: list[LineReport | None] | None = None,
     ) -> str:
         """:meth:`render_lines` for a page whose ``flow`` canvases take cells from some rows.
 
-        Each row offers its free spans in reading order (left span, then
-        right span). A wrapping line (wrap on, or a ``|wrap`` variable — the
-        whole rendered line wraps) flows from its own row's first span through
-        every span of the rows its overflow budget allows, a word never split
-        across spans (one too wide for a span moves on to the next span that
-        can hold it); alignment applies within each span. A line without wrap
-        takes its row's first span and is clipped at the span's end. Cells
-        outside every span are blank.
+        A row's free cells are its spans in reading order (left span, then
+        right span). A line without wrap fills its row's free cells left to
+        right, skipping the canvas cells, and is cut only at the board edge
+        (07c §4, Figma 498:81611: on a 32-column board with a canvas in
+        columns 8-13, ``A``-``G`` sit in 1-7 and ``H``-``Z`` in 14-32);
+        alignment and fill space apply across the row's free cells as one
+        run. A row-emitting formula does the same on each row it spills into.
+        A wrapping line (wrap on, or a ``|wrap`` variable — the whole rendered
+        line wraps) flows from its own row's first span through every span of
+        the rows its overflow budget allows, a word never split across spans
+        (one too wide for a span moves on to the next span that can hold it);
+        alignment applies within each span. Cells outside every span are blank.
+
+        *line_reports*, when given (one slot per row), is filled as
+        :meth:`render_lines` fills H5's report: ``widest`` is the board column
+        a line reaches with the canvas cells it skips counted, so a line that
+        runs past the edge reads ``36 of 32 columns``.
         """
         num_rows = len(contents)
         row_spans = [list(free_spans[r]) if r < len(free_spans) else [(0, board_width)] for r in range(num_rows)]
@@ -913,21 +937,83 @@ class TemplateEngine:
                 text, alignment, width=width, extended_markup=extended_markup
             )
 
+        def reach(row: int, tiles: int) -> int:
+            """The board column (1-based) the last of *tiles* lands on in *row*, past the edge if need be."""
+            for start, end in row_spans[row]:
+                if tiles <= end - start:
+                    return start + tiles
+                tiles -= end - start
+            return board_width + tiles
+
+        def put_row(row: int, text: str, alignment: str) -> int:
+            """Lay *text* across *row*'s free cells; return the tiles it measured (fills removed)."""
+            measured = self._count_tiles(_FILL_MARKERS.sub("", text), extended_markup=extended_markup)
+            spans = row_spans[row]
+            total = sum(end - start for start, end in spans)
+            if not spans:
+                return measured
+            text = self._process_fill_space(text, width=total, extended_markup=extended_markup)
+            rest = self._apply_alignment(text, alignment, width=total, extended_markup=extended_markup)
+            for start, end in spans:
+                head, rest = take_tiles_any(rest, end - start, extended_markup=extended_markup)
+                placed[(row, start)] = self._apply_alignment(
+                    head, "left", width=end - start, extended_markup=extended_markup
+                )
+            return measured
+
+        def note(i: int, **fields: Any) -> None:
+            if line_reports is not None:
+                line_reports[i] = LineReport(line=i + 1, **fields)
+
         skip_until = -1
+        owner = -1
         for i in range(num_rows):
             if i <= skip_until:
+                note(i, first_row=None, rows_wanted=1, rows_shown=0, clip="covered", clip_line=owner + 1)
                 continue
             content, alignment = contents[i], alignments[i]
             if wraps[i] or "|wrap}}" in content or "|wrap|" in content:
-                last = min(num_rows, i + overflow_budget(i))
+                budget = overflow_budget(i)
+                last = min(num_rows, i + budget)
                 slots = [(r, span) for r in range(i, last) for span in row_spans[r]]
-                if not slots:
-                    continue
-                lines = self._flow_wrap(render_cached(i), [b - a for _r, (a, b) in slots], extended_markup)
+                text = render_cached(i)
+                lines = self._flow_wrap(text, [b - a for _r, (a, b) in slots], extended_markup) if slots else []
                 for (row, span), line in zip(slots, lines, strict=False):
                     put(row, span, line, alignment)
                 if lines:
                     skip_until = slots[len(lines) - 1][0]
+                    owner = i
+                if line_reports is not None:
+                    # Every row to the board's end, then full rows past it: what the line wants.
+                    every = [(r, span) for r in range(i, num_rows) for span in row_spans[r]]
+                    every += [(num_rows + k, (0, board_width)) for k in range(_UNBOUNDED_WRAP_ROWS)]
+                    wanted = self._flow_wrap(text, [b - a for _r, (a, b) in every], extended_markup)
+                    wanted_rows = len({every[k][0] for k in range(len(wanted))})
+                    shown_rows = len({slots[k][0] for k in range(len(lines))})
+                    clip = clip_line = None
+                    if shown_rows < wanted_rows:
+                        clip, clip_line = (
+                            ("stopped_by_line", i + budget + 1) if i + budget < num_rows else ("board_end", None)
+                        )
+                    hidden: dict[int, list[str]] = {}
+                    for k in range(len(lines), len(wanted)):
+                        hidden.setdefault(every[k][0], []).append(wanted[k])
+                    note(
+                        i,
+                        first_row=i + 1,
+                        rows_wanted=wanted_rows or 1,
+                        rows_shown=shown_rows if wanted else 1,
+                        clip=clip,
+                        clip_line=clip_line,
+                        widest=max(
+                            (
+                                slots[k][1][0] + self._count_tiles(line, extended_markup=extended_markup)
+                                for k, line in enumerate(lines)
+                            ),
+                            default=0,
+                        ),
+                        hidden=[" ".join(parts) for parts in hidden.values()][:num_rows],
+                    )
                 continue
             rendered_line = render_cached(i)
             if "\n" in rendered_line:
@@ -936,14 +1022,40 @@ class TemplateEngine:
                     if needs_extended_markup(rendered_line, extended_markup)
                     else rendered_line.split("\n")
                 )
-                split_lines = all_rows[: overflow_budget(i)]
+                budget = overflow_budget(i)
+                split_lines = all_rows[:budget]
+                widest = 0
                 for k, line in enumerate(split_lines):
-                    if i + k < num_rows and row_spans[i + k]:
-                        put(i + k, row_spans[i + k][0], line, alignment)
+                    if i + k < num_rows:
+                        widest = max(widest, reach(i + k, put_row(i + k, line, alignment)))
                 if len(split_lines) > 1:
                     skip_until = min(i + len(split_lines) - 1, num_rows - 1)
-            elif row_spans[i]:
-                put(i, row_spans[i][0], rendered_line, alignment)
+                    owner = i
+                shown = min(len(split_lines), num_rows - i)
+                clip = clip_line = None
+                if shown < len(all_rows):
+                    clip, clip_line = (
+                        ("stopped_by_line", i + budget + 1) if i + budget < num_rows else ("board_end", None)
+                    )
+                note(
+                    i,
+                    first_row=i + 1,
+                    rows_wanted=len(all_rows),
+                    rows_shown=shown,
+                    clip=clip,
+                    clip_line=clip_line,
+                    widest=widest,
+                    cut=widest > board_width,
+                    hidden=[
+                        self._truncate_to_tiles(
+                            _FILL_MARKERS.sub("", row), board_width, extended_markup=extended_markup
+                        )
+                        for row in all_rows[shown:][:num_rows]
+                    ],
+                )
+            else:
+                widest = reach(i, put_row(i, rendered_line, alignment))
+                note(i, first_row=i + 1, rows_wanted=1, rows_shown=1, widest=widest, cut=widest > board_width)
 
         out: list[str] = []
         for row in range(num_rows):
