@@ -344,26 +344,39 @@ for (const width of [1440, 1024, 390]) {
         return box.y + box.height;
       })
       .toBeGreaterThan((width >= 1440 ? 900 : width >= 1024 ? 768 : 844) * 0.6);
-    const toastBox = (await toast.boundingBox())!;
     const header = page.locator('[data-slot="card-header"]').first();
-    // On a phone the editor's touch toolbar sits at the bottom: the toast rises above it.
-    const covered = [...(await header.getByRole("button").all())];
-    if (width < 768) {
-      const toolbar = page.locator('[data-slot="editor-toolbar"]').last();
-      await expect(toolbar).toBeVisible();
-      covered.push(...(await toolbar.getByRole("button").all()));
-    }
-    for (const button of covered) {
-      const box = await button.boundingBox();
-      if (!box) continue;
+    // The header turns into a saved page's (Save & update board) about half a
+    // second after the save, later on a slow runner: measure the header it
+    // settles on, and read every action's box and name in one pass, so a
+    // re-render between reads cannot point a locator at another button or none
+    // (#2699: innerText waited 30 s on a header button that had gone).
+    await expect(header.getByRole("button", { name: /save & update board/i })).toBeVisible();
+    const toastBox = (await toast.boundingBox())!;
+    const actions = await page.evaluate(
+      ({ phone }) => {
+        const scopes = [document.querySelector('[data-slot="card-header"]')];
+        // On a phone the editor's touch toolbar sits at the bottom: the toast rises above it.
+        if (phone) scopes.push([...document.querySelectorAll('[data-slot="editor-toolbar"]')].at(-1) ?? null);
+        return scopes.flatMap((scope) =>
+          [...(scope?.querySelectorAll("button") ?? [])]
+            .filter((button) => button.getClientRects().length > 0)
+            .map((button) => ({
+              name: button.getAttribute("aria-label") ?? button.textContent?.trim() ?? "",
+              box: button.getBoundingClientRect().toJSON() as DOMRect,
+            })),
+        );
+      },
+      { phone: width < 768 },
+    );
+    if (width < 768) await expect(page.locator('[data-slot="editor-toolbar"]').last()).toBeVisible();
+    expect(actions.length).toBeGreaterThan(0);
+    for (const { name, box } of actions) {
       const overlaps =
         box.x < toastBox.x + toastBox.width &&
         toastBox.x < box.x + box.width &&
         box.y < toastBox.y + toastBox.height &&
         toastBox.y < box.y + box.height;
-      expect(overlaps, `toast covers ${(await button.getAttribute("aria-label")) ?? (await button.innerText())}`).toBe(
-        false,
-      );
+      expect(overlaps, `toast covers ${name}`).toBe(false);
     }
     const shots = process.env.W3A1_SHOTS || testInfo.outputPath("shots");
     await mkdir(shots, { recursive: true });
