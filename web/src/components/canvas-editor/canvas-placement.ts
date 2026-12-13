@@ -6,6 +6,13 @@
 
 import type { CanvasArea } from "@/lib/api";
 
+/**
+ * One of the page's lines as the board draws it (L8-2, FABLE-2702): its
+ * text and the alignment the line carries (`line_metadata[i].alignment`).
+ * A bare string is a left-aligned line. The host passes one per board row.
+ */
+export type CanvasBoardLine = string | { text: string; alignment?: "left" | "center" | "right" };
+
 /** One tile of a line: the text it shows ("■" for a colour code); null for a space. */
 type Tile = string | null;
 
@@ -36,26 +43,53 @@ function lineTiles(line: string, cols: number): Tile[] {
   return tiles;
 }
 
+/**
+ * A board line's tiles in its row, *cols* wide, aligned as core pads it
+ * (`engine.py`: centre puts the odd space on the right). A variable's width
+ * is unknown, so a centred or right-aligned line with one takes its row.
+ */
+function boardTiles(line: CanvasBoardLine | undefined, cols: number): Tile[] {
+  const { text, alignment = "left" } = typeof line === "string" ? { text: line } : (line ?? { text: "" });
+  const tiles = lineTiles(text, cols);
+  if (alignment === "left") return tiles;
+  if (/\{\{/.test(text)) return Array.from({ length: cols }, () => "");
+  const spare = cols - tiles.length;
+  const left = alignment === "center" ? Math.floor(spare / 2) : spare;
+  return [...Array.from({ length: left }, (): Tile => null), ...tiles];
+}
+
 /** Which cells of a *rows* × *cols* board hold text (`true`), 0-based. */
-export function textCells(lines: string[], rows: number, cols: number): boolean[][] {
+export function textCells(lines: readonly CanvasBoardLine[], rows: number, cols: number): boolean[][] {
   return Array.from({ length: rows }, (_, r) => {
-    const tiles = lineTiles(lines[r] ?? "", cols);
+    const tiles = boardTiles(lines[r], cols);
     return Array.from({ length: cols }, (_, c) => tiles[c] != null);
   });
 }
 
 /**
- * Where a new canvas starts (L8-2, 04b 508:164059): it keeps half the board
- * (7 × 16 on a 13 × 32 panel) at Column 1, on the first rows that hold no
- * text (Row 5 on a four-line page). A row with any text counts as taken,
- * since its alignment and its variables' values decide where that text
- * lands. With no such rows, Row 1, Column 1, and the form says what it covers.
+ * Where a new canvas starts (L8-2, 07c 507:81864): it keeps half the board
+ * (7 × 16 on a 13 × 32 panel) and takes the first place, rows top to bottom
+ * and then columns left to right, whose cells hold no text: beside short
+ * lines (Row 1, Column 13 next to `Good morning`), under the last line when
+ * they are long. With none, Row 1, Column 1, and the form says what it covers.
  */
-export function placeNewCanvas({ lines, rows, cols }: { lines: string[]; rows: number; cols: number }): CanvasArea {
+export function placeNewCanvas({
+  lines,
+  rows,
+  cols,
+}: {
+  lines: readonly CanvasBoardLine[];
+  rows: number;
+  cols: number;
+}): CanvasArea {
   const size = { rows: Math.max(1, Math.ceil(rows / 2)), cols: Math.max(1, Math.ceil(cols / 2)) };
-  const taken = textCells(lines, rows, cols).map((cells) => cells.some(Boolean));
+  const text = textCells(lines, rows, cols);
+  const clear = (row: number, col: number) =>
+    text.slice(row, row + size.rows).every((cells) => !cells.slice(col, col + size.cols).some(Boolean));
   for (let row = 0; row + size.rows <= rows; row++) {
-    if (!taken.slice(row, row + size.rows).some(Boolean)) return { row: row + 1, col: 1, ...size };
+    for (let col = 0; col + size.cols <= cols; col++) {
+      if (clear(row, col)) return { row: row + 1, col: col + 1, ...size };
+    }
   }
   return { row: 1, col: 1, ...size };
 }
@@ -64,15 +98,20 @@ export function placeNewCanvas({ lines, rows, cols }: { lines: string[]; rows: n
 const QUOTE_LENGTH = 8;
 
 /**
- * The text *area* covers: the start of what is under it on its first covered
+ * The text *area* covers on a board *cols* wide: the start of what is under it on its first covered
  * line, and the first and last covered lines (1-based). Null when it covers none.
  */
-export function coveredText(area: CanvasArea, lines: string[]): { text: string; first: number; last: number } | null {
+export function coveredText(
+  area: CanvasArea,
+  lines: readonly CanvasBoardLine[],
+  /** The board's width, where centred and right-aligned lines are placed; default: the area's right edge. */
+  cols: number = area.col + area.cols - 1,
+): { text: string; first: number; last: number } | null {
   let first = 0;
   let last = 0;
   let text = "";
   for (let row = area.row; row < area.row + area.rows; row++) {
-    const tiles = lineTiles(lines[row - 1] ?? "", area.col + area.cols - 1).slice(area.col - 1);
+    const tiles = boardTiles(lines[row - 1], cols).slice(area.col - 1, area.col - 1 + area.cols);
     if (!tiles.some((tile) => tile != null)) continue;
     if (!first) {
       first = row;

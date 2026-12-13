@@ -297,3 +297,44 @@ test("1440px: the pad's tool rail names its tools in words (L8-7)", async ({ pag
   expect((await brush.boundingBox())!.width).toBeGreaterThan(60);
   await expect(page.getByText(/(Ctrl\+Z|⌘Z) undoes the last stroke/)).toBeVisible();
 });
+
+// FABLE-2702 must-fix 3: the rail is one row above a full-width pad and wraps
+// rather than scrolls, so Undo and Redo are always in sight; words where they fit.
+const railButtonsInside = async (page: Page) => {
+  const rail = page.getByTestId("canvas-tool-rail").locator("visible=true");
+  await rail.scrollIntoViewIfNeeded();
+  const box = (await rail.boundingBox())!;
+  for (const button of await rail.getByRole("button").all()) {
+    const b = (await button.boundingBox())!;
+    expect(b.x + b.width, `${await button.getAttribute("aria-label")}`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    expect(b.x).toBeGreaterThanOrEqual(box.x - 0.5);
+  }
+  await expect(rail.getByRole("button", { name: "Undo" })).toBeInViewport();
+};
+
+test("900px: Undo and Redo are inside the pad's tool rail", async ({ page }) => {
+  await openLed(page, "landscape", 900, 1180);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  await page.getByTestId("pixel-pad").locator("visible=true").scrollIntoViewIfNeeded();
+  await railButtonsInside(page);
+});
+
+test.describe("390 touch", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("390px: Undo and Redo are inside the pad's tool rail", async ({ page }) => {
+    await openLed(page, "landscape", 390, 844);
+    await page.getByRole("button", { name: "Canvases" }).click();
+    await page.getByTestId("canvas-tool-rail").locator("visible=true").scrollIntoViewIfNeeded();
+    await railButtonsInside(page);
+  });
+});
+
+test("1440px: the worded rail costs the pad no zoom (as wide as with icons, 380 px)", async ({ page }) => {
+  await openLed(page, "landscape", 1440, 900);
+  await page.getByRole("button", { name: "Canvases" }).click();
+  await expect(page.getByTestId("canvas-tool-rail").locator("visible=true")).toHaveAttribute("data-labelled", "");
+  await railButtonsInside(page);
+  expect((await page.getByTestId("pixel-pad").locator("visible=true").boundingBox())!.width).toBeGreaterThanOrEqual(
+    380,
+  );
+});

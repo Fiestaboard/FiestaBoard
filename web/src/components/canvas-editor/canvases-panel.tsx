@@ -40,7 +40,7 @@ import {
   type RefusalEntry,
   shapeFieldFromPath,
 } from "@/components/canvas-editor/canvas-field-checks";
-import { coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
+import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import {
   CanvasShapesEditor,
   fieldProblemSentence,
@@ -61,6 +61,14 @@ import {
   nextCanvasId,
   type PixelBoard,
 } from "@/lib/canvas-editing";
+
+/** A field whose own Ctrl+Z undoes its typing: those keep the key (a checkbox or the colour well does not). */
+function typesText(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const input = target.closest("input");
+  if (input) return !["checkbox", "radio", "color", "range", "button", "submit"].includes(input.type);
+  return !!target.closest("textarea, [contenteditable]:not([contenteditable='false'])");
+}
 
 const SIDES: Exclude<CanvasBleedSide, "all">[] = ["top", "left", "right", "bottom"];
 const CANVAS_ID = /^[a-z0-9_-]{1,16}$/;
@@ -161,7 +169,7 @@ interface CanvasesPanelProps {
    * The page's lines as the board draws them, one per row (L8-2): Add canvas
    * starts clear of their text, and a canvas that hides some says which.
    */
-  templateLines?: string[];
+  templateLines?: readonly CanvasBoardLine[];
 }
 
 export interface CanvasesPanelHandle {
@@ -171,7 +179,7 @@ export interface CanvasesPanelHandle {
    */
   activateCanvas: (id: string) => void;
   /** Add a canvas clear of *lines*' text (default: `templateLines`) and select it; its id, or null at the limit. */
-  add: (lines?: string[]) => string | null;
+  add: (lines?: readonly CanvasBoardLine[]) => string | null;
   /** Show the selected canvas's Draw, Shapes or Source tab and scroll it into view. */
   showTab: (tab: CanvasTab) => void;
   /** Choose the pad's tool (and show Draw). */
@@ -215,6 +223,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     setEditorState({ identities, nextKey });
   }
   const editorRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  // Where focus goes when the control that had it goes away (FABLE-2702 must-fix 4).
+  const [refocus, setRefocus] = useState<{ to: "chip" | "add"; n: number } | null>(null);
   const drawHistoryRef = useRef<DrawHistoryHandle>(null);
   const [activation, setActivation] = useState(0);
   // Each canvas's tab (by its client identity) and the pad's tool, so the phone bar can set them.
@@ -232,7 +244,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   });
   const refusal = useMemo(() => (error ? refusalSentences(t, error, canvases) : []), [t, error, canvases]);
 
-  const add = (lines: string[] = templateLines ?? []) => {
+  const add = (lines: readonly CanvasBoardLine[] = templateLines ?? []) => {
     if (canvases.length >= MAX_CANVASES) return null;
     const id = nextCanvasId(canvases);
     // Half the board, at the first place that hides no text (L8-2, 508:164059).
@@ -261,11 +273,22 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     activeId: () => active?.id ?? null,
   }));
 
-  // Selecting brings the canvas's settings into view; it moves no focus (L8-3).
+  // Selecting brings the canvas's settings into view; it moves no focus (L8-3),
+  // unless the control that had it went away (Enter on a region in Text, which
+  // then hides): then the canvas's chip, never a field that typing would change.
   useEffect(() => {
     if (activation === 0) return;
     editorRef.current?.scrollIntoView({ block: "nearest" });
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || !focused.isConnected) {
+      panelRef.current?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')?.focus();
+    }
   }, [activation]);
+  useEffect(() => {
+    if (!refocus) return;
+    if (refocus.to === "add") addRef.current?.focus();
+    else panelRef.current?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')?.focus();
+  }, [refocus]);
   const replace = (id: string, next: Canvas) => {
     if (next.id !== id) {
       setEditorState((previous) => {
@@ -287,6 +310,8 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     const rest = canvases.filter((c) => c.id !== id);
     onChange(rest);
     setActiveId(rest[0]?.id ?? null);
+    // The Delete button stays for the next canvas; with none left, focus goes to Add canvas.
+    if (rest.length === 0) setRefocus((previous) => ({ to: "add", n: (previous?.n ?? 0) + 1 }));
     // L1-6: nothing vanishes without a way back. Undo puts it back where it was.
     toast(t("deleted", { name: removed.id }), {
       action: {
@@ -309,7 +334,22 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   };
 
   return (
-    <Stack gap="3" data-testid="canvases-panel">
+    <Stack
+      gap="3"
+      ref={panelRef}
+      data-testid="canvases-panel"
+      onKeyDown={(e) => {
+        // Ctrl/⌘+Z and redo anywhere on the canvas form (the rail, the colour
+        // row, a chip) are the selected canvas's, never the browser's undo of
+        // the hidden template (FABLE-2702 must-fix 2). Text fields keep theirs.
+        const key = e.key.toLowerCase();
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y") || typesText(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (key === "y" || e.shiftKey) drawHistoryRef.current?.redo();
+        else drawHistoryRef.current?.undo();
+      }}
+    >
       <Flex align="center" justify="between" gap="2" className="flex-wrap">
         <Stack gap="0.5">
           <Heading level={3} className="text-sm font-medium">
@@ -319,7 +359,13 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
             {t("description")}
           </Text>
         </Stack>
-        <Button size="sm" variant="outline" onClick={() => add()} disabled={canvases.length >= MAX_CANVASES}>
+        <Button
+          ref={addRef}
+          size="sm"
+          variant="outline"
+          onClick={() => add()}
+          disabled={canvases.length >= MAX_CANVASES}
+        >
           <Plus aria-hidden="true" />
           {t("add")}
         </Button>
@@ -372,6 +418,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
         <>
           <Flex align="center" gap="2" className="flex-wrap">
             <ToggleGroup
+              data-slot="canvas-chips"
               aria-label={t("listLabel")}
               value={active ? [active.id] : []}
               onValueChange={(values) => values[0] && setActiveId(values[0])}
@@ -442,7 +489,7 @@ interface CanvasEditorProps {
   gridRows: number;
   gridCols: number;
   board: PixelBoard;
-  templateLines: string[] | undefined;
+  templateLines: readonly CanvasBoardLine[] | undefined;
   tab: CanvasTab;
   onTabChange: (tab: CanvasTab) => void;
   tool: PadTool;
@@ -501,7 +548,7 @@ function CanvasEditor({
     setFitNote(size !== wanted ? { field, size, from: wanted } : null);
   };
   // What a Hide canvas covers of the page's text, in one line (L8-2).
-  const covered = canvas.text === "flow" || !templateLines ? null : coveredText(canvas.area, templateLines);
+  const covered = canvas.text === "flow" || !templateLines ? null : coveredText(canvas.area, templateLines, gridCols);
   const fitText = (field: "row" | "col") =>
     fitNote?.field === field
       ? t("areaFitted", { field: t(field === "row" ? "areaRows" : "areaCols"), value: fitNote.size })
@@ -639,7 +686,7 @@ function CanvasEditor({
             </SelectContent>
           </Select>
         </Stack>
-        <Stack gap="1">
+        <Stack gap="1" data-slot="canvas-text-mode">
           <Text size="xs" weight="medium" id={`${idFieldId}-text`}>
             {t("textModeLabel")}
           </Text>
@@ -652,7 +699,7 @@ function CanvasEditor({
             <Toggle value="hide" size="sm">
               {t("textHide")}
             </Toggle>
-            <Toggle value="flow" size="sm">
+            <Toggle value="flow" size="sm" data-text-mode="flow">
               {t("textFlow")}
             </Toggle>
           </ToggleGroup>
@@ -678,7 +725,14 @@ function CanvasEditor({
                 size="sm"
                 variant="link"
                 className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
-                onClick={() => onChange({ ...canvas, text: "flow" })}
+                onClick={(e) => {
+                  // The line goes; focus moves to the switch, which now shows the choice.
+                  const flow = e.currentTarget
+                    .closest('[data-slot="canvas-text-mode"]')
+                    ?.querySelector<HTMLElement>('[data-text-mode="flow"]');
+                  onChange({ ...canvas, text: "flow" });
+                  flow?.focus();
+                }}
               >
                 {t("textFlow")}
               </Button>

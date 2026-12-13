@@ -7,7 +7,7 @@
 import { Box, Text } from "@fiestaboard/ui";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { textCells } from "@/components/canvas-editor/canvas-placement";
+import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canvas-placement";
 import { useTranslations } from "@/i18n/translations";
 import type { Canvas, CanvasArea } from "@/lib/api";
 import { clampArea } from "@/lib/canvas-editing";
@@ -31,7 +31,7 @@ interface CanvasAreaPickerProps {
   activeId: string;
   onAreaChange: (area: CanvasArea) => void;
   /** The page's lines: their text cells are drawn grey, so the empty room shows (L8-2). */
-  templateLines?: string[];
+  templateLines?: readonly CanvasBoardLine[];
 }
 
 /** The area spanned by two 0-based cells, as a 1-based canvas area. */
