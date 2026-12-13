@@ -244,6 +244,11 @@ for (const theme of ["light", "dark"] as const) {
     // UX-4-2 / UX-4-3 (DD-W156): a big board opens at Fit with no chip row, ruler,
     // minimap or cut chart; zoom and the ruler live in the header's View menu.
     test("1440: big board opens at Fit; zoom, ruler and minimap come from View", async ({ page }, testInfo) => {
+      // A 96 × 24 board (2,304 tiles) checked with axe and screenshotted twice,
+      // at Fit and zoomed: 13-20 s on a dev machine (as on v11), about twice that
+      // on a GitHub runner, where it ran out of the 30 s default at its last
+      // screenshot (UI Layout 1/4 on #2702, #2703) with every assertion passed.
+      test.slow();
       await openEditor(page, "lobby-this-week", 1440, theme);
       const preview = page.locator('[data-slot="editor-preview"]');
       const viewport = preview.locator('[data-slot="board-viewport"]');
