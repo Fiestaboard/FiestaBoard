@@ -19,6 +19,8 @@ export interface PlainTextEditorHandle {
   paste: () => Promise<void>;
   /** Put focus back in the field, selection kept. */
   focus: () => void;
+  /** Replace the whole text as one undo step, caret at the start (Start fresh, FABLE-2698 M1). False with no field. */
+  replaceAll: (text: string) => boolean;
 }
 
 export interface PlainTextHistoryState {
@@ -263,6 +265,12 @@ export const PlainTextEditor = forwardRef<PlainTextEditorHandle, PlainTextEditor
         restoreSelection({ value: next, start: start + text.length, end: start + text.length });
       },
       focus: () => textareaRef.current?.focus(),
+      replaceAll(text) {
+        if (!textareaRef.current) return false;
+        commit(text, snapshot());
+        restoreSelection({ value: text, start: 0, end: 0 });
+        return true;
+      },
       undo: () => travel("undo"),
       redo: () => travel("redo"),
       async copy() {
