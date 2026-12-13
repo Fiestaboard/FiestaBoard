@@ -157,8 +157,11 @@ for (const [width, height] of [
     const form = await page.getByTestId("canvases-panel").boundingBox();
     expect(form!.y).toBeLessThan(0);
 
-    for (const where of ["pad", "bottom"] as const) {
-      if (where === "bottom") await scrollEditor(page, "bottom");
+    // The end of the canvas form, not of the page: past it the Inspector comes
+    // into view and the preview gives way to it (BB-E-7), as on every page.
+    for (const where of ["pad", "form end"] as const) {
+      if (where === "form end")
+        await page.getByTestId("canvases-panel").evaluate((form) => form.scrollIntoView({ block: "end" }));
       const board = await ledBoardRect(page);
       expect(board, where).not.toBeNull();
       expect(board!.y, where).toBeGreaterThanOrEqual(0);
