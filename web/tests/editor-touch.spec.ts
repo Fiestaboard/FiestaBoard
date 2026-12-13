@@ -5,7 +5,17 @@
 import type { Page } from "@playwright/test";
 import { getViolations, injectAxe } from "axe-playwright";
 
-import { configureBoard, createPage, deletePage, expect, setScheduleEnabled, suppressWizard, test } from "./helpers";
+import {
+  API_URL,
+  authHeaders,
+  configureBoard,
+  createPage,
+  deletePage,
+  expect,
+  setScheduleEnabled,
+  suppressWizard,
+  test,
+} from "./helpers";
 
 const PREVIEW = '[data-slot="editor-preview"]';
 const TOUCH_TOOLS = '[data-slot="editor-toolbar"][data-size="touch"]';
@@ -119,26 +129,53 @@ test.describe("Editor phone flows", () => {
     expect(requests).toHaveLength(count);
   });
 
+  // F7-5 (482:79136): Fit | Actual size only where Fit is smaller than actual
+  // size. A Flagship on a phone settles into the dock (Actual size changed no
+  // tile), so it has no toggle; a 3-wide Note array does not fit, so it has one.
+  test("a Flagship that fits the dock has no size toggle", async ({ page }) => {
+    await openEditor(page);
+    await expect(page.locator(`${PREVIEW} [data-slot="board-viewport"]`)).toHaveAttribute("data-overflow", "false");
+    await expect(page.locator(MODE_TOGGLE)).toHaveCount(0);
+  });
+
   test("has one controlled size toggle, opens at Fit, persists Actual size and restores it on reopen", async ({
     page,
   }) => {
-    await openEditor(page);
-    await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
-    const toggle = page.locator(MODE_TOGGLE);
-    // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1).
-    await expect(toggle.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await toggle.getByRole("button", { name: "Actual size", exact: true }).click();
-    await expect(toggle.getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(await page.evaluate(() => sessionStorage.getItem("fiestaboard:boardPreviewMode"))).toBe("actual");
-    await page.reload();
-    await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
-    await expect(page.locator(MODE_TOGGLE).getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const response = await fetch(`${API_URL}/v1/pages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        name: "Touch size toggle array",
+        type: "template",
+        device_type: "note_array",
+        notes_wide: 3,
+        notes_tall: 1,
+        template: ["TOGGLE THIS ARRAY", "", ""],
+      }),
+    });
+    expect(response.ok).toBe(true);
+    const { id } = (await response.json()) as { id: string };
+    try {
+      await openEditor(page, id);
+      await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
+      const toggle = page.locator(MODE_TOGGLE);
+      // Fit by default on every geometry (UX-4-2, FABLE-2651 should-fix 1).
+      await expect(toggle.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await toggle.getByRole("button", { name: "Actual size", exact: true }).click();
+      await expect(toggle.getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(await page.evaluate(() => sessionStorage.getItem("fiestaboard:boardPreviewMode"))).toBe("actual");
+      await page.reload();
+      await expect(page.locator(MODE_TOGGLE)).toHaveCount(1);
+      await expect(page.locator(MODE_TOGGLE).getByRole("button", { name: "Actual size", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    } finally {
+      await deletePage(id);
+    }
   });
 
   test("Save persists without sending; Show now saves current edits before activating that page", async ({ page }) => {

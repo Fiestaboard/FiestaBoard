@@ -182,11 +182,12 @@ for (const width of [900, 768]) {
       const more = (await preview(page).getByRole("button", { name: "More", exact: true }).boundingBox())!;
       const view = (await viewButton(page).boundingBox())!;
       expect(more.x + more.width, "More's right edge").toBeLessThanOrEqual(card.x + card.width + 0.5);
-      // F7-5: the pills only where Fit is smaller than actual size (always Den TV;
-      // Kitchen only where the preview is narrower than its 22 columns).
+      // F7-5: the pills only where Fit is smaller than actual size: always on Den TV;
+      // on Kitchen and a new page at 900 (its 22 columns fit), never; at 768 the
+      // half-width card is narrower than 22 columns, so they act there.
       const pillsLocator = preview(page).locator('[data-slot="board-preview-mode-toggle"]');
-      if (kind === "panel") await expect(pillsLocator).toHaveCount(1);
-      if ((await pillsLocator.count()) > 0) {
+      await expect(pillsLocator).toHaveCount(kind === "panel" || width === 768 ? 1 : 0);
+      if (kind === "panel" || width === 768) {
         const pills = (await pillsLocator.boundingBox())!;
         expect(view.x, "View after the pills").toBeGreaterThanOrEqual(pills.x + pills.width - 0.5);
       }
