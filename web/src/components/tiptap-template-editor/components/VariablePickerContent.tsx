@@ -598,7 +598,15 @@ export function VariablePickerContent({
             <IntegrationsLink>{t("openIntegrations")}</IntegrationsLink>
           </Text>
         ) : (
-          <Box className="min-h-0 flex-1 overflow-y-auto">
+          // The rows are an aria-activedescendant listbox (no Tab stops), so a
+          // long list would scroll with no keyboard way in: the scroll region
+          // takes focus itself (axe scrollable-region-focusable, WCAG 2.1.1).
+          <Box
+            tabIndex={0}
+            role="group"
+            aria-label={t("listLabel")}
+            className="min-h-0 flex-1 overflow-y-auto focus-ring"
+          >
             <VariableRowList
               listId={listId}
               label={t("listLabel")}
