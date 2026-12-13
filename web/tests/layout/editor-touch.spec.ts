@@ -565,16 +565,17 @@ test.describe("1280px template field (BB-E-8, BB-E-16)", () => {
     expect(outside).toBe(false);
   });
 
-  // W-7: squeezed, the card header drops the line count, never the caret.
-  test("a narrow template card keeps the caret and drops the line count", async ({ page }) => {
+  // W-7, F7-3 (481:79121): squeezed, the card header keeps the caret; the line
+  // count lives in the card's last row, where it is never dropped.
+  test("a narrow template card keeps the caret and its line count", async ({ page }) => {
     await openTemplate(page, kitchenMorning.template);
     const meta = page.getByTestId("template-card-meta");
     const caret = page.getByTestId("template-caret");
-    const lines = page.getByTestId("template-line-count");
-    const shown = (locator: typeof meta) =>
-      locator.evaluate((el) => {
+    const lines = page.locator('[data-slot="chip-readout"]').getByTestId("template-line-count");
+    const within = (locator: typeof meta, box: string) =>
+      locator.evaluate((el, selector) => {
         const r = el.getBoundingClientRect();
-        const m = el.closest('[data-testid="template-card-meta"]')!.getBoundingClientRect();
+        const m = el.closest(selector)!.getBoundingClientRect();
         return (
           r.width > 0 &&
           r.top >= m.top - 1 &&
@@ -582,15 +583,16 @@ test.describe("1280px template field (BB-E-8, BB-E-16)", () => {
           r.left >= m.left - 1 &&
           r.right <= m.right + 1
         );
-      });
-    expect(await shown(caret)).toBe(true);
-    expect(await shown(lines)).toBe(true);
+      }, box);
+    expect(await within(caret, '[data-testid="template-card-meta"]')).toBe(true);
+    expect(await within(lines, '[data-slot="chip-readout"]')).toBe(true);
+    await expect(meta.getByTestId("template-line-count")).toHaveCount(0);
     // Squeeze the card as the Explorer or a 1024 px window does.
     await page.locator('[data-slot="template-card"]').evaluate((el) => {
       (el as HTMLElement).style.width = "300px";
     });
-    await expect.poll(() => shown(lines)).toBe(false);
-    expect(await shown(caret)).toBe(true);
+    expect(await within(caret, '[data-testid="template-card-meta"]')).toBe(true);
+    expect(await within(lines, '[data-slot="chip-readout"]')).toBe(true);
     // Dropped, not ellipsised.
     expect(await meta.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe("ellipsis");
   });

@@ -79,6 +79,11 @@ export interface PreviewHeaderControlsProps {
   /** The formula IDE's data controls; null where the IDE is off (canvases, the dock). */
   data: PreviewDataView | null;
   zoom: PreviewZoom | null;
+  /**
+   * F7-5: the zoom F and 1 drive when `zoom` is not drawn (a board Fit does not
+   * shrink): the shortcut list's keys stay true without pills or a Size group.
+   */
+  zoomKeys?: PreviewZoom | null;
   /** The column ruler (big boards). */
   ruler?: PreviewToggle | null;
   /** A saved page's preview board colour (D3, DD-W159: from the retired target popover). */
@@ -224,6 +229,7 @@ function PreviewTimeChip({
 export function PreviewHeaderControls({
   data,
   zoom,
+  zoomKeys = null,
   ruler,
   boardColor,
   size,
@@ -265,7 +271,7 @@ export function PreviewHeaderControls({
       ? tv("viewDiffers", { what: `${differs[0]} +${differs.length - 1}` })
       : viewLabel;
   // Bound wherever the header zooms, so the list's F and 1 are true on the dock too.
-  useZoomKeys(zoom, zoom !== null);
+  useZoomKeys(zoom ?? zoomKeys, (zoom ?? zoomKeys) !== null);
   const viewTrigger = useRef<HTMLButtonElement>(null);
   // The chip unmounts when the picker closes without a time, or on ×: focus
   // goes back to View, where "Preview at a time…" was chosen (OPUS-2651).

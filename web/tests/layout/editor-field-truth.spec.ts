@@ -349,7 +349,8 @@ test("the touched chip is read in the card's last row, which is always there (F6
   await expect(page.getByTestId("variable-value-chip")).toHaveText("72");
   const readout = page.locator('[data-slot="chip-readout"]');
   await expect(readout).toBeVisible();
-  await expect(readout).toHaveText("");
+  // F7-3: the row leads with the line count; the readout after it is empty.
+  await expect(readout).toHaveText("4 / 6 lines");
   const height = (await readout.boundingBox())!.height;
   expect(height).toBe(24);
   await page.getByRole("textbox", { name: "Template editor" }).click();
@@ -357,9 +358,9 @@ test("the touched chip is read in the card's last row, which is always there (F6
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("template-caret")).toContainText("Ln 3, Col 1");
-  await expect(readout).toHaveText("weather.temperature = 72");
+  await expect(readout).toHaveText(/^4 \/ 6 lines\s*weather\.temperature = 72$/);
   await expect(page.locator("[data-chip-touched]")).toHaveCount(1);
   await page.keyboard.press("ArrowDown");
-  await expect(readout).toHaveText('DEFAULT(weather.alert, "OK") = OK');
+  await expect(readout).toHaveText(/^4 \/ 6 lines\s*DEFAULT\(weather\.alert, "OK"\) = OK$/);
   expect((await readout.boundingBox())!.height).toBe(height);
 });

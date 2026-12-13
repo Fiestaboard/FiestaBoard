@@ -713,6 +713,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tPhone = useTranslations("editorHeaderPhone");
   const tIde = useTranslations("creatorIde");
   const tView = useTranslations("previewView");
+  const tBoard = useTranslations("boardDisplay");
   const locale = useLocale();
   // UX-8-1 (306:28127): a new page is called "Untitled page", a real name, so
   // its first Save never waits on the title.
@@ -4091,10 +4092,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // not the kit's "Overview · 34 columns · tap Actual size to read".
   const viewportLabels = useMemo(
     () => ({
-      overview: (_notes: number | null, columns: number) => captionOverview(columns),
+      // A note array keeps its Notes ("Overview · 4 notes"): the caption has no words for them.
+      overview: (notes: number | null, columns: number) =>
+        notes === null ? captionOverview(columns) : tBoard("viewportOverviewNotes", { notes }),
       columns: captionColumns,
     }),
-    [captionOverview, captionColumns],
+    [captionOverview, captionColumns, tBoard],
   );
   // The header's zoom (UX-4-2): Fit / Actual size, and Tile sm · md · lg on big boards.
   const previewZoom: PreviewZoom = complexEditing.ownsZoom
@@ -5097,8 +5100,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         // A landscape phone has no height for a docked board: it
                         // scrolls with the template instead (BB-B-4).
                         dockedPreview && "[@media(max-height:500px)]:static",
-                        // F7-5: the board's name keeps 14 characters before the controls give way.
-                        dockedPreview && "[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
+                        // F7-5: at 900 the board's name keeps 14 characters before the controls
+                        // give way. Narrower (768's half-width card, with a new page's picker)
+                        // there is no such room, and View and More must stay in the card (M3).
+                        dockedPreview && "min-[880px]:[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
                       )}
                       // One stable title (BB-E-5): Sample shows in the switch and the dot, not
                       // by renaming the card, so the header never reflows. F7-5 (482:79136):
@@ -5214,6 +5219,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                             <PreviewHeaderControls
                               data={switchesInMenu ? formulaIde.dataView : formulaIde.view}
                               zoom={complexEditing.ownsZoom || fitShrinks ? previewZoom : null}
+                              zoomKeys={previewZoom}
                               ruler={
                                 complexEditing.bigBoard
                                   ? { on: complexEditing.rulerOpen, onChange: complexEditing.setRulerOpen }
@@ -5359,8 +5365,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                     showModeToggle={false}
                                     // X-16: one caption line at Actual size; the keys are in the shortcut list.
                                     showHint={false}
-                                    // Only where the caption carries a zoom note (a big board).
-                                    labelOverrides={bigPreview ? viewportLabels : undefined}
+                                    labelOverrides={viewportLabels}
                                     boardType={effectiveBoardColor}
                                     deviceType={deviceType}
                                     code62Glyph={effectiveCode62Glyph}

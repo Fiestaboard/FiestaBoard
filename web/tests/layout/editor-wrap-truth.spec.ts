@@ -161,9 +161,11 @@ test("Wrap line 1 pushes the lines below down, loses no text, and one undo resto
   // One undo step: the rows and the wrap come back together.
   await page.locator(".ProseMirror").first().focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
-  await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(false);
+  // The rows come back as they were: the validate for them is cached (30 s), so
+  // there may be no new request; the card that answer drew says so instead.
   await expect(card(page)).toContainText("“…LONG FOR THE KITCHEN” won’t show");
+  await expect(card(page).getByText("Moves lines 2–4 down one row")).toBeVisible();
+  await expect(page.locator('[data-slot="board-break"]')).toHaveCount(0);
 });
 
 test("Wrap is disabled only when the board is full, with the reason (X-1)", async ({ page }, testInfo) => {
@@ -221,7 +223,9 @@ test("Wrap on a line with variables pushes the line under it, as one undo step (
   await expect.poll(() => bodies.at(-1)?.line_metadata?.[0]?.wrap).toBe(true);
   await page.locator(".ProseMirror").first().focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => bodies.at(-1)?.template).toEqual(template);
+  // Cached validate (30 s) for the original rows: the card is the evidence, not a new request.
+  await expect(card(page).getByText("Moves line 2 down 2 rows")).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Wrap line 1" })).toBeEnabled();
 });
 
 // FABLE-WALK-4 Y-1: the cut mark follows the board, not the characters typed.

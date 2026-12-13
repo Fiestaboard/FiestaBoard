@@ -477,10 +477,11 @@ for (const theme of ["light", "dark"] as const) {
           "data-mode",
           "fit",
         );
-        await expect(indicator(page)).toContainText("Overview · 29 columns");
+        // F7-4 (c): the caption's words.
+        await expect(indicator(page)).toContainText("overview, 29 columns · Actual size to read");
         await finish(page, testInfo, `impl-${width}-${theme}-den-tv`);
         await actualSize(page).click();
-        await expect(indicator(page)).toContainText(/Columns 1–\d+ of 29/);
+        await expect(indicator(page)).toContainText(/columns 1–\d+ of 29/);
       });
     }
 

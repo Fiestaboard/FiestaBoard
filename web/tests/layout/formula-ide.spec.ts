@@ -430,8 +430,9 @@ for (const width of [1280, 1440]) {
     const menu = page.getByRole("menu");
     await expect(menu.getByRole("menuitem", { name: "Preview at a time…" })).toBeVisible();
     await expect(menu.getByRole("menuitemcheckbox", { name: /Inspect/ })).toContainText("I");
-    await expect(menu.getByRole("menuitemradio", { name: /Fit/ })).toContainText("F");
-    await expect(menu.getByRole("menuitemradio", { name: /Actual size/ })).toContainText("1");
+    // F7-5 (482:79136): this board fits, so Actual size changes nothing and View has no size.
+    await expect(menu.getByRole("menuitemradio", { name: /^Fit/ })).toHaveCount(0);
+    await expect(menu.getByRole("menuitemradio", { name: /^Actual size/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
     // The caption slot: same place and height in Live, Sample and Inspect.
