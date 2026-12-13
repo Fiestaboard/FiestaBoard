@@ -14,7 +14,12 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import type { BoardSettings, Page } from "@/lib/api";
 import { api } from "@/lib/api";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+// sonner's `toast` is callable (`toast(message)`) and carries `.success` etc.;
+// a plain-object mock throws "toast is not a function" on a wrap's toast.
+const toast = vi.hoisted(() =>
+  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), dismiss: vi.fn() }),
+);
+vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
@@ -124,6 +129,12 @@ describe("page editor complex editing (2.9)", () => {
         line_metadata: expect.arrayContaining([expect.objectContaining({ wrap: true })]),
       }),
     );
+    // The wrap says what it did, with Undo.
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringMatching(/^Line 2 /),
+      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
     // A Flagship is not a big board: the plain Fit / Actual toggle stays.
     expect(screen.queryByRole("group", { name: "Preview zoom" })).toBeNull();
   });
