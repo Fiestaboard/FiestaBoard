@@ -893,6 +893,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // (`layers` + `canvas_issues` for the preview board, or its refusal).
   const [canvases, setCanvases] = useState<Canvas[]>([]);
   const canvasesPanelRef = useRef<CanvasesPanelHandle>(null);
+  // The preview's 100 ms swap (old render → new), cleared on unmount.
+  const previewSwapRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+    },
+    [],
+  );
   // L8-3: the canvas a click in Text selected in place (outlined on the template).
   const [textCanvasId, setTextCanvasId] = useState<string | null>(null);
   const [debouncedCanvases, setDebouncedCanvases] = useState<Canvas[]>([]);
@@ -2606,7 +2614,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         setIsTransitioning(true);
         setPendingPreview(data.rendered);
 
-        setTimeout(() => {
+        // FABLE-2703: one swap at a time, cleared on unmount (it outlived a test
+        // into a torn-down window on the clock-skew CI run).
+        if (previewSwapRef.current !== null) clearTimeout(previewSwapRef.current);
+        previewSwapRef.current = window.setTimeout(() => {
+          previewSwapRef.current = null;
           setPreview(data.rendered);
           setIsTransitioning(false);
           setPendingPreview(null);
@@ -3245,12 +3257,40 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // change ends it (the snapshot no longer matches).
   const canvasesRef = useRef(canvases);
   canvasesRef.current = canvases;
-  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; undone: boolean } | null>(null);
+  // The step holds while nothing else changed: neither the canvases nor the template
+  // (typing after it makes Ctrl+Z the template's again).
+  const flowLinesRef = useRef(templateLines);
+  flowLinesRef.current = templateLines;
+  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; lines: string[]; undone: boolean } | null>(null);
   const flowAround = (id: string) => {
     const before = canvasesRef.current;
     const after = before.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item));
-    flowStepRef.current = { before, after, undone: false };
+    flowStepRef.current = { before, after, lines: flowLinesRef.current, undone: false };
     setCanvases(after);
+    // FABLE-2703: the link goes with the line; the caret goes back to the template
+    // (the LED editor's, on the Text surface the link is on).
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-slot="charset-editor-host"] [contenteditable="true"]')?.focus(),
+    );
+  };
+  // FABLE-2703: the form's own Flow around (the panel's onChange) is the same one
+  // step: a change that only turns one canvas's Hide into Flow is recorded here.
+  const onPanelCanvasesChange = (next: Canvas[]) => {
+    const before = canvasesRef.current;
+    const changed = next.filter((item, index) => item !== before[index]);
+    const flowOnly =
+      next.length === before.length &&
+      changed.length === 1 &&
+      (() => {
+        const index = next.indexOf(changed[0]);
+        const { text: was, ...rest } = before[index];
+        const { text: now, ...nextRest } = changed[0];
+        return was !== "flow" && now === "flow" && JSON.stringify(rest) === JSON.stringify(nextRest);
+      })();
+    flowStepRef.current = flowOnly
+      ? { before, after: next, lines: flowLinesRef.current, undone: false }
+      : flowStepRef.current;
+    setCanvases(next);
   };
   // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases panel's
   // history, never to the template editor (hidden there, it may still hold
@@ -3268,10 +3308,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       if (target?.closest('[data-testid="pixel-pad"]')) return;
       const step = flowStepRef.current;
       const current = canvasesRef.current;
-      const flowStep = step && (redo ? step.undone && current === step.before : !step.undone && current === step.after);
-      // On the Text surface the template's own Ctrl+Z stays its own.
+      const flowStep =
+        step &&
+        flowLinesRef.current === step.lines &&
+        (redo ? step.undone && current === step.before : !step.undone && current === step.after);
+      // On the Text surface the template's own Ctrl+Z stays its own, but right after
+      // Flow around (nothing typed since) the first Ctrl+Z is that step's (507:81864).
       if (!canvasesSurface && !flowStep) return;
-      if (!canvasesSurface && target?.closest(".ProseMirror")) return;
       e.preventDefault();
       e.stopPropagation();
       if (flowStep) {
@@ -4213,7 +4256,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // board that fits (Kitchen, a Note) Actual size changes no rect and no tile.
   const fitShrinks = useFitShrinks(previewStage);
   // With both axes cut the map's hint leaves, so the caption stays one line (505:81849).
-  const dragMapHint = zoomCropped && complexEditing.bigBoard && !(columnsCropped && rowsCropped);
+  // FABLE-2703: only where the map is drawn (it comes when the columns are cut), and
+  // not with both axes cut, where the caption would run past one line.
+  const dragMapHint = complexEditing.bigBoard && columnsCropped && !rowsCropped;
   // F8-4 (c): where Fit already is actual size (Den TV at 1440) the caption says
   // nothing about size: no "Actual size to read" that would change nothing.
   const captionZoom: CaptionZoomNote | undefined = !bigPreview
@@ -5048,6 +5093,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   setTextCanvasId(id);
                                   if (how === "open") setEditingSurface("canvases");
                                   canvasesPanelRef.current?.activateCanvas(id);
+                                  // FABLE-2703: the region goes with the Text surface; focus goes
+                                  // to the canvas's chip, never <body>.
+                                  if (how === "open")
+                                    requestAnimationFrame(() => {
+                                      // Focus left on the hidden region (or dropped to <body>) moves.
+                                      const active = document.activeElement;
+                                      if (
+                                        active &&
+                                        active !== document.body &&
+                                        active.isConnected &&
+                                        !active.closest('[data-slot="charset-editor-host"]')
+                                      )
+                                        return;
+                                      canvasesPanelElement
+                                        ?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')
+                                        ?.focus();
+                                    });
                                 }}
                                 moreContent={mirrorMoreContent}
                                 toolsHidden={canvasBarShown}
@@ -5373,7 +5435,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <CanvasesPanel
                         ref={canvasesPanelRef}
                         canvases={canvases}
-                        onChange={setCanvases}
+                        onChange={onPanelCanvasesChange}
                         gridRows={dims.rows}
                         gridCols={dims.cols}
                         board={pixelBoard}
@@ -5436,6 +5498,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         // give way. Narrower (768's half-width card, with a new page's picker)
                         // there is no such room, and View and More must stay in the card (M3).
                         dockedPreview && "min-[880px]:[&_[data-slot=editor-preview-header]>[id]]:min-w-[14ch]",
+                        // FABLE-2703: the title picker's 44 px finger target reaches past the
+                        // title's own line; its text truncates in its own spans.
+                        titlePicker && "pointer-coarse:[&_[data-slot=editor-preview-header]>[id]]:overflow-visible",
                       )}
                       // One stable title (BB-E-5): Sample shows in the switch and the dot, not
                       // by renaming the card, so the header never reflows. F7-5 (482:79136):

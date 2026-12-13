@@ -422,3 +422,60 @@ for (const [name, cutLine, corner] of [
     await expect(page.locator('[data-slot="preview-minimap-overlay"]')).toHaveAttribute("data-corner", corner);
   });
 }
+
+// FABLE-2703 must-fix 1: on a coarse tablet the new page's display picker (the
+// dock title) is a 44 px target inside the header row, as the phone's icon is.
+test.describe("coarse tablet picker (FABLE-2703)", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const width of [900, 640]) {
+    test(`${width}px coarse: the title picker answers on 44 px of height`, async ({ page }) => {
+      await openNew(page, width, { panel: true });
+      const trigger = previewHeader(page).getByTestId("preview-target-trigger");
+      await expect(trigger).toBeVisible();
+      const height = await trigger.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        let hits = 0;
+        for (let y = box.top - 30; y <= box.bottom + 30; y += 1)
+          if (document.elementFromPoint(x, y)?.closest('[data-testid="preview-target-trigger"]')) hits += 1;
+        return hits;
+      });
+      expect(height).toBeGreaterThanOrEqual(44);
+    });
+  }
+});
+
+// FABLE-2703 must-fix 2: "drag the map to move" only where the map is drawn.
+test("1440px, Den TV, Actual size + Tile lg: no map, so no map hint", async ({ page }) => {
+  await openSaved(page, 1440, true);
+  await previewHeader(page).getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: /Actual size/ }).click();
+  await previewHeader(page).getByTestId("preview-view-menu").click();
+  await page.getByRole("menuitemradio", { name: "Tile lg" }).click();
+  const caption = preview(page).locator('[data-slot="preview-caption"]');
+  await expect(caption).toContainText(/rows 1–\d+ of 14/);
+  // Read once the tile size has eased in: the caption and the map, together.
+  let read = "";
+  await expect
+    .poll(
+      async () => {
+        const now = await page.evaluate(() => {
+          const surface = document.querySelector<HTMLElement>(
+            '[data-slot="preview-minimap-overlay"] [data-slot="board-minimap-surface"]',
+          );
+          const words = document.querySelector('#page-editor-preview [data-slot="preview-caption"]')?.textContent;
+          return JSON.stringify({
+            map: !!surface && surface.getClientRects().length > 0,
+            hint: /drag the map/.test(words ?? ""),
+          });
+        });
+        const still = now === read;
+        read = now;
+        return still;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+  const { map, hint } = JSON.parse(read) as { map: boolean; hint: boolean };
+  expect(hint, "the hint names the map").toBe(map);
+});

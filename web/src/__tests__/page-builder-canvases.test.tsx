@@ -590,6 +590,88 @@ describe("PageBuilder — pixel canvases", () => {
       else expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument();
     });
 
+    // FABLE-2703 must-fix 3: the form's own Flow around is one canvas undo step
+    // too: Ctrl+Z puts Hide back and leaves the stroke painted before it.
+    it("undoes the form's Flow around with one Ctrl+Z and keeps the stroke", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      const covers = await screen.findByTestId("canvas-covers");
+      await user.click(within(covers).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.text).toBe("flow"), { timeout: 5000 });
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "z", ctrlKey: true });
+      await waitFor(() => expect(lastRenderCanvases()?.[0]?.text).toBe("hide"), { timeout: 5000 });
+      expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0);
+    });
+
+    // FABLE-2703 must-fix 4: the Text line's Flow around hands focus back to the
+    // template; Enter on a canvas region hands it to the canvas's chip.
+    it("keeps focus on the template after the Text line's Flow around", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      within(notice).getByRole("button", { name: "Flow around" }).focus();
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Template editor" }).contains(document.activeElement)).toBe(true),
+      );
+    });
+
+    it("focuses the canvas's chip after Enter opens a canvas from Text", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      const guide = await screen.findByRole("button", { name: /Edit canvas sky/ }, { timeout: 5000 });
+      guide.focus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("button", { name: "Canvases" })).toHaveAttribute("aria-pressed", "true");
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      expect(document.activeElement?.closest('[data-slot="canvas-chips"]')).not.toBeNull();
+    });
+
+    // FABLE-2703 must-fix 5: the preview's 100 ms swap timer is cleared on
+    // unmount (clock-skew CI: "window is not defined" from a timer that outlived the test).
+    it("clears the preview's swap timer when the editor unmounts", async () => {
+      const timeouts = new Map<number, number>();
+      const realSet = window.setTimeout;
+      const setSpy = vi.spyOn(window, "setTimeout").mockImplementation(((
+        handler: TimerHandler,
+        delay?: number,
+        ...rest: unknown[]
+      ) => {
+        const id = realSet(handler, delay, ...rest) as unknown as number;
+        if (delay === 100) timeouts.set(id, delay);
+        return id;
+      }) as typeof window.setTimeout);
+      const clearSpy = vi.spyOn(window, "clearTimeout");
+      let call = 0;
+      vi.mocked(api.renderTemplate).mockImplementation(async () => {
+        call += 1;
+        return {
+          rendered: call === 1 ? "FIRST" : "SECOND",
+          lines: [call === 1 ? "FIRST" : "SECOND"],
+          line_count: 1,
+          layers: [],
+          canvas_issues: [],
+        };
+      });
+      const user = userEvent.setup();
+      const view = renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await waitFor(() => expect(call).toBeGreaterThan(0));
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(timeouts.size).toBeGreaterThan(0), { timeout: 5000 });
+      view.unmount();
+      const cleared = clearSpy.mock.calls.map(([id]) => id as unknown as number);
+      expect([...timeouts.keys()].some((id) => cleared.includes(id))).toBe(true);
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    });
+
     // L8-2: with a canvas on the page the preview keeps its "Live data" caption.
     it("keeps the preview's Live data caption with a canvas on the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });

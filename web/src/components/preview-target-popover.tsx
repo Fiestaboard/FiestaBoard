@@ -62,7 +62,9 @@ export function PreviewTargetPopover({
               // so the header is 52 px with or without the picker.
               "relative z-10 -mt-2 -mb-3.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             : variant === "title"
-              ? "inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              ? // FABLE-2703: to a finger the title is a 44 px target (16 + 2 × 14),
+                // inside the header row as the phone's icon is, so nothing grows.
+                "relative inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:z-10 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']"
               : "inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm font-mono text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         }
       >
