@@ -89,7 +89,7 @@ def test_create_page_stores_the_canvases_it_is_given(mcp, pages):
 def test_create_page_refuses_an_invalid_canvas_and_says_why(mcp, pages):
     bad = {**CANVAS, "content": {"background": "sky blue"}}
     message = _error(mcp, "create_page", name="Sun", template_lines=["HELLO"], canvases=[bad], **PANEL)
-    assert "not a colour" in message
+    assert "Background needs a colour like #ff8800 or red" in message
     assert pages.list_pages() == []
 
 
@@ -176,7 +176,7 @@ def test_validate_template_reports_a_bad_canvas_with_its_path(mcp):
     assert result["valid"] is False
     [error] = result["errors"]
     assert error["path"] == "canvases[0].content.shapes[0].fill"
-    assert "not a colour" in error["message"]
+    assert error["message"] == "Fill needs a colour like #ff8800 or red"
 
 
 def test_validate_template_reports_an_area_that_starts_off_the_grid(mcp):

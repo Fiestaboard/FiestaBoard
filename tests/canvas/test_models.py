@@ -1,6 +1,7 @@
 """Canvas data model: what validates, every limit, and the messages people see."""
 
 import pytest
+from pydantic import ValidationError
 
 from src.canvas.models import (
     MAX_CANVASES_PER_PAGE,
@@ -222,7 +223,7 @@ def test_shape_palette_reference_must_exist():
     msg = _error(
         CanvasContent.model_validate, {"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "q"}]}
     )
-    assert "shapes[0].fill" in msg and "'q'" in msg
+    assert "shapes.0.rect.fill" in msg and "Fill needs a colour like #ff8800 or red" in msg
 
 
 def test_unknown_shape_type():
@@ -252,7 +253,99 @@ def test_coordinates_are_bounded():
 
 def test_plain_string_number_is_refused():
     msg = _error(RectShape.model_validate, {"type": "rect", "x": "ten", "y": 0, "w": 1, "h": 1})
-    assert "number or a {{" in msg
+    assert "X needs a number or one {{…}} value" in msg
+
+
+# --- L1-7: a refused field comes back as a sentence the editor can put under it ---
+
+
+def _field_error(data) -> dict:
+    with pytest.raises(ValidationError) as exc:
+        CanvasContent.model_validate(data)
+    (error,) = exc.value.errors()
+    return error
+
+
+BAD_RADIUS = {
+    "shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1}, {"type": "circle", "cx": 1, "cy": 1, "r": "banana("}]
+}
+
+
+def test_a_bad_number_is_one_sentence_naming_the_field():
+    assert _field_error(BAD_RADIUS)["msg"] == "Radius needs a number or one {{…}} value"
+
+
+def test_a_bad_number_says_which_field_in_ctx():
+    assert _field_error(BAD_RADIUS)["ctx"] == {"field": "r", "label": "Radius"}
+
+
+def test_a_refused_field_has_a_type_the_editor_can_key_on():
+    error = _field_error(BAD_RADIUS)
+    assert error["type"] == "canvas_field"
+    assert error["loc"] == ("shapes", 1, "circle", "r")
+
+
+def test_an_out_of_range_number_is_a_sentence_too():
+    error = _field_error({"shapes": [{"type": "rect", "x": 99999, "y": 0, "w": 1, "h": 1}]})
+    assert (error["type"], error["msg"]) == ("canvas_field", "X must be between -1024 and 1024")
+
+
+def test_a_bad_colour_is_one_fixed_sentence():
+    error = _field_error({"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "#12"}]})
+    assert error["type"] == "canvas_field"
+    assert error["msg"] == "Fill needs a colour like #ff8800 or red"
+    assert error["ctx"] == {"field": "fill", "label": "Fill"}
+
+
+def test_a_bad_colour_never_echoes_what_was_typed():
+    typed = "#" + "9" * 120
+    error = _field_error({"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": typed}]})
+    assert typed not in error["msg"] and "'" not in error["msg"]
+
+
+def test_a_text_colour_sentence_does_not_repeat_its_label():
+    error = _field_error({"shapes": [{"type": "text", "x": 0, "y": 0, "text": "A", "color": "nah"}]})
+    assert error["msg"] == "Colour needs a value like #ff8800 or red"
+
+
+def test_the_hubs_field_labels_are_the_editors():
+    import json
+    from pathlib import Path
+
+    from src.canvas.models import _FIELD_LABELS
+
+    editor = json.loads((Path(__file__).parents[2] / "web/messages/en.json").read_text("utf-8"))["canvasEditor"][
+        "fields"
+    ]
+    shared = set(editor) & set(_FIELD_LABELS)
+    assert shared >= {"stroke", "from", "to", "fill", "r"}
+    assert {k: _FIELD_LABELS[k] for k in shared} == {k: editor[k] for k in shared}
+
+
+def test_a_polygon_point_is_named_as_the_editor_counts_it():
+    error = _field_error({"shapes": [{"type": "polygon", "points": [[0, 0], ["a", 1], [2, 2]]}]})
+    assert error["type"] == "canvas_field"
+    assert error["msg"] == "Point 2 X needs a number or one {{…}} value"
+    assert error["ctx"] == {"field": "points", "label": "Points", "index": 1, "axis": "x"}
+
+
+SINGLE_LETTER = {"shapes": [{"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "q"}]}
+
+
+def test_a_letter_not_in_the_palette_is_a_canvas_field_error():
+    # Every colour name passes through its first letter while it is typed ("r" on the way to "red").
+    error = _field_error(SINGLE_LETTER)
+    assert (error["type"], error["msg"]) == ("canvas_field", "Fill needs a colour like #ff8800 or red")
+    assert error["ctx"] == {"field": "fill", "label": "Fill"}
+
+
+def test_a_letter_not_in_the_palette_is_placed_on_its_shape_and_field():
+    assert _field_error(SINGLE_LETTER)["loc"] == ("shapes", 0, "rect", "fill")
+
+
+def test_a_background_letter_not_in_the_palette_is_placed_on_background():
+    error = _field_error({"background": "q"})
+    assert (error["type"], error["loc"], error["ctx"]["field"]) == ("canvas_field", ("background",), "background")
 
 
 def test_text_font_choices():
