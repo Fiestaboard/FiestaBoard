@@ -106,8 +106,8 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
-import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { coveredText } from "@/components/canvas-editor/canvas-placement";
+import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
