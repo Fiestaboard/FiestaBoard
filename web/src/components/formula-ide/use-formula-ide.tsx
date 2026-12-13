@@ -10,7 +10,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useTranslations } from "@/i18n/translations";
+import { useLocale, useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import {
   formulaDebugApi,
@@ -19,6 +19,7 @@ import {
   type RenderDiagnostics,
   type RenderTarget,
 } from "@/lib/api/formula-debug";
+import { formatHubClock, useHubTimezone } from "@/lib/edit-time";
 import { hasOpenOverlay } from "@/lib/editor-shortcuts";
 import {
   atIsoForTime,
@@ -170,6 +171,10 @@ export function useFormulaIde({
   captionReserved = desktop,
 }: UseFormulaIdeOptions): FormulaIde {
   const t = useTranslations("formulaIde");
+  const locale = useLocale();
+  // FABLE-2693: `as of` is an instant the board's data was read; say it on the hub's
+  // clock, as the board in the same preview and the state line beside it do (480:78674).
+  const hubTimezone = useHubTimezone();
   const [chosenMode, setModeState] = useState<DataSource>("live");
   const [chosenAt, setAtTime] = useState("");
   // Mirroring shows what the board shows now: live data at the real time.
@@ -502,7 +507,7 @@ export function useFormulaIde({
         atLabel={atLabel}
         unsampled={unsampled}
         board={boardName}
-        asOf={liveAt ? formatClock(new Date(liveAt).toTimeString().slice(0, 5)) : null}
+        asOf={liveAt ? formatHubClock(new Date(liveAt), locale, hubTimezone) : null}
         missingCount={missingCount}
         readsIntegrations={roots.length > 0}
         missingDetails={mode === "missing" && captionReserved ? missingCard : null}

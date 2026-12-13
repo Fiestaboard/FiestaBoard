@@ -237,4 +237,16 @@ test.describe("on the hub's clock, from a browser in another zone", () => {
     await expect(showingNow(page)).toContainText(new RegExp(`On Kitchen board until ${hub}`));
     await expect(page.locator("body")).not.toContainText(new RegExp(`until ${browser}`));
   });
+
+  // FABLE-2693 must-fix 1 (480:78674 "One clock"): the preview's `as of` is the hub's hour too,
+  // as the board in the same preview prints it, never this browser's.
+  test("the preview caption's as of prints the hub's hour", async ({ page }) => {
+    await openEditor(page, fresh(), 1440, "America/Los_Angeles");
+    const clock = (zone: string) =>
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(new Date());
+    const hourOf = (text: string) => text.replace(/:\d\d/, ":\\d\\d");
+    const caption = page.locator('#page-editor-preview [data-slot="preview-caption"]');
+    await expect(caption).toContainText(new RegExp(`as of ${hourOf(clock("America/Los_Angeles"))}`));
+    await expect(caption).not.toContainText(new RegExp(`as of ${hourOf(clock("UTC"))}`));
+  });
 });
