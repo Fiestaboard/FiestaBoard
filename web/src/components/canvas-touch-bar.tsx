@@ -10,9 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@fiestaboard/ui";
 import { Brush, Code, Ellipsis, Hand, Layers, Redo2, Square, Type, Undo2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { createPortal } from "react-dom";
 
+import type { CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
+import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useTranslations } from "@/i18n/translations";
 
 /** What the bar last chose: shown pressed until the next choice. */
@@ -32,18 +34,24 @@ type CanvasBarTool = "brush" | "shapes" | "text" | null;
  * Text adds a text shape to the selected canvas through the host's canvases
  * (`onAddText`) and opens its fields.
  *
- * Ask (LED-B, `components/canvas-editor/**`): `CanvasesPanelHandle.showTab(tab)`
- * and `selectTool(tool)` would replace the lookups below; until then they key
- * on the tab order and the Tool rail's `data-tool` / labels.
+ * With `controls` (the panel's handle) the bar sets the form's tab, tool,
+ * Undo and Redo through it (FOLLOWUPS-WAVE2); without it, it falls back to
+ * the form's DOM (the tab order and the Tool rail's `data-tool` / labels).
+ *
+ * The bar takes the text bar's box (L8-4): it starts at the content column's
+ * left edge, right of the nav rail, on the text bar's layer.
  */
 export function CanvasTouchBar({
   panel,
+  controls,
   pan,
   onPanChange,
   onAddText,
 }: {
   /** The canvases form (`page-editor-canvases-panel`). */
   panel: HTMLElement | null;
+  /** The canvases panel's handle (`CanvasesPanel`'s ref). */
+  controls?: RefObject<CanvasesPanelHandle | null>;
   pan: boolean;
   onPanChange: (pan: boolean) => void;
   /** Add a text shape to the canvas `id`; false when it has no shapes to add to (a `source` canvas). */
@@ -53,11 +61,16 @@ export function CanvasTouchBar({
   const tRail = useTranslations("complexEditing");
   const tCanvas = useTranslations("canvasEditor");
   const [tool, setTool] = useState<CanvasBarTool>(null);
+  const left = useMainContentLeft();
+  const handle = () => controls?.current ?? null;
 
   /** The selected canvas's editor: the one whose tabs and rail the bar drives. */
   const editor = () => panel?.querySelector<HTMLElement>('[data-testid^="canvas-editor-"]') ?? null;
+  const TAB_NAMES = ["draw", "shapes", "source"] as const;
   const tab = (index: number) => {
+    handle()?.showTab(TAB_NAMES[index]);
     const tabs = editor()?.querySelectorAll<HTMLElement>('[role="tab"]');
+    if (handle()) return tabs?.[index] ?? null;
     const target = tabs?.[index];
     target?.click();
     return target ?? null;
@@ -76,9 +89,10 @@ export function CanvasTouchBar({
     onPanChange(false);
     setTool("brush");
     tab(0);
+    handle()?.selectTool("brush");
     // The rail renders with its tab: after the tab has switched.
     requestAnimationFrame(() => {
-      rail('[data-tool="brush"]')?.click();
+      if (!handle()) rail('[data-tool="brush"]')?.click();
       // Its end above the bar (the pad's scroll margin is the bar's height).
       editor()?.querySelector('[data-testid="pixel-pad"]')?.scrollIntoView({ block: "end", behavior: "smooth" });
     });
@@ -92,7 +106,7 @@ export function CanvasTouchBar({
     onPanChange(false);
     setTool("text");
     // A text shape on the selected canvas, then its fields in Shapes, the text first.
-    const id = editor()?.dataset.testid?.replace(/^canvas-editor-/, "");
+    const id = handle() ? handle()!.activeId() : editor()?.dataset.testid?.replace(/^canvas-editor-/, "");
     const added = id ? onAddText(id) : false;
     tab(1);
     requestAnimationFrame(() => {
@@ -111,7 +125,11 @@ export function CanvasTouchBar({
     setTool(null);
     reveal(tab(2));
   };
-  const step = (label: string) => rail(`button[aria-label="${label}"]`)?.click();
+  const step = (which: "undo" | "redo") => {
+    const controls = handle();
+    if (controls) controls[which]();
+    else rail(`button[aria-label="${tRail(which)}"]`)?.click();
+  };
 
   const item = (
     key: string,
@@ -142,7 +160,8 @@ export function CanvasTouchBar({
       role="toolbar"
       aria-label={t("canvasBarLabel")}
       data-slot="canvas-touch-bar"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 border-t bg-background px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+      style={{ left }}
+      className="fixed right-0 bottom-0 z-[var(--z-mobile-menu)] flex items-stretch gap-1 border-t bg-background px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
       {item("layers", <Layers aria-hidden="true" />, t("canvasLayers"), layers)}
       {item("pan", <Hand aria-hidden="true" />, t("canvasPan"), () => onPanChange(!pan), pan)}
@@ -162,11 +181,11 @@ export function CanvasTouchBar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top">
-          <DropdownMenuItem className="min-h-11" onClick={() => step(tRail("undo"))}>
+          <DropdownMenuItem className="min-h-11" onClick={() => step("undo")}>
             <Undo2 aria-hidden="true" />
             {tRail("undo")}
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onClick={() => step(tRail("redo"))}>
+          <DropdownMenuItem className="min-h-11" onClick={() => step("redo")}>
             <Redo2 aria-hidden="true" />
             {tRail("redo")}
           </DropdownMenuItem>
