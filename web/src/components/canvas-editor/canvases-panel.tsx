@@ -235,8 +235,8 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   const add = (lines: string[] = templateLines ?? []) => {
     if (canvases.length >= MAX_CANVASES) return null;
     const id = nextCanvasId(canvases);
-    // The largest empty room up to half the board, so it hides no text when it can (L8-2).
-    const area = placeNewCanvas({ lines, rows: gridRows, cols: gridCols, canvases });
+    // Half the board, at the first place that hides no text (L8-2, 508:164059).
+    const area = placeNewCanvas({ lines, rows: gridRows, cols: gridCols });
     onChange([...canvases, makeCanvas(id, area)]);
     setActiveId(id);
     return id;
@@ -589,6 +589,7 @@ function CanvasEditor({
           canvases={canvases}
           activeId={canvas.id}
           onAreaChange={setArea}
+          templateLines={templateLines}
         />
       </Stack>
 
@@ -656,7 +657,13 @@ function CanvasEditor({
             </Toggle>
           </ToggleGroup>
           {covered && (
-            <Flex align="center" gap="1" className="flex-wrap" data-testid="canvas-covers">
+            // One quiet line: no icon, no colour, one action (508:164059).
+            <Flex
+              align="center"
+              gap="1"
+              className="w-fit flex-wrap rounded-md border px-2.5 py-1"
+              data-testid="canvas-covers"
+            >
               <Text size="xs" tone="muted">
                 {t(covered.first === covered.last ? "coversLine" : "coversLines", {
                   text: covered.text,
@@ -670,7 +677,7 @@ function CanvasEditor({
               <Button
                 size="sm"
                 variant="link"
-                className="h-auto p-0 text-xs pointer-coarse:min-h-11"
+                className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
                 onClick={() => onChange({ ...canvas, text: "flow" })}
               >
                 {t("textFlow")}

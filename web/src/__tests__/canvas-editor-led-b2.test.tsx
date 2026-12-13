@@ -148,25 +148,35 @@ describe("L8-2 · Add canvas covers no text when it can", () => {
 });
 
 describe("canvas placement", () => {
-  it("takes the largest empty area up to half the board, beside the text when rows are full", () => {
-    // Text in the left 6 columns of every row: the empty area is to its right.
-    const lines = Array.from({ length: 10 }, () => "ABCDEF");
-    const area = placeNewCanvas({ lines, rows: 10, cols: 16, canvases: [] });
-    expect(area).toEqual({ row: 1, col: 7, rows: 5, cols: 8 });
-    expect(coveredText(area, lines)).toBeNull();
+  it("keeps 7 × 16 and takes Row 5, Column 1 on the walk's four-line page (508:164059)", () => {
+    const lines = ["Line one of text here", "Second row of words", "Third row is here too", "Fourth"];
+    expect(placeNewCanvas({ lines, rows: 13, cols: 32 })).toEqual({ row: 5, col: 1, rows: 7, cols: 16 });
   });
 
-  it("keeps clear of the page's other canvases", () => {
-    const sky = makeCanvas("sky", { row: 5, col: 1, rows: 6, cols: 16 });
-    const area = placeNewCanvas({ lines: FOUR_LINES, rows: 10, cols: 16, canvases: [sky] });
-    // Rows 5–10 are the sky's; the widest empty room left is right of BUS and TRASH.
-    expect(area).toEqual({ row: 3, col: 10, rows: 2, cols: 7 });
-    expect(coveredText(area, FOUR_LINES)).toBeNull();
+  it("counts a row with any text as taken: the first five clear rows after it, at Column 1", () => {
+    const lines = ["", "", "      x", "", "", "", "", "", "", ""];
+    expect(placeNewCanvas({ lines, rows: 10, cols: 16 })).toEqual({ row: 4, col: 1, rows: 5, cols: 8 });
   });
 
-  it("falls back to the top-left half when every cell holds text", () => {
-    const lines = Array.from({ length: 10 }, () => "X".repeat(16));
-    expect(placeNewCanvas({ lines, rows: 10, cols: 16, canvases: [] })).toEqual({ row: 1, col: 1, rows: 5, cols: 8 });
+  it("falls back to Row 1, Column 1 when no 7 × 16 place is clear, and says what it covers", () => {
+    const lines = [
+      "Good morning Maya",
+      "and Sam",
+      "Have a good one",
+      "",
+      "                    Sat 12 Dec",
+      "",
+      "",
+      "Bus 14 to school         7:42",
+      "Soccer practice          4:30",
+      "Dinner: ramen            6:30",
+      "Trash goes out tonight",
+      "Dishwasher: Sam's turn",
+      "Lights out               9:00",
+    ];
+    const area = placeNewCanvas({ lines, rows: 13, cols: 32 });
+    expect(area).toEqual({ row: 1, col: 1, rows: 7, cols: 16 });
+    expect(coveredText(area, lines)).toEqual({ text: "Good mor", first: 1, last: 3 });
   });
 
   it("counts a colour code as one tile and a variable as filling the rest of its row", () => {
@@ -312,6 +322,50 @@ describe("L8-7 · the area picker draws the selection in the brand colour", () =
     } finally {
       getContext.mockRestore();
       document.documentElement.style.removeProperty("--primary");
+    }
+  });
+});
+
+describe("L8-2 · the area picker shows where the text is", () => {
+  it("draws the page's text cells grey, so the empty room is visible before a drag", () => {
+    const rects: [string, number, number][] = [];
+    let fill = "";
+    const ctx = {
+      fillRect: (x: number, y: number) => rects.push([fill, x, y]),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      set fillStyle(value: string) {
+        fill = value;
+      },
+      strokeStyle: "",
+      globalAlpha: 1,
+      lineWidth: 1,
+      font: "",
+    };
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    try {
+      render(
+        <CanvasAreaPicker
+          rows={2}
+          cols={4}
+          canvases={[]}
+          activeId=""
+          onAreaChange={vi.fn()}
+          templateLines={["AB", "   C"]}
+        />,
+      );
+      const grey = rects
+        .filter(([color]) => color === "#6b6b6b")
+        .map(([, x, y]) => [Math.floor(x / 18), Math.floor(y / 18)]);
+      expect(grey).toEqual([
+        [0, 0],
+        [1, 0],
+        [3, 1],
+      ]);
+    } finally {
+      getContext.mockRestore();
     }
   });
 });

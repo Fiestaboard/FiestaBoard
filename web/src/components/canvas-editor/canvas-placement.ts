@@ -4,7 +4,7 @@
 // a closing code (`{/red}`) none, and a variable (`{{weather.temp}}`) fills
 // the rest of its row, since its value is only known when it renders.
 
-import type { Canvas, CanvasArea } from "@/lib/api";
+import type { CanvasArea } from "@/lib/api";
 
 /** One tile of a line: the text it shows ("■" for a colour code); null for a space. */
 type Tile = string | null;
@@ -37,7 +37,7 @@ function lineTiles(line: string, cols: number): Tile[] {
 }
 
 /** Which cells of a *rows* × *cols* board hold text (`true`), 0-based. */
-function textCells(lines: string[], rows: number, cols: number): boolean[][] {
+export function textCells(lines: string[], rows: number, cols: number): boolean[][] {
   return Array.from({ length: rows }, (_, r) => {
     const tiles = lineTiles(lines[r] ?? "", cols);
     return Array.from({ length: cols }, (_, c) => tiles[c] != null);
@@ -45,60 +45,23 @@ function textCells(lines: string[], rows: number, cols: number): boolean[][] {
 }
 
 /**
- * The largest area of free cells no bigger than *maxRows* × *maxCols*; the
- * topmost, then leftmost, wins a tie. Null when no cell is free.
+ * Where a new canvas starts (L8-2, 04b 508:164059): it keeps half the board
+ * (7 × 16 on a 13 × 32 panel) at Column 1, on the first rows that hold no
+ * text (Row 5 on a four-line page). A row with any text counts as taken,
+ * since its alignment and its variables' values decide where that text
+ * lands. With no such rows, Row 1, Column 1, and the form says what it covers.
  */
-function largestFree(free: boolean[][], maxRows: number, maxCols: number): CanvasArea | null {
-  const rows = free.length;
-  const cols = free[0]?.length ?? 0;
-  let best: CanvasArea | null = null;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      // Grow downwards; the width is the narrowest run of free cells so far.
-      let width = Math.min(maxCols, cols - c);
-      for (let h = 1; h <= Math.min(maxRows, rows - r) && width > 0; h++) {
-        let run = 0;
-        while (run < width && free[r + h - 1][c + run]) run++;
-        width = run;
-        if (width > 0 && (!best || h * width > best.rows * best.cols)) {
-          best = { row: r + 1, col: c + 1, rows: h, cols: width };
-        }
-      }
-    }
+export function placeNewCanvas({ lines, rows, cols }: { lines: string[]; rows: number; cols: number }): CanvasArea {
+  const size = { rows: Math.max(1, Math.ceil(rows / 2)), cols: Math.max(1, Math.ceil(cols / 2)) };
+  const taken = textCells(lines, rows, cols).map((cells) => cells.some(Boolean));
+  for (let row = 0; row + size.rows <= rows; row++) {
+    if (!taken.slice(row, row + size.rows).some(Boolean)) return { row: row + 1, col: 1, ...size };
   }
-  return best;
-}
-
-/**
- * Where a new canvas starts: the largest empty area up to half the board,
- * clear of the page's text and its other canvases; else clear of the text
- * alone; else the top-left half, as before.
- */
-export function placeNewCanvas({
-  lines,
-  rows,
-  cols,
-  canvases,
-}: {
-  lines: string[];
-  rows: number;
-  cols: number;
-  canvases: Canvas[];
-}): CanvasArea {
-  const maxRows = Math.max(1, Math.ceil(rows / 2));
-  const maxCols = Math.max(1, Math.ceil(cols / 2));
-  const noText = textCells(lines, rows, cols).map((row) => row.map((cell) => !cell));
-  const underCanvas = (r: number, c: number) =>
-    canvases.some(({ area }) => r >= area.row && r < area.row + area.rows && c >= area.col && c < area.col + area.cols);
-  const clear = noText.map((row, r) => row.map((free, c) => free && !underCanvas(r + 1, c + 1)));
-  return (
-    largestFree(clear, maxRows, maxCols) ??
-    largestFree(noText, maxRows, maxCols) ?? { row: 1, col: 1, rows: maxRows, cols: maxCols }
-  );
+  return { row: 1, col: 1, ...size };
 }
 
 /** How many characters of the first covered line the sentence quotes. */
-const QUOTE_LENGTH = 12;
+const QUOTE_LENGTH = 8;
 
 /**
  * The text *area* covers: the start of what is under it on its first covered
