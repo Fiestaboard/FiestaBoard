@@ -64,6 +64,7 @@ import type { Collection, DeviceType, SetTemporaryOverrideRequest } from "@/lib/
 import { api, isCollectionId } from "@/lib/api";
 import type { BoardGeometry } from "@/lib/board-characters-to-template";
 import { classifyDimensions } from "@/lib/board-dimensions";
+import { hubClockDiffers, useHubTimezone } from "@/lib/edit-time";
 import { onLiveOutputMessageChange, readLiveOutputMessage, writeLiveOutputMessage } from "@/lib/live-output-channel";
 import { isDisplayOffline } from "@/lib/status-banners";
 
@@ -82,6 +83,9 @@ export interface ActivePageDisplayProps {
 export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
   const t = useTranslations("activeDisplay");
   const tn = useTranslations("home.nowShowing");
+  const tDuration = useTranslations("home.duration");
+  // FABLE-2693: a board's times on the hub's clock, as Pages and the editor say them.
+  const hubTimezone = useHubTimezone();
   const tm = useTranslations("home.contextMenu");
   const tb = useTranslations("home.banners");
   const connection = useHubConnection();
@@ -423,12 +427,18 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
     mode = "override";
     title = overrideTitle ?? "";
     const expires = temporaryOverride?.expires_at ? new Date(temporaryOverride.expires_at) : null;
+    // Once, in the outcome: whose hour it is, when this device reads another (480:78674).
+    const ends = expires ? formatClock(expires, locale, hubTimezone) : "";
+    const time =
+      expires && displayName && hubClockDiffers(expires, hubTimezone)
+        ? tDuration("boardTime", { time: ends, board: displayName })
+        : ends;
     if (!expires) outcome = tn("overrideOutcomeUntilCancel");
     else if (!scheduleEnabled && nameOf(manualPageId))
-      outcome = tn("overrideOutcomeManual", { time: formatClock(expires, locale), page: nameOf(manualPageId) ?? "" });
+      outcome = tn("overrideOutcomeManual", { time, page: nameOf(manualPageId) ?? "" });
     else if (nextPageName && boardDetail?.next_change_reason === "override_ends")
-      outcome = tn("overrideOutcomeNext", { time: formatClock(expires, locale), page: nextPageName });
-    else outcome = tn("overrideOutcome", { time: formatClock(expires, locale) });
+      outcome = tn("overrideOutcomeNext", { time, page: nextPageName });
+    else outcome = tn("overrideOutcome", { time });
   } else {
     // Live Mode (the editor's mirror) drives the board, not the Schedule or
     // the pin, so no mode is claimed while it is on.
@@ -441,13 +451,13 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
       const scheduleChange = boardDetail?.next_change_reason === "schedule" && nextChangeAt && nextChangeAt > now;
       if (gap)
         outcome = scheduleChange
-          ? tn("scheduleGapUntil", { time: formatClock(nextChangeAt, locale) })
+          ? tn("scheduleGapUntil", { time: formatClock(nextChangeAt, locale, hubTimezone) })
           : tn("scheduleGapKeeps");
       else
         outcome = scheduleChange
           ? nextPageName
-            ? tn("scheduleNext", { time: formatClock(nextChangeAt, locale), page: nextPageName })
-            : tn("scheduleUntil", { time: formatClock(nextChangeAt, locale) })
+            ? tn("scheduleNext", { time: formatClock(nextChangeAt, locale, hubTimezone), page: nextPageName })
+            : tn("scheduleUntil", { time: formatClock(nextChangeAt, locale, hubTimezone) })
           : tn("scheduleRunning");
     } else {
       const page = activeCollection?.name ?? activePage?.name;
@@ -662,7 +672,7 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
       <Card className="gap-3 p-4 md:p-5" data-testid="home-held-message">
         <CardTitle className="font-mono text-xs font-medium uppercase text-brand">
           {heldTime && Number.isFinite(heldTime.getTime())
-            ? tb("heldAt", { time: formatClock(heldTime, locale) })
+            ? tb("heldAt", { time: formatClock(heldTime, locale, hubTimezone) })
             : tb("heldTitle")}
         </CardTitle>
         <Text size="sm" className="font-semibold">
@@ -835,6 +845,7 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
                   endedAnnouncement: tn("endedAnnouncement"),
                 }}
                 locale={locale}
+                timeZone={hubTimezone}
                 onEnd={refresh}
                 data-testid="override-countdown"
               />
@@ -876,6 +887,8 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
         overrideName={overrideActive ? overrideTitle : null}
         nextChange={scheduleNextChange(boardDetail, now)}
         silence={silence.active ? { until: silence.until } : null}
+        // FABLE-2693: the sheet's hour agrees with this card's, on the hub's clock.
+        hubClock
       />
     </Stack>
   );
