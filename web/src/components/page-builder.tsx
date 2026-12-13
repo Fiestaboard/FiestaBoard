@@ -106,7 +106,7 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
-import { coveredText } from "@/components/canvas-editor/canvas-placement";
+import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
 import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
@@ -3239,29 +3239,57 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     return () => window.removeEventListener("keydown", onKey);
   }, [drawMode]);
 
-  // FABLE-2702: the host keeps no canvas undo. On the Canvases surface Ctrl/⌘+Z and
-  // Shift+Z (or Y) go to the canvases panel's history, never to the template editor
-  // (hidden there, it may still hold focus). A field keeps its own undo; the pad
-  // handles its own keys first.
+  // FABLE-2702: Flow around from the Text surface is one canvas undo step. The
+  // panel's history holds strokes only, so the host keeps this one change: Ctrl/⌘+Z
+  // right after it puts Hide back, Shift+Z (or Y) flows again. Any later canvas
+  // change ends it (the snapshot no longer matches).
+  const canvasesRef = useRef(canvases);
+  canvasesRef.current = canvases;
+  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; undone: boolean } | null>(null);
+  const flowAround = (id: string) => {
+    const before = canvasesRef.current;
+    const after = before.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item));
+    flowStepRef.current = { before, after, undone: false };
+    setCanvases(after);
+  };
+  // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases panel's
+  // history, never to the template editor (hidden there, it may still hold
+  // focus). A field keeps its own undo; the pad and the form handle theirs first.
   const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
   useEffect(() => {
-    if (!canvasesSurface) return;
+    if (!pixelBoard) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      const target = e.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (target?.closest('[data-testid="pixel-pad"]')) return;
       const undo = matchesShortcut(e, EDITOR_SHORTCUTS.undo);
       const redo = matchesShortcut(e, EDITOR_SHORTCUTS.redo);
       if (!undo && !redo) return;
+      const target = e.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (target?.closest('[data-testid="pixel-pad"]')) return;
+      const step = flowStepRef.current;
+      const current = canvasesRef.current;
+      const flowStep = step && (redo ? step.undone && current === step.before : !step.undone && current === step.after);
+      // On the Text surface the template's own Ctrl+Z stays its own.
+      if (!canvasesSurface && !flowStep) return;
+      if (!canvasesSurface && target?.closest(".ProseMirror")) return;
       e.preventDefault();
       e.stopPropagation();
-      if (redo) canvasesPanelRef.current?.redo();
+      if (flowStep) {
+        step.undone = !redo;
+        setCanvases(redo ? step.after : step.before);
+      } else if (redo) canvasesPanelRef.current?.redo();
       else canvasesPanelRef.current?.undo();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [canvasesSurface]);
+  }, [pixelBoard, canvasesSurface]);
+  // FABLE-2702: the lines as the board draws them (alignment applied), for where a
+  // new canvas goes and what a Hide canvas covers. Not the hub's render: it blanks
+  // the cells a Hide canvas covers.
+  const boardLines = useMemo<CanvasBoardLine[]>(
+    () => templateLines.map((text, index) => ({ text, alignment: lineAlignments[index] ?? "left" })),
+    [templateLines, lineAlignments],
+  );
 
   /** The page as the editor holds it now, for Export (UX-1-4); the saved page fills what the editor doesn't edit. */
   const currentShareContent = (): Record<string, unknown> => {
@@ -5280,7 +5308,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           is, with the panel's one quiet line and its Flow around. */}
                       {pixelBoard &&
                         canvases.map((canvas) => {
-                          const covered = canvas.text === "flow" ? null : coveredText(canvas.area, templateLines);
+                          const covered =
+                            canvas.text === "flow" ? null : coveredText(canvas.area, boardLines, dims.cols);
                           if (!covered) return null;
                           return (
                             <Flex
@@ -5304,11 +5333,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 size="sm"
                                 variant="link"
                                 className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
-                                onClick={() =>
-                                  setCanvases((current) =>
-                                    current.map((item) => (item.id === canvas.id ? { ...item, text: "flow" } : item)),
-                                  )
-                                }
+                                onClick={() => flowAround(canvas.id)}
                               >
                                 {tCanvas("textFlow")}
                               </Button>
@@ -5355,9 +5380,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         issues={canvasIssues}
                         error={canvasError}
                         // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
-                        // canvas says what it covers. The template's lines, not the
-                        // preview's: a Hide canvas blanks its cells in the render.
-                        templateLines={templateLines}
+                        // canvas says what it covers: the lines as the board draws them.
+                        templateLines={boardLines}
                       />
                     </Box>
                   ) : (

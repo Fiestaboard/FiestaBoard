@@ -549,6 +549,47 @@ describe("PageBuilder — pixel canvases", () => {
       );
     });
 
+    // FABLE-2702: Flow around is one canvas undo step: Ctrl+Z puts Hide back (and
+    // the line with it), and the template keeps its text.
+    it("undoes Flow around with one Ctrl+Z, without touching the template", async () => {
+      vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
+      const user = userEvent.setup();
+      renderExisting();
+      const notice = await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 });
+      await user.click(within(notice).getByRole("button", { name: "Flow around" }));
+      await waitFor(() => expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument());
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "z", ctrlKey: true });
+      expect(await screen.findByTestId("text-canvas-covers", {}, { timeout: 5000 })).toHaveTextContent(
+        "Covers “Hell…” on line 1",
+      );
+      await waitFor(
+        () => expect(lastRenderCanvases()).toEqual([expect.objectContaining({ id: "sky", text: "hide" })]),
+        { timeout: 5000 },
+      );
+      expect(screen.getByRole("textbox", { name: "Template editor" })).toHaveTextContent("Hello there");
+    });
+
+    // FABLE-2702: the panel and the Text-surface line read the lines as the board
+    // draws them, alignment applied: right-aligned "Hi" sits in columns 15–16.
+    it.each([
+      ["a canvas over columns 1–4 covers nothing", { row: 1, col: 1, rows: 2, cols: 4 }, null],
+      ["a canvas over columns 13–16 covers it", { row: 1, col: 13, rows: 1, cols: 4 }, "Covers “Hi…” on line 1"],
+    ])("reads right-aligned text where the board draws it: %s", async (_name, area, words) => {
+      vi.mocked(api.getPage).mockResolvedValue({
+        ...PIXOO_PAGE,
+        template: ["Hi", ...Array(9).fill("")],
+        line_metadata: Array.from({ length: 10 }, (_, i) => ({
+          alignment: i === 0 ? ("right" as const) : ("left" as const),
+          wrap: false,
+        })),
+        canvases: [{ ...SKY, area }],
+      });
+      renderExisting();
+      await screen.findByRole("button", { name: /Edit canvas sky/ }, { timeout: 5000 });
+      if (words) expect(await screen.findByTestId("text-canvas-covers")).toHaveTextContent(words);
+      else expect(screen.queryByTestId("text-canvas-covers")).not.toBeInTheDocument();
+    });
+
     // L8-2: with a canvas on the page the preview keeps its "Live data" caption.
     it("keeps the preview's Live data caption with a canvas on the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue({ ...PIXOO_PAGE, canvases: [SKY] });
