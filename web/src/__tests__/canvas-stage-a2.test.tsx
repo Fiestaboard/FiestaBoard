@@ -562,7 +562,14 @@ describe("FABLE-2708 must-fixes 5, 6, 9 and nit 5", () => {
     const top: CanvasShape = { type: "rect", x: 40, y: 40, w: 20, h: 10, fill: "#ff0000" };
     const onState = vi.fn();
     render(<Stage initial={[canvas([BAR, top])]} onState={onState} state={{ ...LEVEL1, shapeIndex: 1 }} />);
-    fireEvent.pointerDown(viewport(), { clientX: at(50, 48)[0] * Z, clientY: at(50, 48)[1] * Z, pointerId: 1, pointerType: "mouse", button: 0, altKey: true });
+    fireEvent.pointerDown(viewport(), {
+      clientX: at(50, 48)[0] * Z,
+      clientY: at(50, 48)[1] * Z,
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+      altKey: true,
+    });
     up(at(50, 48));
     expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
   });
@@ -576,7 +583,13 @@ describe("FABLE-2708 must-fixes 5, 6, 9 and nit 5", () => {
         spy={spy}
         touch
         state={{ ...LEVEL1, shapeIndex: 0 }}
-        geo={geometry([entry(0, { x: 10, y: 10, w: 9, h: 1 }, { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 18, y2: 10, width: 1 } })])}
+        geo={geometry([
+          entry(
+            0,
+            { x: 10, y: 10, w: 9, h: 1 },
+            { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 18, y2: 10, width: 1 } },
+          ),
+        ])}
       />,
     );
     expect(document.querySelectorAll("[data-shape-handle]")).toHaveLength(0);
@@ -591,7 +604,13 @@ describe("FABLE-2708 must-fixes 5, 6, 9 and nit 5", () => {
         initial={[canvas([line])]}
         touch
         state={{ ...LEVEL1, shapeIndex: 0 }}
-        geo={geometry([entry(0, { x: 10, y: 10, w: 31, h: 1 }, { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 40, y2: 10, width: 1 } })])}
+        geo={geometry([
+          entry(
+            0,
+            { x: 10, y: 10, w: 31, h: 1 },
+            { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 40, y2: 10, width: 1 } },
+          ),
+        ])}
       />,
     );
     // p2's centre is 22 px past the end pixel's centre.
@@ -618,8 +637,20 @@ describe("shape handles at stage level, Shift and Alt on a real pointer", () => 
     const x = parseFloat(el.style.left);
     const y = parseFloat(el.style.top);
     fireEvent.pointerDown(el, { clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0, ...mods });
-    fireEvent.pointerMove(viewport(), { clientX: x + dx * Z, clientY: y + dy * Z, pointerId: 1, pointerType: "mouse", ...mods });
-    fireEvent.pointerUp(viewport(), { clientX: x + dx * Z, clientY: y + dy * Z, pointerId: 1, pointerType: "mouse", ...mods });
+    fireEvent.pointerMove(viewport(), {
+      clientX: x + dx * Z,
+      clientY: y + dy * Z,
+      pointerId: 1,
+      pointerType: "mouse",
+      ...mods,
+    });
+    fireEvent.pointerUp(viewport(), {
+      clientX: x + dx * Z,
+      clientY: y + dy * Z,
+      pointerId: 1,
+      pointerType: "mouse",
+      ...mods,
+    });
   };
 
   it("Shift on the bottom-right corner keeps the ratio", () => {

@@ -372,7 +372,17 @@ describe("the canvases history keeps the selected shape", () => {
 
 describe("focus never drops to <body> (FABLE-2708 must-fix 8)", () => {
   const bound = (): StageShape[] => [
-    { index: 0, instance: null, type: "rect", values: { x: 0, y: 0, w: 62, h: 4 }, box: { x: 0, y: 0, w: 62, h: 4 }, clipped: false, filled: true, stroked: false, skipped: null },
+    {
+      index: 0,
+      instance: null,
+      type: "rect",
+      values: { x: 0, y: 0, w: 62, h: 4 },
+      box: { x: 0, y: 0, w: 62, h: 4 },
+      clipped: false,
+      filled: true,
+      stroked: false,
+      skipped: null,
+    },
   ];
 
   it("after a variable is picked from ƒ: on the bound field's Edit formula", async () => {

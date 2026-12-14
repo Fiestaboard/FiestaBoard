@@ -34,7 +34,9 @@ afterEach(() => vi.useRealTimers());
 
 const BOARD = { width: 192, height: 104, font: "5x7" as const };
 const wrap = (node: ReactNode) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {node}
+  </QueryClientProvider>
 );
 const painted = (): Canvas => ({
   id: "sky",

@@ -196,7 +196,10 @@ export function CanvasShapeInspector({
   useEffect(() => {
     if (!focusField) return;
     const cell = rootRef.current?.querySelector<HTMLElement>(`[data-field="${focusField.field}"]`);
-    (cell?.querySelector<HTMLElement>("textarea, input") ?? cell?.querySelector<HTMLElement>('[data-slot="canvas-bound-edit"]'))?.focus();
+    (
+      cell?.querySelector<HTMLElement>("textarea, input") ??
+      cell?.querySelector<HTMLElement>('[data-slot="canvas-bound-edit"]')
+    )?.focus();
   }, [focusField]);
 
   const set = (field: string, value: unknown, options?: { key?: string; burstMs?: number }) => {

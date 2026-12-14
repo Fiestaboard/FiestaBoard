@@ -37,7 +37,9 @@ export function promptApplies(
   selection: { activeId: string | null; shapeIndex?: number | null },
 ): boolean {
   return (
-    canvases === prompt.base && selection.activeId === prompt.canvasId && (selection.shapeIndex ?? null) === prompt.index
+    canvases === prompt.base &&
+    selection.activeId === prompt.canvasId &&
+    (selection.shapeIndex ?? null) === prompt.index
   );
 }
 

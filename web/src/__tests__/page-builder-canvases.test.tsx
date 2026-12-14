@@ -276,7 +276,7 @@ describe("PageBuilder — pixel canvases", () => {
       /** The hub's answer: geometry for every shape, echoing (or not) the request's sequence. */
       function hubWithGeometry(echo: (seq: number) => number = (seq) => seq) {
         vi.mocked(api.renderTemplate).mockImplementation(async (...args: unknown[]) => {
-          const canvases = (args[7] as typeof SKY[] | undefined) ?? [];
+          const canvases = (args[7] as (typeof SKY)[] | undefined) ?? [];
           const opts = args[8] as { requestSeq?: number } | undefined;
           const shapes = canvases[0]?.content?.shapes ?? [];
           return {
@@ -322,7 +322,8 @@ describe("PageBuilder — pixel canvases", () => {
           ...PIXOO_PAGE,
           canvases: [{ ...SKY, content: { ...SKY.content, shapes } }],
         } as Page);
-      const lastShapes = () => (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as unknown as Record<string, unknown>[];
+      const lastShapes = () =>
+        (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as unknown as Record<string, unknown>[];
       const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
       async function openWithBound(user: ReturnType<typeof userEvent.setup>) {
         renderExisting();
@@ -372,7 +373,9 @@ describe("PageBuilder — pixel canvases", () => {
         renderExisting();
         await user.click(await screen.findByRole("button", { name: "Canvases" }));
         await screen.findByText("Rectangle · {{a.x}}");
-        await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[8]).toMatchObject({ includeGeometry: true }));
+        await waitFor(() =>
+          expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[8]).toMatchObject({ includeGeometry: true }),
+        );
         await act(() => new Promise((r) => setTimeout(r, 400)));
         // Never adopted: the bound shape has no box, so its row says no position.
         expect(screen.queryByText(/x 5, y 1, 2 by 2/)).toBeNull();
@@ -387,7 +390,13 @@ describe("PageBuilder — pixel canvases", () => {
         await user.click(await screen.findByText("Green block"));
         await screen.findByText(/x 4, y 4, 6 by 4/);
         const z = Number(document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!.dataset.zoom);
-        const at = (x: number, y: number) => ({ clientX: x * z, clientY: y * z, pointerId: 1, pointerType: "mouse", button: 0 });
+        const at = (x: number, y: number) => ({
+          clientX: x * z,
+          clientY: y * z,
+          pointerId: 1,
+          pointerType: "mouse",
+          button: 0,
+        });
         fireEvent.pointerDown(viewport(), at(7, 6));
         fireEvent.pointerMove(viewport(), at(9, 6));
         fireEvent.pointerMove(viewport(), at(10, 6));

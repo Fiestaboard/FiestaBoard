@@ -58,7 +58,6 @@ describe("the stage's zoom rule", () => {
     ).toEqual({ zoom: 3, on: "board" });
   });
 
-
   it("steps in whole numbers between 1× and 8×", () => {
     expect(stepZoom(4, 1)).toBe(5);
     expect(stepZoom(8, 1)).toBe(8);
