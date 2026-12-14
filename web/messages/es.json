@@ -4827,6 +4827,7 @@
     "itemHidden": "oculta",
     "itemBound": "{field} vinculado a una fórmula",
     "itemOutside": "fuera del lienzo",
-    "itemRepeats": "{count, plural, one {se repite # vez} other {se repite # veces}}"
+    "itemRepeats": "{count, plural, one {se repite # vez} other {se repite # veces}}",
+    "selectHint": "Selecciona una forma en el tablero o en Capas para editarla."
   }
 }

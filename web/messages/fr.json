@@ -4827,6 +4827,7 @@
     "itemHidden": "masquée",
     "itemBound": "{field} lié à une formule",
     "itemOutside": "hors du canevas",
-    "itemRepeats": "{count, plural, one {se répète # fois} other {se répète # fois}}"
+    "itemRepeats": "{count, plural, one {se répète # fois} other {se répète # fois}}",
+    "selectHint": "Sélectionnez une forme sur le tableau ou dans les calques pour la modifier."
   }
 }

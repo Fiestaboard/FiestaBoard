@@ -4827,6 +4827,7 @@
     "itemHidden": "ausgeblendet",
     "itemBound": "{field} an eine Formel gebunden",
     "itemOutside": "außerhalb des Canvas",
-    "itemRepeats": "{count, plural, one {wiederholt sich # Mal} other {wiederholt sich # Mal}}"
+    "itemRepeats": "{count, plural, one {wiederholt sich # Mal} other {wiederholt sich # Mal}}",
+    "selectHint": "Wähle eine Form auf dem Board oder in den Ebenen aus, um sie zu bearbeiten."
   }
 }

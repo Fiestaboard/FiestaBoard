@@ -4827,6 +4827,7 @@
     "itemHidden": "gizli",
     "itemBound": "{field} bir formüle bağlı",
     "itemOutside": "tuvalin dışında",
-    "itemRepeats": "{count, plural, one {# kez tekrarlanır} other {# kez tekrarlanır}}"
+    "itemRepeats": "{count, plural, one {# kez tekrarlanır} other {# kez tekrarlanır}}",
+    "selectHint": "Düzenlemek için panoda veya Katmanlar'da bir şekil seçin."
   }
 }

@@ -4827,6 +4827,7 @@
     "itemHidden": "oculta",
     "itemBound": "{field} vinculado a uma fórmula",
     "itemOutside": "fora da tela",
-    "itemRepeats": "{count, plural, one {repete # vez} other {repete # vezes}}"
+    "itemRepeats": "{count, plural, one {repete # vez} other {repete # vezes}}",
+    "selectHint": "Selecione uma forma no quadro ou em Camadas para editá-la."
   }
 }

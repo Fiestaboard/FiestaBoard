@@ -4827,6 +4827,7 @@
     "itemHidden": "hidden",
     "itemBound": "{field} bound to a formula",
     "itemOutside": "outside the canvas",
-    "itemRepeats": "{count, plural, one {repeats # time} other {repeats # times}}"
+    "itemRepeats": "{count, plural, one {repeats # time} other {repeats # times}}",
+    "selectHint": "Select a shape on the board or in Layers to edit it."
   }
 }

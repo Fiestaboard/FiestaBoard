@@ -4827,6 +4827,7 @@
     "itemHidden": "dold",
     "itemBound": "{field} bundet till en formel",
     "itemOutside": "utanför ytan",
-    "itemRepeats": "{count, plural, one {upprepas # gång} other {upprepas # gånger}}"
+    "itemRepeats": "{count, plural, one {upprepas # gång} other {upprepas # gånger}}",
+    "selectHint": "Välj en form på tavlan eller i Lager för att redigera den."
   }
 }

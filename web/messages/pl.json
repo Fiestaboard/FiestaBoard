@@ -4827,6 +4827,7 @@
     "itemHidden": "ukryty",
     "itemBound": "{field} powiązane z formułą",
     "itemOutside": "poza kanwą",
-    "itemRepeats": "{count, plural, one {powtarza się # raz} few {powtarza się # razy} many {powtarza się # razy} other {powtarza się # razy}}"
+    "itemRepeats": "{count, plural, one {powtarza się # raz} few {powtarza się # razy} many {powtarza się # razy} other {powtarza się # razy}}",
+    "selectHint": "Wybierz kształt na tablicy lub w Warstwach, aby go edytować."
   }
 }

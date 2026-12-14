@@ -362,6 +362,22 @@ describe("touch", () => {
     expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
   });
 
+  it("a touch handle whose outside spot is off the screen sits inside the shape", () => {
+    // 4× on a 916-wide stage: a rect reaching content x 225 ends at screen 12 + 225 → 948,
+    // past 916 − 24, so the right handle comes 16 px inside the box (4.11 / 4.19).
+    const wide: CanvasShape = { type: "rect", x: 160, y: 10, w: 65, h: 30, fill: "#fff" };
+    const c = canvas([wide]);
+    c.area = { row: 1, col: 1, rows: 7, cols: 32 };
+    render(<Stage initial={[c]} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(shapeHandle("e")).toHaveAttribute("data-placement", "inside");
+  });
+
+  it("a touch handle with room outside sits outside the shape", () => {
+    const big: CanvasShape = { type: "rect", x: 20, y: 10, w: 40, h: 30, fill: "#fff" };
+    render(<Stage initial={[canvas([big])]} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(shapeHandle("e")).toHaveAttribute("data-placement", "outside");
+  });
+
   it("a touch drag of a handle resizes", () => {
     const spy = vi.fn();
     const big: CanvasShape = { type: "rect", x: 20, y: 10, w: 40, h: 30, fill: "#fff" };

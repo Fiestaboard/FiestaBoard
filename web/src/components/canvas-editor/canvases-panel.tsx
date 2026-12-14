@@ -29,7 +29,7 @@ import {
   ToggleGroup,
 } from "@fiestaboard/ui";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CanvasDrawTab, type PadTool } from "@/components/canvas-editor/canvas-draw-tab";
@@ -612,10 +612,19 @@ function CanvasEditor({
   // Selecting a shape brings its fields into view (they sit under the pad), moving
   // no focus: the stage keeps it (FABLE-2708 must-fix 7).
   const selectionRef = useRef<HTMLDivElement>(null);
+  const selectedShape = shapeIndex !== null ? canvas.content?.shapes?.[shapeIndex] : undefined;
+  const selected = !!selectedShape;
   useEffect(() => {
     if (shapesOnStage || shapeIndex === null) return;
     selectionRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [shapeIndex, shapesOnStage]);
+  // The tallest the selection has been: its place is kept at that height once deselected.
+  const [reservedHeight, setReservedHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (!selected) return;
+    const height = selectionRef.current?.offsetHeight ?? 0;
+    if (height > reservedHeight) setReservedHeight(height);
+  });
   const idFieldId = useId();
   const scaleId = useId();
   // The name as typed; the id is derived from it (L8-7).
@@ -754,25 +763,39 @@ function CanvasEditor({
           }
         />
       )}
-      {!shapesOnStage && shapeIndex !== null && canvas.content?.shapes?.[shapeIndex] && (
-        <Box ref={selectionRef} className="scroll-mt-4 border-t pt-3" data-slot="canvas-selection">
-          <CanvasShapeInspector
-            key={shapeIndex}
-            shape={canvas.content.shapes[shapeIndex]}
-            index={shapeIndex}
-            geometry={geometry?.shapes.filter((entry) => entry.index === shapeIndex)}
-            fieldProblems={fieldProblems}
-            focusTextSignal={editTextSignal}
-            title={
-              <Text size="sm" weight="medium">
-                {shapeLabel(canvas.content.shapes, shapeIndex, tShapes, t)}
-              </Text>
-            }
-            onChange={(next, options) => {
-              const shapes = (canvas.content?.shapes ?? []).map((shape, i) => (i === shapeIndex ? next : shape));
-              onChange({ ...canvas, content: { ...(canvas.content ?? {}), shapes } }, options);
-            }}
-          />
+      {/* The selection's place is kept when the shape is deselected (its tallest height so
+          far), so the column never shrinks under the stage beside it: shrinking a scrolled
+          column moved the sticky stage mid-gesture (FABLE-2708 must-fix 11). */}
+      {!shapesOnStage && (selected || reservedHeight > 0) && (
+        <Box
+          ref={selectionRef}
+          className="scroll-mt-4 border-t pt-3"
+          data-slot={selected ? "canvas-selection" : "canvas-selection-empty"}
+          style={{ minHeight: reservedHeight || undefined }}
+        >
+          {selectedShape && shapeIndex !== null ? (
+            <CanvasShapeInspector
+              key={shapeIndex}
+              shape={selectedShape}
+              index={shapeIndex}
+              geometry={geometry?.shapes.filter((entry) => entry.index === shapeIndex)}
+              fieldProblems={fieldProblems}
+              focusTextSignal={editTextSignal}
+              title={
+                <Text size="sm" weight="medium">
+                  {shapeLabel(canvas.content?.shapes ?? [], shapeIndex, tShapes, t)}
+                </Text>
+              }
+              onChange={(next, options) => {
+                const shapes = (canvas.content?.shapes ?? []).map((shape, i) => (i === shapeIndex ? next : shape));
+                onChange({ ...canvas, content: { ...(canvas.content ?? {}), shapes } }, options);
+              }}
+            />
+          ) : (
+            <Text size="xs" tone="muted">
+              {tShapes("selectHint")}
+            </Text>
+          )}
         </Box>
       )}
 

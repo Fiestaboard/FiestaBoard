@@ -4827,6 +4827,7 @@
     "itemHidden": "숨김",
     "itemBound": "{field}가 수식에 연결됨",
     "itemOutside": "캔버스 밖",
-    "itemRepeats": "{count, plural, one {# 번 반복} other {# 번 반복}}"
+    "itemRepeats": "{count, plural, one {# 번 반복} other {# 번 반복}}",
+    "selectHint": "보드나 레이어에서 도형을 선택하면 편집할 수 있습니다."
   }
 }

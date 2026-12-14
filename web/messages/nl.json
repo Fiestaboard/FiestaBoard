@@ -4827,6 +4827,7 @@
     "itemHidden": "verborgen",
     "itemBound": "{field} aan een formule gekoppeld",
     "itemOutside": "buiten het canvas",
-    "itemRepeats": "{count, plural, one {herhaalt # keer} other {herhaalt # keer}}"
+    "itemRepeats": "{count, plural, one {herhaalt # keer} other {herhaalt # keer}}",
+    "selectHint": "Selecteer een vorm op het bord of in Lagen om hem te bewerken."
   }
 }

@@ -4827,6 +4827,7 @@
     "itemHidden": "非表示",
     "itemBound": "{field} は式に連動",
     "itemOutside": "キャンバスの外",
-    "itemRepeats": "{count, plural, one {# 回繰り返し} other {# 回繰り返し}}"
+    "itemRepeats": "{count, plural, one {# 回繰り返し} other {# 回繰り返し}}",
+    "selectHint": "ボードかレイヤーで図形を選ぶと編集できます。"
   }
 }

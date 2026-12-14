@@ -254,6 +254,68 @@ for (const [width, height] of [
   });
 }
 
+// FABLE-2708 must-fix 11: the inspector's place is kept on deselect, so the column
+// beside the sticky stage never shrinks and the stage never moves under a gesture.
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 800],
+]) {
+  test(`${width}px: select, Esc, then a sideways drag moves the shape in x only, the stage still`, async ({ page }) => {
+    await openStage(page, width, height);
+    const stageTop = async () => (await box(page, '[data-slot="canvas-stage-viewport"]')).y;
+    const before = await stageTop();
+    const zoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
+    const at = async (x: number, y: number) => {
+      const b = await box(page, '[data-slot="canvas-stage-board"]');
+      return [b.x + (12 + x) * zoom, b.y + (24 + y) * zoom] as const;
+    };
+    // Select the track (content 20..80 × 20..30) on the stage: its inspector comes into view.
+    const [sx, sy] = await at(50, 25);
+    await page.mouse.click(sx, sy);
+    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toBeInViewport();
+    expect(await stageTop()).toBe(before);
+    const selectedTop = await stageTop();
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toHaveCount(0);
+    expect(await stageTop()).toBe(selectedTop);
+    // Press-and-drag the track 5 content pixels to the right.
+    const [dx, dy] = await at(50, 25);
+    await page.mouse.move(dx, dy);
+    await page.mouse.down();
+    await page.mouse.move(dx + 5 * zoom, dy, { steps: 6 });
+    await page.mouse.up();
+    expect(await stageTop()).toBe(selectedTop);
+    await expect(page.locator('[data-field="x"] textarea')).toHaveValue("25");
+    await expect(page.locator('[data-field="y"] textarea')).toHaveValue("20");
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 800],
+]) {
+  test(`${width}px: deselecting a shape at the editor's scroll end leaves the stage where it was`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Progress track");
+    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toBeVisible();
+    // Read to the end, as a person does: the editor scrolls to its bottom.
+    await page
+      .locator('[data-slot="page-editor-scroll"], .page-editor-scroll')
+      .first()
+      .evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+    await page.waitForTimeout(100);
+    await page
+      .locator('[data-slot="canvas-stage-viewport"]')
+      .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    const top = (await box(page, '[data-slot="canvas-stage-viewport"]')).y;
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toHaveCount(0);
+    expect((await box(page, '[data-slot="canvas-stage-viewport"]')).y).toBe(top);
+  });
+}
+
 test("1440px: the Pixels row's Clear works right after painting on the pad (FABLE-2708 must-fix 3)", async ({
   page,
 }) => {
@@ -423,21 +485,26 @@ for (const motion of ["reduce", "no-preference"] as const) {
 test.describe("phone zoom pill under reduced motion", () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const motion of ["reduce", "no-preference"] as const) {
-    test(`390 × 844, ${motion} motion: Zoom in from the pill keeps the selected canvas centred`, async ({ page }) => {
+    test(`390 × 844, ${motion} motion: zooming in from the pill keeps the selected canvas centred across`, async ({
+      page,
+    }) => {
       await openStage(page, 390, 844);
       await page.emulateMedia({ reducedMotion: motion });
       const active = await box(page, '[data-slot="canvas-stage-active"]');
       await page.touchscreen.tap(active.x + 6, active.y + 6);
       await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-selected", "");
       const zoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
-      await page.locator('[data-slot="canvas-stage-zoom-pill"]').tap();
-      await page.getByRole("menuitem", { name: "Zoom in" }).tap();
-      await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", String(zoom + 1));
+      // Up to the top zoom from the pill, a step at a time (the extents grow most there).
+      for (let step = zoom + 1; step <= 8; step++) {
+        await page.locator('[data-slot="canvas-stage-zoom-pill"]').tap();
+        await page.getByRole("menuitem", { name: "Zoom in" }).tap();
+        await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", String(step));
+      }
       const v = await box(page, '[data-slot="canvas-stage-viewport"]');
       await expect
         .poll(async () => {
           const c = await box(page, '[data-slot="canvas-stage-active"]');
-          return Math.round(Math.abs(c.y + c.height / 2 - (v.y + v.height / 2)));
+          return Math.round(Math.abs(c.x + c.width / 2 - (v.x + v.width / 2)));
         })
         .toBeLessThanOrEqual(2);
     });

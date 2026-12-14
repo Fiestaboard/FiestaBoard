@@ -4827,6 +4827,7 @@
     "itemHidden": "nascosta",
     "itemBound": "{field} legato a una formula",
     "itemOutside": "fuori dalla tela",
-    "itemRepeats": "{count, plural, one {si ripete # volta} other {si ripete # volte}}"
+    "itemRepeats": "{count, plural, one {si ripete # volta} other {si ripete # volte}}",
+    "selectHint": "Seleziona una forma sulla bacheca o nei livelli per modificarla."
   }
 }

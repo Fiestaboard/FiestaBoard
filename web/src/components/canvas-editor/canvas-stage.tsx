@@ -1111,7 +1111,13 @@ export function CanvasStage({
   const badge = (fields: readonly string[] | undefined) =>
     !!storedSelected && !!fields && boundFields(storedSelected, fields).length > 0;
   /** Where each of the selected shape's handles sits (board screen pixels), and its kind. */
-  const shapeHandles: { handle: ShapeHandle; x: number; y: number; bound: boolean }[] = (() => {
+  const shapeHandles: {
+    handle: ShapeHandle;
+    x: number;
+    y: number;
+    bound: boolean;
+    placement?: "outside" | "inside";
+  }[] = (() => {
     if (!map || !storedSelected || !shapeNow || !currentShapeBox || shapeDrag?.started) return [];
     const names = Object.keys(selectedFields) as ShapeHandle[];
     if (names.length === 0) return [];
@@ -1151,6 +1157,7 @@ export function CanvasStage({
           x: h.x - boardOffset.x,
           y: h.y - boardOffset.y,
           bound: badge(selectedFields[h.edge]),
+          placement: h.placement === "inside" ? ("inside" as const) : ("outside" as const),
         }));
     }
     // A small shape's handles step out of its box, so the body stays free to drag and to
@@ -1216,6 +1223,7 @@ export function CanvasStage({
         <Box
           key={h.handle}
           data-shape-handle={h.handle}
+          data-placement={h.placement}
           data-bound={h.bound ? "" : undefined}
           aria-hidden="true"
           className={cn(
