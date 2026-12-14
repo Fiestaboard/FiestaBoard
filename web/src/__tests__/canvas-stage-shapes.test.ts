@@ -39,7 +39,7 @@ const CASES = (JSON.parse(readFileSync(FIXTURES, "utf8")) as { cases: BoxCase[] 
 describe("the client paint_bounds port", () => {
   it("reads the shared fixtures for every kind a handle resizes", () => {
     expect(new Set(CASES.map((c) => c.type))).toEqual(new Set(["rect", "circle", "ellipse", "line", "gradient"]));
-    expect(CASES.length).toBeGreaterThan(80);
+    expect(CASES).toHaveLength(106);
   });
 
   it.each(CASES.map((c) => [`${c.type} ${JSON.stringify(c.values)}`, c] as const))(

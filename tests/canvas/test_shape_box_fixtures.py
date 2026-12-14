@@ -9,6 +9,7 @@ A change to the raster's bounds fails here until the fixtures are regenerated
 suite until the port follows.
 """
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -42,3 +43,12 @@ def test_each_fixture_box_is_what_the_raster_computes(case):
     box = paint_bounds(_resolved(case), *case["size"])
     want = None if case["box"] is None else (case["box"]["x"], case["box"]["y"], case["box"]["w"], case["box"]["h"])
     assert box == want
+
+
+def test_the_json_is_exactly_what_the_generator_makes():
+    """A case dropped from (or added to) the generator fails until the JSON is regenerated."""
+    script = Path(__file__).resolve().parents[2] / "scripts" / "gen_canvas_shape_box_fixtures.py"
+    spec = importlib.util.spec_from_file_location("gen_canvas_shape_box_fixtures", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert json.loads(json.dumps(module.build_cases())) == CASES

@@ -4,7 +4,7 @@
 // that would change a value a formula gives asks first.
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
 import { CanvasStage, type StageState } from "@/components/canvas-editor/canvas-stage";
@@ -196,6 +196,23 @@ describe("selecting a shape on the stage", () => {
     expect(onEditShapeText).toHaveBeenCalledWith(0);
   });
 
+  it("a second click on text after 300 ms doesn't edit it", () => {
+    const onEditShapeText = vi.fn();
+    const now = vi.spyOn(Date, "now").mockReturnValue(5_000);
+    render(
+      <Stage
+        initial={[canvas([LABEL])]}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        geo={geometry([entry(0, { x: 4, y: 4, w: 11, h: 7 }, { type: "text" })])}
+        onEditShapeText={onEditShapeText}
+      />,
+    );
+    click(at(8, 7));
+    now.mockReturnValue(5_400);
+    click(at(8, 7));
+    expect(onEditShapeText).not.toHaveBeenCalled();
+  });
+
   it("selects the stored shape for any foreach copy, and outlines every copy", () => {
     const repeated: CanvasShape = {
       type: "rect",
@@ -318,11 +335,42 @@ describe("touch", () => {
     expect(shapeHandle("e")).not.toBeNull();
   });
 
-  it("a touch under 8 px of travel is a tap, not a drag", () => {
+  it("a touch of 7 px is a tap, not a drag", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
-    drag(at(50, 48), at(51, 48), viewport(), "touch");
+    // 7 screen px is 1.75 content pixels at 4×: it would move 2 if it dragged.
+    drag(at(50, 48), at(51.75, 48), viewport(), "touch");
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("a touch of 9 px drags", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(50, 48), at(52.25, 48), viewport(), "touch");
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 4 });
+  });
+
+  it("a tap on a small shape after 300 ms selects the one under it", () => {
+    const pip: CanvasShape = { type: "rect", x: 49, y: 46, w: 2, h: 2, fill: "#ff0000" };
+    const onState = vi.fn();
+    const now = vi.spyOn(Date, "now").mockReturnValue(2_000);
+    render(<Stage initial={[canvas([BAR, pip])]} touch onState={onState} />);
+    click(at(50, 47), "touch");
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 1 }));
+    now.mockReturnValue(2_400);
+    click(at(50, 47), "touch");
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+
+  it("a touch drag of a handle resizes", () => {
+    const spy = vi.fn();
+    const big: CanvasShape = { type: "rect", x: 20, y: 10, w: 40, h: 30, fill: "#fff" };
+    render(<Stage initial={[canvas([big])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    const e = shapeHandle("e")!;
+    const x = parseFloat(e.style.left) / Z;
+    const y = parseFloat(e.style.top) / Z;
+    drag([x, y], [x + 5, y], e, "touch");
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 20, w: 45 });
   });
 
   it("a second finger cancels a shape drag", () => {
@@ -479,7 +527,8 @@ describe("canvas kinds (M11)", () => {
     const onState = vi.fn();
     render(<Stage initial={[{ ...canvas([BAR]), source: "{{art.canvas}}" }]} onState={onState} />);
     click(at(50, 48));
-    expect(onState).not.toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+    // The click selects the canvas itself, not a shape.
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ selected: true, shapeIndex: null }));
   });
 
   it("a mismatched size's shapes can't be selected", () => {
@@ -488,7 +537,7 @@ describe("canvas kinds (M11)", () => {
     mismatched.content = { ...mismatched.content, size: [60, 30] };
     render(<Stage initial={[mismatched]} onState={onState} />);
     click(at(50, 48));
-    expect(onState).not.toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ selected: true, shapeIndex: null }));
   });
 });
 
@@ -559,5 +608,85 @@ describe("FABLE-2708 must-fixes 5, 6, 9 and nit 5", () => {
     fireEvent.pointerUp(viewport(), onCanvas);
     expect(root()).toHaveAttribute("data-selected");
     expect(root().dataset.zoom).toBe("6");
+  });
+});
+
+describe("shape handles at stage level, Shift and Alt on a real pointer", () => {
+  const BOX: CanvasShape = { type: "rect", x: 10, y: 10, w: 20, h: 10, fill: "#fff" };
+  const press = (handle: string, dx: number, dy: number, mods: { shiftKey?: boolean; altKey?: boolean } = {}) => {
+    const el = shapeHandle(handle)!;
+    const x = parseFloat(el.style.left);
+    const y = parseFloat(el.style.top);
+    fireEvent.pointerDown(el, { clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0, ...mods });
+    fireEvent.pointerMove(viewport(), { clientX: x + dx * Z, clientY: y + dy * Z, pointerId: 1, pointerType: "mouse", ...mods });
+    fireEvent.pointerUp(viewport(), { clientX: x + dx * Z, clientY: y + dy * Z, pointerId: 1, pointerType: "mouse", ...mods });
+  };
+
+  it("Shift on the bottom-right corner keeps the ratio", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BOX])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    press("se", 20, 0, { shiftKey: true });
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ w: 40, h: 20 });
+  });
+
+  it("Alt on the right edge resizes from the centre", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BOX])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    press("e", 4, 0, { altKey: true });
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 6, w: 28 });
+  });
+
+  it("an ellipse's right handle moves its centre and radius", () => {
+    const spy = vi.fn();
+    const ellipse: CanvasShape = { type: "ellipse", cx: 30, cy: 20, rx: 10, ry: 5, fill: "#fff" };
+    render(<Stage initial={[canvas([ellipse])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    press("e", 4, 0);
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ cx: 32, rx: 12, cy: 20, ry: 5 });
+  });
+
+  it("a circle's bottom handle grows its radius", () => {
+    const spy = vi.fn();
+    const circle: CanvasShape = { type: "circle", cx: 30, cy: 20, r: 6, fill: "#fff" };
+    render(<Stage initial={[canvas([circle])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    press("s", 0, 3);
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ cx: 30, cy: 20, r: 9 });
+  });
+
+  it("a line's start handle moves its start alone", () => {
+    const spy = vi.fn();
+    const line: CanvasShape = { type: "line", x1: 10, y1: 10, x2: 60, y2: 10, stroke: "#fff" };
+    render(<Stage initial={[canvas([line])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    press("p1", 0, 5);
+    expect(last(spy)[0].content!.shapes![0]).toEqual({ ...line, y1: 15 });
+  });
+});
+
+describe("the zoom holds while the stage's height changes with a shape selected", () => {
+  const observers: ResizeObserverCallback[] = [];
+  beforeEach(() => {
+    observers.length = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("select, resize, then the sheet grows the stage: the zoom stays", () => {
+    render(<Stage initial={[canvas([BAR])]} touch />);
+    const before = root().dataset.zoom;
+    click(at(50, 48), "touch");
+    act(() => {
+      for (const callback of observers)
+        callback([{ contentRect: { width: 916, height: 612 } } as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    expect(root().dataset.zoom).toBe(before);
   });
 });

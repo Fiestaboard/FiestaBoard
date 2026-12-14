@@ -82,7 +82,8 @@ def _color(value):
     return None if value is None else "#{:02x}{:02x}{:02x}".format(*value[:3])
 
 
-def main() -> None:
+def build_cases() -> list[dict]:
+    """Every fixture case, as the JSON stores it."""
     cases = []
     for kind, values in CASES:
         box = paint_bounds(ResolvedShape(kind, values), *SIZE)
@@ -94,6 +95,11 @@ def main() -> None:
                 "box": None if box is None else {"x": box[0], "y": box[1], "w": box[2], "h": box[3]},
             }
         )
+    return cases
+
+
+def main() -> None:
+    cases = build_cases()
     out = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "canvas_shape_boxes.json"
     out.write_text(json.dumps({"cases": cases}, indent=1) + "\n")
     print(f"wrote {len(cases)} cases to {out}")
