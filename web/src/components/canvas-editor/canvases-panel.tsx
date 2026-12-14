@@ -735,6 +735,7 @@ function CanvasEditor({
           selected={shapeIndex}
           onSelect={onShapeIndexChange}
           editable={!fromSource && !mismatch}
+          blockedReason={fromSource ? "source" : "mismatch"}
           contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
           onChange={(change: LayerChange) => setContent({ ...(canvas.content ?? {}), shapes: change.shapes })}
           onClearPixels={() =>

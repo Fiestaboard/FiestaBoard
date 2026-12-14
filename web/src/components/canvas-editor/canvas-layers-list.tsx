@@ -106,8 +106,10 @@ export interface CanvasLayersListProps {
   onSelect: (index: number | null) => void;
   onChange: (change: LayerChange) => void;
   onClearPixels: () => void;
-  /** Whether the canvas has shapes to edit here (not a source canvas). */
+  /** Whether the canvas has shapes to edit here (not a source or size-mismatched canvas). */
   editable?: boolean;
+  /** Why it can't be edited: a variable draws it, or its art is another size (spec M11). */
+  blockedReason?: "source" | "mismatch";
   touch?: boolean;
   /** The content's size: "+ Add" puts a new shape in its middle. */
   contentSize?: readonly [number, number];
@@ -123,10 +125,12 @@ export function CanvasLayersList({
   onChange,
   onClearPixels,
   editable = true,
+  blockedReason = "source",
   touch = false,
   contentSize,
 }: CanvasLayersListProps) {
   const t = useTranslations("canvasShapes");
+  const tStage = useTranslations("canvasStage");
   const tEditor = useTranslations("canvasEditor");
   const listRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -339,7 +343,7 @@ export function CanvasLayersList({
       )}
       {shapes.length === 0 ? (
         <Text size="xs" tone="muted">
-          {editable ? t("empty") : t("sourceNoShapes")}
+          {editable ? t("empty") : blockedReason === "mismatch" ? tStage("drawBlocked.mismatch") : t("sourceNoShapes")}
         </Text>
       ) : (
         <Flex gap="1" align="start">
