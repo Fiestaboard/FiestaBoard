@@ -49,7 +49,17 @@ from src.led.fonts import LED_FONTS
 from .evaluate import ResolvedContent, ResolvedShape
 from .models import RGBA
 
-__all__ = ["FitRect", "fit_nearest", "fit_rect", "paint_bounds", "rasterize", "render_content", "text_lines", "upscale"]
+__all__ = [
+    "POLYGON_SCAN_BUDGET",
+    "FitRect",
+    "fit_nearest",
+    "fit_rect",
+    "paint_bounds",
+    "rasterize",
+    "render_content",
+    "text_lines",
+    "upscale",
+]
 
 
 def _rhu(value: float) -> int:
@@ -58,11 +68,6 @@ def _rhu(value: float) -> int:
 
 
 class _Surface:
-    """An RGBA buffer the shapes paint into; ``[left, w) × [top, h)`` is what it keeps."""
-
-    left = 0
-    top = 0
-
     def __init__(self, width: int, height: int):
         self.w = width
         self.h = height
@@ -109,33 +114,17 @@ class _Surface:
 
 
 class _Bounds:
-    """A surface that keeps nothing but the bounds of what is painted on it, unclipped.
-
-    The shapes draw through the same code as on a :class:`_Surface`, so the
-    bounds are exactly the pixels the raster would paint (before clipping to
-    the canvas), never a geometric estimate.
-    """
-
-    left = top = -(1 << 30)
-    w = h = 1 << 30
+    """Bounds of what text plots, unclipped: text draws through :func:`_text` (plots only, at most
+    :data:`~src.canvas.models.MAX_TEXT_LENGTH` glyphs), so its box is exactly the raster's pixels."""
 
     def __init__(self) -> None:
         self.x0 = self.y0 = self.x1 = self.y1 = None
 
-    def _add(self, x0: int, x1: int, y: int) -> None:
-        self.x0 = x0 if self.x0 is None else min(self.x0, x0)
-        self.x1 = x1 if self.x1 is None else max(self.x1, x1)
+    def plot(self, x: int, y: int, color: RGBA) -> None:
+        self.x0 = x if self.x0 is None else min(self.x0, x)
+        self.x1 = x + 1 if self.x1 is None else max(self.x1, x + 1)
         self.y0 = y if self.y0 is None else min(self.y0, y)
         self.y1 = y + 1 if self.y1 is None else max(self.y1, y + 1)
-
-    # Colours reach a shape opaque or not at all (``None`` is transparent);
-    # only gradients blend, and :func:`paint_bounds` boxes them directly.
-    def span(self, y: int, x0: int, x1: int, color: RGBA) -> None:
-        if x1 > x0:
-            self._add(x0, x1, y)
-
-    def plot(self, x: int, y: int, color: RGBA) -> None:
-        self._add(x, x + 1, y)
 
 
 # --- Shapes -------------------------------------------------------------------
@@ -151,14 +140,14 @@ def _rect(s: _Surface, v: dict) -> None:
     if x1 <= x0 or y1 <= y0:
         return
     if v.get("fill"):
-        for row in range(max(y0, s.top), min(y1, s.h)):
+        for row in range(max(y0, 0), min(y1, s.h)):
             s.span(row, x0, x1, v["fill"])
     stroke = v.get("stroke")
     if stroke:
         s.span(y0, x0, x1, stroke)
         if y1 - 1 != y0:
             s.span(y1 - 1, x0, x1, stroke)
-        for row in range(max(y0 + 1, s.top), min(y1 - 1, s.h)):
+        for row in range(max(y0 + 1, 0), min(y1 - 1, s.h)):
             s.span(row, x0, x0 + 1, stroke)
             if x1 - 1 != x0:
                 s.span(row, x1 - 1, x1, stroke)
@@ -195,7 +184,7 @@ def _ellipse_span(cx: float, cy: float, rx: float, ry: float, row: int) -> tuple
 
 def _ellipse(s: _Surface, cx: float, cy: float, rx: float, ry: float, fill: RGBA | None, stroke: RGBA | None) -> None:
     rx, ry = abs(rx), abs(ry)
-    top = max(s.top, math.floor(cy - ry) - 1)
+    top = max(0, math.floor(cy - ry) - 1)
     bottom = min(s.h, math.ceil(cy + ry) + 1)
     for row in range(top, bottom):
         outer = _ellipse_span(cx, cy, rx, ry, row)
@@ -247,7 +236,7 @@ def _polygon(s: _Surface, points: Sequence[tuple[float, float]], fill: RGBA | No
     edges = list(zip(points, [*points[1:], points[0]], strict=True))
     if fill:
         ys = [p[1] for p in points]
-        top = max(s.top, math.floor(min(ys)))
+        top = max(0, math.floor(min(ys)))
         bottom = min(s.h, math.ceil(max(ys)) + 1)
         for row in range(top, bottom):
             yc = row + 0.5
@@ -378,31 +367,161 @@ def fit_rect(src_w: int, src_h: int, dst_w: int, dst_h: int) -> FitRect:
     return FitRect((dst_w - fit_w) // 2, (dst_h - fit_h) // 2, fit_w, fit_h)
 
 
-def paint_bounds(shape: ResolvedShape, width: int, height: int) -> tuple[int, int, int, int] | None:
+Box = tuple[int, int, int, int]
+
+#: A filled polygon whose rows × edges exceed this gets its vertex bounds instead of a row scan
+#: (a superset of its pixels by at most a pixel per side), so one wild value cannot stall a preview.
+POLYGON_SCAN_BUDGET = 65_536
+
+
+def _union(a: Box | None, b: Box | None) -> Box | None:
+    if a is None or b is None:
+        return a or b
+    x0, y0 = min(a[0], b[0]), min(a[1], b[1])
+    return (x0, y0, max(a[0] + a[2], b[0] + b[2]) - x0, max(a[1] + a[3], b[1] + b[3]) - y0)
+
+
+def _rect_bounds(v: dict) -> Box | None:
+    if not v.get("fill") and not v.get("stroke"):
+        return None
+    x, y, w, h = v["x"], v["y"], v["w"], v["h"]
+    if w < 0:
+        x, w = x + w, -w
+    if h < 0:
+        y, h = y + h, -h
+    x0, x1, y0, y1 = _rhu(x), _rhu(x + w), _rhu(y), _rhu(y + h)
+    # A fill paints every row; an outline paints the first and last rows whole.
+    return None if x1 <= x0 or y1 <= y0 else (x0, y0, x1 - x0, y1 - y0)
+
+
+def _ellipse_bounds(cx: float, cy: float, rx: float, ry: float, fill: RGBA | None, stroke: RGBA | None) -> Box | None:
+    # An outline's outer edge is the fill's edge: its widest and end rows are painted whole or from the edge in.
+    if not fill and not stroke:
+        return None
+    rx, ry = abs(rx), abs(ry)
+    top, bottom = math.floor(cy - ry) - 1, math.ceil(cy + ry) + 1
+    first = next((r for r in range(top, bottom) if _ellipse_span(cx, cy, rx, ry, r)), None)
+    if first is None:
+        return None
+    last = next(r for r in range(bottom - 1, top - 1, -1) if _ellipse_span(cx, cy, rx, ry, r))
+    # The span is widest on the row whose centre is nearest cy (the inside test only shrinks with |dy|).
+    middle = min(max(math.floor(cy - 0.5), first), last)
+    spans = [sp for r in {middle, min(middle + 1, last)} if (sp := _ellipse_span(cx, cy, rx, ry, r))]
+    x0, x1 = min(sp[0] for sp in spans), max(sp[1] for sp in spans) + 1
+    return (x0, first, x1 - x0, last + 1 - first)
+
+
+def _line_bounds(x0: float, y0: float, x1: float, y1: float, color: RGBA | None, width: float = 1) -> Box | None:
+    # Bresenham visits every column and row between the floored endpoints; each point stamps n × n.
+    if not color:
+        return None
+    n = max(1, _rhu(width))
+    back = (n - 1) // 2
+    ax, bx = sorted((math.floor(x0), math.floor(x1)))
+    ay, by = sorted((math.floor(y0), math.floor(y1)))
+    return (ax - back, ay - back, bx - ax + n, by - ay + n)
+
+
+def _polygon_row(edges: list, row: int) -> tuple[int, int] | None:
+    """The columns :func:`_polygon` fills on *row*, as ``[x0, x1)`` over its non-empty spans."""
+    yc = row + 0.5
+    xs = sorted(
+        ax + (yc - ay) * (bx - ax) / (by - ay) for (ax, ay), (bx, by) in edges if (ay <= yc < by) or (by <= yc < ay)
+    )
+    lo = hi = None
+    for k in range(0, len(xs) - 1, 2):
+        start, end = math.ceil(xs[k] - 0.5), math.ceil(xs[k + 1] - 0.5)
+        if end > start:
+            lo = start if lo is None else min(lo, start)
+            hi = end if hi is None else max(hi, end)
+    return None if lo is None else (lo, hi)
+
+
+def _polygon_bounds(points: Sequence[tuple[float, float]], fill: RGBA | None, stroke: RGBA | None) -> Box | None:
+    edges = list(zip(points, [*points[1:], points[0]], strict=True))
+    box: Box | None = None
+    if stroke:
+        for (ax, ay), (bx, by) in edges:
+            box = _union(box, _line_bounds(ax, ay, bx, by, stroke))
+    if fill:
+        ys = [p[1] for p in points]
+        top, bottom = math.floor(min(ys)), math.ceil(max(ys)) + 1
+        if (bottom - top) * len(edges) > POLYGON_SCAN_BUDGET:
+            xs = [p[0] for p in points]
+            x0, y0 = math.floor(min(xs)), math.floor(min(ys))
+            return _union(box, (x0, y0, math.ceil(max(xs)) + 1 - x0, math.ceil(max(ys)) + 1 - y0))
+        filled = None
+        for row in range(top, bottom):
+            if (span := _polygon_row(edges, row)) is not None:
+                filled = _union(filled, (span[0], row, span[1] - span[0], 1))
+        box = _union(box, filled)
+    return box
+
+
+def _gradient_bounds(v: dict, width: int, height: int) -> Box | None:
+    # Its rect as _gradient computes it. With one end transparent the outermost columns may fade to
+    # alpha 0 and stay unpainted, so this box can be a pixel or two wider than what lights.
+    if v["from"] is None and v["to"] is None:
+        return None
+    gx = 0.0 if v.get("x") is None else v["x"]
+    gy = 0.0 if v.get("y") is None else v["y"]
+    gw = width - gx if v.get("w") is None else v["w"]
+    gh = height - gy if v.get("h") is None else v["h"]
+    if gw < 0:
+        gx, gw = gx + gw, -gw
+    if gh < 0:
+        gy, gh = gy + gh, -gh
+    x0, x1, y0, y1 = _rhu(gx), _rhu(gx + gw), _rhu(gy), _rhu(gy + gh)
+    return None if x1 <= x0 or y1 <= y0 else (x0, y0, x1 - x0, y1 - y0)
+
+
+def _text_bounds(v: dict) -> Box | None:
+    if not v["color"]:
+        return None
+    sink = _Bounds()
+    _text(sink, v)  # type: ignore[arg-type]
+    if sink.x0 is not None:
+        return (sink.x0, sink.y0, sink.x1 - sink.x0, sink.y1 - sink.y0)
+    # Nothing lights (empty text, spaces, a variable that is empty now): the nominal extent of its
+    # lines, so the editor still has something to select. An all-empty text is one glyph cell at x.
+    face = LED_FONTS[v["font"]]
+    box: Box | None = None
+    for left, top, line in text_lines(v):
+        if line:
+            width = len(line) * (face.glyph_width + face.spacing_x) - face.spacing_x
+            box = _union(box, (left, top, width, face.glyph_height))
+    if box is None:
+        (left, top, _), *_ = text_lines({**v, "text": " "})
+        box = (left, top, face.glyph_width, face.glyph_height)
+    return box
+
+
+def paint_bounds(shape: ResolvedShape, width: int, height: int) -> Box | None:
     """``(x, y, w, h)`` bounding the pixels *shape* paints on a ``width × height`` content, before clipping.
 
-    ``None`` when it paints nothing (no colour, no size, only blank glyphs).
+    Worked out per type without drawing (so a shape far off the content costs no more than one on it),
+    and cross-checked against :func:`rasterize` by ``tests/canvas/test_stage_geometry.py``. ``None`` when
+    it paints nothing (no colour, no size). Two documented exceptions: text that lights no pixel gets
+    its lines' nominal extent, and a gradient with one transparent end gets its whole rect.
     *width*/*height* only place a gradient that leaves its rect unset.
     """
-    if shape.type == "gradient":
-        v = shape.values
-        if v["from"] is None and v["to"] is None:
-            return None
-        gx = 0.0 if v.get("x") is None else v["x"]
-        gy = 0.0 if v.get("y") is None else v["y"]
-        gw = width - gx if v.get("w") is None else v["w"]
-        gh = height - gy if v.get("h") is None else v["h"]
-        if gw < 0:
-            gx, gw = gx + gw, -gw
-        if gh < 0:
-            gy, gh = gy + gh, -gh
-        x0, x1, y0, y1 = _rhu(gx), _rhu(gx + gw), _rhu(gy), _rhu(gy + gh)
-        return None if x1 <= x0 or y1 <= y0 else (x0, y0, x1 - x0, y1 - y0)
-    sink = _Bounds()
-    _draw(sink, shape)  # type: ignore[arg-type]
-    if sink.x0 is None:
-        return None
-    return (sink.x0, sink.y0, sink.x1 - sink.x0, sink.y1 - sink.y0)
+    v = shape.values
+    kind = shape.type
+    if kind == "rect":
+        return _rect_bounds(v)
+    if kind == "circle":
+        return _ellipse_bounds(v["cx"], v["cy"], v["r"], v["r"], v.get("fill"), v.get("stroke"))
+    if kind == "ellipse":
+        return _ellipse_bounds(v["cx"], v["cy"], v["rx"], v["ry"], v.get("fill"), v.get("stroke"))
+    if kind == "line":
+        return _line_bounds(v["x1"], v["y1"], v["x2"], v["y2"], v["stroke"], v.get("width", 1))
+    if kind == "polygon":
+        return _polygon_bounds(v["points"], v.get("fill"), v.get("stroke"))
+    if kind == "text":
+        return _text_bounds(v)
+    if kind == "gradient":
+        return _gradient_bounds(v, width, height)
+    return None
 
 
 def rasterize(content: ResolvedContent, width: int, height: int) -> bytes:

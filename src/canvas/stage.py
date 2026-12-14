@@ -60,10 +60,10 @@ def _stroked(shape: ResolvedShape) -> bool:
 
 
 def _json_value(value: Any) -> Any:
-    """A resolved field as JSON: colours ``#rrggbb`` (``#rrggbbaa`` when not opaque), points as pairs."""
+    """A resolved field as JSON: colours ``#rrggbb``, points as pairs."""
     if isinstance(value, tuple) and len(value) == 4 and all(isinstance(c, int) for c in value):
-        r, g, b, a = value
-        return f"#{r:02x}{g:02x}{b:02x}" + ("" if a == 255 else f"{a:02x}")
+        r, g, b, _ = value  # resolved colours are opaque (parse_color) or None
+        return f"#{r:02x}{g:02x}{b:02x}"
     if isinstance(value, list):
         return [[x, y] for x, y in value]
     return value

@@ -235,7 +235,7 @@ split-flap TVs, free (non-cell) placement.
 
 ## 13. Canvas stage A0: resolved geometry for the editor's stage
 
-Spec: `program/status/editor-ux/CANVAS-STAGE-SPEC.md` (rev 2) and the Fable design re-review (R6–R8). Code:
+Spec: `program/status/editor-ux/CANVAS-STAGE-SPEC.md` (rev 3, "Server geometry") and the Fable design re-review (R6–R8). Code:
 `src/canvas/stage.py`, with the `CanvasTrace` that `resolve_canvas` fills.
 
 - **Ask.** `POST /templates/render` (the editor's draft preview) with `include_geometry: true` and canvases, for a
@@ -249,16 +249,22 @@ Spec: `program/status/editor-ux/CANVAS-STAGE-SPEC.md` (rev 2) and the Fable desi
   `content_from` (`content` / `source`), `content_size`, `fit` (where content lands in the canvas pixels, as
   `fit_nearest` draws it: canvas column `fit.x + c` shows content column `floor(c · content_w / fit.width)`) and
   `factor` (`fit.width / content_w`, `fit.height / content_h`).
-- **Per shape:** one entry per drawn instance and per skipped shape or instance of the *stored* content, in drawing
-  order: `index`, `instance` (`foreach` position or null), `type`, `values` (every resolved field: numbers,
-  colours as `#rrggbb`, `text`, `font`, `align`, line `width`, polygon `points`), `box`, `clipped`, `filled`,
-  `stroked`, `skipped` (`hidden` / `if` / `error` with `field` and `message` / `limit`). Literal shapes are
+- **Per shape:** at least one entry per stored shape, in drawing order (one per drawn `foreach` instance):
+  `index`, `instance` (`foreach` position or null), `type`, `values` (every resolved field: numbers, colours
+  as `#rrggbb`, `text`, `font`, `align`, line `width`, polygon `points`), `box`, `clipped`, `filled`,
+  `stroked`, `skipped` (`hidden` / `if` / `error` with `field` and `message` / `limit` / `empty`, a `foreach`
+  over an empty list). `hidden` is reported as such even past the expansion limit. Literal shapes are
   included, so the editor adopts the hub's numbers whenever an answer matches its latest `request_seq`.
-- **`box`** is the bounds of the pixels the raster paints for that instance, half-open, in content pixels, before
-  clipping to the content; null when it paints nothing. It is computed by drawing the shape onto a bounds-only
-  surface through the raster's own code (`paint_bounds`), so it cannot drift from what the board shows;
-  `tests/canvas/test_stage_geometry.py` draws each shape alone and compares.
-- **`filled` / `stroked`** come from the resolved colours (a fill that resolves to `none` is not filled): filled
-  shapes hit-test on their interior, the rest on their stroke.
+- **`box`** is `{x, y, w, h}`: the bounds of the pixels the raster paints for that instance, half-open, in
+  content pixels, before clipping to the content; null when it paints nothing. `paint_bounds` works each
+  type out without drawing (closed form for rects, lines and gradients, a few rows for ellipses, a row scan
+  over the polygon's own rows, the glyphs for text), so a shape far off the content costs what it costs on
+  it; a seeded fuzz in `tests/canvas/test_stage_geometry.py` checks every type against `rasterize`.
+  Exceptions, by design: text that lights no pixel gets its lines' nominal extent (an all-empty text, one
+  glyph cell placed by `align`) so it can be selected; a gradient with one transparent end gets its whole
+  rect (its outermost columns may fade to alpha 0); a filled polygon whose rows × edges exceed
+  `POLYGON_SCAN_BUDGET` gets its floored vertex bounds.
+- **`filled` / `stroked`** come from the resolved colours (a fill that resolves to `none` is not filled):
+  filled shapes hit-test on their interior, the rest on their stroke.
 - **Source canvases** get the mapping and no shapes: what a `source` yields is not the stored content, so its
   indices would point at nothing.

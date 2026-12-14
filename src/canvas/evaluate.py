@@ -109,7 +109,7 @@ class ResolvedContent:
     pixels: tuple[str, ...] = field(default=())
 
 
-SkipReason = Literal["hidden", "if", "error", "limit"]
+SkipReason = Literal["hidden", "if", "error", "limit", "empty"]
 
 
 @dataclass(frozen=True)
@@ -120,8 +120,9 @@ class ShapeTrace:
     without ``foreach`` (or one skipped before its list was read). ``shape``
     is the resolved shape when it was drawn, else ``None`` and ``skipped``
     says why: ``hidden``, ``if`` (falsy), ``error`` (``field`` and
-    ``message`` say which and what) or ``limit`` (past
-    :data:`MAX_EXPANDED_SHAPES`).
+    ``message`` say which and what), ``limit`` (past
+    :data:`MAX_EXPANDED_SHAPES`) or ``empty`` (its ``foreach`` list is
+    empty). Every stored shape gets at least one entry.
     """
 
     index: int
@@ -295,11 +296,11 @@ def resolve_content(
     shapes: list[ResolvedShape] = []
     capped = False
     for i, shape in enumerate(content.shapes):
-        if capped:
-            note(ShapeTrace(i, None, shape.type, skipped="limit"))
-            continue
         if shape.hidden:
             note(ShapeTrace(i, None, shape.type, skipped="hidden"))
+            continue
+        if capped:
+            note(ShapeTrace(i, None, shape.type, skipped="limit"))
             continue
         if shape.foreach is None:
             runs: list[dict[str, Any] | None] = [None]
@@ -317,6 +318,9 @@ def resolve_content(
                 continue
             name = shape.as_ or "item"
             runs = [{name: _bound_item(item, n)} for n, item in enumerate(items)]
+            if not runs:
+                note(ShapeTrace(i, None, shape.type, skipped="empty"))
+                continue
         for n, bindings in enumerate(runs):
             instance = n if bindings is not None else None
             if len(shapes) >= MAX_EXPANDED_SHAPES:

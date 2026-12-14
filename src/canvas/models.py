@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping
 from typing import Annotated, Any, Literal
 
@@ -233,6 +234,9 @@ _NUM_FIELDS = ("x", "y", "w", "h", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2"
 _COLOR_FIELDS = ("fill", "stroke", "color", "from", "to")
 
 
+#: What ``str.splitlines`` ends a line on: a shape ``name`` holds none of them.
+_LINE_BREAKS = frozenset("\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029")
+
 #: Shape fields that count as unset at their default (canvas stage A0), so a
 #: page (dumped with ``exclude_unset``) that never names, hides or aligns a
 #: shape stores exactly what it always did.
@@ -266,13 +270,20 @@ class _ShapeBase(BaseModel):
         text = value.strip()
         if not text:
             return None  # a blank name is no name: stored as absent
-        if "\n" in text or "\r" in text:
+        if any(ch in _LINE_BREAKS for ch in text):
             raise _field_error("name", "Name must be one line")
+        if any(unicodedata.category(ch) == "Cc" for ch in text):
+            raise _field_error("name", "Name cannot hold control characters")
         if "{{" in text or "}}" in text:
             raise _field_error("name", "Name is a label and cannot hold a {{…}} value")
         if len(text) > MAX_SHAPE_NAME:
             raise _field_error("name", f"Name must be {MAX_SHAPE_NAME} characters or fewer")
         return text
+
+    @field_validator("hidden", mode="before")
+    @classmethod
+    def _hidden_null_is_false(cls, value: Any) -> Any:
+        return False if value is None else value
 
     @model_validator(mode="after")
     def _defaults_count_as_unset(self) -> _ShapeBase:
@@ -419,6 +430,11 @@ class TextShape(_ShapeBase):
     color: Color
     font: Literal["3x5", "5x7"] = "5x7"
     align: Literal["left", "center", "right"] = "left"
+
+    @field_validator("align", mode="before")
+    @classmethod
+    def _align_null_is_left(cls, value: Any) -> Any:
+        return "left" if value is None else value
 
 
 class GradientShape(_ShapeBase):

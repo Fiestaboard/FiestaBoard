@@ -17,7 +17,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
 from src.canvas.models import Canvas, validate_page_canvases
 from src.canvas.schemas import CanvasGeometryModel, CanvasIssueModel, CanvasLayerModel
@@ -311,7 +311,7 @@ class TemplateRenderRequest(TemplateTarget):
     #: The client's own counter for this request, echoed unchanged as
     #: ``request_seq`` so it can drop answers to requests it has superseded.
     #: Never stored and never part of a cache key. Not a page ``revision``.
-    request_seq: int | None = Field(default=None, ge=0, le=2**53 - 1)
+    request_seq: StrictInt | None = Field(default=None, ge=0, le=2**53 - 1)
 
     @model_validator(mode="after")
     def _debug_bounded(self) -> TemplateRenderRequest:

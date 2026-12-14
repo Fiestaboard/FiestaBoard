@@ -73,6 +73,28 @@ def test_a_shape_name_cannot_span_lines():
     assert error["msg"] == "Name must be one line"
 
 
+@pytest.mark.parametrize(
+    "inside",
+    ["\r", "\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1e"],
+    ids=["CR", "LS", "PS", "NEL", "VT", "FF", "RS"],
+)
+def test_a_shape_name_cannot_hold_any_line_break(inside):
+    (error,) = _shape_errors(_rect(name=f"Top{inside}bar"))
+    assert error["msg"] == "Name must be one line"
+
+
+@pytest.mark.parametrize("inside", ["\x00", "\x1b", "\t", "\x7f", "\x9b"], ids=["NUL", "ESC", "TAB", "DEL", "CSI"])
+def test_a_shape_name_cannot_hold_a_control_character(inside):
+    (error,) = _shape_errors(_rect(name=f"Top{inside}bar"))
+    assert error["type"] == "canvas_field"
+    assert error["msg"] == "Name cannot hold control characters"
+
+
+def test_a_shape_name_is_measured_after_trimming():
+    (shape,) = _dumped_shapes(_canvas(_rect(name="  " + "x" * 40 + "\n ")))
+    assert shape["name"] == "x" * 40
+
+
 def test_a_blank_shape_name_is_no_name():
     (shape,) = _dumped_shapes(_canvas(_rect(name="   ")))
     assert "name" not in shape
@@ -84,6 +106,11 @@ def test_a_blank_shape_name_is_no_name():
 def test_hidden_must_be_true_or_false():
     (error,) = _shape_errors(_rect(hidden="yes"))
     assert error["loc"][-1] == "hidden"
+
+
+def test_hidden_null_is_not_hidden_and_is_left_out():
+    (shape,) = _dumped_shapes(_canvas(_rect(hidden=None)))
+    assert "hidden" not in shape
 
 
 def test_hidden_true_is_stored():
@@ -176,6 +203,11 @@ def test_align_rounds_x_half_up_before_it_aligns():
 
 def test_left_align_is_left_out_of_the_stored_text():
     (shape,) = _dumped_shapes(_canvas(_text(align="left")))
+    assert "align" not in shape
+
+
+def test_align_null_is_left_and_is_left_out():
+    (shape,) = _dumped_shapes(_canvas(_text(align=None)))
     assert "align" not in shape
 
 

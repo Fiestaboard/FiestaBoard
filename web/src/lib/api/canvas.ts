@@ -125,7 +125,8 @@ export interface StageRect {
 
 /** Why a shape (or one `foreach` instance) drew nothing. */
 export interface StageSkip {
-  reason: "hidden" | "if" | "error" | "limit";
+  /** `empty`: a `foreach` over an empty list (one entry, `instance` null). */
+  reason: "hidden" | "if" | "error" | "limit" | "empty";
   /** With `error`: the field that failed. */
   field: string | null;
   /** With `error`: what went wrong. */
@@ -140,11 +141,16 @@ export interface StageShape {
   instance: number | null;
   type: CanvasShape["type"];
   /**
-   * Every resolved field: numbers, colours as `#rrggbb` (`#rrggbbaa` when not
-   * opaque) or null, `text`, `font`, `align`, `points` as [x, y] pairs. Null when skipped.
+   * Every resolved field: numbers, colours as `#rrggbb` or null, `text`,
+   * `font`, `align`, `points` as [x, y] pairs. Null when skipped.
    */
   values: Record<string, number | string | null | number[][]> | null;
-  /** Bounds of the pixels it paints, in content pixels, before clipping; null when it paints nothing. */
+  /**
+   * Bounds of the pixels it paints, in content pixels, half-open, before
+   * clipping; null when it paints nothing. Text that lights no pixel gets its
+   * lines' nominal extent (one glyph cell at x when every line is empty); a
+   * gradient with one transparent end gets its whole rect.
+   */
   box: StageRect | null;
   /** Part or all of `box` is outside the content. */
   clipped: boolean;
@@ -172,5 +178,6 @@ export interface CanvasGeometry {
   fit: { x: number; y: number; width: number; height: number } | null;
   /** Canvas pixels per content pixel on each axis. */
   factor: { x: number; y: number } | null;
+  /** At least one entry per stored shape, in drawing order (one per drawn `foreach` instance). */
   shapes: StageShape[];
 }

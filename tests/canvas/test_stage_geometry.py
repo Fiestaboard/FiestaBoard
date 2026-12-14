@@ -9,13 +9,15 @@ instance's box, in content pixels, plus how content pixels land on the panel.
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from src.canvas.evaluate import MAX_EXPANDED_SHAPES, resolve_canvas
 from src.canvas.geometry import canvas_placement
 from src.canvas.layer import render_canvases_on_grid
 from src.canvas.models import Canvas
-from src.canvas.raster import fit_nearest, rasterize
+from src.canvas.raster import POLYGON_SCAN_BUDGET, fit_nearest, rasterize
 from src.canvas.stage import shape_box
 from src.led.matrix import grid_layout
 
@@ -56,7 +58,7 @@ def _box(shape: dict, size=(17, 15)) -> dict | None:
 
 def _lit_bounds(shape: dict, size=(40, 30)) -> dict | None:
     """Rasterise *shape* alone and return the half-open bounds of the pixels it lit."""
-    resolved, issues = resolve_canvas(_canvas({"shapes": [shape], "size": list(size)}), CONTEXT)
+    resolved, issues = resolve_canvas(_canvas({"shapes": [shape]}), CONTEXT)
     assert issues == []
     width, height = size
     rgba = rasterize(resolved, width, height)
@@ -104,6 +106,37 @@ def test_the_box_is_the_bounds_of_the_pixels_the_raster_draws(shape):
     assert _box(shape, size=(40, 30)) == _lit_bounds(shape)
 
 
+_COORDS = {"x", "x1", "x2", "cx"}, {"y", "y1", "y2", "cy"}
+
+
+def _shifted(shape: dict, dx: float, dy: float) -> dict:
+    """*shape* moved by (dx, dy): every position field and polygon point."""
+    xs, ys = _COORDS
+    out = {k: (v + dx if k in xs else v + dy if k in ys else v) for k, v in shape.items()}
+    if "points" in shape:
+        out["points"] = [[px + dx, py + dy] for px, py in shape["points"]]
+    return out
+
+
+@pytest.mark.parametrize("shape", DRAWN.values(), ids=DRAWN.keys())
+def test_the_box_keeps_the_part_off_the_top_left_of_the_content(shape):
+    # Moved so it starts 3 pixels left of and 2 above the content, the box is the on-canvas lit
+    # bounds moved by the same amount: nothing is cut at x = 0 or y = 0 (R7, "before clipping").
+    lit = _lit_bounds(shape)
+    dx, dy = -(lit["x"] + 3), -(lit["y"] + 2)
+    moved = _box(_shifted(shape, dx, dy), size=(40, 30))
+    assert moved == {**lit, "x": -3, "y": -2}
+
+
+def test_a_gradient_with_a_negative_size_reports_its_flipped_rect():
+    shape = {"type": "gradient", "x": 12, "y": 9, "w": -10, "h": -6, "from": "red", "to": "blue"}
+    assert _box(shape, size=(40, 30)) == {"x": 2, "y": 3, "w": 10, "h": 6} == _lit_bounds(shape)
+
+
+def test_a_gradient_with_no_colour_at_either_end_has_no_box():
+    assert _box({"type": "gradient", "from": "none", "to": "none"}, size=(12, 6)) is None
+
+
 def test_a_gradient_without_a_rect_covers_the_content():
     shape = {"type": "gradient", "from": "red", "to": "blue"}
     assert _box(shape, size=(12, 6)) == {"x": 0, "y": 0, "w": 12, "h": 6} == _lit_bounds(shape, size=(12, 6))
@@ -112,7 +145,143 @@ def test_a_gradient_without_a_rect_covers_the_content():
 def test_a_shape_that_paints_nothing_has_no_box():
     assert _box({"type": "rect", "x": 1, "y": 1, "w": 0.2, "h": 3, "fill": "red"}) is None
     assert _box({"type": "rect", "x": 1, "y": 1, "w": 3, "h": 3}) is None
-    assert _box({"type": "text", "x": 1, "y": 1, "text": "   ", "color": "#fff"}) is None
+    assert _box({"type": "circle", "cx": 5, "cy": 5, "r": 2}) is None
+    assert _box({"type": "text", "x": 1, "y": 1, "text": "Hi", "color": "none"}) is None
+
+
+# Text that lights no pixel still has a box to select (its lines' nominal extent), pinned here.
+
+
+def test_blank_text_gets_the_nominal_extent_of_its_lines():
+    # 3x5: "   " is 3 glyphs of 3 with 2 gutters = 11 wide, 5 tall; right-aligned it ends just before x.
+    shape = {"type": "text", "x": 14, "y": 2, "text": "   ", "color": "#fff", "font": "3x5", "align": "right"}
+    assert _box(shape) == {"x": 3, "y": 2, "w": 11, "h": 5}
+
+
+def test_empty_text_gets_one_glyph_cell_placed_by_its_align():
+    left = {"type": "text", "x": 4, "y": 2, "text": "", "color": "#fff", "font": "5x7"}
+    assert _box(left) == {"x": 4, "y": 2, "w": 5, "h": 7}
+    assert _box({**left, "align": "right"}) == {"x": -1, "y": 2, "w": 5, "h": 7}
+    assert _box({**left, "align": "center"}) == {"x": 2, "y": 2, "w": 5, "h": 7}
+
+
+def test_text_that_lights_keeps_its_lit_box_not_its_nominal_one():
+    # "." lights one column of a 5-wide glyph: the box is the lit pixel, not the cell.
+    shape = {"type": "text", "x": 4, "y": 2, "text": ".", "color": "#fff", "font": "5x7"}
+    assert _box(shape) == _lit_bounds(shape)
+    assert _box(shape)["w"] < 5
+
+
+# --- Every type against the raster, at random (R7: the box is the pixels the raster paints). -----------
+
+
+def _random_shape(rng: random.Random) -> dict:
+    coord = lambda: round(rng.uniform(10, 90), rng.choice([0, 1, 2]))  # noqa: E731
+    size = lambda: round(rng.uniform(-25, 25), rng.choice([0, 1]))  # noqa: E731
+    paint = lambda: rng.choice(["red", "none", None])  # noqa: E731
+    kind = rng.choice(["rect", "circle", "ellipse", "line", "polygon", "text", "gradient"])
+    if kind == "rect":
+        shape = {
+            "type": "rect",
+            "x": coord(),
+            "y": coord(),
+            "w": size(),
+            "h": size(),
+            "fill": paint(),
+            "stroke": paint(),
+        }
+    elif kind == "circle":
+        shape = {
+            "type": "circle",
+            "cx": coord(),
+            "cy": coord(),
+            "r": rng.uniform(0, 20),
+            "fill": paint(),
+            "stroke": paint(),
+        }
+    elif kind == "ellipse":
+        shape = {
+            "type": "ellipse",
+            "cx": coord(),
+            "cy": coord(),
+            "rx": rng.uniform(-20, 20),
+            "ry": rng.uniform(-20, 20),
+            "fill": paint(),
+            "stroke": paint(),
+        }
+    elif kind == "line":
+        shape = {
+            "type": "line",
+            "x1": coord(),
+            "y1": coord(),
+            "x2": coord(),
+            "y2": coord(),
+            "stroke": "red",
+            "width": rng.randint(1, 16),
+        }
+    elif kind == "polygon":
+        points = [[coord(), coord()] for _ in range(rng.randint(3, 9))]
+        shape = {"type": "polygon", "points": points, "fill": paint(), "stroke": paint()}
+    elif kind == "text":
+        text = rng.choice(["A", "Hi!", "AB\nA", " .\n", "W\nide", "x  y", "", "   ", "\n.", "°C"])
+        shape = {
+            "type": "text",
+            "x": coord(),
+            "y": coord(),
+            "text": text,
+            "color": "#fff",
+            "font": rng.choice(["3x5", "5x7"]),
+            "align": rng.choice(["left", "center", "right"]),
+        }
+    else:
+        shape = {"type": "gradient", "x": coord(), "y": coord(), "w": size(), "h": size(), "from": "red", "to": "blue"}
+    return {k: v for k, v in shape.items() if v is not None}
+
+
+def test_random_shapes_box_matches_the_raster():
+    # Each shape (coordinates 10..90, sizes ±25, some partly below 0) is boxed where it is, and drawn
+    # 40 pixels right and down on a 200 x 200 surface so every pixel it lights is on the surface.
+    rng = random.Random(2705)
+    mismatches = []
+    for _ in range(800):
+        shape = _random_shape(rng)
+        resolved, issues = resolve_canvas(_canvas({"shapes": [shape], "size": [128, 128]}), CONTEXT)
+        if issues or not resolved.shapes:
+            continue
+        lit = _lit_bounds(_shifted(shape, 40, 40), size=(200, 200))
+        box = _box(shape, size=(128, 128))
+        if shape["type"] == "text" and lit is None:
+            continue  # blank text: its nominal extent, pinned by the tests above
+        if shape["type"] == "gradient":
+            continue  # its rect is boxed from _gradient's own arithmetic; pinned by the gradient tests
+        expected = None if lit is None else {**lit, "x": lit["x"] - 40, "y": lit["y"] - 40}
+        if box != expected:
+            mismatches.append((shape, box, expected))
+    assert mismatches == []
+
+
+def test_a_huge_filled_polygon_gets_its_vertex_bounds():
+    # Rows × edges past the budget: the box is the floored vertex hull, a superset of what lights.
+    points = [[-1000 + 8 * i, -1000 if i % 2 else 1000] for i in range(250)]
+    assert 2001 * len(points) > POLYGON_SCAN_BUDGET
+    box = _box({"type": "polygon", "points": points, "fill": "red"})
+    assert box == {"x": -1000, "y": -1000, "w": 8 * 249 + 1, "h": 2001}
+
+
+def test_a_shape_far_off_the_content_is_boxed_without_drawing_it():
+    # A radius-1000 circle and a corner-to-corner wide line: exact closed-form boxes.
+    assert _box({"type": "circle", "cx": 0, "cy": 0, "r": 1000, "fill": "red"}) == {
+        "x": -1000,
+        "y": -1000,
+        "w": 2000,
+        "h": 2000,
+    }
+    assert _box({"type": "line", "x1": -1024, "y1": -1024, "x2": 1024, "y2": 1024, "stroke": "red", "width": 16}) == {
+        "x": -1031,
+        "y": -1031,
+        "w": 2064,
+        "h": 2064,
+    }
 
 
 def test_the_box_is_not_cut_to_the_canvas():
@@ -228,8 +397,25 @@ def test_a_bound_field_reports_its_resolved_value_and_box():
         ({"type": "line", "x1": 0, "y1": 0, "x2": 3, "y2": 0, "stroke": "red"}, False, True),
         ({"type": "text", "x": 0, "y": 0, "text": "A", "color": "red"}, True, False),
         ({"type": "gradient", "from": "red", "to": "none"}, True, False),
+        ({"type": "gradient", "from": "none", "to": "blue"}, True, False),
+        ({"type": "ellipse", "cx": 4, "cy": 3, "rx": 3, "ry": 2, "fill": "red"}, True, False),
+        ({"type": "polygon", "points": [[0, 0], [4, 0], [2, 3]], "fill": "red"}, True, False),
+        ({"type": "polygon", "points": [[0, 0], [4, 0], [2, 3]], "stroke": "red"}, False, True),
     ],
-    ids=["fill", "outline", "transparent fill", "expression to transparent", "both", "line", "text", "gradient"],
+    ids=[
+        "fill",
+        "outline",
+        "transparent fill",
+        "expression to transparent",
+        "both",
+        "line",
+        "text",
+        "gradient",
+        "gradient from none",
+        "ellipse fill",
+        "polygon fill",
+        "polygon outline",
+    ],
 )
 def test_each_instance_says_whether_it_fills_and_whether_it_strokes(shape, filled, stroked):
     (entry,) = _shapes(shape)
@@ -303,6 +489,38 @@ def test_clipped_starts_one_pixel_past_each_edge():
     )
     assert flush["clipped"] is False
     assert (right["clipped"], bottom["clipped"], left["clipped"], top["clipped"]) == (True, True, True, True)
+
+
+def test_a_foreach_over_an_empty_list_reports_one_empty_entry():
+    empty, plain = _shapes(
+        {"type": "rect", "foreach": "{{scores.none}}", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "red"},
+        {"type": "rect", "x": 9, "y": 9, "w": 1, "h": 1, "fill": "red"},
+        context={**CONTEXT, "scores": {"none": []}},
+    )
+    assert (empty["index"], empty["instance"]) == (0, None)
+    assert empty["skipped"] == {"reason": "empty", "field": None, "message": None}
+    assert plain["index"] == 1
+
+
+def test_a_foreach_that_yields_no_list_is_reported_as_an_error():
+    (shape,) = _shapes({"type": "rect", "foreach": "{{weather.temp}}", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "red"})
+    assert (shape["instance"], shape["skipped"]["reason"], shape["skipped"]["field"]) == (None, "error", "foreach")
+    assert "list" in shape["skipped"]["message"]
+
+
+def test_a_hidden_shape_past_the_expansion_limit_still_says_hidden():
+    many = {"items": list(range(MAX_EXPANDED_SHAPES + 1))}
+    shapes = _shapes(
+        {"type": "rect", "foreach": "{{many.items}}", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "red"},
+        {"type": "rect", "x": 1, "y": 1, "w": 1, "h": 1, "fill": "red", "hidden": True},
+        context={"many": many},
+    )
+    assert shapes[-1]["index"] == 1 and shapes[-1]["skipped"]["reason"] == "hidden"
+
+
+def test_name_and_hidden_are_not_resolved_values():
+    (shape,) = _shapes({"type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "red", "name": "Bar"})
+    assert "name" not in shape["values"] and "hidden" not in shape["values"]
 
 
 def test_shapes_past_the_expansion_limit_are_reported_as_limited():
@@ -429,8 +647,13 @@ def test_the_preview_leaves_request_seq_out_unless_sent(api):
     assert "request_seq" not in _render(api).json()
 
 
-def test_a_negative_request_seq_is_refused(api):
-    assert _render(api, request_seq=-1).status_code == 422
+@pytest.mark.parametrize("value", [True, "5", 5.0, -1, 2**53], ids=["bool", "string", "float", "negative", "2^53"])
+def test_a_request_seq_that_is_not_a_whole_number_in_range_is_refused(api, value):
+    assert _render(api, request_seq=value).status_code == 422
+
+
+def test_the_largest_request_seq_comes_back_unchanged(api):
+    assert _render(api, request_seq=2**53 - 1).json()["request_seq"] == 2**53 - 1
 
 
 def test_the_preview_never_answers_a_page_revision(api):

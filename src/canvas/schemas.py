@@ -89,9 +89,9 @@ class StageFactorModel(BaseModel):
 
 
 class StageSkipModel(BaseModel):
-    """Why a shape (or ``foreach`` instance) drew nothing."""
+    """Why a shape (or ``foreach`` instance) drew nothing: ``empty`` is a ``foreach`` over an empty list."""
 
-    reason: Literal["hidden", "if", "error", "limit"]
+    reason: Literal["hidden", "if", "error", "limit", "empty"]
     field: str | None = Field(default=None, description="With ``error``: the field that failed.")
     message: str | None = Field(default=None, description="With ``error``: what went wrong.")
 
@@ -108,7 +108,8 @@ class StageShapeModel(BaseModel):
     )
     box: StageRectModel | None = Field(
         description="Bounds of the pixels it paints, in content pixels, half-open, before clipping; null when it "
-        "paints nothing."
+        "paints nothing. Text that lights no pixel gets its lines' nominal extent; a gradient with one "
+        "transparent end gets its whole rect."
     )
     clipped: bool = Field(description="Part or all of the box is outside the content.")
     filled: bool = Field(description="Its interior paints (a fill, a text colour, a gradient).")

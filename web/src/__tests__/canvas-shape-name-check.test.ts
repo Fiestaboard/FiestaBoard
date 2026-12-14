@@ -27,8 +27,35 @@ describe("shapeNameProblem", () => {
     expect(shapeNameProblem("   ")).toBeNull();
   });
 
-  it("refuses a name on more than one line", () => {
-    expect(shapeNameProblem("Top\nbar")).toEqual({ kind: "multiline" });
+  it.each([
+    ["LF", "\n"],
+    ["CR", "\r"],
+    ["VT", "\v"],
+    ["FF", "\f"],
+    ["RS", "\x1e"],
+    ["NEL", "\x85"],
+    ["LS", "\u2028"],
+    ["PS", "\u2029"],
+  ])("refuses a name broken by %s, as Python's splitlines() would", (_label, inside) => {
+    expect(shapeNameProblem(`Top${inside}bar`)).toEqual({ kind: "multiline" });
+  });
+
+  it.each([
+    ["NUL", "\x00"],
+    ["ESC", "\x1b"],
+    ["TAB", "\t"],
+    ["DEL", "\x7f"],
+    ["CSI", "\x9b"],
+  ])("refuses a name holding the control character %s", (_label, inside) => {
+    expect(shapeNameProblem(`Top${inside}bar`)).toEqual({ kind: "control" });
+  });
+
+  it("trims what Python's strip() trims, including NEL and the separators", () => {
+    expect(shapeNameProblem("\x85\x1cBar\u2028\x1f")).toBeNull();
+  });
+
+  it("keeps a zero-width no-break space, which Python does not trim", () => {
+    expect(shapeNameProblem(`\ufeff${"x".repeat(MAX_SHAPE_NAME)}`)).toEqual({ kind: "tooLong", max: MAX_SHAPE_NAME });
   });
 
   it("refuses a name holding a {{…}} value", () => {
