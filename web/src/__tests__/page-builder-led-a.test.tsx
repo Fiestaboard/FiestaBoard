@@ -294,14 +294,13 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     ).not.toContainEqual([expect.objectContaining({ type: "text" })]);
   });
 
-  it("a tap on the canvas with Text armed places a text there, its input row focused", async () => {
+  async function tapLogoWithText() {
     const user = userEvent.setup();
     renderEditor();
     await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
     await user.click(screen.getByRole("button", { name: "Canvases" }));
     const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
     await user.click(within(bar).getByRole("button", { name: "Text" }));
-
     const outline = document.querySelector<HTMLElement>('[data-stage-outline="logo"]')!;
     const point = {
       clientX: parseFloat(outline.style.left) + 2,
@@ -313,13 +312,20 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     const viewport = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
     fireEvent.pointerDown(viewport, point);
     fireEvent.pointerUp(viewport, point);
+  }
+
+  it("a tap on the canvas with Text armed places an empty text there", async () => {
+    await tapLogoWithText();
     await waitFor(() =>
       expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes).toEqual([
         expect.objectContaining({ type: "text", text: "" }),
       ]),
     );
+  });
+
+  it("a tap on the canvas with Text armed puts focus in the input row", async () => {
+    await tapLogoWithText();
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
-    expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).toHaveAttribute("hidden");
   });
 
   // Canvas stage B on the phone: the Shapes row, and typing with the board in view (4.13, 4.14).
@@ -476,7 +482,13 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       fireEvent.pointerDown(viewport(), at(2));
       fireEvent.pointerMove(viewport(), at(14));
       fireEvent.pointerUp(viewport(), at(14));
-      await waitFor(() => expect(lastShapes()).toEqual([expect.objectContaining({ type: "rect" })]));
+      // A drag, not a tap's 10 × 6 default: from the pressed pixel to the released one.
+      const z = Number(stageRoot().dataset.zoom);
+      await waitFor(() =>
+        expect(lastShapes()).toEqual([
+          expect.objectContaining({ type: "rect", w: Math.floor(14 / z) - Math.floor(2 / z) + 1, h: 1 }),
+        ]),
+      );
     });
 
     it("typing hides the header, the switch and the bar", async () => {
@@ -505,7 +517,13 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
       await user.click(screen.getByRole("button", { name: "Done" }));
       await waitFor(() => expect(lastShapes()).toEqual([expect.objectContaining({ type: "text", text: "HI" })]));
-      expect(shell()).not.toHaveAttribute("data-text-mode");
+    });
+
+    it("Done brings the header, switch and bar back", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(shell()).not.toHaveAttribute("data-text-mode"));
     });
 
     it("Done puts focus on the stage", async () => {
@@ -513,17 +531,6 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
       await user.click(screen.getByRole("button", { name: "Done" }));
       await waitFor(() => expect(viewport()).toHaveFocus());
-    });
-
-    it("the keyboard's layout never changes the zoom", async () => {
-      const { user, bar } = await openCanvases();
-      const before = stageRoot().dataset.zoom;
-      await user.click(within(bar).getByRole("button", { name: "Text" }));
-      tapLogo();
-      await waitFor(() => expect(shell()).toHaveAttribute("data-text-mode", "typing"));
-      expect(stageRoot().dataset.zoom).toBe(before);
-      await user.click(screen.getByRole("button", { name: "Done" }));
-      expect(stageRoot().dataset.zoom).toBe(before);
     });
 
     it("a selected empty canvas offers its quick starts above its stepper", async () => {

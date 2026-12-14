@@ -5,7 +5,7 @@
 // { } lowers the keyboard and the variable list takes its place; its search
 // brings the keyboard back over a 160 px stage. A pick lands at the caret.
 
-import { Box, Button, Flex, Input, Text } from "@fiestaboard/ui";
+import { Box, Button, cn, Flex, Input, Text } from "@fiestaboard/ui";
 import { lazy, type RefObject, Suspense, useEffect, useRef } from "react";
 
 import type { PhoneTextMode } from "@/components/canvas-editor/canvas-phone-shell";
@@ -128,7 +128,10 @@ export function CanvasTextInput({
           aria-label={t("variablesTitle")}
           role="region"
           data-slot="canvas-text-variable-list"
-          className="min-h-0 flex-1 overflow-hidden border-t outline-none [&_[role=option]]:min-h-14"
+          className={cn(
+            "relative min-h-0 flex-1 overflow-hidden border-t outline-none [&_[role=option]]:min-h-14",
+            mode === "search" && "pr-20",
+          )}
           // Esc, in the list or its search, goes back to typing.
           onKeyDown={(e) => {
             if (e.key !== "Escape") return;
@@ -144,8 +147,7 @@ export function CanvasTextInput({
             if ((e.target as HTMLElement).matches("input") && mode === "search") onModeChange("list");
           }}
         >
-          {/* Cancel stays in reach while searching too (4.14). */}
-          <Flex align="center" justify="between" className="h-11 px-2">
+          <Flex align="center" justify="between" className="h-11 px-2" hidden={mode === "search" || undefined}>
             <Text size="xs" tone="muted">
               {t("variablesTitle")}
             </Text>
@@ -153,6 +155,18 @@ export function CanvasTextInput({
               {t("cancel")}
             </Button>
           </Flex>
+          {/* Searching (4.14): Cancel sits beside the search field, so there is always a way back. */}
+          {mode === "search" && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="absolute top-1 right-1 z-10 min-h-11"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={backToTyping}
+            >
+              {t("cancel")}
+            </Button>
+          )}
           <Suspense fallback={null}>
             <VariablePickerContent
               autoFocusSearch={false}

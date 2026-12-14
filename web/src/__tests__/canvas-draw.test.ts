@@ -157,9 +157,11 @@ describe("defaultDrawnShape: a click places the kind's default at the pixel", ()
 });
 
 describe("the default colours", () => {
-  it("fill a rectangle red, an ellipse blue and stroke a line white, as + Add does", () => {
-    expect(DEFAULT_DRAW_COLORS).toEqual({ rect: "#ff0000", ellipse: "#00aaff", line: "#ffffff", text: "#ffffff" });
-  });
+  // As Layers "+ Add" starts them.
+  it("fill a rectangle red", () => expect(DEFAULT_DRAW_COLORS.rect).toBe("#ff0000"));
+  it("fill an ellipse blue", () => expect(DEFAULT_DRAW_COLORS.ellipse).toBe("#00aaff"));
+  it("stroke a line white", () => expect(DEFAULT_DRAW_COLORS.line).toBe("#ffffff"));
+  it("write text white", () => expect(DEFAULT_DRAW_COLORS.text).toBe("#ffffff"));
 });
 
 describe("pixelAt: the content pixel under a panel point", () => {

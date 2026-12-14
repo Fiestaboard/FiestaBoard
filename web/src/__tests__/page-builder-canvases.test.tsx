@@ -567,11 +567,17 @@ describe("PageBuilder — pixel canvases", () => {
         await waitFor(() => expect(document.querySelector('[data-slot="canvas-bind-picker"]')).not.toBeNull());
       });
 
-      it("the Variable quick start arms Text, then opens the picker once the text lands", async () => {
+      it("the Variable quick start arms Text", async () => {
         const user = userEvent.setup();
         await openCanvases(user);
         await user.click(screen.getByRole("button", { name: "Variable, quick start" }));
         expect(within(stageTools()).getByRole("button", { name: "Text tool" })).toHaveAttribute("aria-pressed", "true");
+      });
+
+      it("the Variable quick start opens the picker once the text lands", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(screen.getByRole("button", { name: "Variable, quick start" }));
         // The quick start hands focus to the stage first, as a person's next tap would find it.
         await waitFor(() => expect(viewport()).toHaveFocus());
         tap(2, 1);

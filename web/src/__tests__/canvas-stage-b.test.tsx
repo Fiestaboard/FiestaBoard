@@ -282,14 +282,32 @@ describe("a click without a drag", () => {
 });
 
 describe("drawing by touch", () => {
-  it("a drag past the 8 px threshold draws", () => {
+  // The touch threshold is 8 screen pixels (4 screen pixels a content pixel here).
+  const nudge = (p: [number, number], px: number): [number, number] => [p[0] + px / Z, p[1]];
+
+  it("a touch move of 9 px draws (past the 8 px threshold)", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([])]} spy={spy} tool="rect" touch />);
-    drag(at(4, 2), at(15, 7), "touch");
-    expect(shapesOf(last(spy))[0]).toMatchObject({ x: 4, y: 2, w: 12, h: 6 });
+    drag(at(4, 2), nudge(at(4, 2), 9), "touch");
+    // 9 screen pixels is 2.25 content pixels: pixels 4–6.
+    expect(shapesOf(last(spy))[0]).toMatchObject({ x: 4, y: 2, w: 3, h: 1 });
   });
 
-  it("a tap under the threshold places the default", () => {
+  it("a touch move of 7 px is still a tap: it places the default", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([])]} spy={spy} tool="rect" touch />);
+    drag(at(4, 2), nudge(at(4, 2), 7), "touch");
+    expect(shapesOf(last(spy))[0]).toMatchObject({ x: 4, y: 2, w: 10, h: 6 });
+  });
+
+  it("a mouse move of 4 px draws (past the 3 px threshold)", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([])]} spy={spy} tool="rect" />);
+    drag(at(4, 2), nudge(at(4, 2), 4));
+    expect(shapesOf(last(spy))[0]).toMatchObject({ w: 2, h: 1 });
+  });
+
+  it("a tap under the threshold places a line's default", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([])]} spy={spy} tool="line" touch />);
     down(at(7, 3), "touch");
@@ -368,7 +386,7 @@ describe("an empty canvas's quick starts on the stage (3.16)", () => {
     render(<Stage initial={[canvas([])]} starts={<button type="button">Rectangle</button>} />);
     expect(starts()).not.toBeNull();
   });
-  it("leaves the canvas itself free to click (they sit beside it)", () => {
+  it("sit under the canvas, not over it (a click on the canvas still selects it)", () => {
     const onState = vi.fn();
     render(<Stage initial={[canvas([])]} onState={onState} starts={<button type="button">Rectangle</button>} />);
     const el = starts() as HTMLElement;

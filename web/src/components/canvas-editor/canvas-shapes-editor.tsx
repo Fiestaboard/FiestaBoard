@@ -258,6 +258,8 @@ export function ShapeField({
                 ? draft
                 : next
               : next.replace(/\n/g, "");
+          // A refused line break changes nothing: nothing is sent.
+          if (single === draft) return;
           setDraft(single);
           if (!shapeFieldProblem(name, kind, required, single)) onChange(single);
         }}

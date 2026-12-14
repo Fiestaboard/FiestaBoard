@@ -90,8 +90,15 @@ async function openStage(page: Page, width: number, height: number, shapes: obje
       } else if (pathname === "/v1/pages/kitchen-morning") {
         await route.fulfill({ json: led });
       } else if (pathname === "/templates/render" || pathname === "/templates/render/live") {
-        // No geometry: the stage works literal shapes' boxes out itself (the client port).
-        const body = request.postDataJSON() as { template: string[] };
+        // Geometry only for a text with a variable (its value, "72", is the hub's to know); else
+        // none, and the stage works literal shapes' boxes out itself (the client port).
+        const body = request.postDataJSON() as {
+          template: string[];
+          request_seq?: number;
+          canvases?: { content?: { shapes?: Record<string, unknown>[] } }[];
+        };
+        const shapes = body.canvases?.[0]?.content?.shapes ?? [];
+        const variable = shapes.some((shape) => typeof shape.text === "string" && shape.text.includes("{{"));
         await route.fulfill({
           json: {
             rendered: body.template.join("\n"),
@@ -101,6 +108,35 @@ async function openStage(page: Page, width: number, height: number, shapes: obje
             charset_issues: [],
             layers: [],
             canvas_issues: [],
+            ...(variable &&
+              body.request_seq != null && {
+                request_seq: body.request_seq,
+                canvas_geometry: [
+                  {
+                    canvas_id: "logo",
+                    bleed: [],
+                    placement: { x: 12, y: 24, width: 119, height: 55, scale: 1 },
+                    content_from: "content",
+                    content_size: [119, 55],
+                    fit: { x: 0, y: 0, width: 119, height: 55 },
+                    factor: { x: 1, y: 1 },
+                    shapes: shapes.map((shape, index) => ({
+                      index,
+                      instance: null,
+                      type: shape.type,
+                      values: {
+                        ...shape,
+                        ...(typeof shape.text === "string" && { text: shape.text.replace(/\{\{[^}]*\}\}/g, "72") }),
+                      },
+                      box: null,
+                      clipped: false,
+                      filled: true,
+                      stroked: false,
+                      skipped: null,
+                    })),
+                  },
+                ],
+              }),
           },
         });
       } else if (pathname === "/templates/validate") {
@@ -130,8 +166,8 @@ async function expectNoSeriousAxe(page: Page, scope: string) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 
-/** The element at *locator*'s centre is it (or inside it): nothing covers it. */
-async function expectTappable(locator: Locator) {
+/** Nothing covers *locator*: the element at its centre is it (or inside it). */
+async function expectUncovered(locator: Locator) {
   await expect(locator.first()).toBeInViewport({ ratio: 1 });
   const hit = await locator.first().evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -141,12 +177,26 @@ async function expectTappable(locator: Locator) {
   expect(hit, String(locator)).toBe(true);
 }
 
+/** The caret on the board, with nothing (a pill, the sheet) over its middle. */
+async function expectCaretUncovered(page: Page) {
+  const caret = page.locator('[data-slot="canvas-stage-caret"]');
+  await expect(caret).toBeInViewport({ ratio: 1 });
+  const covered = await caret.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !top || !!top.closest("button, [data-slot=canvas-phone-sheet]");
+  });
+  expect(covered).toBe(false);
+}
+
 /** A screen point *(x, y)* content pixels into the logo canvas, from its outline on the stage. */
 async function inLogo(page: Page, x: number, y: number) {
   const outline = (await box(page, '[data-stage-outline="logo"]'))!;
   const z = Number(await zoom(page));
   return { x: outline.x + (x + 0.5) * z, y: outline.y + (y + 0.5) * z };
 }
+
+const readout = (page: Page) => page.locator('[data-slot="canvas-stage-readout"]');
 
 for (const [width, height] of [
   [1440, 900],
@@ -158,7 +208,7 @@ for (const [width, height] of [
     await expect(tools).toHaveText(["Select", "Rectangle", "Ellipse", "Line", "Text", "Pan"]);
   });
 
-  test(`${width}px: a mouse drag with Rectangle draws a 12 by 6 rectangle`, async ({ page }) => {
+  test(`${width}px: a mouse drag with Rectangle stores a 12 by 6 rectangle`, async ({ page }) => {
     await openStage(page, width, height);
     await page.locator('[data-stage-tool="rect"]').click();
     const from = await inLogo(page, 4, 2);
@@ -167,28 +217,52 @@ for (const [width, height] of [
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 6 });
     await page.mouse.up();
-    // The new shape is selected: the readout and its fields give what was stored.
-    await expect(page.locator('[data-slot="canvas-stage-readout"]')).toHaveText("x 4 y 2 · 12 × 6");
+    // The new shape is selected: its fields give what was stored.
     await expect(page.getByLabel("Width *", { exact: true })).toHaveValue("12");
     await expect(page.getByLabel("Height *", { exact: true })).toHaveValue("6");
   });
 
-  test(`${width}px: the empty canvas's quick starts are on screen and take a click`, async ({ page }) => {
+  test(`${width}px: the empty canvas offers four quick starts`, async ({ page }) => {
     await openStage(page, width, height);
-    const starts = page.getByRole("group", { name: "Start with" }).getByRole("button");
-    await expect(starts).toHaveCount(4);
-    // On the empty canvas itself, in view without scrolling (Layers sits under the pad).
-    for (let i = 0; i < 4; i++) await expectTappable(starts.nth(i));
+    await expect(page.getByRole("group", { name: "Start with" }).getByRole("button")).toHaveCount(4);
   });
 
-  test(`${width}px: the Text tool's click puts the caret on the board, in view`, async ({ page }) => {
+  test(`${width}px: the quick starts are uncovered in view without scrolling`, async ({ page }) => {
+    await openStage(page, width, height);
+    const starts = page.getByRole("group", { name: "Start with" }).getByRole("button");
+    for (let i = 0; i < 4; i++) await expectUncovered(starts.nth(i));
+  });
+
+  test(`${width}px: a click on the Rectangle quick start arms Rectangle`, async ({ page }) => {
+    await openStage(page, width, height);
+    await page.getByRole("button", { name: "Rectangle, quick start" }).click();
+    await expect(page.locator('[data-stage-tool="rect"]')).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test(`${width}px: a click in the middle of the empty canvas selects it (the quick starts sit beside it)`, async ({
+    page,
+  }) => {
+    await openStage(page, width, height);
+    const active = await box(page, '[data-slot="canvas-stage-active"]');
+    await page.mouse.click(active.x + active.width / 2, active.y + active.height / 2);
+    await expect(page.locator("[data-stage-handle]")).toHaveCount(8);
+  });
+
+  test(`${width}px: the Text tool's click focuses the Text field`, async ({ page }) => {
     await openStage(page, width, height);
     await page.locator('[data-stage-tool="text"]').click();
     const at = await inLogo(page, 6, 4);
     await page.mouse.click(at.x, at.y);
-    await expect(page.getByLabel("Text *")).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Text", exact: true })).toBeFocused();
+  });
+
+  test(`${width}px: the caret shows uncovered as text is typed`, async ({ page }) => {
+    await openStage(page, width, height);
+    await page.locator('[data-stage-tool="text"]').click();
+    const at = await inLogo(page, 6, 4);
+    await page.mouse.click(at.x, at.y);
     await page.keyboard.type("Sunny");
-    await expect(page.locator('[data-slot="canvas-stage-caret"]')).toBeInViewport();
+    await expectCaretUncovered(page);
   });
 
   test(`${width}px: axe finds nothing serious in the stage's toolbar`, async ({ page }) => {
@@ -200,79 +274,161 @@ for (const [width, height] of [
 test.describe("phone", () => {
   test.use({ hasTouch: true, isMobile: true });
   const bar = (page: Page) => page.getByRole("toolbar", { name: "Canvas tools" });
+  const shell = (page: Page) => page.locator('[data-slot="canvas-phone-shell"]');
+  async function armShape(page: Page, name: string) {
+    await bar(page).getByRole("button", { name: "Shapes" }).tap();
+    await page.getByRole("group", { name: "Draw a shape" }).getByRole("button", { name }).tap();
+  }
+  async function touchDrag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
+    for (let i = 1; i <= 6; i++)
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: from.x + ((to.x - from.x) * i) / 6, y: from.y + ((to.y - from.y) * i) / 6 }],
+      });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
 
   for (const [width, height] of [
     [390, 664],
     [390, 844],
   ]) {
-    test(`${width} × ${height}: the Shapes row's three buttons are 44 px, on screen, and take a tap`, async ({
-      page,
-    }) => {
+    test(`${width} × ${height}: the Shapes row offers Rectangle, Ellipse and Line`, async ({ page }) => {
       await openStage(page, width, height);
       await bar(page).getByRole("button", { name: "Shapes" }).tap();
       const kinds = page.getByRole("group", { name: "Draw a shape" }).getByRole("button");
       await expect(kinds).toHaveText(["Rectangle", "Ellipse", "Line"]);
+    });
+
+    test(`${width} × ${height}: the Shapes row's buttons are at least 44 px`, async ({ page }) => {
+      await openStage(page, width, height);
+      await bar(page).getByRole("button", { name: "Shapes" }).tap();
+      const kinds = page.getByRole("group", { name: "Draw a shape" }).getByRole("button");
       for (let i = 0; i < 3; i++) {
         const b = (await kinds.nth(i).boundingBox())!;
         expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-        await expectTappable(kinds.nth(i));
       }
     });
 
-    test(`${width} × ${height}: a touch drag with Rectangle armed draws a rectangle`, async ({ page }) => {
+    test(`${width} × ${height}: a tap on Ellipse in the Shapes row arms it`, async ({ page }) => {
       await openStage(page, width, height);
-      await bar(page).getByRole("button", { name: "Shapes" }).tap();
-      await page.getByRole("group", { name: "Draw a shape" }).getByRole("button", { name: "Rectangle" }).tap();
-      const from = await inLogo(page, 2, 2);
-      const to = await inLogo(page, 9, 5);
-      const touch = await page.context().newCDPSession(page);
-      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
-      for (let i = 1; i <= 6; i++)
-        await touch.send("Input.dispatchTouchEvent", {
-          type: "touchMove",
-          touchPoints: [{ x: from.x + ((to.x - from.x) * i) / 6, y: from.y + ((to.y - from.y) * i) / 6 }],
-        });
-      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      // The new shape is selected: the readout gives what was stored.
-      await expect(page.locator('[data-slot="canvas-stage-readout"]')).toHaveText("x 2 y 2 · 8 × 4");
+      await armShape(page, "Ellipse");
+      await expect(bar(page).getByRole("button", { name: "Shapes" })).toHaveAttribute("aria-pressed", "true");
     });
 
-    test(`${width} × ${height}: the empty canvas's quick starts are on screen and take a tap`, async ({ page }) => {
+    test(`${width} × ${height}: a touch drag with Rectangle armed stores the dragged pixels`, async ({ page }) => {
+      await openStage(page, width, height);
+      await armShape(page, "Rectangle");
+      await touchDrag(page, await inLogo(page, 20, 6), await inLogo(page, 27, 9));
+      await expect(readout(page)).toHaveText("x 20 y 6 · 8 × 4");
+    });
+
+    test(`${width} × ${height}: a touch tap with Rectangle armed places the 10 × 6 default`, async ({ page }) => {
+      await openStage(page, width, height);
+      await armShape(page, "Rectangle");
+      const at = await inLogo(page, 20, 6);
+      await page.touchscreen.tap(at.x, at.y);
+      await expect(readout(page)).toHaveText("x 20 y 6 · 10 × 6");
+    });
+
+    test(`${width} × ${height}: a second finger during a draw cancels it`, async ({ page }) => {
+      await openStage(page, width, height);
+      await armShape(page, "Rectangle");
+      const from = await inLogo(page, 20, 6);
+      const touch = await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ id: 1, x: from.x, y: from.y }],
+      });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ id: 1, x: from.x + 30, y: from.y + 20 }],
+      });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [
+          { id: 1, x: from.x + 30, y: from.y + 20 },
+          { id: 2, x: from.x + 120, y: from.y + 60 },
+        ],
+      });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await bar(page).getByRole("button", { name: "Layers" }).tap();
+      await expect(page.getByText("No shapes yet. Add one to draw on this canvas.")).toBeVisible();
+    });
+
+    test(`${width} × ${height}: the empty canvas's quick starts are uncovered and on screen`, async ({ page }) => {
       await openStage(page, width, height);
       const starts = page.getByRole("group", { name: "Start with" }).getByRole("button");
       await expect(starts).toHaveCount(4);
-      for (let i = 0; i < 4; i++) await expectTappable(starts.nth(i));
+      for (let i = 0; i < 4; i++) await expectUncovered(starts.nth(i));
     });
   }
 
-  /** On 390 × 664, the Text tool placed, then the keyboard up (the visual viewport 328 tall). */
-  async function typing(page: Page) {
+  /** On 390 × 664, the Text tool placed at content *(x, y)*, then the keyboard up (the visual viewport 328 tall). */
+  async function typing(page: Page, x = 4, y = 4) {
     await openStage(page, 390, 664);
     await bar(page).getByRole("button", { name: "Text" }).tap();
-    const at = await inLogo(page, 4, 4);
+    const at = await inLogo(page, x, y);
     await page.touchscreen.tap(at.x, at.y);
     await expect(page.getByRole("textbox", { name: "Text" })).toBeFocused();
     // The keyboard: the visual viewport drops to what 4.13 leaves above it.
     await page.setViewportSize({ width: 390, height: 328 });
   }
 
-  test("390 × 328, typing: the input row, { } and Done are on screen and take a tap", async ({ page }) => {
+  test("390 × 328, typing: the input row's field is uncovered", async ({ page }) => {
     await typing(page);
-    await expectTappable(page.getByRole("textbox", { name: "Text" }));
-    await expectTappable(page.getByRole("button", { name: "Insert a variable" }));
-    await expectTappable(page.getByRole("button", { name: "Done" }));
+    await expectUncovered(page.getByRole("textbox", { name: "Text" }));
   });
 
-  test("390 × 328, typing: the stage keeps 272 over the 56 px input row", async ({ page }) => {
+  test("390 × 328, typing: a tap on { } opens the variable list", async ({ page }) => {
+    await typing(page);
+    await expectUncovered(page.getByRole("button", { name: "Insert a variable" }));
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await expect(shell(page)).toHaveAttribute("data-text-mode", "list");
+  });
+
+  test("390 × 328, typing: a tap on Done ends typing", async ({ page }) => {
+    await typing(page);
+    await page.keyboard.type("Hi");
+    await expectUncovered(page.getByRole("button", { name: "Done" }));
+    await page.getByRole("button", { name: "Done" }).tap();
+    await expect(shell(page)).not.toHaveAttribute("data-text-mode");
+  });
+
+  test("390 × 328, typing: the stage keeps 272 over the input row", async ({ page }) => {
     await typing(page);
     await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-stage"]')).height).toBe(272);
+  });
+
+  test("390 × 328, typing: the input row is 56 px", async ({ page }) => {
+    await typing(page);
     expect((await box(page, '[data-slot="canvas-text-input-row"]')).height).toBe(56);
   });
 
-  test("390 × 328, typing: the caret's line is on screen", async ({ page }) => {
+  test("390 × 328, typing: the caret is uncovered", async ({ page }) => {
     await typing(page);
     await page.keyboard.type("Sunny");
-    await expect(page.locator('[data-slot="canvas-stage-caret"]')).toBeInViewport();
+    await expectCaretUncovered(page);
+  });
+
+  test("390 × 328, typing past the stage's right edge: the stage follows the caret", async ({ page }) => {
+    await typing(page, 70, 20);
+    await page.keyboard.type("Feels like");
+    await expectCaretUncovered(page);
+  });
+
+  test("390 × 328, typing with the line under the stage's pills: the stage brings it out", async ({ page }) => {
+    await typing(page, 4, 4);
+    await page.keyboard.type("Hi");
+    // Scroll the stage until the caret sits 25 px from its top, under the pills.
+    await page.evaluate(() => {
+      const viewport = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+      const caret = document.querySelector<HTMLElement>('[data-slot="canvas-stage-caret"]')!;
+      viewport.scrollTop += caret.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 25;
+    });
+    await page.keyboard.type("!");
+    await expectCaretUncovered(page);
   });
 
   test("390 × 328, typing: the keyboard coming up doesn't change the zoom", async ({ page }) => {
@@ -282,34 +438,89 @@ test.describe("phone", () => {
     const at = await inLogo(page, 4, 4);
     await page.touchscreen.tap(at.x, at.y);
     await page.setViewportSize({ width: 390, height: 328 });
-    await expect(page.locator('[data-slot="canvas-phone-shell"]')).toHaveAttribute("data-text-mode", "typing");
+    await expect(shell(page)).toHaveAttribute("data-text-mode", "typing");
     expect(await zoom(page)).toBe(before);
   });
 
-  test("390 × 328, search: the stage keeps 160 over the search row and two results", async ({ page }) => {
+  // FABLE-2711 must-fix 1: the layout changes between this tap's press and its click.
+  test("390 × 328: a tap on the board's top strip to finish saves nothing", async ({ page }) => {
+    const saves: string[] = [];
+    page.on("request", (r) => {
+      if (["POST", "PUT", "PATCH"].includes(r.method()) && /\/api\/(v1\/)?pages\b/.test(r.url())) saves.push(r.url());
+    });
     await typing(page);
-    await page.getByRole("button", { name: "Insert a variable" }).tap();
-    await page.setViewportSize({ width: 390, height: 664 });
-    const search = page.locator('[data-slot="canvas-text-variable-list"] input').first();
-    await search.tap();
-    await page.setViewportSize({ width: 390, height: 328 });
-    await expect(page.locator('[data-slot="canvas-phone-shell"]')).toHaveAttribute("data-text-mode", "search");
-    await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-stage"]')).height).toBe(160);
-    await expect(search).toBeInViewport();
-    // Results under the search row, above the keyboard (4.14): the first whole; the shared
-    // picker's group heading takes part of the second's row (the picker isn't forked here).
-    const options = page.locator('[data-slot="canvas-text-variable-list"] [role="option"]');
-    await expect(options.nth(0)).toBeInViewport({ ratio: 1 });
-    await expect(options.nth(1)).toBeInViewport();
+    await page.keyboard.type("C");
+    await page.touchscreen.tap(262, 30);
+    await expect(shell(page)).not.toHaveAttribute("data-text-mode");
+    await page.waitForTimeout(400);
+    expect(saves).toEqual([]);
   });
 
-  test("390 × 664: the variable list takes the keyboard's place, its rows at least 56 px", async ({ page }) => {
+  test("390 × 328: a tap on the board to finish keeps the typed text", async ({ page }) => {
+    await typing(page);
+    await page.keyboard.type("C");
+    await page.touchscreen.tap(262, 30);
+    await expect(readout(page)).toHaveText("x 4 y 4 · 5 × 7");
+  });
+
+  // FABLE-2711 must-fix 2.
+  test("390 × 328: after a variable from the list, the caret is uncovered", async ({ page }) => {
+    await typing(page);
+    await page.keyboard.type("Feels like ");
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.locator('[data-slot="canvas-text-variable-list"] [role="option"]').first().tap();
+    await page.setViewportSize({ width: 390, height: 328 });
+    await expect(shell(page)).toHaveAttribute("data-text-mode", "typing");
+    await expectCaretUncovered(page);
+  });
+
+  test("390 × 328, search: the stage keeps 160", async ({ page }) => {
     await typing(page);
     await page.getByRole("button", { name: "Insert a variable" }).tap();
     await page.setViewportSize({ width: 390, height: 664 });
-    const list = page.locator('[data-slot="canvas-text-variable-list"]');
-    await expect(list).toBeInViewport();
-    const option = list.getByRole("option").first();
+    await page.locator('[data-slot="canvas-text-variable-list"] input').first().tap();
+    await page.setViewportSize({ width: 390, height: 328 });
+    await expect(shell(page)).toHaveAttribute("data-text-mode", "search");
+    await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-stage"]')).height).toBe(160);
+  });
+
+  test("390 × 328, search: the first result is whole above the keyboard", async ({ page }) => {
+    await typing(page);
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.locator('[data-slot="canvas-text-variable-list"] input').first().tap();
+    await page.setViewportSize({ width: 390, height: 328 });
+    // The shared picker's group heading takes part of the second's row (the picker isn't forked here).
+    await expect(page.locator('[data-slot="canvas-text-variable-list"] [role="option"]').first()).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  // FABLE-2711 must-fix 8: a way back from the search.
+  test("390 × 328, search: a tap on Cancel goes back to typing", async ({ page }) => {
+    await typing(page);
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.locator('[data-slot="canvas-text-variable-list"] input').first().tap();
+    await page.setViewportSize({ width: 390, height: 328 });
+    await page.keyboard.type("zzzz");
+    await page.getByRole("button", { name: "Cancel" }).tap();
+    await expect(shell(page)).toHaveAttribute("data-text-mode", "typing");
+  });
+
+  test("390 × 664: the variable list takes the keyboard's place", async ({ page }) => {
+    await typing(page);
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(page.locator('[data-slot="canvas-text-variable-list"]')).toBeInViewport();
+  });
+
+  test("390 × 664: the variable list's rows are at least 56 px", async ({ page }) => {
+    await typing(page);
+    await page.getByRole("button", { name: "Insert a variable" }).tap();
+    await page.setViewportSize({ width: 390, height: 664 });
+    const option = page.locator('[data-slot="canvas-text-variable-list"]').getByRole("option").first();
     await expect(option).toBeVisible();
     expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(56);
   });

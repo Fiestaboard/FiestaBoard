@@ -453,7 +453,7 @@ describe("a text being typed in the inspector (canvas stage B)", () => {
   it("a variable picked after { lands at the caret", async () => {
     const onChange = vi.fn();
     render(<CanvasShapeInspector shape={TEXT} index={0} onChange={onChange} textEditing />);
-    const field = screen.getByLabelText("Text *") as HTMLTextAreaElement;
+    const field = screen.getByLabelText("Text") as HTMLTextAreaElement;
     field.focus();
     field.setSelectionRange(4, 4);
     fireEvent.keyDown(field, { key: "{" });
@@ -464,7 +464,7 @@ describe("a text being typed in the inspector (canvas stage B)", () => {
   it("Enter commits the text", () => {
     const onTextCommit = vi.fn();
     render(<CanvasShapeInspector shape={TEXT} index={0} onChange={vi.fn()} textEditing onTextCommit={onTextCommit} />);
-    fireEvent.keyDown(screen.getByLabelText("Text *"), { key: "Enter" });
+    fireEvent.keyDown(screen.getByLabelText("Text"), { key: "Enter" });
     expect(onTextCommit).toHaveBeenCalledTimes(1);
   });
 
@@ -492,7 +492,9 @@ describe("a text being typed in the inspector (canvas stage B)", () => {
     const onChange = vi.fn();
     const lines: CanvasShape = { ...TEXT, text: "A\n\nB" };
     render(<CanvasShapeInspector shape={lines} index={0} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText("Text *"), { target: { value: "A\n\nB\nC" } });
-    expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ text: "A\n\nB\nC" }), undefined);
+    const field = screen.getByLabelText("Text *");
+    fireEvent.change(field, { target: { value: "A\n\nB\nC" } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue("A\n\nB");
   });
 });
