@@ -8,40 +8,40 @@ unchanged.
 
 ## Observed published bundle
 
-The baseline is `fiestaboard/fiestaboard:v11-alpha-11.0.0-alpha.10`, measured
-on 2026-11-18 with `scripts/perf/fetch_published_client.py` (see
+The baseline is `fiestaboard/fiestaboard:v11-alpha-11.0.0-alpha.20`, measured
+on 2026-12-14 with `scripts/perf/fetch_published_client.py` (see
 "Re-baselining" below). That tag resolved to index
-`sha256:a5e24ae550002db07513b27cfd56d201e4158c78b0ff325b9cf58f7c49c8f649`.
+`sha256:52efe1b78167959e0689ad18515ae3523b9dff2eb275ebe956b1849351972b7e`.
 The measured platform is **linux/amd64**, with manifest
-`sha256:b56e719de340afe880a35dcff6de9125dd9dcf27997931401ae357fc64392d6f` and
-config `sha256:b2e7841ef43493e4f88e3da1365b208d76cd50ffc61efb3049aa87712a19b2a3`.
-Its environment records `VERSION=11.0.0-alpha.10`. The
-[source tag](https://github.com/Fiestaboard/FiestaBoard/tree/v11.0.0-alpha.10)
+`sha256:700c47b03ab53fdd719c43675c46f858df195e16faed29023da1cd179daba45a` and
+config `sha256:e2daa7761e708994954a056262fe4eace3887aadcd3d511c63a50c29fb0e064b`.
+Its environment records `VERSION=11.0.0-alpha.20`. The
+[source tag](https://github.com/Fiestaboard/FiestaBoard/tree/v11.0.0-alpha.20)
 and successful
-[release run](https://github.com/Fiestaboard/FiestaBoard/actions/runs/44276902049)
-identify `bf914c0ea649ff0eaeb5551ecae711f7176ba524`. The image has no
+[release run](https://github.com/Fiestaboard/FiestaBoard/actions/runs/45106183967)
+identify `27a8f93bc` (`chore: release (alpha) (#2641)`). The image has no
 source-revision label; this is corroboration, not a source attestation.
 
 Every layer was downloaded over the public Registry HTTPS API without executing
 the image, and its compressed digest, size and uncompressed diff ID were verified.
 Only regular files under `app/web/build/client` were replayed, in layer order:
-the client COPY layer (zero-based 18) writes all 586 client files and layer 30
+the client COPY layer (zero-based 18) writes all 608 client files and layer 30
 repeats them with identical bytes. A link, device or whiteout touching that tree
 would have stopped the run. The committed
-[sample](../../../scripts/perf/published-v11-alpha10.json) records every path,
+[sample](../../../scripts/perf/published-v11-alpha20.json) records every path,
 size and hash, plus the registry provenance.
 
 | Metric | Observed raw bytes | CI ceiling |
 | --- | ---: | ---: |
-| All JavaScript, 279 files | 7,457,365 | 8,203,264 |
-| All CSS, 2 files | 282,521 | 311,296 |
+| All JavaScript, 290 files | 7,683,024 | 8,452,096 |
+| All CSS, 2 files | 291,787 | 321,536 |
 | Fonts, 5 files | 138,068 | 152,576 |
-| Largest JavaScript file | 573,266 | 630,784 |
+| Largest JavaScript file | 571,912 | 629,760 |
 
 There is **one unique published artifact sample**, not repeated timing samples.
 It includes lazy route and locale chunks and the service worker. These totals
-are not the initial payload of any route. The inventory also records 272 source
-maps (22,837,120 raw bytes) as image-storage cost; nginx refuses `.map` requests,
+are not the initial payload of any route. The inventory also records 283 source
+maps (23,414,891 raw bytes) as image-storage cost; nginx refuses `.map` requests,
 so maps do not count toward served-code ceilings. Other assets are inventoried
 but not currently budgeted.
 
@@ -49,8 +49,12 @@ The first baseline was `11.0.0-alpha.3` (JS 6,421,698 / CSS 255,096 bytes).
 It was replaced with alpha.10 after web slices 2.5, 2.9–2.11 and 2.14 shipped:
 measured against alpha.3, v11 had reached 99% of the JS and 99.98% of the CSS
 allowance, so the gate would have failed every later PR regardless of its content.
+alpha.10 (JS 7,457,365 / CSS 282,521 bytes) was replaced with alpha.20 after the
+page-editor waves and the canvas stage (A0, A1) shipped on v11: v11 had reached
+99.7% of the JS allowance (8,177,270 of 8,203,264 bytes), leaving 26 KB for the
+canvas stage's remaining slices.
 
-Per-file gzip level 6 estimates total 2,362,574 JavaScript bytes and 45,081 CSS
+Per-file gzip level 6 estimates total 2,434,935 JavaScript bytes and 46,669 CSS
 bytes. These are estimates, not observed wire transfers; nginx filtering,
 headers, cache/service-worker state and transport overhead are unmeasured.
 Only raw bytes gate, avoiding compressor-version differences. The inventory
