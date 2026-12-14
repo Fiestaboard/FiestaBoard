@@ -193,12 +193,18 @@ test("1440px: a drag held at the stage's edge scrolls the stage (auto-inset)", a
   await openStage(page, 1440, 900);
   const stage = page.locator('[data-slot="canvas-stage-viewport"]');
   // Select (which settles on Fit), then zoom in so the board is wider than the stage.
+  const firstZoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
   const first = await box(page, '[data-slot="canvas-stage-active"]');
   await page.mouse.click(first.x + 20, first.y + 20);
   await stage.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press("+");
-  // Measure where to press only once the stage has drawn the last zoom step.
   await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", "8");
+  // `data-zoom` changes with the key; the board's new size lands a frame or two later
+  // (reduced motion turns every size change into a 0.01 ms transition). Measure where
+  // to press only once the canvas is drawn at its 8× width.
+  await expect
+    .poll(async () => (await box(page, '[data-slot="canvas-stage-active"]')).width)
+    .toBeGreaterThanOrEqual((first.width * 8) / firstZoom - 1);
   const active = await box(page, '[data-slot="canvas-stage-active"]');
   const view = await box(page, '[data-slot="canvas-stage-viewport"]');
   const startX = Math.max(view.x + 40, active.x + 20);
@@ -209,8 +215,7 @@ test("1440px: a drag held at the stage's edge scrolls the stage (auto-inset)", a
   // The press caught the canvas: its drag is under way (the ghost marks where it began).
   await expect(page.locator('[data-slot="canvas-stage-ghost"]')).toBeVisible();
   const before = await stage.evaluate((el) => el.scrollLeft);
-  // The stage steps every 40 ms while the drag is held, but a loaded runner can stall
-  // the main thread past any fixed wait: hold until it has scrolled, then let go.
+  // The stage steps every 40 ms while the drag is held: hold until it has scrolled.
   await expect.poll(() => stage.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
   await page.mouse.up();
 });
