@@ -1,0 +1,12802 @@
+{
+ "cases": [
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 119,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 59,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 119,
+    "h": 55
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 39,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 12,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 12,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 119,
+    "height": 87,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 59,
+    "height": 43,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 39,
+    "height": 29,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 119,
+    "height": 87,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 59,
+    "height": 43,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 87
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 39,
+    "height": 29,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 88
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 119,
+    "height": 88,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 88
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 59,
+    "height": 44,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 119,
+    "h": 88
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 39,
+    "height": 29,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 120,
+    "h": 88
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 120,
+    "height": 88,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 120,
+    "h": 88
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 60,
+    "height": 44,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 72,
+    "y": 16,
+    "w": 120,
+    "h": 88
+   },
+   "placement": {
+    "x": 72,
+    "y": 16,
+    "width": 40,
+    "height": 29,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 192,
+    "height": 104,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 13,
+    "cols": 32,
+    "origin_x": 0,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 3,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 3,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 7,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 7,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 59,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 29,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 3,
+    "y": 0,
+    "width": 19,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 59,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 29,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 0,
+    "w": 59,
+    "h": 55
+   },
+   "placement": {
+    "x": 3,
+    "y": 0,
+    "width": 19,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 61,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 30,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 20,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 64,
+    "height": 55,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 32,
+    "height": 27,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 55
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 21,
+    "height": 18,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 59,
+    "height": 39,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 29,
+    "height": 19,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 3,
+    "y": 24,
+    "width": 19,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 59,
+    "height": 39,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 29,
+    "height": 19,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 2,
+    "y": 24,
+    "w": 59,
+    "h": 39
+   },
+   "placement": {
+    "x": 3,
+    "y": 24,
+    "width": 19,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 61,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 61,
+    "height": 40,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 61,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 30,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 61,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 20,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 64,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 64,
+    "height": 40,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 64,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 32,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 64,
+    "h": 40
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 21,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 15,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 15,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 15,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 14,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 15,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 10,
+    "origin_x": 2,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 3,
+    "height": 5,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 1,
+    "height": 2,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 3,
+    "width": 1,
+    "height": 1,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 3,
+    "height": 5,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 1,
+    "height": 2,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 3,
+    "width": 1,
+    "height": 1,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 63,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 31,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 3,
+    "width": 21,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 63,
+    "height": 43,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 31,
+    "height": 21,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 21,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 63,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 31,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 3,
+    "width": 21,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 64,
+    "height": 43,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 32,
+    "height": 21,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 21,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 63,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 31,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 21,
+    "width": 21,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 63,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 31,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 21,
+    "width": 21,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 63,
+    "height": 44,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 31,
+    "height": 22,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 63,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 21,
+    "width": 21,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 64,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 64,
+    "height": 44,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 64,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 32,
+    "height": 22,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 64,
+    "h": 44
+   },
+   "placement": {
+    "x": 0,
+    "y": 21,
+    "width": 21,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 8,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 8,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 15,
+    "height": 47,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 7,
+    "height": 23,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 15,
+    "width": 5,
+    "height": 15,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 15,
+    "height": 47,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 7,
+    "height": 23,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 47
+   },
+   "placement": {
+    "x": 48,
+    "y": 15,
+    "width": 5,
+    "height": 15,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 15,
+    "height": 50,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 7,
+    "height": 25,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 15,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 15,
+    "width": 5,
+    "height": 16,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 16,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 16,
+    "height": 50,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 16,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 14,
+    "width": 8,
+    "height": 25,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 48,
+    "y": 14,
+    "w": 16,
+    "h": 50
+   },
+   "placement": {
+    "x": 48,
+    "y": 15,
+    "width": 5,
+    "height": 16,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 64,
+    "height": 64,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 10,
+    "cols": 16,
+    "origin_x": 0,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 5,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 6,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 6,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 3,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 119,
+    "height": 31,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 59,
+    "height": 15,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 39,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 119,
+    "height": 31,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 59,
+    "height": 15,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 119,
+    "h": 31
+   },
+   "placement": {
+    "x": 2,
+    "y": 0,
+    "width": 39,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 120,
+    "height": 32,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 60,
+    "height": 16,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 1,
+    "width": 40,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 120,
+    "height": 32,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 60,
+    "height": 16,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 32
+   },
+   "placement": {
+    "x": 0,
+    "y": 1,
+    "width": 40,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 119,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 59,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 39,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 119,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 24,
+    "width": 59,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 24,
+    "w": 119,
+    "h": 7
+   },
+   "placement": {
+    "x": 2,
+    "y": 24,
+    "width": 39,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 120,
+    "height": 8,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 60,
+    "height": 4,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 25,
+    "width": 40,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 120,
+    "height": 8,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 24,
+    "width": 60,
+    "height": 4,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 24,
+    "w": 120,
+    "h": 8
+   },
+   "placement": {
+    "x": 0,
+    "y": 25,
+    "width": 40,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 23,
+    "height": 23,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 11,
+    "height": 11,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 23
+   },
+   "placement": {
+    "x": 14,
+    "y": 9,
+    "width": 7,
+    "height": 7,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 23,
+    "height": 24,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 11,
+    "height": 12,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 23,
+    "height": 24,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 13,
+    "y": 8,
+    "width": 11,
+    "height": 12,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 13,
+    "y": 8,
+    "w": 23,
+    "h": 24
+   },
+   "placement": {
+    "x": 14,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 53,
+    "height": 15,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 26,
+    "height": 7,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 74,
+    "y": 16,
+    "width": 17,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 53,
+    "height": 15,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 26,
+    "height": 7,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 15
+   },
+   "placement": {
+    "x": 74,
+    "y": 16,
+    "width": 17,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 16
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 53,
+    "height": 16,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 16
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 26,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 53,
+    "h": 16
+   },
+   "placement": {
+    "x": 74,
+    "y": 16,
+    "width": 17,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 55,
+    "h": 16
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 55,
+    "height": 16,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 55,
+    "h": 16
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 27,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 73,
+    "y": 16,
+    "w": 55,
+    "h": 16
+   },
+   "placement": {
+    "x": 73,
+    "y": 16,
+    "width": 18,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 128,
+    "height": 32,
+    "font": "5x7"
+   },
+   "grid": {
+    "rows": 4,
+    "cols": 21,
+    "origin_x": 1,
+    "origin_y": 0
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 1,
+    "y": 2,
+    "width": 3,
+    "height": 5,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 1,
+    "y": 2,
+    "width": 1,
+    "height": 2,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 3,
+    "h": 5
+   },
+   "placement": {
+    "x": 1,
+    "y": 3,
+    "width": 1,
+    "height": 1,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 3,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 4,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 4,
+    "height": 5,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 4,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 2,
+    "height": 2,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 4,
+    "h": 5
+   },
+   "placement": {
+    "x": 0,
+    "y": 3,
+    "width": 1,
+    "height": 1,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 4,
+    "height": 7,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 3,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 7
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 2,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 79,
+    "h": 41
+   },
+   "placement": {
+    "x": 1,
+    "y": 2,
+    "width": 79,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 79,
+    "h": 41
+   },
+   "placement": {
+    "x": 1,
+    "y": 2,
+    "width": 39,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 2,
+    "w": 79,
+    "h": 41
+   },
+   "placement": {
+    "x": 1,
+    "y": 3,
+    "width": 26,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 79,
+    "h": 43
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 79,
+    "height": 43,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 79,
+    "h": 43
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 39,
+    "height": 21,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 0,
+    "w": 79,
+    "h": 43
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 26,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 80,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 80,
+    "height": 41,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 80,
+    "h": 41
+   },
+   "placement": {
+    "x": 0,
+    "y": 2,
+    "width": 40,
+    "height": 20,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 2,
+    "w": 80,
+    "h": 41
+   },
+   "placement": {
+    "x": 1,
+    "y": 3,
+    "width": 26,
+    "height": 13,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 80,
+    "height": 43,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 43
+   },
+   "placement": {
+    "x": 0,
+    "y": 0,
+    "width": 40,
+    "height": 21,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 1,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 43
+   },
+   "placement": {
+    "x": 1,
+    "y": 0,
+    "width": 26,
+    "height": 14,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 79,
+    "height": 29,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 39,
+    "height": 14,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 21,
+    "width": 26,
+    "height": 9,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 79,
+    "height": 29,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 39,
+    "height": 14,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 1,
+    "y": 20,
+    "w": 79,
+    "h": 29
+   },
+   "placement": {
+    "x": 1,
+    "y": 21,
+    "width": 26,
+    "height": 9,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 80,
+    "height": 31,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 40,
+    "height": 15,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 26,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 80,
+    "height": 31,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 0,
+    "y": 20,
+    "width": 40,
+    "height": 15,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 4,
+     "col": 1,
+     "rows": 7,
+     "cols": 20
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 0,
+    "y": 20,
+    "w": 80,
+    "h": 31
+   },
+   "placement": {
+    "x": 1,
+    "y": 20,
+    "width": 26,
+    "height": 10,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 15,
+    "height": 17,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 8,
+    "width": 7,
+    "height": 8,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 2,
+     "col": 3,
+     "rows": 3,
+     "cols": 4
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 9,
+    "y": 8,
+    "w": 15,
+    "h": 17
+   },
+   "placement": {
+    "x": 9,
+    "y": 9,
+    "width": 5,
+    "height": 5,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 51,
+    "height": 35,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 25,
+    "height": 17,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 15,
+    "width": 17,
+    "height": 11,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 51,
+    "height": 35,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 25,
+    "height": 17,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 35
+   },
+   "placement": {
+    "x": 49,
+    "y": 15,
+    "width": 17,
+    "height": 11,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 51,
+    "height": 37,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 25,
+    "height": 18,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 51,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 17,
+    "height": 12,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 52,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 52,
+    "height": 37,
+    "scale": 1
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 52,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 26,
+    "height": 18,
+    "scale": 2
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 3,
+     "col": 13,
+     "rows": 40,
+     "cols": 40
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": {
+    "x": 49,
+    "y": 14,
+    "w": 52,
+    "h": 37
+   },
+   "placement": {
+    "x": 49,
+    "y": 14,
+    "width": 17,
+    "height": 12,
+    "scale": 3
+   }
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "top"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "left",
+     "bottom"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 1
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 2
+   },
+   "rect": null,
+   "placement": null
+  },
+  {
+   "board": {
+    "width": 101,
+    "height": 51,
+    "font": "3x5"
+   },
+   "grid": {
+    "rows": 8,
+    "cols": 25,
+    "origin_x": 1,
+    "origin_y": 2
+   },
+   "canvas": {
+    "area": {
+     "row": 99,
+     "col": 1,
+     "rows": 1,
+     "cols": 1
+    },
+    "bleed": [
+     "all"
+    ],
+    "scale": 3
+   },
+   "rect": null,
+   "placement": null
+  }
+ ]
+}

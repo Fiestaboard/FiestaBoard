@@ -5,7 +5,7 @@
 
 import { type DeviceModel, LED_FONTS, type LedFontId, ledGridLayout } from "@fiestaboard/ui";
 
-import type { Canvas, CanvasArea, CanvasContent, TemplateVariables } from "@/lib/api";
+import type { Canvas, CanvasArea, CanvasBleedSide, CanvasContent, TemplateVariables } from "@/lib/api";
 
 /** At most this many palette keys (`[A-Za-z0-9]`); `.` is always transparent. */
 export const MAX_PALETTE_COLORS = 62;
@@ -75,35 +75,93 @@ export function clampArea(area: CanvasArea, rows: number, cols: number): CanvasA
   };
 }
 
+/** A rect in panel pixels: top-left `(x, y)`, size `w × h` (src/canvas/geometry.py `PixelRect`). */
+export interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where a canvas draws on the panel (src/canvas/geometry.py `CanvasPlacement`,
+ * without its rect): canvas pixel `(0, 0)` starts at panel pixel `(x, y)`, and
+ * the canvas is `width × height` canvas pixels of `scale × scale` panel pixels.
+ */
+export interface CanvasPlacement {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scale: number;
+}
+
+/** The board's glyph pitch and gutters: a cell is `pitchX × pitchY` panel pixels. */
+export function cellPitch(font: LedFontId): { pitchX: number; pitchY: number; gutterX: number; gutterY: number } {
+  const face = LED_FONTS[font];
+  return {
+    pitchX: face.glyphWidth + face.spacingX,
+    pitchY: face.glyphHeight + face.spacingY,
+    gutterX: face.spacingX,
+    gutterY: face.spacingY,
+  };
+}
+
+/**
+ * The panel pixel rect of *area* on *board*, `null` when the area is off the
+ * grid: an exact port of src/canvas/geometry.py `area_rect`. The area's cells
+ * without the trailing gutter, bleeding to the panel edge where it touches
+ * the grid edge on a bleed side. tests/fixtures/canvas_placement.json pins both.
+ */
+export function areaRect(area: CanvasArea, bleed: readonly CanvasBleedSide[], board: PixelBoard): PixelRect | null {
+  const grid = ledGridLayout({ width: board.width, height: board.height, font: board.font });
+  const clamped = clampArea(area, grid.rows, grid.cols);
+  if (!clamped) return null;
+  const { pitchX, pitchY, gutterX, gutterY } = cellPitch(grid.font);
+  let x0 = grid.originX + (clamped.col - 1) * pitchX;
+  let y0 = grid.originY + (clamped.row - 1) * pitchY;
+  let x1 = grid.originX + (clamped.col - 1 + clamped.cols) * pitchX - gutterX;
+  let y1 = grid.originY + (clamped.row - 1 + clamped.rows) * pitchY - gutterY;
+  const sides = new Set<string>(bleed.includes("all") ? ["top", "left", "right", "bottom"] : bleed);
+  if (sides.has("left") && clamped.col === 1) x0 = 0;
+  if (sides.has("top") && clamped.row === 1) y0 = 0;
+  if (sides.has("right") && clamped.col - 1 + clamped.cols === grid.cols) x1 = grid.width;
+  if (sides.has("bottom") && clamped.row - 1 + clamped.rows === grid.rows) y1 = grid.height;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/**
+ * Where *canvas* draws on *board*, an exact port of src/canvas/geometry.py
+ * `canvas_placement`: `floor(rect / scale)` canvas pixels centred in the
+ * area's rect (the extra pixel right / bottom). `null` when it is off the grid
+ * or smaller than one scaled pixel.
+ */
+export function canvasPlacement(
+  canvas: Pick<Canvas, "area" | "bleed" | "scale">,
+  board: PixelBoard,
+): CanvasPlacement | null {
+  const rect = areaRect(canvas.area, canvas.bleed ?? [], board);
+  if (!rect) return null;
+  const scale = canvas.scale ?? 1;
+  const width = Math.floor(rect.w / scale);
+  const height = Math.floor(rect.h / scale);
+  if (width < 1 || height < 1) return null;
+  return {
+    x: rect.x + Math.floor((rect.w - width * scale) / 2),
+    y: rect.y + Math.floor((rect.h - height * scale) / 2),
+    width,
+    height,
+    scale,
+  };
+}
+
 /**
  * The canvas's pixel size on *board* (`floor(rect / scale)`), as core places
- * it (src/canvas/geometry.py `canvas_placement`): the area's cells without
- * the trailing gutter, bleeding to the panel edge where it touches the grid
- * edge. `null` when it is off the grid or smaller than one pixel.
+ * it. `null` when it is off the grid or smaller than one pixel.
  */
 export function canvasPixelSize(canvas: Canvas, board: PixelBoard): { width: number; height: number } | null {
-  const grid = ledGridLayout({ width: board.width, height: board.height, font: board.font });
-  const area = clampArea(canvas.area, grid.rows, grid.cols);
-  if (!area) return null;
-  const face = LED_FONTS[grid.font];
-  const sx = face.spacingX;
-  const sy = face.spacingY;
-  const px = face.glyphWidth + sx;
-  const py = face.glyphHeight + sy;
-  let x0 = grid.originX + (area.col - 1) * px;
-  let y0 = grid.originY + (area.row - 1) * py;
-  let x1 = grid.originX + (area.col - 1 + area.cols) * px - sx;
-  let y1 = grid.originY + (area.row - 1 + area.rows) * py - sy;
-  const bleed = canvas.bleed ?? [];
-  const sides = new Set(bleed.includes("all") ? ["top", "left", "right", "bottom"] : bleed);
-  if (sides.has("left") && area.col === 1) x0 = 0;
-  if (sides.has("top") && area.row === 1) y0 = 0;
-  if (sides.has("right") && area.col - 1 + area.cols === grid.cols) x1 = grid.width;
-  if (sides.has("bottom") && area.row - 1 + area.rows === grid.rows) y1 = grid.height;
-  const scale = canvas.scale ?? 1;
-  const width = Math.floor((x1 - x0) / scale);
-  const height = Math.floor((y1 - y0) / scale);
-  return width >= 1 && height >= 1 ? { width, height } : null;
+  const placed = canvasPlacement(canvas, board);
+  return placed ? { width: placed.width, height: placed.height } : null;
 }
 
 /** A new canvas over *area*: hides the text under it, draws nothing yet. */
