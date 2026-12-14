@@ -12,8 +12,8 @@ import { createRef, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
-import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import type { StageTool } from "@/components/canvas-editor/canvas-stage";
+import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import type { Canvas, TemplateVariables } from "@/lib/api";
 import { api } from "@/lib/api";
