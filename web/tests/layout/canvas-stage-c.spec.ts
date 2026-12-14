@@ -197,13 +197,20 @@ async function inLogo(page: Page, x: number, y: number) {
 
 const readout = (page: Page) => page.locator('[data-slot="canvas-stage-readout"]');
 
-/** *locator*'s box once two measurements a frame apart agree (layout settled). */
+/**
+ * *locator*'s box once layout has settled: the same over six frames in a row and at
+ * least 250 ms (a page transition easing over several frames can repeat one value
+ * for two frames; CI caught a 0.6 px ease with motion allowed).
+ */
 async function settledBox(locator: Locator) {
+  const page = locator.page();
   let last = await locator.boundingBox();
-  for (let i = 0; i < 20; i++) {
-    await locator.page().evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+  let same = 0;
+  const started = Date.now();
+  for (let i = 0; i < 120 && (same < 6 || Date.now() - started < 250); i++) {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const next = await locator.boundingBox();
-    if (next && last && next.x === last.x && next.y === last.y && next.width === last.width) return next;
+    same = next && last && next.x === last.x && next.y === last.y && next.width === last.width ? same + 1 : 0;
     last = next;
   }
   return last;
