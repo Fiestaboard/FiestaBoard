@@ -393,3 +393,53 @@ test.describe("phone", () => {
     });
   }
 });
+
+// FABLE-2707 re-review: under reduced motion the app's global rule turns every size
+// change into a 0.01 ms transition, so the stage's centring ran against the old zoom's
+// extents and the browser clamped its scroll to 0, 0.
+for (const motion of ["reduce", "no-preference"] as const) {
+  test(`1440px, ${motion} motion: 8× from the zoom menu keeps the selected canvas centred`, async ({ page }) => {
+    await openStage(page, 1440, 900);
+    await page.emulateMedia({ reducedMotion: motion });
+    const active = await box(page, '[data-slot="canvas-stage-active"]');
+    await page.mouse.click(active.x + 6, active.y + 6);
+    await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-selected", "");
+    await page
+      .getByRole("toolbar", { name: "Canvas stage tools" })
+      .getByRole("button", { name: /^Zoom, / })
+      .click();
+    await page.getByRole("menuitem", { name: "8×", exact: true }).click();
+    await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", "8");
+    const v = await box(page, '[data-slot="canvas-stage-viewport"]');
+    await expect
+      .poll(async () => {
+        const c = await box(page, '[data-slot="canvas-stage-active"]');
+        return Math.round(Math.abs(c.x + c.width / 2 - (v.x + v.width / 2)));
+      })
+      .toBeLessThanOrEqual(2);
+  });
+}
+
+test.describe("phone zoom pill under reduced motion", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const motion of ["reduce", "no-preference"] as const) {
+    test(`390 × 844, ${motion} motion: Zoom in from the pill keeps the selected canvas centred`, async ({ page }) => {
+      await openStage(page, 390, 844);
+      await page.emulateMedia({ reducedMotion: motion });
+      const active = await box(page, '[data-slot="canvas-stage-active"]');
+      await page.touchscreen.tap(active.x + 6, active.y + 6);
+      await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-selected", "");
+      const zoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
+      await page.locator('[data-slot="canvas-stage-zoom-pill"]').tap();
+      await page.getByRole("menuitem", { name: "Zoom in" }).tap();
+      await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", String(zoom + 1));
+      const v = await box(page, '[data-slot="canvas-stage-viewport"]');
+      await expect
+        .poll(async () => {
+          const c = await box(page, '[data-slot="canvas-stage-active"]');
+          return Math.round(Math.abs(c.y + c.height / 2 - (v.y + v.height / 2)));
+        })
+        .toBeLessThanOrEqual(2);
+    });
+  }
+});

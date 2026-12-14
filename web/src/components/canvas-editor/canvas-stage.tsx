@@ -1431,7 +1431,10 @@ export function CanvasStage({
           aria-describedby={`${readoutId}-hint`}
           onKeyDown={onKeyDown}
           onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
-          className="absolute inset-0 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          // No transitions in here: the app's reduced-motion rule turns every size change into
+          // a 0.01 ms transition that lands a frame late, so centring after a zoom ran against
+          // the old zoom's extents and the browser clamped the scroll to 0, 0 (FABLE-2707).
+          className="absolute inset-0 overflow-auto outline-none transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_*]:transition-none"
           style={{ touchAction: "none", overscrollBehavior: "contain" }}
           // On the whole stage, margin included: a tap there deselects, Pan and a pinch start there.
           onPointerDown={onPointerDown}
