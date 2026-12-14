@@ -454,6 +454,15 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       expect(stageRoot().dataset.zoom).toBe(before);
     });
 
+    it("a selected empty canvas offers its quick starts above its stepper", async () => {
+      await openCanvases();
+      // Its chip selects it (as a new canvas opens).
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-phone-sheet"]')!;
+      await waitFor(() => expect(within(sheet).getByRole("group", { name: "Start with" })).toBeInTheDocument());
+      expect(within(sheet).getByRole("button", { name: "Decrease Row" })).toBeInTheDocument();
+    });
+
     it("an empty canvas offers its quick starts in the sheet", async () => {
       await openCanvases();
       const starts = await screen.findByRole("group", { name: "Start with" });

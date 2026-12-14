@@ -66,7 +66,15 @@ export function CanvasTextInput({
   };
   return (
     <Box data-slot="canvas-text-input" className="flex h-full flex-col">
-      <Flex align="center" gap="1.5" className="h-14 shrink-0 px-2" data-slot="canvas-text-input-row">
+      {/* 4.14: searching, the keyboard is back over a 160 px stage: the search row and two
+          results take the room, so the input row and the list's header step aside. */}
+      <Flex
+        align="center"
+        gap="1.5"
+        className="h-14 shrink-0 px-2"
+        data-slot="canvas-text-input-row"
+        hidden={mode === "search" || undefined}
+      >
         <Input
           ref={inputRef}
           value={line}
@@ -118,7 +126,7 @@ export function CanvasTextInput({
             if ((e.target as HTMLElement).matches("input") && mode === "search") onModeChange("list");
           }}
         >
-          <Flex align="center" justify="between" className="h-11 px-2">
+          <Flex align="center" justify="between" className="h-11 px-2" hidden={mode === "search" || undefined}>
             <Text size="xs" tone="muted">
               {t("variablesTitle")}
             </Text>

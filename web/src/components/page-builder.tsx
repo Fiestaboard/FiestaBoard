@@ -4937,6 +4937,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     setBoundPrompt(null);
     requestAnimationFrame(() => focusStage());
   };
+  // B: a canvas with nothing on it yet (no shapes, no pixels, not a source): it offers quick starts.
+  const stageCanvasEmpty =
+    !!stageCanvas &&
+    !stageCanvas.source?.trim() &&
+    !(stageCanvas.content?.shapes ?? []).length &&
+    paintedCount(stageCanvas.content?.pixels) === 0;
   const stageShape: CanvasShape | null =
     stageCanvas && stage.shapeIndex != null ? (stageCanvas.content?.shapes?.[stage.shapeIndex] ?? null) : null;
   /** Shape *index* of the active canvas replaced (the phone's inspector). */
@@ -6641,21 +6647,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 onChange={changeStageShape}
               />
             ) : stage.selected ? (
-              <CanvasAreaStepper
-                area={stageCanvas.area}
-                grid={{ rows: dims.rows, cols: dims.cols }}
-                onAreaChange={(area, burst) =>
-                  commitCanvases(
-                    canvasesRef.current.map((c) =>
-                      c.id === stageCanvas.id ? areaEdit(c, area, pixelBoard, "move-with-canvas").canvas : c,
-                    ),
-                    { key: `${burst}:${stageCanvas.id}`, burstMs: TYPING_BURST_MS },
-                  )
-                }
-              />
-            ) : !stageCanvas.source?.trim() &&
-              !(stageCanvas.content?.shapes ?? []).length &&
-              paintedCount(stageCanvas.content?.pixels) === 0 ? (
+              <Stack gap="2">
+                {/* B (3.16): a new canvas opens selected and empty: its quick starts come first. */}
+                {stageCanvasEmpty && <CanvasQuickStarts touch onStart={quickStart} />}
+                <CanvasAreaStepper
+                  area={stageCanvas.area}
+                  grid={{ rows: dims.rows, cols: dims.cols }}
+                  onAreaChange={(area, burst) =>
+                    commitCanvases(
+                      canvasesRef.current.map((c) =>
+                        c.id === stageCanvas.id ? areaEdit(c, area, pixelBoard, "move-with-canvas").canvas : c,
+                      ),
+                      { key: `${burst}:${stageCanvas.id}`, burstMs: TYPING_BURST_MS },
+                    )
+                  }
+                />
+              </Stack>
+            ) : stageCanvasEmpty ? (
               // B (3.16): an empty canvas's quick starts in the row sheet.
               <CanvasQuickStarts touch onStart={quickStart} />
             ) : (

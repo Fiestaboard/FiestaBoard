@@ -296,6 +296,9 @@ test.describe("phone", () => {
     await expect(page.locator('[data-slot="canvas-phone-shell"]')).toHaveAttribute("data-text-mode", "search");
     await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-stage"]')).height).toBe(160);
     await expect(search).toBeInViewport();
+    // Two results under the search row, whole, above the keyboard (4.14).
+    const options = page.locator('[data-slot="canvas-text-variable-list"] [role="option"]');
+    await expect(options.nth(1)).toBeInViewport({ ratio: 1 });
   });
 
   test("390 × 664: the variable list takes the keyboard's place, its rows at least 56 px", async ({ page }) => {
