@@ -22,7 +22,8 @@ export const SHEET_PEEK = 172;
 /** The sheet's cap, as a share of the viewport. */
 export const SHEET_CAP = 0.4;
 
-export type PhoneSheet = "none" | "row" | "peek";
+/** `cap`: the Layers sheet and the inspector's More (A2), at the 40% cap; the stage keeps 240. */
+export type PhoneSheet = "none" | "row" | "peek" | "cap";
 
 /** The stage's and sheet's heights at *viewport* (the visual viewport) above a *safeArea* inset. */
 export function phoneLayout({ viewport, safeArea, sheet }: { viewport: number; safeArea: number; sheet: PhoneSheet }): {
@@ -30,8 +31,14 @@ export function phoneLayout({ viewport, safeArea, sheet }: { viewport: number; s
   sheet: number;
 } {
   const room = viewport - PHONE_HEADER - PHONE_BAR - safeArea;
+  const cap = Math.floor(viewport * SHEET_CAP);
+  if (sheet === "cap") {
+    // As tall as the cap allows while the stage keeps its 240; never under one row.
+    const height = Math.max(SHEET_ROW, Math.min(cap, room - MIN_STAGE));
+    return { stage: room - height, sheet: height };
+  }
   let height = sheet === "peek" ? SHEET_PEEK : sheet === "row" ? SHEET_ROW : 0;
-  height = Math.min(height, Math.floor(viewport * SHEET_CAP));
+  height = Math.min(height, cap);
   // The sheet gives way first: one row before the stage drops below 240.
   if (height > SHEET_ROW && room - height < MIN_STAGE) height = SHEET_ROW;
   return { stage: room - height, sheet: height };

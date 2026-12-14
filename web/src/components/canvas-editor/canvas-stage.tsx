@@ -40,9 +40,11 @@ import {
   useState,
 } from "react";
 
+import type { BoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
+import { shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canvas-placement";
 import { useTranslations } from "@/i18n/translations";
-import type { Canvas, CanvasArea } from "@/lib/api";
+import type { Canvas, CanvasArea, CanvasGeometry, CanvasShape, StageRect, StageShape } from "@/lib/api";
 import { areaEdit } from "@/lib/canvas-area-edit";
 import { canvasPlacement, cellPitch, clampArea, type PixelBoard } from "@/lib/canvas-editing";
 import {
@@ -52,7 +54,28 @@ import {
   type StageHandle,
   touchHandles,
 } from "@/lib/canvas-stage-geometry";
-import { fitZoom, MAX_ZOOM, MIN_ZOOM, openingZoom, stepZoom, zoomOnSelect } from "@/lib/canvas-stage-zoom";
+import {
+  boundFields,
+  canMove,
+  contentRectToPanel,
+  CYCLE_MS,
+  handleFields,
+  hitShapes,
+  literalValues,
+  moveFields,
+  moveShape,
+  panelToContent,
+  pickShape,
+  resizeShape,
+  shapeBox,
+  type ShapeHandle,
+  shapesEditable,
+  SLOP_MOUSE,
+  SLOP_TOUCH,
+  stageMap,
+  stageShapes,
+} from "@/lib/canvas-stage-shapes";
+import { fitZoom, MAX_ZOOM, MIN_ZOOM, openingZoom, stepZoom } from "@/lib/canvas-stage-zoom";
 
 /** Which canvas is active (bright, its tab marked), whether it is selected (handles), and whether the stage is dimmed for it. */
 export interface StageState {
@@ -60,6 +83,11 @@ export interface StageState {
   selected: boolean;
   /** False after the last Esc: the stage shows the true board; the tab still marks the active canvas. */
   activated: boolean;
+  /**
+   * The active canvas's selected shape (A2): its `content.shapes` index. A
+   * selected shape and a selected canvas are exclusive.
+   */
+  shapeIndex?: number | null;
 }
 
 export type StageTool = "select" | "pan";
@@ -125,6 +153,34 @@ interface PressState {
   hit: string | null;
 }
 
+/** A shape being moved or resized (A2): pointer, or a burst of keys. */
+interface ShapeDragState {
+  pointerId: number;
+  index: number;
+  kind: "move" | ShapeHandle;
+  /** The shape as stored when it started. */
+  start: CanvasShape;
+  /** Its first drawn box when it started (content pixels). */
+  startBox: StageRect | null;
+  /** The content point where it started. */
+  from: { x: number; y: number };
+  cx: number;
+  cy: number;
+  /** Board screen point where it started (for a tap's cycling). */
+  sx: number;
+  sy: number;
+  started: boolean;
+  /** The shape as the drag has it now, the bound fields it would write, and its box. */
+  next: CanvasShape;
+  bound: string[];
+  box: StageRect | null;
+  selectOnStart: boolean;
+  /** The shapes under it when it started, best first (a tap picks or cycles among them). */
+  hits: ReturnType<typeof hitShapes>;
+  /** Alt was held: a click cycles to the shape below at once (3.11). */
+  alt: boolean;
+}
+
 interface PanState {
   pointerId: number;
   cx: number;
@@ -165,6 +221,18 @@ export interface CanvasStageProps {
   boardName?: string;
   /** The stage's size before it is measured (tests; the first frame). */
   initialSize?: { width: number; height: number };
+  /** The hub's geometry for each canvas (by id), from the editor's preview (A0). */
+  geometry?: Readonly<Record<string, CanvasGeometry>>;
+  /** The geometry answers the canvases as they are now (no edit since): shapes' boxes are the hub's. */
+  geometryFresh?: boolean;
+  /** A second click on a text shape within 300 ms: edit its text (the inspector's Text field). */
+  onEditShapeText?: (index: number) => void;
+  /** A drag or key that would change a bound value: the host asks (the Unbind prompt). */
+  onBoundPrompt?: (prompt: BoundPrompt) => void;
+  /** The prompt the host is asking: its result shows as a ghost. */
+  boundPrompt?: BoundPrompt | null;
+  /** Desktop: the Unbind prompt, shown on the stage beside the selection. */
+  overlayPrompt?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -219,10 +287,18 @@ export function CanvasStage({
   emptyState,
   boardName,
   initialSize,
+  geometry,
+  geometryFresh = true,
+  onEditShapeText,
+  onBoundPrompt,
+  boundPrompt = null,
+  overlayPrompt,
   className,
   style,
 }: CanvasStageProps) {
   const t = useTranslations("canvasStage");
+  const tShapes = useTranslations("canvasShapes");
+  const tEditor = useTranslations("canvasEditor");
   const grid = useMemo(
     () => ledGridLayout({ width: board.width, height: board.height, font: board.font }),
     [board.width, board.height, board.font],
@@ -279,6 +355,132 @@ export function CanvasStage({
   useEffect(() => {
     zRef.current = z;
   });
+
+  // ── Shapes on the active canvas (A2) ──────────────────────────────────────
+  // Not on a source canvas or a mismatched size (spec M11), and only while it's activated.
+  const editableShapes = !!active && state.activated && shapesEditable(active, board);
+  const activeGeometry = active ? (geometry?.[active.id] ?? null) : null;
+  const map = active ? stageMap(active, board, activeGeometry) : null;
+  const storedShapes = useMemo(() => active?.content?.shapes ?? [], [active]);
+  // A whole-pixel move of text or a polygon shifts the hub's box by as much: until the
+  // hub answers for the edit, the stage shifts the old box (no port for those kinds).
+  const [pendingMoves, setPendingMoves] = useState<ReadonlyMap<number, { dx: number; dy: number }>>(new Map());
+  if (geometryFresh && pendingMoves.size > 0) setPendingMoves(new Map());
+  const shapes = useMemo<StageShape[]>(() => {
+    if (!active || !editableShapes) return [];
+    const live = stageShapes(active, null);
+    if (!activeGeometry || activeGeometry.content_from === null) return live;
+    const answered = stageShapes(active, activeGeometry);
+    if (geometryFresh) return answered;
+    // Shapes added, removed or reordered since: what the hub said is about other shapes.
+    if (new Set(answered.map((entry) => entry.index)).size !== storedShapes.length) return live;
+    return answered.map((entry) => {
+      const stored = storedShapes[entry.index];
+      if (stored?.hidden) return { ...entry, box: null, skipped: { reason: "hidden", field: null, message: null } };
+      const own = live[entry.index];
+      if (entry.instance === null && own?.box && literalValues(stored))
+        return { ...entry, box: own.box, skipped: null };
+      const off = pendingMoves.get(entry.index);
+      return off && entry.box
+        ? { ...entry, box: { ...entry.box, x: entry.box.x + off.dx, y: entry.box.y + off.dy } }
+        : entry;
+    });
+  }, [active, editableShapes, activeGeometry, geometryFresh, storedShapes, pendingMoves]);
+  const shapeIndex =
+    editableShapes && state.shapeIndex != null && state.shapeIndex < storedShapes.length ? state.shapeIndex : null;
+  const [shapeDrag, setShapeDragState] = useState<ShapeDragState | null>(null);
+  const shapeDragRef = useRef<ShapeDragState | null>(null);
+  const setShapeDrag = (next: ShapeDragState | null) => {
+    shapeDragRef.current = next;
+    setShapeDragState(next);
+  };
+  const lastTapRef = useRef<{ sx: number; sy: number; at: number; index: number } | null>(null);
+  // Level 1's walk (5.11): null is the canvas itself, a number one of its shapes;
+  // undefined before the first arrow (which lands on the canvas).
+  const [walk, setWalk] = useState<number | null | undefined>(undefined);
+
+  /** The bound fields of *shape* replaced by their values today (the hub's), so a drag can work from them. */
+  const withResolved = (index: number, shape: CanvasShape, fields: readonly string[]): CanvasShape => {
+    const values = shapes.find((entry) => entry.index === index && entry.values)?.values ?? {};
+    const out = { ...(shape as unknown as Record<string, unknown>) };
+    for (const field of fields) if (typeof values[field] === "number") out[field] = values[field];
+    return out as unknown as CanvasShape;
+  };
+  /** What a move or resize by *(dx, dy)* content pixels writes, and the bound fields that needs. */
+  const shapeCandidate = (
+    index: number,
+    start: CanvasShape,
+    kind: "move" | ShapeHandle,
+    dx: number,
+    dy: number,
+    mods: { keepRatio?: boolean; fromCenter?: boolean } = {},
+  ): { next: CanvasShape; bound: string[] } => {
+    if (kind === "move") {
+      const fields = moveFields(start);
+      const bound = [
+        ...(dx !== 0 ? boundFields(start, fields.x) : []),
+        ...(dy !== 0 ? boundFields(start, fields.y) : []),
+      ];
+      return { next: moveShape(bound.length ? withResolved(index, start, bound) : start, dx, dy), bound };
+    }
+    const bound = boundFields(start, handleFields(start)[kind] ?? []);
+    return { next: resizeShape(bound.length ? withResolved(index, start, bound) : start, kind, dx, dy, mods), bound };
+  };
+  /** The box *next* paints: worked out here for a literal shape a handle resizes, else the start box moved. */
+  const boxOf = (next: CanvasShape, startBox: StageRect | null, dx: number, dy: number): StageRect | null => {
+    const values = literalValues(next);
+    if (values && map && next.type !== "text" && next.type !== "polygon")
+      return shapeBox(next.type, values, map.content);
+    return startBox ? { ...startBox, x: startBox.x + dx, y: startBox.y + dy } : null;
+  };
+  /** Replace shape *index* of the active canvas. */
+  const commitShape = (index: number, next: CanvasShape, options: StageChangeOptions) => {
+    if (!active) return;
+    const content = active.content ?? {};
+    const nextShapes = (content.shapes ?? []).map((shape, i) => (i === index ? next : shape));
+    onCanvasesChange(
+      canvases.map((c) => (c.id === active.id ? { ...c, content: { ...content, shapes: nextShapes } } : c)),
+      options,
+    );
+  };
+  const selectShape = (index: number | null) => {
+    if (!active) return;
+    setItemAnnouncement(null);
+    if (index !== null) setWalk(index);
+    onStateChange({ activeId: active.id, selected: false, activated: true, shapeIndex: index });
+  };
+  /** Finish a shape change: commit it, or ask first when it writes a bound value. */
+  const finishShape = (
+    index: number,
+    start: CanvasShape,
+    next: CanvasShape,
+    bound: string[],
+    options: StageChangeOptions,
+  ) => {
+    if (!active) return;
+    if (bound.length > 0) {
+      const values = shapes.find((entry) => entry.index === index && entry.values)?.values ?? {};
+      const record = start as unknown as Record<string, unknown>;
+      onBoundPrompt?.({
+        canvasId: active.id,
+        index,
+        fields: bound,
+        next,
+        formulas: Object.fromEntries(
+          bound.map((field) => [
+            field,
+            {
+              expression: String(record[field]),
+              now: typeof values[field] === "number" ? (values[field] as number) : null,
+            },
+          ]),
+        ),
+      });
+      return;
+    }
+    if (next === start) return;
+    commitShape(index, next, options);
+  };
 
   // The stage's room: the viewport's box.
   useEffect(() => {
@@ -357,14 +559,14 @@ export function CanvasStage({
   }, [dragging]);
 
   const setState = (patch: Partial<StageState>) => onStateChange({ ...state, ...patch });
-  const activate = (id: string) => onStateChange({ activeId: id, selected: false, activated: true });
+  const activate = (id: string) => onStateChange({ activeId: id, selected: false, activated: true, shapeIndex: null });
   const select = () => {
     if (!active) return;
     setItemAnnouncement(null);
-    onStateChange({ activeId: active.id, selected: true, activated: true });
-    // Selecting returns to Fit only when Fit is at least 2×; otherwise the stage stays put.
-    if (zoomOnSelect(z, fit) === fit) setZoomMode({ kind: "fit" });
-    else setZoom(z);
+    onStateChange({ activeId: active.id, selected: true, activated: true, shapeIndex: null });
+    // The zoom holds: nothing but the person, Fit or another active canvas moves it
+    // (A2; a missed click on a shape selects the canvas and must not jump the board).
+    setZoom(z);
   };
 
   const commitArea = (canvas: Canvas, area: CanvasArea, keepOnBoard: boolean, options: StageChangeOptions) => {
@@ -389,7 +591,23 @@ export function CanvasStage({
 
   // ── Readout ───────────────────────────────────────────────────────────────
   const shown = drag?.started ? drag : null;
+  const shapeShown = shapeDrag?.started ? shapeDrag : null;
+  const shapeBoxNow = shapeShown
+    ? shapeShown.box
+    : shapeIndex !== null
+      ? (shapes.find((entry) => entry.index === shapeIndex && entry.box)?.box ?? null)
+      : null;
   const readout = useMemo(() => {
+    // A shape: "x 2 y 44 · 100 × 8 (was 116 × 8)".
+    if (shapeBoxNow) {
+      let text = tShapes("readout", { x: shapeBoxNow.x, y: shapeBoxNow.y, w: shapeBoxNow.w, h: shapeBoxNow.h });
+      const was = shapeShown?.startBox;
+      if (was && (was.w !== shapeBoxNow.w || was.h !== shapeBoxNow.h))
+        text += ` ${tShapes("wasSize", { w: was.w, h: was.h })}`;
+      else if (was && (was.x !== shapeBoxNow.x || was.y !== shapeBoxNow.y))
+        text += ` ${tShapes("wasAt", { x: was.x, y: was.y })}`;
+      return text;
+    }
     const canvas = shown ? canvases.find((c) => c.id === shown.id) : state.selected ? active : null;
     if (!canvas) return "";
     const area = clampArea(shown?.area ?? canvas.area, grid.rows, grid.cols) ?? canvas.area;
@@ -421,11 +639,16 @@ export function CanvasStage({
     }
     if ((canvas.scale ?? 1) > 1) parts.push(t("scaleNote", { scale: canvas.scale ?? 1 }));
     return parts.join(" · ");
-  }, [shown, canvases, state.selected, active, grid.rows, grid.cols, board, t]);
+  }, [shown, canvases, state.selected, active, grid.rows, grid.cols, board, t, shapeBoxNow, shapeShown, tShapes]);
 
   const [itemAnnouncement, setItemAnnouncement] = useState<{ text: string; n: number } | null>(null);
+  // Whichever changed last is spoken: a walk's item, or the readout after it (an item
+  // announced once never masks the readouts that follow, A1 nit 19).
+  const spoken = useRef<{ readout: string; item: typeof itemAnnouncement }>({ readout: "", item: null });
   useEffect(() => {
-    const text = itemAnnouncement?.text ?? readout;
+    const itemChanged = itemAnnouncement !== spoken.current.item;
+    spoken.current = { readout, item: itemAnnouncement };
+    const text = itemChanged && itemAnnouncement ? itemAnnouncement.text : readout || itemAnnouncement?.text || "";
     if (!text) return;
     const timer = setTimeout(() => setAnnounced(text), ANNOUNCE_MS);
     return () => clearTimeout(timer);
@@ -434,6 +657,26 @@ export function CanvasStage({
   const itemLabel = (canvas: Canvas) => {
     const area = clampArea(canvas.area, grid.rows, grid.cols) ?? canvas.area;
     return t("item", { id: canvas.id, row: area.row, col: area.col, rows: area.rows, cols: area.cols });
+  };
+  /** "Progress track, rectangle, x 2, y 44, 116 by 8, 2 of 5", and hidden / bound / outside / repeats. */
+  const shapeItemLabel = (index: number, position: number, count: number) => {
+    const shape = storedShapes[index];
+    const entries = shapes.filter((entry) => entry.index === index);
+    const box = entries.find((entry) => entry.box)?.box;
+    const parts = [
+      shapeLabel(storedShapes, index, tShapes, tEditor),
+      tEditor(`shapeTypes.${shape.type}`).toLowerCase(),
+      ...(box ? [tShapes("position", { x: box.x, y: box.y, w: box.w, h: box.h })] : []),
+      tShapes("ofCount", { n: position, count }),
+    ];
+    if (shape.hidden) parts.push(tShapes("itemHidden"));
+    const bound = Object.entries(shape).filter(
+      ([field, value]) => field !== "foreach" && typeof value === "string" && value.includes("{{"),
+    );
+    for (const [field] of bound) parts.push(tShapes("itemBound", { field: tEditor(`fields.${field}`).toLowerCase() }));
+    if (entries.some((entry) => entry.clipped)) parts.push(tShapes("itemOutside"));
+    if (shape.foreach) parts.push(tShapes("itemRepeats", { count: entries.filter((entry) => !entry.skipped).length }));
+    return parts.join(", ");
   };
 
   // ── Pointer ───────────────────────────────────────────────────────────────
@@ -452,6 +695,7 @@ export function CanvasStage({
       };
       pressRef.current = null;
       setDrag(null);
+      setShapeDrag(null);
       return;
     }
     // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
@@ -472,6 +716,47 @@ export function CanvasStage({
     const handle = (e.target as HTMLElement).closest<HTMLElement>("[data-stage-handle]")?.dataset.stageHandle as
       StageHandle | undefined;
     const hit = canvasAt(canvases, board, state.activated ? state.activeId : null, px, py);
+    // A2: a selected shape's handle; or a shape on the active canvas (unless the canvas
+    // itself is selected and this presses its body or a handle: that moves the canvas).
+    const shapeHandle = (e.target as HTMLElement).closest<HTMLElement>("[data-shape-handle]")?.dataset.shapeHandle as
+      ShapeHandle | undefined;
+    const sx = px * z;
+    const sy = py * z;
+    if (active && map && editableShapes && !(state.selected && (handle || hit === active.id))) {
+      const touchPointer = e.pointerType !== "mouse";
+      const hits = shapeHandle ? [] : hitShapes(shapes, map, sx, sy, { zoom: z, touch: touchPointer });
+      const index =
+        shapeHandle && shapeIndex !== null
+          ? shapeIndex
+          : hits.some((h) => h.index === shapeIndex)
+            ? shapeIndex
+            : (hits[0]?.index ?? null);
+      if (index !== null) {
+        const start = storedShapes[index];
+        const kind: "move" | ShapeHandle = shapeHandle ?? "move";
+        const startBox = shapes.find((entry) => entry.index === index && entry.box)?.box ?? null;
+        setShapeDrag({
+          pointerId: e.pointerId,
+          index,
+          kind,
+          start,
+          startBox,
+          from: map ? panelToContent(map, px, py) : { x: 0, y: 0 },
+          cx: e.clientX,
+          cy: e.clientY,
+          sx,
+          sy,
+          started: false,
+          next: start,
+          bound: [],
+          box: startBox,
+          selectOnStart: index !== shapeIndex,
+          hits,
+          alt: e.altKey,
+        });
+        return;
+      }
+    }
     // A press on the selected canvas (or a handle) drags it; a press on the active canvas
     // before it's selected selects it and, if it moves, drags it in the same gesture.
     const onActive =
@@ -518,6 +803,29 @@ export function CanvasStage({
       viewport.scrollTop = pan.top - (e.clientY - pan.cy);
       return;
     }
+    const shapeCurrent = shapeDragRef.current;
+    if (shapeCurrent && shapeCurrent.pointerId === e.pointerId && map) {
+      const moved = Math.hypot(e.clientX - shapeCurrent.cx, e.clientY - shapeCurrent.cy);
+      if (!shapeCurrent.started && moved < (e.pointerType === "mouse" ? MOUSE_THRESHOLD : TOUCH_THRESHOLD)) return;
+      if (shapeCurrent.kind === "move" && !canMove(shapeCurrent.start)) return;
+      if (!shapeCurrent.started && shapeCurrent.selectOnStart) selectShape(shapeCurrent.index);
+      const { px, py } = panelPoint(e.clientX, e.clientY);
+      const at = panelToContent(map, px, py);
+      const dx = Math.round(at.x - shapeCurrent.from.x);
+      const dy = Math.round(at.y - shapeCurrent.from.y);
+      const { next, bound } = shapeCandidate(shapeCurrent.index, shapeCurrent.start, shapeCurrent.kind, dx, dy, {
+        keepRatio: e.shiftKey,
+        fromCenter: e.altKey,
+      });
+      setShapeDrag({
+        ...shapeCurrent,
+        started: true,
+        next,
+        bound,
+        box: boxOf(next, shapeCurrent.startBox, dx, dy),
+      });
+      return;
+    }
     const current = dragRef.current;
     if (!current || current.pointerId !== e.pointerId) return;
     const travelled = Math.hypot(e.clientX - current.cx, e.clientY - current.cy);
@@ -562,6 +870,48 @@ export function CanvasStage({
       return;
     }
     autoScrollRef.current = { dx: 0, dy: 0, x: 0, y: 0 };
+    const shapeCurrent = shapeDragRef.current;
+    if (shapeCurrent && shapeCurrent.pointerId === e.pointerId) {
+      setShapeDrag(null);
+      if (cancelled) return;
+      if (shapeCurrent.started) {
+        dragSeq.current += 1;
+        const { index, start, next, bound, kind } = shapeCurrent;
+        // Text and polygons keep the hub's box, moved, until it answers for the edit.
+        if (kind === "move" && bound.length === 0 && (start.type === "text" || start.type === "polygon")) {
+          const delta = { dx: 0, dy: 0 };
+          const startBox = shapeCurrent.startBox;
+          if (startBox && shapeCurrent.box) {
+            delta.dx = shapeCurrent.box.x - startBox.x;
+            delta.dy = shapeCurrent.box.y - startBox.y;
+          }
+          setPendingMoves((moves) => {
+            const was = moves.get(index) ?? { dx: 0, dy: 0 };
+            return new Map(moves).set(index, { dx: was.dx + delta.dx, dy: was.dy + delta.dy });
+          });
+        }
+        finishShape(index, start, next, bound, { key: `stage-shape:${dragSeq.current}` });
+        return;
+      }
+      // A tap: select the best shape; the same spot again after 300 ms, the next one down;
+      // a text shape tapped again sooner, edit its text.
+      const now = Date.now();
+      const last = lastTapRef.current;
+      const slop = e.pointerType === "mouse" ? SLOP_MOUSE : SLOP_TOUCH;
+      const near = !!last && Math.hypot(shapeCurrent.sx - last.sx, shapeCurrent.sy - last.sy) <= slop;
+      const quick = near && now - (last?.at ?? 0) < CYCLE_MS;
+      if (quick && last && last.index === shapeIndex && storedShapes[last.index]?.type === "text") {
+        onEditShapeText?.(last.index);
+        lastTapRef.current = null;
+        return;
+      }
+      const index = shapeCurrent.hits.length
+        ? pickShape(shapeCurrent.hits, shapeIndex, (near && !quick) || shapeCurrent.alt)
+        : shapeCurrent.index;
+      lastTapRef.current = { sx: shapeCurrent.sx, sy: shapeCurrent.sy, at: now, index: index ?? shapeCurrent.index };
+      selectShape(index);
+      return;
+    }
     const current = dragRef.current;
     if (current && current.pointerId === e.pointerId) {
       const canvas = canvases.find((c) => c.id === current.id);
@@ -573,6 +923,15 @@ export function CanvasStage({
         setDrag(null);
         select();
         return;
+      } else if (!cancelled && !current.started && editableShapes && map) {
+        // A tap on the selected canvas's body: a shape there is what's meant (A2).
+        const { px, py } = panelPoint(e.clientX, e.clientY);
+        const hits = hitShapes(shapes, map, px * z, py * z, { zoom: z, touch: e.pointerType !== "mouse" });
+        if (hits.length) {
+          setDrag(null);
+          selectShape(hits[0].index);
+          return;
+        }
       }
       setDrag(null);
       return;
@@ -606,8 +965,13 @@ export function CanvasStage({
     if (key === "Escape") {
       handled();
       setHint(null);
-      if (drag) setDrag(null);
-      else if (state.selected) setState({ selected: false });
+      if (shapeDrag) setShapeDrag(null);
+      else if (drag) setDrag(null);
+      else if (shapeIndex !== null) {
+        // Back to level 1, the walk on the shape that was selected.
+        setWalk(shapeIndex);
+        setState({ shapeIndex: null });
+      } else if (state.selected) setState({ selected: false });
       else if (state.activated) setState({ activated: false });
       return;
     }
@@ -623,20 +987,50 @@ export function CanvasStage({
       ArrowRight: [0, 1],
     };
     const arrow = arrows[key];
+    if (arrow && shapeIndex !== null && active) {
+      // Level 2, a shape: arrows move it a content pixel (Shift: 10), Alt+arrows resize it
+      // from its bottom-right; a burst of keys is one step; a bound axis asks first.
+      handled();
+      setItemAnnouncement(null);
+      const [dRows, dCols] = arrow;
+      const by = e.shiftKey ? 10 : 1;
+      const start = storedShapes[shapeIndex];
+      const kind: "move" | ShapeHandle = e.altKey ? (dCols !== 0 ? "e" : "s") : "move";
+      if (kind !== "move" && !handleFields(start)[kind]) return;
+      if (kind === "move" && !canMove(start)) return;
+      const { next, bound } = shapeCandidate(shapeIndex, start, kind, dCols * by, dRows * by);
+      finishShape(shapeIndex, start, next, bound, {
+        key: `stage-shape-keys:${active.id}:${shapeIndex}`,
+        burstMs: KEY_BURST_MS,
+      });
+      return;
+    }
     if (arrow && !state.selected) {
-      // Level 1: walk the items (the canvas itself; its shapes arrive in A2).
+      // Level 1: walk the items: the canvas itself, then its shapes in layer order (top first).
       handled();
       if (key === "ArrowLeft" || key === "ArrowRight") return;
       const canvas = active ?? canvases[0];
       if (!canvas) return;
       if (!state.activated || state.activeId !== canvas.id) activate(canvas.id);
-      setItemAnnouncement((p) => ({ text: itemLabel(canvas), n: (p?.n ?? 0) + 1 }));
+      const items: (number | null)[] = [
+        null,
+        ...(canvas === active && editableShapes ? storedShapes.map((_, i) => storedShapes.length - 1 - i) : []),
+      ];
+      const walking = walk !== undefined && state.activated && state.activeId === canvas.id;
+      const at = Math.max(0, items.indexOf(walk ?? null));
+      const next = walking ? items[Math.max(0, Math.min(items.length - 1, at + arrow[0]))] : null;
+      setWalk(next);
+      setItemAnnouncement((p) => ({
+        text: next === null ? itemLabel(canvas) : shapeItemLabel(next, items.indexOf(next), items.length - 1),
+        n: (p?.n ?? 0) + 1,
+      }));
       return;
     }
-    if (key === "Enter" && !state.selected && active) {
+    if (key === "Enter" && !state.selected && active && shapeIndex === null) {
       handled();
       setItemAnnouncement(null);
-      select();
+      if (walk != null && editableShapes && walk < storedShapes.length) selectShape(walk);
+      else select();
       return;
     }
     if (arrow && state.selected && active) {
@@ -696,6 +1090,172 @@ export function CanvasStage({
           )
         : null
       : null;
+
+  // ── Shapes: the selection's outlines, ghost and handles (A2) ──────────────
+  const shapeScreen = (box: StageRect): Rect => scaled(contentRectToPanel(map!, box));
+  const pointScreen = (x: number, y: number) => ({
+    x: (map!.x0 + (map!.fit.x + (Math.floor(x) + 0.5) * (map!.fit.width / map!.content[0])) * map!.scale) * z,
+    y: (map!.y0 + (map!.fit.y + (Math.floor(y) + 0.5) * (map!.fit.height / map!.content[1])) * map!.scale) * z,
+  });
+  const promptNext =
+    boundPrompt && active && boundPrompt.canvasId === active.id && boundPrompt.index === shapeIndex
+      ? boundPrompt.next
+      : null;
+  const selectedEntries = shapeIndex === null || !map ? [] : shapes.filter((e) => e.index === shapeIndex && e.box);
+  const primaryBox = selectedEntries[0]?.box ?? null;
+  const liveShapeBox = shapeShown?.box ?? (promptNext ? boxOf(promptNext, primaryBox, 0, 0) : null);
+  const currentShapeBox = liveShapeBox ?? primaryBox;
+  const storedSelected = shapeIndex !== null ? storedShapes[shapeIndex] : null;
+  const shapeNow = shapeShown?.next ?? promptNext ?? storedSelected;
+  const selectedFields = storedSelected ? handleFields(storedSelected) : {};
+  const badge = (fields: readonly string[] | undefined) =>
+    !!storedSelected && !!fields && boundFields(storedSelected, fields).length > 0;
+  /** Where each of the selected shape's handles sits (board screen pixels), and its kind. */
+  const shapeHandles: {
+    handle: ShapeHandle;
+    x: number;
+    y: number;
+    bound: boolean;
+    placement?: "outside" | "inside";
+  }[] = (() => {
+    if (!map || !storedSelected || !shapeNow || !currentShapeBox || shapeDrag?.started) return [];
+    const names = Object.keys(selectedFields) as ShapeHandle[];
+    if (names.length === 0) return [];
+    if (storedSelected.type === "line") {
+      const values =
+        selectedEntries[0] && !literalValues(shapeNow)
+          ? (selectedEntries[0].values ?? {})
+          : (shapeNow as unknown as Record<string, unknown>);
+      const at = (x: unknown, y: unknown) => pointScreen(Number(x), Number(y));
+      const a = at(values.x1, values.y1);
+      const b = at(values.x2, values.y2);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      // The body wins: on touch a line under 44 px has no handles (4.12), and a longer
+      // one has them beyond its ends, so a 44 px target never covers its middle (M3).
+      // On desktop a short line's handles also step out past its ends.
+      const room = touch ? 44 : 24;
+      if (touch && length < room) return [];
+      const out = touch ? 22 : length < room ? 8 : 0;
+      const ux = length ? (b.x - a.x) / length : 1;
+      const uy = length ? (b.y - a.y) / length : 0;
+      return [
+        { handle: "p1" as const, x: a.x - ux * out, y: a.y - uy * out, bound: badge(selectedFields.p1) },
+        { handle: "p2" as const, x: b.x + ux * out, y: b.y + uy * out, bound: badge(selectedFields.p2) },
+      ];
+    }
+    const r = shapeScreen(currentShapeBox);
+    if (touch) {
+      // 4.12: a shape under 44 px both ways has no handles; it's a 44 px target, moved by its body.
+      if (r.w < 44 && r.h < 44) return [];
+      return touchHandles(
+        { x: r.x + boardOffset.x, y: r.y + boardOffset.y, w: r.w, h: r.h },
+        { left: 0, top: touchTopInset, width: viewportSize.width, height: viewportSize.height - touchTopInset },
+      )
+        .filter((h) => h.placement !== "tab" && names.includes(h.edge))
+        .map((h) => ({
+          handle: h.edge,
+          x: h.x - boardOffset.x,
+          y: h.y - boardOffset.y,
+          bound: badge(selectedFields[h.edge]),
+          placement: h.placement === "inside" ? ("inside" as const) : ("outside" as const),
+        }));
+    }
+    // A small shape's handles step out of its box, so the body stays free to drag and to
+    // click again for the shape below (FABLE-2708 must-fix 5).
+    const ox = r.w < 24 ? 8 : 0;
+    const oy = r.h < 24 ? 8 : 0;
+    return names.map((edge) => ({
+      handle: edge,
+      x: edge.includes("w") ? r.x - ox : edge.includes("e") ? r.x + r.w + ox : r.x + r.w / 2,
+      y: edge.includes("n") ? r.y - oy : edge.includes("s") ? r.y + r.h + oy : r.y + r.h / 2,
+      bound: badge(selectedFields[edge]),
+    }));
+  })();
+  const walkBox =
+    shapeIndex === null && walk != null && editableShapes && map
+      ? (shapes.find((e) => e.index === walk && e.box)?.box ?? null)
+      : null;
+  const shapeOverlay = map ? (
+    <>
+      {walkBox && (
+        <Box
+          aria-hidden="true"
+          data-slot="canvas-stage-walk"
+          className="absolute border-2 border-dashed border-white/90"
+          style={(({ x, y, w, h }) => ({ left: x - 1, top: y - 1, width: w + 2, height: h + 2 }))(shapeScreen(walkBox))}
+        />
+      )}
+      {(shapeShown || promptNext) && primaryBox && (
+        <Box
+          aria-hidden="true"
+          data-slot="canvas-stage-shape-ghost"
+          className="absolute border border-dashed border-white/60"
+          style={(({ x, y, w, h }) => ({ left: x, top: y, width: w, height: h }))(shapeScreen(primaryBox))}
+        />
+      )}
+      {/* Every drawn copy of the selected shape (a foreach repeats it) is outlined. */}
+      {!liveShapeBox &&
+        selectedEntries.map((entry, i) => {
+          const r = shapeScreen(entry.box!);
+          return (
+            <Box
+              key={`${entry.index}-${entry.instance ?? 0}-${i}`}
+              aria-hidden="true"
+              data-slot="canvas-stage-shape-outline"
+              data-shape-index={entry.index}
+              className={cn("absolute border-primary", i === 0 ? "border-2" : "border border-dashed")}
+              style={{ left: r.x - 1, top: r.y - 1, width: r.w + 2, height: r.h + 2 }}
+            />
+          );
+        })}
+      {liveShapeBox && (
+        <Box
+          aria-hidden="true"
+          data-slot="canvas-stage-shape-outline"
+          data-shape-index={shapeIndex ?? undefined}
+          className="absolute border-2 border-primary"
+          style={(({ x, y, w, h }) => ({ left: x - 1, top: y - 1, width: w + 2, height: h + 2 }))(
+            shapeScreen(liveShapeBox),
+          )}
+        />
+      )}
+      {shapeHandles.map((h) => (
+        <Box
+          key={h.handle}
+          data-shape-handle={h.handle}
+          data-placement={h.placement}
+          data-bound={h.bound ? "" : undefined}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center",
+            touch
+              ? "size-11"
+              : "size-2.5 border border-primary bg-background before:absolute before:-inset-1 before:content-['']",
+          )}
+          style={{
+            left: h.x,
+            top: h.y,
+            cursor: touch
+              ? undefined
+              : h.handle.length <= 2 && h.handle !== "p1" && h.handle !== "p2"
+                ? `${h.handle}-resize`
+                : "move",
+          }}
+        >
+          {touch && <Box className="size-4 rounded-full border-2 border-primary bg-background" />}
+          {h.bound && (
+            <Text
+              as="span"
+              data-slot="canvas-stage-bound-badge"
+              className="pointer-events-none absolute -top-4 left-2 rounded bg-primary px-1 font-serif text-[10px] leading-4 italic text-primary-foreground"
+            >
+              ƒ
+            </Text>
+          )}
+        </Box>
+      ))}
+    </>
+  ) : null;
 
   const chip = (canvas: Canvas, rect: Rect, isActive: boolean) => {
     const r = scaled(rect);
@@ -785,7 +1345,11 @@ export function CanvasStage({
       data-zoom={z}
       data-activated={state.activated ? "" : undefined}
       data-selected={state.selected ? "" : undefined}
-      className={cn("flex min-h-0 flex-col", className)}
+      // No transitions anywhere in the stage: the app's reduced-motion rule turns every size
+      // change into a 0.01 ms transition that lands a frame late, so centring after a zoom ran
+      // against the old zoom's extents (the browser clamped the scroll to 0, 0) and the stage's
+      // own height settled after it was first measured (FABLE-2707).
+      className={cn("flex min-h-0 flex-col transition-none [&_*]:transition-none", className)}
       style={style}
     >
       {!touch && (
@@ -960,6 +1524,7 @@ export function CanvasStage({
                 </Box>
                 {/* Chips and handles: not clipped, they take pointers. */}
                 <Box className="pointer-events-none absolute inset-0">
+                  {shapeOverlay}
                   {canvases.map((canvas) => {
                     const rect = canvas.id === active?.id && activeRect ? activeRect : canvasRect(canvas, board);
                     return rect ? chip(canvas, rect, canvas.id === active?.id) : null;
@@ -1108,6 +1673,11 @@ export function CanvasStage({
         {overlayEnd && (
           <Box className="pointer-events-none absolute top-2 right-2 z-10 flex items-center gap-1.5 [&>*]:pointer-events-auto">
             {overlayEnd}
+          </Box>
+        )}
+        {overlayPrompt && (
+          <Box className="absolute right-2 bottom-12 z-20" data-slot="canvas-stage-prompt">
+            {overlayPrompt}
           </Box>
         )}
         {readout && (

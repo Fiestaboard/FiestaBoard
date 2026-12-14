@@ -3,7 +3,7 @@
 // minimum (4 desktop, 3 touch) the stage opens on the canvas instead.
 import { describe, expect, it } from "vitest";
 
-import { fitZoom, openingZoom, stepZoom, zoomOnSelect } from "@/lib/canvas-stage-zoom";
+import { fitZoom, openingZoom, stepZoom } from "@/lib/canvas-stage-zoom";
 
 const LED_DEMO = { width: 192, height: 104 }; // 32 × 13 cells of 5×7
 const PITCH = { pitchX: 6, pitchY: 8 };
@@ -56,12 +56,6 @@ describe("the stage's zoom rule", () => {
     expect(
       openingZoom({ stage: { width: 390, height: 376 }, board: LED_DEMO, canvas: null, pitch: PITCH, touch: true }),
     ).toEqual({ zoom: 3, on: "board" });
-  });
-
-  it("selecting the canvas returns to Fit only when Fit is at least 2×", () => {
-    expect(zoomOnSelect(3, 1)).toBe(3);
-    expect(zoomOnSelect(6, 2)).toBe(2);
-    expect(zoomOnSelect(6, 4)).toBe(4);
   });
 
   it("steps in whole numbers between 1× and 8×", () => {

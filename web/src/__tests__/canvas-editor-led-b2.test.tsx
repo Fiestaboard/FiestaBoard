@@ -232,8 +232,8 @@ describe("FOLLOWUPS-WAVE2 · the panel's handle drives tabs and tools", () => {
   it("showTab and selectTool switch the form's tab and the rail's tool", () => {
     const handle = createRef<CanvasesPanelHandle>();
     render(<Panel spy={vi.fn()} handle={handle} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
-    act(() => handle.current!.showTab("shapes"));
-    expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
+    act(() => handle.current!.showTab("source"));
+    expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
     act(() => {
       handle.current!.showTab("draw");
       handle.current!.selectTool("eraser");
@@ -257,7 +257,7 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
     },
   });
 
-  it("Shapes and Brush open the interim sheet on their tab; Brush picks the brush", async () => {
+  it("Brush opens the interim sheet on the Draw tab and picks the brush", async () => {
     const handle = controls();
     const onOpenSheet = vi.fn();
     render(
@@ -270,12 +270,11 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
         onAddCanvas={vi.fn()}
         canAddCanvas
         onAddText={() => false}
+        onAddShape={vi.fn()}
+        onToggleLayers={vi.fn()}
       />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Shapes" }));
-    expect(onOpenSheet).toHaveBeenLastCalledWith("shapes", "shapes");
-    expect(handle.current.showTab).toHaveBeenCalledWith("shapes");
     await user.click(screen.getByRole("button", { name: "Brush" }));
     expect(onOpenSheet).toHaveBeenLastCalledWith("draw", "brush");
     expect(handle.current.showTab).toHaveBeenCalledWith("draw");
@@ -295,6 +294,8 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
         onAddCanvas={vi.fn()}
         canAddCanvas
         onAddText={() => false}
+        onAddShape={vi.fn()}
+        onToggleLayers={vi.fn()}
       />,
     );
     const select = screen.getByRole("button", { name: "Select" });

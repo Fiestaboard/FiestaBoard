@@ -54,12 +54,6 @@ export function openingZoom({
   return { zoom: minimum, on: "canvas" };
 }
 
-/** Selecting the canvas returns to Fit only when Fit is at least 2×; otherwise the stage stays put. */
-export function zoomOnSelect(current: number, fit: number): number {
-  return fit >= 2 ? fit : current;
-}
-
-/** *current* moved by *by* whole steps (0 settles it), within 1×–8×. */
 export function stepZoom(current: number, by: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(current) + by));
 }

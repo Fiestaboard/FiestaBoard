@@ -26,14 +26,14 @@ The canvas tools appear in the page builder when the page is being edited for an
 3. Place it on the board. On the **Canvases** surface the live board is the stage: the canvas you are working on is bright with its name, the rest of the board is dimmed, and the page's other canvases show as dashed outlines. Click the canvas to select it, then drag it to move it, or drag an edge or corner to resize it, in whole character cells. A readout under the board gives the canvas's row, column and size as you drag. Dragging the top or left edge keeps what you have drawn where it is on the board; shrinking from the top or left cuts the painted pixels in the strip that goes, and the readout says how many before you let go. You can also type the first row and column (counted from 1) and how many rows and columns it covers, or step them with − and +; those move the canvas together with its drawing.
    - **Keyboard**: Tab to the board, press ↓ to hear the canvas, Enter to select it, then the arrow keys move it a cell and Alt+arrow keys resize it. Esc steps back: it deselects, then shows the true board. With the board focused, + and − zoom and 0 fits the whole board.
    - **Undo**: one history covers every canvas change — moves, resizes, strokes, shape edits, Source, adding, renaming and deleting canvases. Ctrl/⌘+Z and Shift+Ctrl/⌘+Z step through it on the Canvases surface.
-   - **On a phone** the board fills the top of the screen with Undo and Redo on it, the canvas menu (switch, add, rename, delete) is on the board's name pill, and the row, column and size steppers sit under the board. Brush, Shapes, Text, Layers and Source open the editors as a sheet over the board; close it to get back to the board.
+   - **On a phone** the board fills the top of the screen with Undo and Redo on it, the canvas menu (switch, add, rename, delete) is on the board's name pill, and the row, column and size steppers sit under the board. **Layers** opens the shape list under the board, **Shapes** adds a shape, and **Text** adds a text shape with its text ready to type. Brush and Source open their editors as a sheet over the board; close it to get back to the board.
 4. Choose the canvas options:
    - **Bleed**: which sides extend to the panel edge (top, left, right, bottom; all four is stored as `"all"`). A side only bleeds where the area touches that edge of the grid.
    - **Scale**: how many panel pixels each canvas pixel takes, from 1 to 8. A scale of 2 draws chunky, double-size pixels.
    - **Text**: **Hide** blanks the text under the canvas; **Flow** wraps the text around it.
-5. Draw the canvas with one of the three tabs below. The server renders the preview for the board, and any problem it finds (a bad color, a variable with no value) is listed in the canvas section.
+5. Draw the canvas: paint it in **Draw**, add and arrange shapes on the board (see [Shapes](#shapes)), or let a plugin draw it from **Source**. The server renders the preview for the board, and any problem it finds (a bad color, a variable with no value) is listed in the canvas section.
 
-An existing canvas opens in the tool that matches its content: **Source** for a plugin source, **Shapes** for shapes without painted pixels, and **Draw** for pixel artwork. Switching tools or canvases keeps your unfinished edits while the page remains open.
+An existing canvas opens in **Source** when a plugin draws it, and in **Draw** otherwise. Switching tools or canvases keeps your unfinished edits while the page remains open.
 
 To remove a canvas, select **Delete** on it. The plain-text template view shows a read-only `{canvas:<id>}` marker on the canvas's first row so you can see where it sits; the marker is not part of the template text.
 
@@ -69,7 +69,16 @@ The pad keeps the canvas's palette for you: each color you use gets a one-charac
 
 ### Shapes
 
-The **Shapes** tab is a list of shapes drawn in order: rectangles, circles, ellipses, lines, polygons, text, and gradients. Add, edit, reorder, or delete them. Every field accepts a number or color, or a `{{…}}` expression; use the variable picker to insert a plugin variable. For anything the list editor does not cover, switch to the JSON editor; the server's validation errors show next to it.
+A canvas's shapes are drawn in order: rectangles, circles, ellipses, lines, polygons, text, and gradients. You edit them on the board itself.
+
+- **Select** a shape by clicking it on the board, or in **Layers**. A shape with no fill is picked by its outline; click the same spot again a moment later to reach the shape underneath.
+- **Move** it by dragging it, and **resize** it by dragging one of its handles, in whole pixels. Shift keeps its proportions and Alt resizes from its centre. A readout under the board gives its position and size, and what it was while you drag. On a phone, drag the shape itself to move it; a small shape has no handles, so use the stepper under the board.
+- **Layers** lists the shapes top first. Each row has an eye that hides the shape from every board (without touching its **Only if** condition) and a menu to move it up or down, rename, duplicate or delete it. **+ Add** adds any kind of shape in the middle of the canvas. Painted pixels are always drawn on top of the shapes; their row can only be cleared.
+- **The inspector** under Layers shows every field of the selected shape. Every number and color has **ƒ**, which opens the variable picker and puts the variable in the field, so you never type `{{` yourself. A field that comes from a variable shows what it is now, with **Edit formula** and **Unbind** (which keeps today's value as a fixed one). Text shapes also choose their font and their alignment: left, centre or right against their x.
+- **A value that comes from a variable** shows **ƒ** on the handle that would change it. Dragging that handle, or pressing an arrow key that would move it, asks first: **Unbind and set** writes the number, **Keep the formula** leaves it as it was.
+- **Keyboard**: on the focused board, ↓ walks from the canvas through its shapes, top first, and Enter selects one. The arrow keys then move it a pixel (Shift: ten), Alt+arrow keys resize it, and Esc steps back to the canvas. In Layers, ↑ and ↓ move through the rows, Enter selects, Alt+↑ or ↓ reorders, Space hides or shows, and F2 renames.
+
+To edit the shapes as JSON, use the JSON editor in the **Source** tab; the server's validation errors show next to it.
 
 ### Source
 
@@ -77,7 +86,7 @@ The **Source** tab lets a plugin draw the canvas. Pick one of your plugins' canv
 
 ## Canvas Format
 
-Pages store each canvas as JSON beside the template. You can write this JSON yourself in the Shapes tab's JSON editor, in the API, or by asking the AI assistant.
+Pages store each canvas as JSON beside the template. You can write this JSON yourself in the Source tab's JSON editor, in the API, or by asking the AI assistant.
 
 ```json
 {
