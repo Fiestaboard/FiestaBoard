@@ -75,7 +75,7 @@ import {
   stageMap,
   stageShapes,
 } from "@/lib/canvas-stage-shapes";
-import { fitZoom, MAX_ZOOM, MIN_ZOOM, openingZoom, stepZoom, zoomOnSelect } from "@/lib/canvas-stage-zoom";
+import { fitZoom, MAX_ZOOM, MIN_ZOOM, openingZoom, stepZoom } from "@/lib/canvas-stage-zoom";
 
 /** Which canvas is active (bright, its tab marked), whether it is selected (handles), and whether the stage is dimmed for it. */
 export interface StageState {
@@ -177,6 +177,8 @@ interface ShapeDragState {
   selectOnStart: boolean;
   /** The shapes under it when it started, best first (a tap picks or cycles among them). */
   hits: ReturnType<typeof hitShapes>;
+  /** Alt was held: a click cycles to the shape below at once (3.11). */
+  alt: boolean;
 }
 
 interface PanState {
@@ -562,9 +564,9 @@ export function CanvasStage({
     if (!active) return;
     setItemAnnouncement(null);
     onStateChange({ activeId: active.id, selected: true, activated: true, shapeIndex: null });
-    // Selecting returns to Fit only when Fit is at least 2×; otherwise the stage stays put.
-    if (zoomOnSelect(z, fit) === fit) setZoomMode({ kind: "fit" });
-    else setZoom(z);
+    // The zoom holds: nothing but the person, Fit or another active canvas moves it
+    // (A2; a missed click on a shape selects the canvas and must not jump the board).
+    setZoom(z);
   };
 
   const commitArea = (canvas: Canvas, area: CanvasArea, keepOnBoard: boolean, options: StageChangeOptions) => {
@@ -750,6 +752,7 @@ export function CanvasStage({
           box: startBox,
           selectOnStart: index !== shapeIndex,
           hits,
+          alt: e.altKey,
         });
         return;
       }
@@ -903,7 +906,7 @@ export function CanvasStage({
         return;
       }
       const index = shapeCurrent.hits.length
-        ? pickShape(shapeCurrent.hits, shapeIndex, near && !quick)
+        ? pickShape(shapeCurrent.hits, shapeIndex, (near && !quick) || shapeCurrent.alt)
         : shapeCurrent.index;
       lastTapRef.current = { sx: shapeCurrent.sx, sy: shapeCurrent.sy, at: now, index: index ?? shapeCurrent.index };
       selectShape(index);
@@ -1118,9 +1121,20 @@ export function CanvasStage({
           ? (selectedEntries[0].values ?? {})
           : (shapeNow as unknown as Record<string, unknown>);
       const at = (x: unknown, y: unknown) => pointScreen(Number(x), Number(y));
+      const a = at(values.x1, values.y1);
+      const b = at(values.x2, values.y2);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      // The body wins: on touch a line under 44 px has no handles (4.12), and a longer
+      // one has them beyond its ends, so a 44 px target never covers its middle (M3).
+      // On desktop a short line's handles also step out past its ends.
+      const room = touch ? 44 : 24;
+      if (touch && length < room) return [];
+      const out = touch ? 22 : length < room ? 8 : 0;
+      const ux = length ? (b.x - a.x) / length : 1;
+      const uy = length ? (b.y - a.y) / length : 0;
       return [
-        { handle: "p1" as const, ...at(values.x1, values.y1), bound: badge(selectedFields.p1) },
-        { handle: "p2" as const, ...at(values.x2, values.y2), bound: badge(selectedFields.p2) },
+        { handle: "p1" as const, x: a.x - ux * out, y: a.y - uy * out, bound: badge(selectedFields.p1) },
+        { handle: "p2" as const, x: b.x + ux * out, y: b.y + uy * out, bound: badge(selectedFields.p2) },
       ];
     }
     const r = shapeScreen(currentShapeBox);
@@ -1139,10 +1153,14 @@ export function CanvasStage({
           bound: badge(selectedFields[h.edge]),
         }));
     }
+    // A small shape's handles step out of its box, so the body stays free to drag and to
+    // click again for the shape below (FABLE-2708 must-fix 5).
+    const ox = r.w < 24 ? 8 : 0;
+    const oy = r.h < 24 ? 8 : 0;
     return names.map((edge) => ({
       handle: edge,
-      x: edge.includes("w") ? r.x : edge.includes("e") ? r.x + r.w : r.x + r.w / 2,
-      y: edge.includes("n") ? r.y : edge.includes("s") ? r.y + r.h : r.y + r.h / 2,
+      x: edge.includes("w") ? r.x - ox : edge.includes("e") ? r.x + r.w + ox : r.x + r.w / 2,
+      y: edge.includes("n") ? r.y - oy : edge.includes("s") ? r.y + r.h + oy : r.y + r.h / 2,
       bound: badge(selectedFields[edge]),
     }));
   })();

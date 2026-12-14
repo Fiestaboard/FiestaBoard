@@ -491,3 +491,73 @@ describe("canvas kinds (M11)", () => {
     expect(onState).not.toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
   });
 });
+
+describe("FABLE-2708 must-fixes 5, 6, 9 and nit 5", () => {
+  const PIP: CanvasShape = { type: "rect", x: 40, y: 40, w: 3, h: 3, fill: "#ff0000" };
+
+  it("a small selected shape moves by its body on desktop (its handles sit outside it)", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([PIP])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(41.5, 41.5), at(45.5, 41.5), viewport());
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 44, y: 40, w: 3, h: 3 });
+  });
+
+  it("a small selected shape's handles are off its box on desktop", () => {
+    render(<Stage initial={[canvas([PIP])]} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    const e = shapeHandle("e")!;
+    // The box's right edge is panel 12 + 43 = 55 → 220 px at 4×; the handle sits 8 px out.
+    expect(parseFloat(e.style.left)).toBe(55 * Z + 8);
+  });
+
+  it("Alt+click selects the shape below at once", () => {
+    const top: CanvasShape = { type: "rect", x: 40, y: 40, w: 20, h: 10, fill: "#ff0000" };
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR, top])]} onState={onState} state={{ ...LEVEL1, shapeIndex: 1 }} />);
+    fireEvent.pointerDown(viewport(), { clientX: at(50, 48)[0] * Z, clientY: at(50, 48)[1] * Z, pointerId: 1, pointerType: "mouse", button: 0, altKey: true });
+    up(at(50, 48));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+
+  it("a short line on the phone has no handles and moves by its middle", () => {
+    const line: CanvasShape = { type: "line", x1: 10, y1: 10, x2: 18, y2: 10, stroke: "#fff" };
+    const spy = vi.fn();
+    render(
+      <Stage
+        initial={[canvas([line])]}
+        spy={spy}
+        touch
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        geo={geometry([entry(0, { x: 10, y: 10, w: 9, h: 1 }, { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 18, y2: 10, width: 1 } })])}
+      />,
+    );
+    expect(document.querySelectorAll("[data-shape-handle]")).toHaveLength(0);
+    drag(at(14, 10.5), at(14, 20.5), viewport(), "touch");
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x1: 10, y1: 20, x2: 18, y2: 20 });
+  });
+
+  it("a long line's touch handles sit beyond its ends, off its middle", () => {
+    const line: CanvasShape = { type: "line", x1: 10, y1: 10, x2: 40, y2: 10, stroke: "#fff" };
+    render(
+      <Stage
+        initial={[canvas([line])]}
+        touch
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        geo={geometry([entry(0, { x: 10, y: 10, w: 31, h: 1 }, { type: "line", filled: false, stroked: true, values: { x1: 10, y1: 10, x2: 40, y2: 10, width: 1 } })])}
+      />,
+    );
+    // p2's centre is 22 px past the end pixel's centre.
+    expect(parseFloat(shapeHandle("p2")!.style.left)).toBe((12 + 40.5) * Z + 22);
+  });
+
+  it("a click that misses every shape selects the canvas and keeps the zoom", () => {
+    render(<Stage initial={[canvas([BAR])]} />);
+    fireEvent.keyDown(viewport(), { key: "+" });
+    fireEvent.keyDown(viewport(), { key: "+" });
+    expect(root().dataset.zoom).toBe("6");
+    const onCanvas = { clientX: (12 + 60) * 6, clientY: (24 + 10) * 6, pointerId: 1, pointerType: "mouse", button: 0 };
+    fireEvent.pointerDown(viewport(), onCanvas);
+    fireEvent.pointerUp(viewport(), onCanvas);
+    expect(root()).toHaveAttribute("data-selected");
+    expect(root().dataset.zoom).toBe("6");
+  });
+});
