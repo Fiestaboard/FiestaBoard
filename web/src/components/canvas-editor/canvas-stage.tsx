@@ -1108,6 +1108,8 @@ export function CanvasStage({
     }
     const r = shapeScreen(currentShapeBox);
     if (touch) {
+      // 4.12: a shape under 44 px both ways has no handles; it's a 44 px target, moved by its body.
+      if (r.w < 44 && r.h < 44) return [];
       return touchHandles(
         { x: r.x + boardOffset.x, y: r.y + boardOffset.y, w: r.w, h: r.h },
         { left: 0, top: touchTopInset, width: viewportSize.width, height: viewportSize.height - touchTopInset },

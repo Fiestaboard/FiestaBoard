@@ -152,7 +152,8 @@ export function CanvasLayersList({
   const apply = (change: LayerChange) => {
     onChange(change);
     if (change.select !== undefined) onSelect(change.select);
-    if (change.focus) setRefocus((p) => ({ index: change.focus === "row" ? (change.select ?? null) : null, n: (p?.n ?? 0) + 1 }));
+    if (change.focus)
+      setRefocus((p) => ({ index: change.focus === "row" ? (change.select ?? null) : null, n: (p?.n ?? 0) + 1 }));
   };
   const move = (index: number, by: number) => {
     const to = index + by;
@@ -263,6 +264,9 @@ export function CanvasLayersList({
   };
 
   const rowSize = touch ? "min-h-11" : "min-h-9";
+  // Rows and their actions are one height, so the actions column (outside the
+  // listbox: an option holds no buttons, axe nested-interactive) lines up with them.
+  const rowHeight = touch ? "h-11" : "h-9";
   return (
     <Stack gap="2" data-slot="canvas-layers-list">
       <Flex align="center" justify="between" gap="2">
@@ -272,7 +276,12 @@ export function CanvasLayersList({
         {editable && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline" className="gap-1 pointer-coarse:min-h-11" data-slot="canvas-add-shape">
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1 pointer-coarse:min-h-11"
+                data-slot="canvas-add-shape"
+              >
                 <Plus aria-hidden="true" />
                 {t("add")}
               </Button>
@@ -314,187 +323,197 @@ export function CanvasLayersList({
           {editable ? t("empty") : t("sourceNoShapes")}
         </Text>
       ) : (
-        <Box
-          ref={listRef}
-          role="listbox"
-          tabIndex={0}
-          aria-label={t("layersLabel", { canvas: canvasId })}
-          aria-activedescendant={current !== null ? rowId(current) : undefined}
-          onKeyDown={onListKeyDown}
-          data-slot="canvas-layers-listbox"
-          className="flex flex-col gap-0.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onPointerMove={(e) => {
-            if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
-            setDropAt(rowAt(e.clientY));
-          }}
-          onPointerUp={(e) => {
-            const drag = dragRef.current;
-            dragRef.current = null;
-            setDropAt(null);
-            if (!drag || drag.pointerId !== e.pointerId) return;
-            const target = rowAt(e.clientY);
-            if (target === null || target === drag.index) return;
-            const result = moveLayer(shapes, drag.index, target);
-            apply({ shapes: result.shapes, select: result.index });
-          }}
-          onPointerCancel={() => {
-            dragRef.current = null;
-            setDropAt(null);
-          }}
-        >
-          {order.map((index) => {
-            const shape = shapes[index];
-            const name = shapeLabel(shapes, index, t, tEditor);
-            const isSelected = index === selected;
-            const rowFlags = flags(index);
-            return (
-              <Flex
-                key={index}
-                id={rowId(index)}
-                role="option"
-                aria-selected={isSelected}
-                tabIndex={-1}
-                data-layer-index={index}
-                data-cursor={index === current ? "" : undefined}
-                align="center"
-                gap="1"
-                className={cn(
-                  "rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  rowSize,
-                  isSelected ? "bg-primary/15" : "hover:bg-muted",
-                  index === current && "ring-1 ring-ring/60",
-                  dropAt === index && "border-t-2 border-primary",
-                  shape.hidden && "opacity-60",
-                )}
-                onClick={() => {
-                  setCursor(index);
-                  onSelect(index);
-                }}
-              >
-                <Box
-                  aria-hidden="true"
-                  data-slot="canvas-layer-grip"
-                  className={cn(
-                    "flex shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground",
-                    touch ? "size-11" : "size-6",
-                  )}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    e.currentTarget.parentElement?.parentElement?.setPointerCapture?.(e.pointerId);
-                    dragRef.current = { index, pointerId: e.pointerId };
-                  }}
-                >
-                  <GripVertical className="size-4" />
-                </Box>
-                <Box aria-hidden="true" className="shrink-0">
-                  {ICONS[shape.type]}
-                </Box>
-                {renaming === index ? (
-                  <Stack gap="0.5" className="min-w-0 flex-1">
-                    <Input
-                      autoFocus
-                      value={draft}
-                      maxLength={60}
-                      aria-label={t("renameLabel", { name })}
-                      aria-invalid={renameError || undefined}
-                      className="h-8 text-xs"
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => {
-                        setDraft(e.target.value);
-                        setRenameError(false);
-                      }}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          commitRename();
-                        } else if (e.key === "Escape") {
-                          e.preventDefault();
-                          setRenaming(null);
-                          setRefocus((p) => ({ index, n: (p?.n ?? 0) + 1 }));
-                        }
-                      }}
-                      onBlur={commitRename}
-                    />
-                    {renameError && (
-                      <Text size="xs" tone="destructive">
-                        {t("renameInvalid")}
-                      </Text>
-                    )}
-                  </Stack>
-                ) : (
-                  <Stack gap="0" className="min-w-0 flex-1">
-                    <Text size="xs" className="truncate" data-slot="canvas-layer-name">
-                      {name}
-                    </Text>
-                    {(rowFlags.length > 0 || entryOf(index)?.box) && (
-                      <Text size="xs" tone="muted" className="truncate">
-                        {[shapePosition(entryOf(index), t), ...rowFlags].filter(Boolean).join(" · ")}
-                      </Text>
-                    )}
-                  </Stack>
-                )}
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
+        <Flex gap="1" align="start">
+          <Box
+            ref={listRef}
+            role="listbox"
+            tabIndex={0}
+            aria-label={t("layersLabel", { canvas: canvasId })}
+            aria-activedescendant={current !== null ? rowId(current) : undefined}
+            onKeyDown={onListKeyDown}
+            data-slot="canvas-layers-listbox"
+            className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onPointerMove={(e) => {
+              if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
+              setDropAt(rowAt(e.clientY));
+            }}
+            onPointerUp={(e) => {
+              const drag = dragRef.current;
+              dragRef.current = null;
+              setDropAt(null);
+              if (!drag || drag.pointerId !== e.pointerId) return;
+              const target = rowAt(e.clientY);
+              if (target === null || target === drag.index) return;
+              const result = moveLayer(shapes, drag.index, target);
+              apply({ shapes: result.shapes, select: result.index });
+            }}
+            onPointerCancel={() => {
+              dragRef.current = null;
+              setDropAt(null);
+            }}
+          >
+            {order.map((index) => {
+              const shape = shapes[index];
+              const name = shapeLabel(shapes, index, t, tEditor);
+              const isSelected = index === selected;
+              const rowFlags = flags(index);
+              return (
+                <Flex
+                  key={index}
+                  id={rowId(index)}
+                  role="option"
+                  aria-selected={isSelected}
                   tabIndex={-1}
-                  className={touch ? "size-11" : "pointer-coarse:size-11"}
-                  aria-label={shape.hidden ? t("show", { name }) : t("hide", { name })}
-                  aria-pressed={!!shape.hidden}
-                  data-slot="canvas-layer-eye"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleHidden(index);
+                  data-layer-index={index}
+                  data-cursor={index === current ? "" : undefined}
+                  align="center"
+                  gap="1"
+                  className={cn(
+                    "rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    rowHeight,
+                    isSelected ? "bg-primary/15" : "hover:bg-muted",
+                    index === current && "ring-1 ring-ring/60",
+                    dropAt === index && "border-t-2 border-primary",
+                    shape.hidden && "opacity-60",
+                  )}
+                  onClick={() => {
+                    setCursor(index);
+                    onSelect(index);
                   }}
                 >
-                  {shape.hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      tabIndex={-1}
-                      className={touch ? "size-11" : "pointer-coarse:size-11"}
-                      aria-label={t("rowMenu", { name })}
-                      data-slot="canvas-layer-menu"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Ellipsis aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      className="pointer-coarse:min-h-11"
-                      disabled={index === shapes.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      {t("moveUp")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="pointer-coarse:min-h-11"
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      {t("moveDown")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => startRename(index)}>
-                      {t("rename")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => duplicate(index)}>
-                      {t("duplicate")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => remove(index)}>
-                      {t("delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </Flex>
-            );
-          })}
-        </Box>
+                  <Box
+                    aria-hidden="true"
+                    data-slot="canvas-layer-grip"
+                    className={cn(
+                      "flex shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground",
+                      touch ? "size-11" : "size-6",
+                    )}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.currentTarget.parentElement?.parentElement?.setPointerCapture?.(e.pointerId);
+                      dragRef.current = { index, pointerId: e.pointerId };
+                    }}
+                  >
+                    <GripVertical className="size-4" />
+                  </Box>
+                  <Box aria-hidden="true" className="shrink-0">
+                    {ICONS[shape.type]}
+                  </Box>
+                  {renaming === index ? (
+                    <Stack gap="0.5" className="min-w-0 flex-1">
+                      <Input
+                        autoFocus
+                        value={draft}
+                        maxLength={60}
+                        aria-label={t("renameLabel", { name })}
+                        aria-invalid={renameError || undefined}
+                        className="h-8 text-xs"
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          setDraft(e.target.value);
+                          setRenameError(false);
+                        }}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            commitRename();
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            setRenaming(null);
+                            setRefocus((p) => ({ index, n: (p?.n ?? 0) + 1 }));
+                          }
+                        }}
+                        onBlur={commitRename}
+                      />
+                    </Stack>
+                  ) : (
+                    <Stack gap="0" className="min-w-0 flex-1">
+                      <Text size="xs" className="truncate" data-slot="canvas-layer-name">
+                        {name}
+                      </Text>
+                      {(rowFlags.length > 0 || entryOf(index)?.box) && (
+                        <Text size="xs" tone="muted" className="truncate">
+                          {[shapePosition(entryOf(index), t), ...rowFlags].filter(Boolean).join(" · ")}
+                        </Text>
+                      )}
+                    </Stack>
+                  )}
+                </Flex>
+              );
+            })}
+          </Box>
+          <Box className="flex shrink-0 flex-col gap-0.5" data-slot="canvas-layers-actions">
+            {order.map((index) => {
+              const shape = shapes[index];
+              const name = shapeLabel(shapes, index, t, tEditor);
+              return (
+                <Flex key={index} align="center" className={rowHeight} data-layer-actions={index}>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    className={touch ? "size-11" : "pointer-coarse:size-11"}
+                    aria-label={shape.hidden ? t("show", { name }) : t("hide", { name })}
+                    aria-pressed={!!shape.hidden}
+                    data-slot="canvas-layer-eye"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleHidden(index);
+                    }}
+                  >
+                    {shape.hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        className={touch ? "size-11" : "pointer-coarse:size-11"}
+                        aria-label={t("rowMenu", { name })}
+                        data-slot="canvas-layer-menu"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Ellipsis aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        className="pointer-coarse:min-h-11"
+                        disabled={index === shapes.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        {t("moveUp")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="pointer-coarse:min-h-11"
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        {t("moveDown")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => startRename(index)}>
+                        {t("rename")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => duplicate(index)}>
+                        {t("duplicate")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => remove(index)}>
+                        {t("delete")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </Flex>
+              );
+            })}
+          </Box>
+        </Flex>
+      )}
+      {renameError && (
+        <Text size="xs" tone="destructive" role="alert">
+          {t("renameInvalid")}
+        </Text>
       )}
       {shapes.length > 0 && (
         <Text size="xs" tone="muted" className="sr-only">

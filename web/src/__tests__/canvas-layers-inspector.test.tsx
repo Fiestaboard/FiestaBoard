@@ -217,7 +217,17 @@ describe("Layers", () => {
       <Layers
         initial={[RECT]}
         geometry={[
-          { index: 0, instance: null, type: "rect", values: {}, box: { x: -2, y: 0, w: 4, h: 4 }, clipped: true, filled: true, stroked: false, skipped: null },
+          {
+            index: 0,
+            instance: null,
+            type: "rect",
+            values: {},
+            box: { x: -2, y: 0, w: 4, h: 4 },
+            clipped: true,
+            filled: true,
+            stroked: false,
+            skipped: null,
+          },
         ]}
       />,
     );
@@ -271,7 +281,17 @@ describe("the shape inspector", () => {
       <Inspector
         initial={{ ...RECT, w: "{{progress.width}}" }}
         geometry={[
-          { index: 0, instance: null, type: "rect", values: { x: 0, y: 0, w: 62, h: 4 }, box: { x: 0, y: 0, w: 62, h: 4 }, clipped: false, filled: true, stroked: false, skipped: null },
+          {
+            index: 0,
+            instance: null,
+            type: "rect",
+            values: { x: 0, y: 0, w: 62, h: 4 },
+            box: { x: 0, y: 0, w: 62, h: 4 },
+            clipped: false,
+            filled: true,
+            stroked: false,
+            skipped: null,
+          },
         ]}
       />,
     );
@@ -285,7 +305,17 @@ describe("the shape inspector", () => {
         initial={{ ...RECT, w: "{{progress.width}}" }}
         spy={spy}
         geometry={[
-          { index: 0, instance: null, type: "rect", values: { x: 0, y: 0, w: 62, h: 4 }, box: { x: 0, y: 0, w: 62, h: 4 }, clipped: false, filled: true, stroked: false, skipped: null },
+          {
+            index: 0,
+            instance: null,
+            type: "rect",
+            values: { x: 0, y: 0, w: 62, h: 4 },
+            box: { x: 0, y: 0, w: 62, h: 4 },
+            clipped: false,
+            filled: true,
+            stroked: false,
+            skipped: null,
+          },
         ]}
       />,
     );
@@ -298,7 +328,17 @@ describe("the shape inspector", () => {
       <Inspector
         initial={TEMP}
         geometry={[
-          { index: 0, instance: null, type: "text", values: { text: "64°F" }, box: { x: 2, y: 24, w: 23, h: 7 }, clipped: false, filled: true, stroked: false, skipped: null },
+          {
+            index: 0,
+            instance: null,
+            type: "text",
+            values: { text: "64°F" },
+            box: { x: 2, y: 24, w: 23, h: 7 },
+            clipped: false,
+            filled: true,
+            stroked: false,
+            skipped: null,
+          },
         ]}
       />,
     );

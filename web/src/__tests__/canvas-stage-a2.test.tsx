@@ -23,7 +23,14 @@ const LABEL: CanvasShape = { type: "text", x: 4, y: 4, text: "HI", color: "#ffff
 const BOUND: CanvasShape = { type: "rect", x: 2, y: 30, w: "{{progress.width}}", h: 4, fill: "#00ff00" };
 
 function canvas(shapes: CanvasShape[]): Canvas {
-  return { id: "canvas1", area: { row: 4, col: 3, rows: 7, cols: 20 }, bleed: [], scale: 1, text: "hide", content: { shapes } };
+  return {
+    id: "canvas1",
+    area: { row: 4, col: 3, rows: 7, cols: 20 },
+    bleed: [],
+    scale: 1,
+    text: "hide",
+    content: { shapes },
+  };
 }
 const entry = (index: number, box: StageShape["box"], patch: Partial<StageShape> = {}): StageShape => ({
   index,
@@ -128,7 +135,12 @@ const click = (p: [number, number], pointerType: Pointer = "mouse") => {
   down(viewport(), p, pointerType);
   up(p, pointerType);
 };
-const drag = (from: [number, number], to: [number, number], target: HTMLElement = viewport(), pointerType: Pointer = "mouse") => {
+const drag = (
+  from: [number, number],
+  to: [number, number],
+  target: HTMLElement = viewport(),
+  pointerType: Pointer = "mouse",
+) => {
   down(target, from, pointerType);
   move(to, pointerType);
   up(to, pointerType);
@@ -185,7 +197,15 @@ describe("selecting a shape on the stage", () => {
   });
 
   it("selects the stored shape for any foreach copy, and outlines every copy", () => {
-    const repeated: CanvasShape = { type: "rect", x: "{{i * 10}}", y: 0, w: 6, h: 6, fill: "#fff", foreach: "{{items}}" };
+    const repeated: CanvasShape = {
+      type: "rect",
+      x: "{{i * 10}}",
+      y: 0,
+      w: 6,
+      h: 6,
+      fill: "#fff",
+      foreach: "{{items}}",
+    };
     render(
       <Stage
         initial={[canvas([repeated])]}
@@ -287,6 +307,17 @@ describe("touch", () => {
     expect(last(spy)[0].content!.shapes![0]).toMatchObject({ y: 40, h: 8 });
   });
 
+  it("a small shape has no handles on touch (4.12)", () => {
+    const dot: CanvasShape = { type: "rect", x: 10, y: 10, w: 4, h: 4, fill: "#fff" };
+    render(<Stage initial={[canvas([dot])]} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(document.querySelectorAll("[data-shape-handle]")).toHaveLength(0);
+  });
+
+  it("a thin shape has handles outside it on touch (4.11)", () => {
+    render(<Stage initial={[canvas([BAR])]} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(shapeHandle("e")).not.toBeNull();
+  });
+
   it("a touch under 8 px of travel is a tap, not a drag", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
@@ -328,7 +359,13 @@ describe("bound values", () => {
     const spy = vi.fn();
     const onBoundPrompt = vi.fn();
     render(
-      <Stage initial={[canvas([BOUND])]} geo={geo} spy={spy} onBoundPrompt={onBoundPrompt} state={{ ...LEVEL1, shapeIndex: 0 }} />,
+      <Stage
+        initial={[canvas([BOUND])]}
+        geo={geo}
+        spy={spy}
+        onBoundPrompt={onBoundPrompt}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+      />,
     );
     drag(at(64, 32), at(54, 32), shapeHandle("e")!);
     expect(spy).not.toHaveBeenCalled();
@@ -346,7 +383,13 @@ describe("bound values", () => {
     const spy = vi.fn();
     const onBoundPrompt = vi.fn();
     render(
-      <Stage initial={[canvas([BOUND])]} geo={geo} spy={spy} onBoundPrompt={onBoundPrompt} state={{ ...LEVEL1, shapeIndex: 0 }} />,
+      <Stage
+        initial={[canvas([BOUND])]}
+        geo={geo}
+        spy={spy}
+        onBoundPrompt={onBoundPrompt}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+      />,
     );
     drag(at(20, 32), at(26, 32));
     expect(onBoundPrompt).not.toHaveBeenCalled();
@@ -365,7 +408,9 @@ describe("bound values", () => {
       />,
     );
     fireEvent.keyDown(viewport(), { key: "ArrowDown" });
-    expect(onBoundPrompt).toHaveBeenCalledWith(expect.objectContaining({ fields: ["y"], next: expect.objectContaining({ y: 11 }) }));
+    expect(onBoundPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ fields: ["y"], next: expect.objectContaining({ y: 11 }) }),
+    );
   });
 });
 
@@ -423,7 +468,9 @@ describe("the keyboard (5.11)", () => {
     const onState = vi.fn();
     render(<Stage initial={[canvas([BAR])]} onState={onState} state={{ ...LEVEL1, shapeIndex: 0 }} />);
     fireEvent.keyDown(viewport(), { key: "Escape" });
-    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: null, activated: true, selected: false }));
+    expect(onState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ shapeIndex: null, activated: true, selected: false }),
+    );
   });
 });
 

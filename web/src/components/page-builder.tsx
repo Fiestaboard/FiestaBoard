@@ -2760,6 +2760,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     },
   });
 
+  // Canvas stage A2: arriving on the Canvases surface asks for the stage's geometry
+  // when the last render didn't carry it (it is asked for only there); shapes bound
+  // to a variable have no box until it comes.
+  const wantsStageGeometry = !!pixelBoard && editingSurface === "canvases" && canvases.length > 0;
+  useEffect(() => {
+    if (!wantsStageGeometry || canvasGeometry) return;
+    if (previewMutationRef.current.isPending) needsRePreview.current = true;
+    else previewMutationRef.current.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on arriving at the surface
+  }, [wantsStageGeometry]);
   // react-query returns a new `previewMutation` object identity on most
   // renders, so it can't be listed directly in the effect's dependency array
   // below without making the debounced-preview effect (and its 200ms
