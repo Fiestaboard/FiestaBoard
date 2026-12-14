@@ -5,7 +5,7 @@
 // shape is one undo step, selected, and the tool goes back to Select.
 import { act, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasStage, type StageState, type StageTool } from "@/components/canvas-editor/canvas-stage";
 import type { Canvas, CanvasShape } from "@/lib/api";
@@ -359,5 +359,59 @@ describe("Text", () => {
     const caret = document.querySelector<HTMLElement>('[data-slot="canvas-stage-caret"]')!;
     // Content x 4 + 17 = 21, panel 12 + 21 = 33, 4× = 132; y panel 24 + 2 = 26, 4× = 104.
     expect([caret.style.left, caret.style.top]).toEqual(["132px", "104px"]);
+  });
+});
+
+// Lesson 2 (FABLE-2706): the keyboard opening and the variable search shrink the phone's
+// stage (4.13: 272, 4.14: 160); its zoom stays, only its scroll follows the caret.
+describe("the zoom while the keyboard takes the stage's height", () => {
+  const observers: ResizeObserverCallback[] = [];
+  const resize = (width: number, height: number) =>
+    act(() => {
+      for (const callback of observers)
+        callback([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
+    });
+  beforeEach(() => {
+    observers.length = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const TEXT: CanvasShape = { type: "text", x: 1, y: 1, text: "HI", color: "#ffffff" };
+  // A small canvas: here the rule's zoom depends on the stage's height (8× at 376, 5× at 160).
+  const small = () => canvas([TEXT], { area: { row: 4, col: 3, rows: 2, cols: 3 } });
+
+  it("stays as the keyboard comes up (376 → 272)", () => {
+    render(<Stage initial={[small()]} touch editingTextIndex={0} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    resize(390, 376);
+    const before = root().dataset.zoom;
+    resize(390, 272);
+    expect(root().dataset.zoom).toBe(before);
+  });
+
+  it("stays over the variable search (376 → 160)", () => {
+    render(<Stage initial={[small()]} touch editingTextIndex={0} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    resize(390, 376);
+    const before = root().dataset.zoom;
+    resize(390, 160);
+    expect(root().dataset.zoom).toBe(before);
+  });
+
+  it("stays as the keyboard goes down (160 → 376)", () => {
+    render(<Stage initial={[small()]} touch editingTextIndex={0} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    resize(390, 160);
+    const before = root().dataset.zoom;
+    resize(390, 376);
+    expect(root().dataset.zoom).toBe(before);
   });
 });
