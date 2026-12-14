@@ -4729,8 +4729,19 @@
     "roleDescription": "escenario del lienzo",
     "toolbarLabel": "Herramientas del escenario del lienzo",
     "toolSelect": "Seleccionar",
+    "toolRect": "Rectángulo",
+    "toolEllipse": "Elipse",
+    "toolLine": "Línea",
+    "toolText": "Texto",
+    "toolTextLabel": "Herramienta de texto",
     "toolPan": "Desplazar",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Añade un lienzo para dibujar en él.",
+      "source": "Una variable dibuja este lienzo, así que no se puede dibujar en él.",
+      "mismatch": "Su imagen tiene otro tamaño: ajusta el tamaño del lienzo para dibujar en él."
+    },
+    "added": "{kind} añadido en x {x}, y {y}, {w} por {h}",
     "undo": "Deshacer",
     "redo": "Rehacer",
     "zoomIn": "Acercar",
@@ -4769,7 +4780,19 @@
     "interimLabel": "Editores del lienzo",
     "backToStage": "Volver al tablero",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Las flechas recorren el lienzo y luego sus formas; Intro selecciona una. Después las flechas la mueven y Alt con flechas cambia su tamaño. Esc retrocede. Más, menos y 0 hacen zoom."
+    "operatingHint": "Las flechas recorren el lienzo y luego sus formas; Intro selecciona una. Después, las flechas la mueven y Alt con flechas cambia su tamaño. R, O, L y T eligen Rectángulo, Elipse, Línea y Texto: arrastra en el lienzo o pulsa Intro para colocar uno. V es Seleccionar, H es Desplazar. Esc retrocede. Más, menos y 0 hacen zoom.",
+    "quickStartsLabel": "Empezar con",
+    "quickRect": "Rectángulo",
+    "quickText": "Texto",
+    "quickVariable": "Variable",
+    "quickBrush": "Pincel",
+    "quickStartItem": "{name}, inicio rápido",
+    "shapesRowLabel": "Dibujar una forma",
+    "textField": "Texto",
+    "textPlaceholder": "Escribe el texto o añade una variable",
+    "insertVariable": "Insertar una variable",
+    "done": "Listo",
+    "variablesTitle": "Variables"
   },
   "canvasShapes": {
     "layersTitle": "Capas",
@@ -4828,6 +4851,7 @@
     "itemBound": "{field} vinculado a una fórmula",
     "itemOutside": "fuera del lienzo",
     "itemRepeats": "{count, plural, one {se repite # vez} other {se repite # veces}}",
-    "selectHint": "Selecciona una forma en el tablero o en Capas para editarla."
+    "selectHint": "Selecciona una forma en el tablero o en Capas para editarla.",
+    "fitChars": "{count, plural, =0 {No caben caracteres antes del borde} one {Cabe # carácter antes del borde} other {Caben # caracteres antes del borde}}"
   }
 }

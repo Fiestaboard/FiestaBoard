@@ -4729,8 +4729,19 @@
     "roleDescription": "canvaspodium",
     "toolbarLabel": "Gereedschap van het canvaspodium",
     "toolSelect": "Selecteren",
+    "toolRect": "Rechthoek",
+    "toolEllipse": "Ellips",
+    "toolLine": "Lijn",
+    "toolText": "Tekst",
+    "toolTextLabel": "Tekstgereedschap",
     "toolPan": "Pannen",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Voeg een canvas toe om op te tekenen.",
+      "source": "Een variabele tekent dit canvas, dus er kan niets op getekend worden.",
+      "mismatch": "De afbeelding heeft een andere grootte: pas de canvasgrootte aan om erop te tekenen."
+    },
+    "added": "{kind} toegevoegd op x {x}, y {y}, {w} bij {h}",
     "undo": "Ongedaan maken",
     "redo": "Opnieuw",
     "zoomIn": "Inzoomen",
@@ -4769,7 +4780,19 @@
     "interimLabel": "Canvaseditors",
     "backToStage": "Terug naar het bord",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Pijltoetsen lopen door het canvas en dan zijn vormen; Enter selecteert er een. Daarna verplaatsen pijlen hem en Alt met pijlen wijzigt de grootte. Esc gaat terug. Plus, min en 0 zoomen."
+    "operatingHint": "Pijltjestoetsen lopen langs het canvas en daarna de vormen; Enter selecteert er een. Daarna verplaatsen pijlen hem en Alt met pijlen wijzigt de grootte. R, O, L en T kiezen Rechthoek, Ellips, Lijn en Tekst: sleep op het canvas of druk op Enter om er een te plaatsen. V is Selecteren, H is Verschuiven. Esc gaat terug. Plus, min en 0 zoomen.",
+    "quickStartsLabel": "Beginnen met",
+    "quickRect": "Rechthoek",
+    "quickText": "Tekst",
+    "quickVariable": "Variabele",
+    "quickBrush": "Penseel",
+    "quickStartItem": "{name}, snelle start",
+    "shapesRowLabel": "Een vorm tekenen",
+    "textField": "Tekst",
+    "textPlaceholder": "Typ de tekst of voeg een variabele toe",
+    "insertVariable": "Een variabele invoegen",
+    "done": "Klaar",
+    "variablesTitle": "Variabelen"
   },
   "canvasShapes": {
     "layersTitle": "Lagen",
@@ -4828,6 +4851,7 @@
     "itemBound": "{field} aan een formule gekoppeld",
     "itemOutside": "buiten het canvas",
     "itemRepeats": "{count, plural, one {herhaalt # keer} other {herhaalt # keer}}",
-    "selectHint": "Selecteer een vorm op het bord of in Lagen om hem te bewerken."
+    "selectHint": "Selecteer een vorm op het bord of in Lagen om hem te bewerken.",
+    "fitChars": "{count, plural, =0 {Er passen geen tekens tot de rand} one {# teken past tot de rand} other {# tekens passen tot de rand}}"
   }
 }

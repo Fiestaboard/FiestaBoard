@@ -4729,8 +4729,19 @@
     "roleDescription": "palco della tela",
     "toolbarLabel": "Strumenti del palco della tela",
     "toolSelect": "Seleziona",
+    "toolRect": "Rettangolo",
+    "toolEllipse": "Ellisse",
+    "toolLine": "Linea",
+    "toolText": "Testo",
+    "toolTextLabel": "Strumento testo",
     "toolPan": "Sposta vista",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Aggiungi una tela per disegnarci sopra.",
+      "source": "Una variabile disegna questa tela, quindi non ci si può disegnare.",
+      "mismatch": "La sua immagine ha un'altra dimensione: adegua la dimensione della tela per disegnarci sopra."
+    },
+    "added": "{kind} aggiunto a x {x}, y {y}, {w} per {h}",
     "undo": "Annulla",
     "redo": "Ripeti",
     "zoomIn": "Ingrandisci",
@@ -4769,7 +4780,19 @@
     "interimLabel": "Editor della tela",
     "backToStage": "Torna al display",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Le frecce scorrono la tela e poi le sue forme; Invio ne seleziona una. Poi le frecce la spostano e Alt con le frecce la ridimensiona. Esc torna indietro. Più, meno e 0 fanno lo zoom."
+    "operatingHint": "Le frecce percorrono la tela e poi le sue forme; Invio ne seleziona una. Poi le frecce la spostano e Alt con le frecce la ridimensiona. R, O, L e T scelgono Rettangolo, Ellisse, Linea e Testo: trascina sulla tela o premi Invio per posizionarne uno. V è Seleziona, H è Sposta. Esc torna indietro. Più, meno e 0 fanno zoom.",
+    "quickStartsLabel": "Inizia con",
+    "quickRect": "Rettangolo",
+    "quickText": "Testo",
+    "quickVariable": "Variabile",
+    "quickBrush": "Pennello",
+    "quickStartItem": "{name}, avvio rapido",
+    "shapesRowLabel": "Disegna una forma",
+    "textField": "Testo",
+    "textPlaceholder": "Scrivi il testo o aggiungi una variabile",
+    "insertVariable": "Inserisci una variabile",
+    "done": "Fatto",
+    "variablesTitle": "Variabili"
   },
   "canvasShapes": {
     "layersTitle": "Livelli",
@@ -4828,6 +4851,7 @@
     "itemBound": "{field} legato a una formula",
     "itemOutside": "fuori dalla tela",
     "itemRepeats": "{count, plural, one {si ripete # volta} other {si ripete # volte}}",
-    "selectHint": "Seleziona una forma sulla bacheca o nei livelli per modificarla."
+    "selectHint": "Seleziona una forma sulla bacheca o nei livelli per modificarla.",
+    "fitChars": "{count, plural, =0 {Nessun carattere entra prima del bordo} one {# carattere entra prima del bordo} other {# caratteri entrano prima del bordo}}"
   }
 }
