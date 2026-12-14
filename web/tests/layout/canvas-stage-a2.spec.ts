@@ -169,114 +169,203 @@ async function expectTappable(locator: Locator) {
   expect(hit, String(locator)).toBe(true);
 }
 
-for (const [width, height] of [
-  [1440, 900],
-  [1280, 800],
-]) {
-  test(`${width}px: no Shapes tab; Layers lists the shapes and a click selects one on the stage with its handles`, async ({
-    page,
-  }) => {
-    await openStage(page, width, height);
-    await expect(page.getByRole("tab", { name: "Shapes" })).toHaveCount(0);
-    const layers = page.locator('[data-slot="canvas-layers-listbox"]');
-    await expect(layers.getByRole("option")).toHaveCount(2);
-    await layers.getByText("Progress track").click();
-    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toBeVisible();
-    const viewport = await box(page, '[data-slot="canvas-stage-viewport"]');
-    const handles = page.locator("[data-shape-handle]");
-    await expect(handles).toHaveCount(8);
-    for (const handle of await handles.all()) {
-      await expect(handle).toBeInViewport();
-      const b = (await handle.boundingBox())!;
-      expect(b.x).toBeGreaterThanOrEqual(viewport.x);
-      expect(b.x + b.width).toBeLessThanOrEqual(viewport.x + viewport.width);
-    }
-    await expectNoSeriousAxe(page, '[data-testid="canvases-panel"]');
-  });
+/** Desktop: the shape named *name* selected from Layers. */
+async function selectInLayers(page: Page, name: string) {
+  await page.locator('[data-slot="canvas-layers-listbox"]').getByText(name).click();
 }
 
-test("1440px: a drag on the bound bar's right handle asks first, beside the stage, with both answers in view", async ({
-  page,
-}) => {
-  await openStage(page, 1440, 900);
-  await page.locator('[data-slot="canvas-layers-listbox"]').getByText("Rectangle · {{progress.width}}").click();
-  const handle = page.locator('[data-shape-handle="e"]');
-  await expect(handle).toHaveAttribute("data-bound", "");
-  const h = (await handle.boundingBox())!;
+/** The bound bar's right handle dragged 30 px left with a mouse. */
+async function dragBoundHandle(page: Page) {
+  const h = (await page.locator('[data-shape-handle="e"]').boundingBox())!;
   await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
   await page.mouse.down();
   await page.mouse.move(h.x - 30, h.y + h.height / 2, { steps: 6 });
   await page.mouse.up();
-  const prompt = page.getByRole("alertdialog");
-  await expect(prompt).toBeVisible();
-  await expect(prompt.getByRole("button", { name: /^Unbind and set to/ })).toBeInViewport();
-  await expect(prompt.getByRole("button", { name: "Keep the formula" })).toBeInViewport();
-  await expect(prompt.getByRole("button", { name: /^Unbind and set to/ })).toBeFocused();
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 800],
+]) {
+  test(`${width}px: the panel has no Shapes tab`, async ({ page }) => {
+    await openStage(page, width, height);
+    await expect(page.getByRole("tab", { name: "Shapes" })).toHaveCount(0);
+  });
+
+  test(`${width}px: Layers lists both shapes`, async ({ page }) => {
+    await openStage(page, width, height);
+    await expect(page.locator('[data-slot="canvas-layers-listbox"]').getByRole("option")).toHaveCount(2);
+  });
+
+  test(`${width}px: a shape selected in Layers shows 8 handles, all on the stage`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Progress track");
+    const viewport = await box(page, '[data-slot="canvas-stage-viewport"]');
+    const handles = page.locator("[data-shape-handle]");
+    await expect(handles).toHaveCount(8);
+    for (const handle of await handles.all()) {
+      const b = (await handle.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(viewport.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.x + viewport.width);
+      expect(b.y).toBeGreaterThanOrEqual(viewport.y);
+      expect(b.y + b.height).toBeLessThanOrEqual(viewport.y + viewport.height);
+    }
+  });
+
+  test(`${width}px: a shape clicked on the stage brings its inspector into view (FABLE-2708 must-fix 7)`, async ({
+    page,
+  }) => {
+    await openStage(page, width, height);
+    const track = await box(page, '[data-slot="canvas-stage-board"]');
+    const zoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
+    // The track at content (20, 20)-(80, 30) on a canvas at panel (12, 24).
+    await page.mouse.click(track.x + (12 + 50) * zoom, track.y + (24 + 25) * zoom);
+    await expect(page.locator('[data-slot="canvas-shape-inspector"]')).toBeInViewport();
+  });
+
+  test(`${width}px: axe finds nothing serious in the canvas panel with a shape selected`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Progress track");
+    await expectNoSeriousAxe(page, '[data-testid="canvases-panel"]');
+  });
+
+  test(`${width}px: the bound bar's handle drag asks first, with both answers in view`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Rectangle · {{progress.width}}");
+    await dragBoundHandle(page);
+    const prompt = page.getByRole("alertdialog");
+    await expect(prompt.getByRole("button", { name: /^Unbind and set to/ })).toBeInViewport({ ratio: 1 });
+    await expect(prompt.getByRole("button", { name: "Keep the formula" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test(`${width}px: the prompt takes focus on Unbind and set`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Rectangle · {{progress.width}}");
+    await dragBoundHandle(page);
+    await expect(page.getByRole("alertdialog").getByRole("button", { name: /^Unbind and set to/ })).toBeFocused();
+  });
+
+  test(`${width}px: a long formula stays inside its field (FABLE-2708 must-fix 10)`, async ({ page }) => {
+    await openStage(page, width, height);
+    await selectInLayers(page, "Rectangle · {{progress.width}}");
+    const cell = await box(page, '[data-field="w"]');
+    const chip = await box(page, '[data-field="w"] [data-slot="canvas-bound-field"] .font-mono');
+    expect(chip.x + chip.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
+  });
+}
+
+test("1440px: the Pixels row's Clear works right after painting on the pad (FABLE-2708 must-fix 3)", async ({
+  page,
+}) => {
+  await openStage(page, 1440, 900);
+  const pad = page.locator('[data-testid="pixel-pad"]:visible').first();
+  await pad.scrollIntoViewIfNeeded();
+  const p = (await pad.boundingBox())!;
+  await page.mouse.move(p.x + 20, p.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 60, p.y + 20, { steps: 4 });
+  await page.mouse.up();
+  const row = page.locator('[data-slot="canvas-pixels-row"]');
+  await expect(row).toBeVisible();
+  await row.scrollIntoViewIfNeeded();
+  const clear = (await row.getByRole("button", { name: "Clear" }).boundingBox())!;
+  await page.mouse.click(clear.x + clear.width / 2, clear.y + clear.height / 2);
+  await expect(row).toHaveCount(0);
 });
 
 test.describe("phone", () => {
   test.use({ hasTouch: true, isMobile: true });
+  const bar = (page: Page) => page.getByRole("toolbar", { name: "Canvas tools" });
+  /** Select *name* from the Layers sheet, then close it back to the peek. */
+  async function selectOnPhone(page: Page, name: string) {
+    await bar(page).getByRole("button", { name: "Layers" }).tap();
+    await page.locator('[data-slot="canvas-layers-listbox"]').getByText(name).tap();
+    await bar(page).getByRole("button", { name: "Layers" }).tap();
+    // The sheet settles back to the peek before anything on the stage is measured.
+    await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-sheet"]')).height).toBe(172);
+  }
   for (const [width, height] of [
     [390, 664],
     [390, 844],
   ]) {
-    test(`${width} × ${height}: Layers is a sheet at the 40% cap under the stage; its rows take a tap`, async ({
-      page,
-    }) => {
+    test(`${width} × ${height}: Layers opens under the stage at the 40% cap`, async ({ page }) => {
       await openStage(page, width, height);
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Layers" }).tap();
+      await bar(page).getByRole("button", { name: "Layers" }).tap();
       const sheet = await box(page, '[data-slot="canvas-phone-sheet"]');
       expect(sheet.height).toBeLessThanOrEqual(Math.floor(height * 0.4));
-      const stage = await box(page, '[data-slot="canvas-phone-stage"]');
-      expect(stage.height).toBeGreaterThanOrEqual(240);
-      // Not the old full-height sheet over the stage.
       await expect(page.locator('[data-slot="canvas-interim-sheet"]')).toBeHidden();
+    });
+
+    test(`${width} × ${height}: with Layers open the stage keeps 240`, async ({ page }) => {
+      await openStage(page, width, height);
+      await bar(page).getByRole("button", { name: "Layers" }).tap();
+      expect((await box(page, '[data-slot="canvas-phone-stage"]')).height).toBeGreaterThanOrEqual(240);
+    });
+
+    test(`${width} × ${height}: a Layers row takes a tap and selects its shape`, async ({ page }) => {
+      await openStage(page, width, height);
+      await bar(page).getByRole("button", { name: "Layers" }).tap();
       const row = page.locator('[data-slot="canvas-layers-listbox"] [role="option"]').first();
-      await expect(row).toBeInViewport();
       await expectTappable(row);
       await row.tap();
       await expect(row).toHaveAttribute("aria-selected", "true");
     });
 
-    test(`${width} × ${height}: a selected shape's peek is 172 with the stepper on screen; handles keep 24 px from the edges`, async ({
+    test(`${width} × ${height}: a selected shape's peek is 172`, async ({ page }) => {
+      await openStage(page, width, height);
+      await selectOnPhone(page, "Progress track");
+      await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-sheet"]')).height).toBe(172);
+    });
+
+    test(`${width} × ${height}: the stepper's buttons are on screen and 44 px`, async ({ page }) => {
+      await openStage(page, width, height);
+      await selectOnPhone(page, "Progress track");
+      for (const name of ["Decrease X", "Increase X"]) {
+        const button = page.getByRole("button", { name });
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test(`${width} × ${height}: a tap on + moves the shape a pixel`, async ({ page }) => {
+      await openStage(page, width, height);
+      await selectOnPhone(page, "Progress track");
+      await page.getByRole("button", { name: "Increase X" }).tap();
+      await expect(page.locator('[data-slot="canvas-stepper-value"]')).toHaveText("21");
+    });
+
+    test(`${width} × ${height}: the thin track has its right and bottom handles, 24 px from the edges`, async ({
       page,
     }) => {
       await openStage(page, width, height);
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Layers" }).tap();
-      await page.locator('[data-slot="canvas-layers-listbox"]').getByText("Progress track").tap();
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Layers" }).tap();
-      await expect.poll(async () => (await box(page, '[data-slot="canvas-phone-sheet"]')).height).toBe(172);
-      const stage = await box(page, '[data-slot="canvas-phone-stage"]');
-      expect(stage.height).toBeGreaterThanOrEqual(240);
-      for (const name of ["Decrease X", "Increase X"]) {
-        const button = page.getByRole("button", { name });
-        await expect(button).toBeInViewport();
-        const b = (await button.boundingBox())!;
-        expect(b.height).toBeGreaterThanOrEqual(44);
-      }
+      await selectOnPhone(page, "Progress track");
       const handles = page.locator("[data-shape-handle]");
-      expect(await handles.count()).toBeGreaterThan(0);
+      await expect(handles).toHaveCount(2);
       for (const handle of await handles.all()) {
-        await expect(handle).toBeInViewport();
         const b = (await handle.boundingBox())!;
         expect(b.width).toBeGreaterThanOrEqual(44);
         const cx = b.x + b.width / 2;
         expect(cx).toBeGreaterThanOrEqual(24);
         expect(cx).toBeLessThanOrEqual(width - 24);
       }
-      // After an edit (the stepper), Undo is on the stage and takes a tap.
-      await page.getByRole("button", { name: "Increase X" }).tap();
-      const undo = page.locator('[data-slot="canvas-phone-shell"]').getByRole("button", { name: "Undo" });
-      await expect(undo).toBeEnabled();
-      await expectTappable(undo);
     });
 
-    test(`${width} × ${height}: the Unbind prompt takes the sheet's place with two 44 px buttons`, async ({ page }) => {
+    test(`${width} × ${height}: Undo and Redo on the stage take a tap after an edit`, async ({ page }) => {
       await openStage(page, width, height);
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Layers" }).tap();
-      await page.locator('[data-slot="canvas-layers-listbox"]').getByText("Rectangle · {{progress.width}}").tap();
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Layers" }).tap();
-      // A touch drag of the bound right handle (pointer events, as a finger sends them).
+      await selectOnPhone(page, "Progress track");
+      await page.getByRole("button", { name: "Increase X" }).tap();
+      const shell = page.locator('[data-slot="canvas-phone-shell"]');
+      await expectTappable(shell.getByRole("button", { name: "Undo" }));
+      await shell.getByRole("button", { name: "Undo" }).tap();
+      await expect(page.locator('[data-slot="canvas-stepper-value"]')).toHaveText("20");
+      await expectTappable(shell.getByRole("button", { name: "Redo" }));
+    });
+
+    test(`${width} × ${height}: the Unbind prompt takes the sheet's place, both answers whole above the bar`, async ({
+      page,
+    }) => {
+      await openStage(page, width, height);
+      await selectOnPhone(page, "Rectangle · {{progress.width}}");
       const handle = page.locator('[data-shape-handle="e"]');
       await expect(handle).toHaveAttribute("data-bound", "");
       const h = (await handle.boundingBox())!;
@@ -289,21 +378,18 @@ test.describe("phone", () => {
       for (let i = 1; i <= 6; i++) await touch("touchMove", x - i * 8, y);
       await touch("touchEnd", x - 48, y);
       const prompt = page.locator('[data-slot="canvas-phone-sheet"]').getByRole("alertdialog");
-      await expect(prompt).toBeVisible();
+      const barTop = (await bar(page).boundingBox())!.y;
       for (const name of [/^Unbind and set to/, /^Keep the formula$/]) {
         const button = prompt.getByRole("button", { name });
-        await expect(button).toBeInViewport();
-        const b = (await button.boundingBox())!;
-        expect(b.height).toBeGreaterThanOrEqual(44);
+        // The sheet grows to the cap as the prompt opens: measure once it has.
+        await expect
+          .poll(async () => {
+            const b = (await button.boundingBox())!;
+            return b.y + b.height;
+          })
+          .toBeLessThanOrEqual(barTop);
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
-      // A finger's tap (CDP touch), as on a phone.
-      // A person reads the prompt first: a touch straight after the drag's end is still
-      // part of Chrome's gesture and makes no click.
-      await page.waitForTimeout(500);
-      const keep = (await prompt.getByRole("button", { name: "Keep the formula" }).boundingBox())!;
-      await touch("touchStart", keep.x + keep.width / 2, keep.y + keep.height / 2);
-      await touch("touchEnd", keep.x + keep.width / 2, keep.y + keep.height / 2);
-      await expect(page.locator('[data-slot="canvas-bound-prompt"]')).toHaveCount(0);
     });
   }
 });

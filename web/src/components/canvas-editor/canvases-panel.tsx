@@ -609,6 +609,13 @@ function CanvasEditor({
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const tShapes = useTranslations("canvasShapes");
+  // Selecting a shape brings its fields into view (they sit under the pad), moving
+  // no focus: the stage keeps it (FABLE-2708 must-fix 7).
+  const selectionRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shapesOnStage || shapeIndex === null) return;
+    selectionRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [shapeIndex, shapesOnStage]);
   const idFieldId = useId();
   const scaleId = useId();
   // The name as typed; the id is derived from it (L8-7).
@@ -748,7 +755,7 @@ function CanvasEditor({
         />
       )}
       {!shapesOnStage && shapeIndex !== null && canvas.content?.shapes?.[shapeIndex] && (
-        <Box className="border-t pt-3" data-slot="canvas-selection">
+        <Box ref={selectionRef} className="scroll-mt-4 border-t pt-3" data-slot="canvas-selection">
           <CanvasShapeInspector
             key={shapeIndex}
             shape={canvas.content.shapes[shapeIndex]}

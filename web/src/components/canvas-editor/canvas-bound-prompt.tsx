@@ -97,11 +97,12 @@ export function CanvasBoundPrompt({
             field: label.toLowerCase(),
           })}
         </Text>
-        <Stack gap="1.5" className={touch ? "" : "sm:flex-row"}>
+        {/* Stacked, full width: side by side they ran past the 288 px dialog. */}
+        <Stack gap="1.5">
           <Button
             ref={unbindRef}
             size="sm"
-            className={cn("pointer-coarse:min-h-11", touch && "min-h-11 w-full")}
+            className={cn("w-full pointer-coarse:min-h-11", touch && "min-h-11")}
             onClick={onUnbind}
             data-slot="canvas-bound-unbind"
           >
@@ -110,7 +111,7 @@ export function CanvasBoundPrompt({
           <Button
             size="sm"
             variant="outline"
-            className={cn("pointer-coarse:min-h-11", touch && "min-h-11 w-full")}
+            className={cn("w-full pointer-coarse:min-h-11", touch && "min-h-11")}
             onClick={onKeep}
             data-slot="canvas-bound-keep"
           >
