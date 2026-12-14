@@ -20,8 +20,11 @@ CANVAS_RULES = (
     '  pixels: rows of palette keys, "." transparent; drawn last.\n'
     '- shapes, drawn in order, each with "type": rect {x,y,w,h,fill,stroke},\n'
     "  circle {cx,cy,r}, ellipse {cx,cy,rx,ry}, line {x1,y1,x2,y2,stroke,width},\n"
-    "  polygon {points: [[x,y],...]}, text {x,y,text,color,font: 3x5|5x7},\n"
-    "  gradient {from,to,angle; x,y,w,h optional}.\n"
+    "  polygon {points: [[x,y],...]}, text {x,y,text,color,font: 3x5|5x7,\n"
+    "  align: left|center|right (each line starts at x / ends just before x /\n"
+    "  is centred on x)}, gradient {from,to,angle; x,y,w,h optional}.\n"
+    '- Any shape may take "name": "a short label" (one line, at most 40\n'
+    '  characters, no {{...}}) and "hidden": true (never drawn).\n'
     '- Any field may be a {{...}} expression: "h": "{{= weather.temperature / 4 }}".\n'
     '  "if": "{{...}}" skips a falsy shape; "foreach": "{{plugin.list}}",\n'
     '  "as": "p" repeats it per item (p.field, p.index).\n'

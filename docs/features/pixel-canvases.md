@@ -131,7 +131,7 @@ Coordinates are in the content's own space; numbers may have decimals.
 | `ellipse` | `cx`, `cy`, `rx`, `ry`, optional `fill`, `stroke` |
 | `line` | `x1`, `y1`, `x2`, `y2`, `stroke`, optional `width` (1–16, default 1) |
 | `polygon` | `points` (3–256 `[x, y]` pairs), optional `fill`, `stroke` |
-| `text` | `x`, `y` (top-left), `text`, `color`, optional `font` (`"3x5"` or `"5x7"`, default `"5x7"`) |
+| `text` | `x`, `y`, `text`, `color`, optional `font` (`"3x5"` or `"5x7"`, default `"5x7"`), optional `align` (`"left"`, the default, `"center"` or `"right"`) |
 | `gradient` | `from`, `to`, optional `x`, `y`, `w`, `h` (default: the whole canvas), `angle` in degrees (0 = left to right, 90 = top to bottom, the default) |
 
 ### Expressions, conditions, and loops
@@ -142,6 +142,10 @@ Every shape also accepts:
 
 - `"if": "{{…}}"`: the shape is skipped when the expression is false or empty.
 - `"foreach": "{{…}}"` and `"as": "p"`: the shape repeats for each item of a list. Inside it, `p.index` is the item's position (from 0), `p.value` is the item, and a field of an object item is `p.<field>`. Without `as`, the name is `item`.
+- `"name": "…"`: a label for the shape in the editor. One line, up to 40 characters, and never an expression.
+- `"hidden": true`: the shape is not drawn on any board. Its `if` and `foreach` are not worked out.
+
+Text `align` places each line against `x`. With `left`, the line starts at `x`. With `right`, it ends just before `x`. With `center`, it starts half its width before `x`. So a right-aligned temperature keeps its right edge in place as the number gets longer or shorter.
 
 A field that cannot be worked out (a variable with no value, text where a number belongs) skips that shape, or that one loop item, and is reported as an issue; the rest of the canvas still draws.
 

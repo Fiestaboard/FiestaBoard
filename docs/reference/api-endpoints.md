@@ -1539,6 +1539,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `cx` | `number` \| `integer` \| `string` | yes | — |
 | `cy` | `number` \| `integer` \| `string` | yes | — |
@@ -1563,6 +1565,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `cx` | `number` \| `integer` \| `string` | yes | — |
 | `cy` | `number` \| `integer` \| `string` | yes | — |
@@ -1578,6 +1582,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `x` | `number` \| `integer` \| `string` \| `null` | no | — |
 | `y` | `number` \| `integer` \| `string` \| `null` | no | — |
@@ -1594,6 +1600,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `x1` | `number` \| `integer` \| `string` | yes | — |
 | `y1` | `number` \| `integer` \| `string` | yes | — |
@@ -1609,6 +1617,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `points` | array of array of `any` \| `string` | yes | — |
 | `fill` | `string` \| `null` | no | — |
@@ -1621,6 +1631,8 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `x` | `number` \| `integer` \| `string` | yes | — |
 | `y` | `number` \| `integer` \| `string` | yes | — |
@@ -1636,12 +1648,15 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `if` | `boolean` \| `string` \| `null` | no | — |
 | `foreach` | `string` \| `null` | no | — |
 | `as` | `string` \| `null` | no | — |
+| `name` | `string` \| `null` | no | — |
+| `hidden` | `boolean` | no | default `false` |
 | `type` | `string` | yes | — |
 | `x` | `number` \| `integer` \| `string` | yes | — |
 | `y` | `number` \| `integer` \| `string` | yes | — |
 | `text` | `string` | yes | max length 256 |
 | `color` | `string` | yes | — |
 | `font` | `"3x5"` \| `"5x7"` | no | default `"5x7"` |
+| `align` | `"left"` \| `"center"` \| `"right"` | no | default `"left"` |
 
 ### `DrawingFeatures` {#schema-drawingfeatures}
 

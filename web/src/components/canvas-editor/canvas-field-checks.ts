@@ -3,7 +3,7 @@
 // would refuse stays in its field with a sentence under it, and the page keeps
 // the last good shape, so the preview never goes blank over a typo.
 
-import type { CanvasShape } from "@/lib/api";
+import { type CanvasShape, MAX_SHAPE_NAME } from "@/lib/api";
 
 /** The hub's coordinate bound (`MAX_COORD`). */
 export const MAX_COORD = 1024;
@@ -49,6 +49,31 @@ export function shapeFieldProblem(name: string, kind: FieldKind, required: boole
   if (name === "foreach") return hasExpression(text) ? null : { kind: "list" };
   if (name === "as") return LOOP_NAME.test(text) ? null : { kind: "name" };
   return null;
+}
+
+/** Why the hub would refuse a shape `name` (canvas stage A0). */
+export type ShapeNameProblem =
+  { kind: "tooLong"; max: number } | { kind: "multiline" } | { kind: "control" } | { kind: "expression" };
+
+// The hub's rules (src/canvas/models.py `_ShapeBase._name`), character for character:
+// Python's `str.strip()` whitespace, `str.splitlines()` line breaks, Unicode Cc controls.
+const PY_EDGE_SPACE =
+  /^[\t\n\v\f\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t\n\v\f\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+const LINE_BREAK = /[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/;
+const CONTROL = /[\x00-\x1f\x7f-\x9f]/;
+
+/**
+ * The problem with *raw* as a shape's `name`, or null when the hub would take
+ * it. A blank name is fine: it clears the name (stored as absent).
+ */
+export function shapeNameProblem(raw: string): ShapeNameProblem | null {
+  const text = raw.replace(PY_EDGE_SPACE, "");
+  if (text === "") return null;
+  if (LINE_BREAK.test(text)) return { kind: "multiline" };
+  if (CONTROL.test(text)) return { kind: "control" };
+  if (text.includes("{{") || text.includes("}}")) return { kind: "expression" };
+  // Code points, as the hub counts them (an emoji is one, not two UTF-16 units).
+  return Array.from(text).length > MAX_SHAPE_NAME ? { kind: "tooLong", max: MAX_SHAPE_NAME } : null;
 }
 
 /** A shape field a hub refusal or render issue points at: `shapes[1].r` → shape 1, field r. */

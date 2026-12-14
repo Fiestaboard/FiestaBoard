@@ -229,6 +229,10 @@ async def render_template(request: TemplateRenderRequest):
     """
     Render a template with current data.
 
+    ``request_seq``, when sent, comes back unchanged on every answer (the page
+    editor drops answers to requests it has superseded). ``include_geometry``
+    adds ``canvas_geometry`` for a pixel-matrix ``board_id`` with canvases.
+
     Body should include:
     - template: Template string or list of lines to render
 
@@ -239,6 +243,14 @@ async def render_template(request: TemplateRenderRequest):
 
     Useful for previewing template output before saving as a page.
     """
+    response = await _render_template(request)
+    if request.request_seq is not None:
+        response.request_seq = request.request_seq
+    return response
+
+
+async def _render_template(request: TemplateRenderRequest) -> TemplateRenderCheckedResponse:
+    """``POST /templates/render`` without the ``request_seq`` echo."""
     template = request.template
     check = _CharsetCheck(request.board_id)
     device_type, notes_wide, notes_tall, grid_rows, grid_cols = _render_geometry(request, check.board)
@@ -361,15 +373,21 @@ async def render_template_with_canvases(request: TemplateRenderRequest, check: _
     # H5's line report, asked for: flow canvases count the cells a line skips
     # ("36 of 32 columns"), so the editor's overflow card can say so (LED-A).
     report = RenderReport() if request.diagnostics else None
-    result = await _render_canvas_page(request, geometry, check.display, check.render_kw, report=report)
+    pixels = draws_pixels(check.display)
+    stage = [] if request.include_geometry and pixels else None
+    result = await _render_canvas_page(
+        request, geometry, check.display, check.render_kw, report=report, canvas_geometry=stage
+    )
     rendered = result.formatted
     lines = rendered.split("\n")
     extra: dict = {}
-    if draws_pixels(check.display):
+    if pixels:
         extra = {
             "layers": [layer.to_json() for layer in result.layers or ()],
             "canvas_issues": [issue.to_json() for issue in result.canvas_issues or ()],
         }
+    if stage is not None:
+        extra["canvas_geometry"] = stage
     return TemplateRenderCheckedResponse(
         rendered=rendered,
         lines=lines,
@@ -380,8 +398,14 @@ async def render_template_with_canvases(request: TemplateRenderRequest, check: _
     )
 
 
-async def _render_canvas_page(request, geometry, display, render_kw, report: RenderReport | None = None):
-    """Render an unsaved page through the same canvas layout as saved pages, filling *report* when given."""
+async def _render_canvas_page(
+    request, geometry, display, render_kw, report: RenderReport | None = None, canvas_geometry: list | None = None
+):
+    """Render an unsaved page through the same canvas layout as saved pages.
+
+    Fills *report* (H5's line report) and *canvas_geometry* (the canvas
+    stage's, see :mod:`src.canvas.stage`) when given.
+    """
     from src.devices import DEFAULT_DEVICE_TYPE
     from src.pages.models import Page
     from src.pages.service import get_page_service
@@ -404,7 +428,14 @@ async def _render_canvas_page(request, geometry, display, render_kw, report: Ren
     except ValueError as e:  # pydantic ValidationError included
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    result = await asyncio.to_thread(get_page_service().render_page, page, display=display, report=report, **render_kw)
+    result = await asyncio.to_thread(
+        get_page_service().render_page,
+        page,
+        display=display,
+        report=report,
+        canvas_geometry=canvas_geometry,
+        **render_kw,
+    )
     if not result.available:
         raise HTTPException(status_code=400, detail=f"Template rendering failed: {result.error}")
     return result

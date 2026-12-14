@@ -1,7 +1,7 @@
 // Templates domain: template variables/functions, validation and
 // rendering, plus the Home Assistant entity catalog they draw on.
 
-import type { Canvas, CanvasIssue, CanvasLayerJson } from "./canvas";
+import type { Canvas, CanvasGeometry, CanvasIssue, CanvasLayerJson } from "./canvas";
 import { fetchApi } from "./core";
 import type { RenderDiagnostics } from "./formula-debug";
 import type { GridSize, LineMetadata } from "./shared";
@@ -130,6 +130,13 @@ export interface TemplateRenderResponse {
   canvas_issues?: CanvasIssue[];
   /** H5 per-formula values and line report, only when the request asked (`diagnostics`). */
   diagnostics?: RenderDiagnostics | null;
+  /**
+   * Canvas stage: each canvas's resolved shapes and placement, only when the
+   * request asked (`includeGeometry`) and the board drew canvas layers.
+   */
+  canvas_geometry?: CanvasGeometry[];
+  /** The request's `requestSeq`, unchanged; present only when it sent one. Not a page revision. */
+  request_seq?: number;
 }
 
 export interface TemplateRenderLiveResponse {
@@ -192,7 +199,9 @@ export const templatesApi = {
     canvases?: Canvas[],
     // H5 (web 2.10): the formula values the page editor's chips show, on the
     // same render as the preview so they never disagree and cost no second call.
-    opts?: { diagnostics?: boolean },
+    // Canvas stage: `includeGeometry` asks for `canvas_geometry`; `requestSeq`
+    // is echoed back as `request_seq` so a superseded answer can be dropped.
+    opts?: { diagnostics?: boolean; includeGeometry?: boolean; requestSeq?: number },
   ) =>
     fetchApi<TemplateRenderResponse>("/templates/render", {
       method: "POST",
@@ -206,6 +215,8 @@ export const templatesApi = {
         ...(boardId && { board_id: boardId }),
         ...(canvases?.length && { canvases }),
         ...(opts?.diagnostics === true && { diagnostics: true }),
+        ...(opts?.includeGeometry === true && { include_geometry: true }),
+        ...(opts?.requestSeq != null && { request_seq: opts.requestSeq }),
       }),
     }),
   renderTemplateLive: (
