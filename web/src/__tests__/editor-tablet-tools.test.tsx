@@ -33,7 +33,9 @@ function commandEditor() {
   const editor = {
     chain: () => chain,
     can: () => ({ undo: () => true, redo: () => true }),
-    state: { selection: { from: 0, to: 3 }, doc: { textBetween: vi.fn(() => "CUT ME") } },
+    // Text is selected (0–3): a colour applies to it with toggleMark (#456).
+    state: { selection: { from: 0, to: 3, empty: false }, doc: { textBetween: vi.fn(() => "CUT ME") } },
+    getAttributes: () => ({}),
     commands: { setTextSelection: vi.fn() },
     view: { focus: vi.fn() },
     on: (event: string, callback: () => void) => listeners.set(event, callback),

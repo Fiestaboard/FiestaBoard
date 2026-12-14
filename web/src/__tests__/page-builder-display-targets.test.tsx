@@ -293,8 +293,8 @@ describe("PageBuilder — any custom-grid display is a page target", () => {
       await screen.findByRole("textbox", { name: "Template editor" }, { timeout: 5000 });
       await user.click(screen.getByRole("button", { name: "Colors" }));
 
-      expect(await screen.findByRole("group", { name: "Text colour" })).toBeInTheDocument();
-      expect(screen.getByRole("group", { name: "Block colour" })).toBeInTheDocument();
+      expect(await screen.findByRole("group", { name: "Text color" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Block color" })).toBeInTheDocument();
       expect(screen.getByRole("group", { name: "Icons" })).toBeInTheDocument();
     });
 
@@ -326,7 +326,7 @@ describe("PageBuilder — any custom-grid display is a page target", () => {
       await user.click(await screen.findByRole("button", { name: "Color" }, { timeout: 5000 }));
 
       await screen.findByLabelText("Color picker");
-      expect(screen.queryByRole("group", { name: "Text colour" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Text color" })).not.toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Icons" })).not.toBeInTheDocument();
       expect(container.querySelector('[class*="ProseMirror]:uppercase"]')).not.toBeNull();
     });
