@@ -322,7 +322,7 @@ describe("PageBuilder — pixel canvases", () => {
           ...PIXOO_PAGE,
           canvases: [{ ...SKY, content: { ...SKY.content, shapes } }],
         } as Page);
-      const lastShapes = () => (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as Record<string, unknown>[];
+      const lastShapes = () => (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as unknown as Record<string, unknown>[];
       const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
       async function openWithBound(user: ReturnType<typeof userEvent.setup>) {
         renderExisting();

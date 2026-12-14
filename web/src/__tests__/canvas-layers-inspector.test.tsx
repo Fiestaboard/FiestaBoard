@@ -369,3 +369,61 @@ describe("the canvases history keeps the selected shape", () => {
     expect(step?.restore.selection).toEqual({ activeId: "c", selected: false, shapeIndex: 2 });
   });
 });
+
+describe("focus never drops to <body> (FABLE-2708 must-fix 8)", () => {
+  const bound = (): StageShape[] => [
+    { index: 0, instance: null, type: "rect", values: { x: 0, y: 0, w: 62, h: 4 }, box: { x: 0, y: 0, w: 62, h: 4 }, clipped: false, filled: true, stroked: false, skipped: null },
+  ];
+
+  it("after a variable is picked from ƒ: on the bound field's Edit formula", async () => {
+    render(<Inspector initial={RECT} geometry={bound()} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Use a variable for Width" }));
+    await user.click(await screen.findByRole("button", { name: "weather.temp" }));
+    await act(async () => {});
+    const cell = document.querySelector('[data-field="w"]')!;
+    expect(document.activeElement).toBe(within(cell as HTMLElement).getByRole("button", { name: "Edit formula" }));
+  });
+
+  it("after Unbind: on the field", async () => {
+    render(<Inspector initial={{ ...RECT, w: "{{progress.width}}" }} geometry={bound()} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Unbind" }));
+    await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByLabelText("Width *"));
+  });
+
+  it("after Edit formula: on the field it shows", async () => {
+    render(<Inspector initial={{ ...RECT, w: "{{progress.width}}" }} geometry={bound()} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Edit formula" }));
+    await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByLabelText("Width *"));
+  });
+
+  it("after the Pixels row's Clear: on the Layers list", async () => {
+    function Painted() {
+      const [painted, setPainted] = useState(4);
+      return (
+        <CanvasLayersList
+          canvasId="sky"
+          shapes={[RECT]}
+          pixelsPainted={painted}
+          selected={null}
+          onSelect={vi.fn()}
+          onChange={vi.fn()}
+          onClearPixels={() => setPainted(0)}
+        />
+      );
+    }
+    render(<Painted />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Clear" }));
+    await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByRole("listbox"));
+  });
+
+  it("a rename starts with the old name selected, so typing replaces it", () => {
+    render(<Layers initial={[SUN]} />);
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "F2" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Name of Sun" });
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]);
+  });
+});

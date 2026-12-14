@@ -6413,7 +6413,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             !stageCanvas
               ? "none"
               : boundPrompt
-                ? "peek"
+                ? // The prompt's two 44 px answers and its words need more than the 172 peek at 664.
+                  "cap"
                 : layersSheet || (stageShape && inspectorExpanded)
                   ? "cap"
                   : stageShape || stage.selected

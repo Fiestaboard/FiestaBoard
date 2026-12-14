@@ -129,6 +129,8 @@ export function CanvasLayersList({
   const t = useTranslations("canvasShapes");
   const tEditor = useTranslations("canvasEditor");
   const listRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [renameError, setRenameError] = useState(false);
@@ -141,7 +143,8 @@ export function CanvasLayersList({
 
   useEffect(() => {
     if (!refocus) return;
-    if (refocus.index === null) listRef.current?.focus();
+    // The list, else "+ Add", else the Layers section itself: never <body>.
+    if (refocus.index === null) (listRef.current ?? addRef.current ?? rootRef.current)?.focus();
     else {
       const row = document.getElementById(rowId(refocus.index));
       (row ?? listRef.current)?.focus();
@@ -201,6 +204,12 @@ export function CanvasLayersList({
   const add = (type: ShapeType) => {
     const shape = contentSize ? centredShape(defaultShape(type), contentSize) : defaultShape(type);
     apply({ shapes: [...shapes, shape], select: shapes.length });
+    // The new shape is selected on the stage: focus goes there (the brief), else its row.
+    requestAnimationFrame(() => {
+      const stage = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]');
+      if (stage) stage.focus({ preventScroll: true });
+      else document.getElementById(rowId(shapes.length))?.focus();
+    });
   };
 
   const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -268,7 +277,7 @@ export function CanvasLayersList({
   // listbox: an option holds no buttons, axe nested-interactive) lines up with them.
   const rowHeight = touch ? "h-11" : "h-9";
   return (
-    <Stack gap="2" data-slot="canvas-layers-list">
+    <Stack ref={rootRef} tabIndex={-1} gap="2" data-slot="canvas-layers-list" className="outline-none">
       <Flex align="center" justify="between" gap="2">
         <Text size="sm" weight="medium">
           {t("layersTitle")}
@@ -277,6 +286,7 @@ export function CanvasLayersList({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={addRef}
                 size="sm"
                 variant="outline"
                 className="gap-1 pointer-coarse:min-h-11"
@@ -313,7 +323,16 @@ export function CanvasLayersList({
               {t("pixelsMeta", { count: pixelsPainted })}
             </Text>
           </Stack>
-          <Button size="sm" variant="ghost" className="pointer-coarse:min-h-11" onClick={onClearPixels}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="pointer-coarse:min-h-11"
+            onClick={() => {
+              onClearPixels();
+              // The row goes with its pixels: focus goes to the list (FABLE-2708 must-fix 8).
+              setRefocus((p) => ({ index: null, n: (p?.n ?? 0) + 1 }));
+            }}
+          >
             {t("clearPixels")}
           </Button>
         </Flex>
@@ -403,6 +422,7 @@ export function CanvasLayersList({
                     <Stack gap="0.5" className="min-w-0 flex-1">
                       <Input
                         autoFocus
+                        onFocus={(e) => e.currentTarget.select()}
                         value={draft}
                         maxLength={60}
                         aria-label={t("renameLabel", { name })}

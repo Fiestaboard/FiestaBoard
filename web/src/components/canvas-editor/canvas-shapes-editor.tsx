@@ -160,7 +160,8 @@ export function defaultShape(type: ShapeType): CanvasShape {
     case "text":
       return { type, x: 0, y: 0, text: "HI", color: "#ffffff" };
     case "gradient":
-      return { type, from: "#000033", to: "#3366ff" };
+      // A place and a size, so it has handles and doesn't cover the canvas (FABLE-2708 nit 6).
+      return { type, x: 0, y: 0, w: 16, h: 8, from: "#000033", to: "#3366ff" };
   }
 }
 

@@ -111,10 +111,11 @@ function BoundField({
 }) {
   const t = useTranslations("canvasShapes");
   return (
-    <Stack gap="1" data-slot="canvas-bound-field">
+    <Stack gap="1" data-slot="canvas-bound-field" className="min-w-0">
       <Text size="xs">{label}</Text>
       <Flex align="center" gap="1.5" className="flex-wrap">
-        <Text size="xs" className="rounded bg-primary/15 px-1.5 py-0.5 font-mono">
+        {/* A long formula wraps inside its column, never over the next field (FABLE-2708 must-fix 10). */}
+        <Text size="xs" className="max-w-full min-w-0 rounded bg-primary/15 px-1.5 py-0.5 font-mono break-all">
           {expression}
         </Text>
         {now !== null && (
@@ -124,7 +125,13 @@ function BoundField({
         )}
       </Flex>
       <Flex gap="1">
-        <Button size="sm" variant="link" className="h-auto p-0 text-xs pointer-coarse:min-h-11" onClick={onEdit}>
+        <Button
+          size="sm"
+          variant="link"
+          data-slot="canvas-bound-edit"
+          className="h-auto p-0 text-xs pointer-coarse:min-h-11"
+          onClick={onEdit}
+        >
           {t("editFormula")}
         </Button>
         {onUnbind && (
@@ -176,8 +183,21 @@ export function CanvasShapeInspector({
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (focusTextSignal > 0) textRef.current?.focus();
+    if (focusTextSignal <= 0) return;
+    textRef.current?.focus();
+    // Typing replaces the starter text rather than landing before it.
+    textRef.current?.select();
   }, [focusTextSignal]);
+  // Where focus goes after an action removes the control that had it (FABLE-2708 must-fix 8):
+  // the field itself, or a bound field's Edit formula. Never <body>.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [focusField, setFocusField] = useState<{ field: string; n: number } | null>(null);
+  const focusOn = (field: string) => setFocusField((p) => ({ field, n: (p?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (!focusField) return;
+    const cell = rootRef.current?.querySelector<HTMLElement>(`[data-field="${focusField.field}"]`);
+    (cell?.querySelector<HTMLElement>("textarea, input") ?? cell?.querySelector<HTMLElement>('[data-slot="canvas-bound-edit"]'))?.focus();
+  }, [focusField]);
 
   const set = (field: string, value: unknown, options?: { key?: string; burstMs?: number }) => {
     const next = { ...record };
@@ -200,8 +220,18 @@ export function CanvasShapeInspector({
           label={label(field.name)}
           expression={value}
           now={now}
-          onEdit={() => setEditing((s) => new Set(s).add(field.name))}
-          onUnbind={now === null ? null : () => set(field.name, now)}
+          onEdit={() => {
+            setEditing((s) => new Set(s).add(field.name));
+            focusOn(field.name);
+          }}
+          onUnbind={
+            now === null
+              ? null
+              : () => {
+                  set(field.name, now);
+                  focusOn(field.name);
+                }
+          }
         />
       );
     }
@@ -231,6 +261,7 @@ export function CanvasShapeInspector({
                   return next;
                 });
                 set(field.name, field.name === "text" ? `${fieldText(value)}${expression}` : expression);
+                focusOn(field.name);
               }}
             />
           ) : undefined
@@ -325,7 +356,7 @@ export function CanvasShapeInspector({
   }
 
   return (
-    <Stack gap="3" data-slot="canvas-shape-inspector" data-index={index}>
+    <Stack ref={rootRef} gap="3" data-slot="canvas-shape-inspector" data-index={index}>
       {(title || touch) && (
         <Flex align="center" justify="between" gap="2">
           <Box className="min-w-0 truncate">{title}</Box>
@@ -358,11 +389,13 @@ export function CanvasShapeInspector({
           .filter((field) => field.name !== "font")
           .map((field) =>
             field.name === "text" ? (
-              <Box key={field.name} className="col-span-2">
+              <Box key={field.name} className="col-span-2" data-field={field.name}>
                 {fieldInput(field)}
               </Box>
             ) : (
-              <Box key={field.name}>{fieldInput(field)}</Box>
+              <Box key={field.name} className="min-w-0" data-field={field.name}>
+                {fieldInput(field)}
+              </Box>
             ),
           )}
       </Grid>
