@@ -153,6 +153,64 @@ test("1440px: Fit shows all 32 columns (at least 4×), the stage beside the canv
   await expect(toolbar.getByRole("button")).toHaveCount(7);
 });
 
+for (const [width, height] of [
+  [1280, 800],
+  [1440, 900],
+]) {
+  test(`${width}px: the Canvas panel's Row, Column, Rows and Columns read whole, side by side (FABLE-2706 must-fix 2)`, async ({
+    page,
+  }) => {
+    await openStage(page, width, height);
+    const panel = await box(page, '[data-testid="canvases-panel"]');
+    const fields = page.locator('[data-slot="canvas-area-fields"]');
+    await fields.scrollIntoViewIfNeeded();
+    const boxes: { x: number; y: number; width: number; height: number }[] = [];
+    for (const name of ["Row", "Column", "Rows", "Columns"]) {
+      const input = fields.getByLabel(name, { exact: true });
+      await expect(input).toHaveValue(/\d+/);
+      const b = (await input.boundingBox())!;
+      // Room for a two-digit value.
+      expect(b.width, name).toBeGreaterThanOrEqual(48);
+      boxes.push(b);
+    }
+    for (const button of await fields.getByRole("button").all()) boxes.push((await button.boundingBox())!);
+    for (const b of boxes) expect(b.x + b.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+    // Nothing overlaps anything else.
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, b] = [boxes[i], boxes[j]];
+        const overlap =
+          a.x < b.x + b.width - 0.5 &&
+          b.x < a.x + a.width - 0.5 &&
+          a.y < b.y + b.height - 0.5 &&
+          b.y < a.y + a.height - 0.5;
+        expect(overlap, `${i} and ${j}`).toBe(false);
+      }
+  });
+}
+
+test("1440px: a drag held at the stage's edge scrolls the stage (auto-inset)", async ({ page }) => {
+  await openStage(page, 1440, 900);
+  const stage = page.locator('[data-slot="canvas-stage-viewport"]');
+  // Select (which settles on Fit), then zoom in so the board is wider than the stage.
+  const first = await box(page, '[data-slot="canvas-stage-active"]');
+  await page.mouse.click(first.x + 20, first.y + 20);
+  await stage.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("+");
+  const active = await box(page, '[data-slot="canvas-stage-active"]');
+  const view = await box(page, '[data-slot="canvas-stage-viewport"]');
+  const startX = Math.max(view.x + 40, active.x + 20);
+  const startY = Math.max(view.y + 40, active.y + 20);
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(view.x + view.width - 6, startY, { steps: 8 });
+  const before = await stage.evaluate((el) => el.scrollLeft);
+  await page.waitForTimeout(600);
+  const after = await stage.evaluate((el) => el.scrollLeft);
+  await page.mouse.up();
+  expect(after).toBeGreaterThan(before);
+});
+
 test("1440px: a selected canvas shows its handles, grid and readout; axe finds nothing serious on the stage", async ({
   page,
 }) => {
@@ -242,7 +300,8 @@ for (const [width, height] of [
       const b = (await sheet.boundingBox())!;
       expect(b.y).toBeLessThanOrEqual(header.y + header.height + 1);
       expect(b.y + b.height).toBeGreaterThanOrEqual(bar.y - 1);
-      await expect(sheet.getByTestId("pixel-pad")).toBeVisible();
+      // The pad is on screen, not below the sheet's fold (FABLE-2706 must-fix 5).
+      await expect(sheet.getByTestId("pixel-pad")).toBeInViewport();
       await expectNoSeriousAxe(page, '[data-slot="canvas-interim-sheet"]');
       await sheet.getByRole("button", { name: "Back to the board" }).tap();
       await expect(sheet).toBeHidden();
@@ -259,6 +318,41 @@ for (const [width, height] of [
       await add.tap();
       await expect(page.locator('[data-slot="canvas-stage-active"]')).toBeVisible();
       await expect(page.locator('[data-slot="canvas-menu-pill"]')).toHaveText(/canvas1/);
+    });
+
+    test(`${width} × ${height}: with no canvas the board is readable and Undo takes a tap (FABLE-2706 must-fix 1)`, async ({
+      page,
+    }) => {
+      await openStage(page, width, height);
+      // Delete the last canvas from the canvas menu: the empty state comes back.
+      await page.locator('[data-slot="canvas-menu-pill"]').tap();
+      await page.getByRole("menuitem", { name: "Delete canvas" }).tap();
+      await expect(page.locator('[data-slot="canvas-stage-empty"]')).toBeVisible();
+      await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", "3");
+      // The board's text isn't under the empty state's card.
+      const card = await box(page, '[data-slot="canvas-stage-empty"]');
+      const board = await box(page, '[data-slot="canvas-stage-board"]');
+      expect(card.y).toBeGreaterThan(board.y + 8 * 3);
+      // Undo is on top, and a tap on it brings the canvas back.
+      const undo = page.locator('[data-slot="canvas-phone-shell"]').getByRole("button", { name: "Undo" });
+      const u = (await undo.boundingBox())!;
+      const hit = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
+        [u.x + u.width / 2, u.y + u.height / 2],
+      );
+      expect(hit).toBe("Undo");
+      await undo.tap();
+      await expect(page.locator('[data-slot="canvas-menu-pill"]')).toHaveText(/logo/);
+    });
+
+    test(`${width} × ${height}: the zoom pill names the board and zooms without a pinch`, async ({ page }) => {
+      await openStage(page, width, height);
+      const pill = page.locator('[data-slot="canvas-stage-zoom-pill"]');
+      const zoom = Number(await page.locator('[data-slot="canvas-stage"]').getAttribute("data-zoom"));
+      await expect(pill).toHaveText(`LED A · ${zoom}×`);
+      await pill.tap();
+      await page.getByRole("menuitem", { name: "Zoom out" }).tap();
+      await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", String(zoom - 1));
     });
   });
 }
