@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Skriv texten eller lägg till en variabel",
     "insertVariable": "Infoga en variabel",
     "done": "Klar",
-    "variablesTitle": "Variabler"
+    "variablesTitle": "Variabler",
+    "emptyCanvasHint": "En tom canvas. Börja med:"
   },
   "canvasShapes": {
     "layersTitle": "Lager",

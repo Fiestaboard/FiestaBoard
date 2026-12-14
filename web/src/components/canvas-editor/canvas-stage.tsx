@@ -263,6 +263,8 @@ export interface CanvasStageProps {
   editingTextIndex?: number | null;
   /** A pointer went down on the stage (the host commits a text being typed first). */
   onStagePress?: () => void;
+  /** B (3.16): shown on the active canvas while it is empty (no shapes, no pixels): its quick starts. */
+  emptyCanvasStarts?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -326,6 +328,7 @@ export function CanvasStage({
   onPlaceText,
   editingTextIndex = null,
   onStagePress,
+  emptyCanvasStarts,
   className,
   style,
 }: CanvasStageProps) {
@@ -647,7 +650,6 @@ export function CanvasStage({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-     
   }, []);
 
   // Auto-scroll while a drag is held at the stage's edge.
@@ -836,7 +838,9 @@ export function CanvasStage({
     // A text being typed is committed before anything else happens on the stage.
     onStagePress?.();
     // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
-    if ((e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
+    const chipHit = (e.target as HTMLElement).closest<HTMLElement>("[data-stage-chip]");
+    const throughChip = !!chipHit && isPlacing(tool) && chipHit.dataset.stageChip === active?.id;
+    if (!throughChip && (e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const viewport = viewportRef.current;
     if (tool === "pan" && viewport) {
@@ -1553,7 +1557,10 @@ export function CanvasStage({
           } else activate(canvas.id);
         }}
         className={cn(
-          "pointer-events-auto absolute h-6 rounded-md px-2 font-mono text-[11px] leading-none",
+          "absolute h-6 rounded-md px-2 font-mono text-[11px] leading-none",
+          // With a placing tool armed the active canvas's chip lets presses through: a draw or a
+          // text near its top-left corner lands on the canvas, not on the chip (B; FABLE-2708 nit 1).
+          isActive && isPlacing(tool) ? "pointer-events-none" : "pointer-events-auto",
           // A finger's 44 px target around a small chip.
           "pointer-coarse:h-11 pointer-coarse:bg-transparent pointer-coarse:px-1 pointer-coarse:shadow-none",
           isActive ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-background/80 text-foreground",
@@ -1865,6 +1872,30 @@ export function CanvasStage({
                         <Box className="size-4 rounded-full border-2 border-primary bg-background" />
                       </Box>
                     ))}
+                  {emptyCanvasStarts &&
+                    active &&
+                    state.activated &&
+                    canPlace &&
+                    !isPlacing(tool) &&
+                    !place &&
+                    storedShapes.length === 0 &&
+                    !(active.content?.pixels ?? []).some((row) => /[^.]/.test(row)) &&
+                    activeRect && (
+                      <Box
+                        data-slot="canvas-stage-empty-starts"
+                        className="pointer-events-auto absolute flex max-w-[90%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-lg bg-background/95 p-2 shadow-md"
+                        style={{
+                          left: (activeRect.x + activeRect.w / 2) * z,
+                          top: (activeRect.y + activeRect.h / 2) * z,
+                        }}
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <Text size="xs" tone="muted">
+                          {t("emptyCanvasHint")}
+                        </Text>
+                        {emptyCanvasStarts}
+                      </Box>
+                    )}
                   {hint && (
                     <Box
                       role="status"

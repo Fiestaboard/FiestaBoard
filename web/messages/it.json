@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Scrivi il testo o aggiungi una variabile",
     "insertVariable": "Inserisci una variabile",
     "done": "Fatto",
-    "variablesTitle": "Variabili"
+    "variablesTitle": "Variabili",
+    "emptyCanvasHint": "Una tela vuota. Inizia con:"
   },
   "canvasShapes": {
     "layersTitle": "Livelli",

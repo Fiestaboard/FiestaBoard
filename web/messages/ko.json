@@ -4792,7 +4792,8 @@
     "textPlaceholder": "텍스트를 입력하거나 변수를 추가하세요",
     "insertVariable": "변수 삽입",
     "done": "완료",
-    "variablesTitle": "변수"
+    "variablesTitle": "변수",
+    "emptyCanvasHint": "빈 캔버스입니다. 시작하기:"
   },
   "canvasShapes": {
     "layersTitle": "레이어",

@@ -44,6 +44,7 @@ function Stage({
   onPlaceText,
   editingTextIndex = null,
   state: startState = LEVEL1,
+  starts,
 }: {
   initial: Canvas[];
   spy?: (c: Canvas[]) => void;
@@ -54,6 +55,7 @@ function Stage({
   onPlaceText?: (id: string, at: { x: number; y: number }, color: string) => void;
   editingTextIndex?: number | null;
   state?: StageState;
+  starts?: React.ReactNode;
 }) {
   const [state, setState] = useState<StageState>(startState);
   const [tool, setTool] = useState<StageTool>(startTool);
@@ -86,6 +88,7 @@ function Stage({
             initialSize={{ width: 916, height: 560 }}
             onPlaceText={onPlaceText}
             editingTextIndex={editingTextIndex}
+            emptyCanvasStarts={starts}
           />
           <button type="button" data-testid="host-undo" onClick={hosted.onUndo}>
             Host undo
@@ -226,6 +229,21 @@ describe("drawing by dragging", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it("a press on the active canvas's chip draws there when a tool is armed", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([])]} spy={spy} tool="rect" />);
+    const chip = document.querySelector<HTMLElement>('[data-stage-chip="canvas1"]')!;
+    fireEvent.pointerDown(chip, {
+      clientX: at(1, 1)[0] * Z,
+      clientY: at(1, 1)[1] * Z,
+      pointerId: 1,
+      pointerType: "touch",
+      button: 0,
+    });
+    up(at(1, 1), "touch");
+    expect(shapesOf(last(spy))[0]).toMatchObject({ type: "rect", x: 1, y: 1 });
+  });
+
   it("a press outside the active canvas does not draw", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([BAR])]} spy={spy} tool="rect" />);
@@ -341,6 +359,22 @@ describe("the toolbar", () => {
     const onTool = vi.fn();
     render(<Stage initial={[canvas([], { source: "{{art.frame}}" })]} onTool={onTool} tool="rect" />);
     expect(onTool).toHaveBeenLastCalledWith("select");
+  });
+});
+
+describe("an empty canvas's quick starts on the stage (3.16)", () => {
+  const starts = () => document.querySelector('[data-slot="canvas-stage-empty-starts"]');
+  it("shows them on an empty canvas", () => {
+    render(<Stage initial={[canvas([])]} starts={<button type="button">Rectangle</button>} />);
+    expect(starts()).not.toBeNull();
+  });
+  it("hides them once the canvas has a shape", () => {
+    render(<Stage initial={[canvas([BAR])]} starts={<button type="button">Rectangle</button>} />);
+    expect(starts()).toBeNull();
+  });
+  it("hides them once a tool is armed (the next click places)", () => {
+    render(<Stage initial={[canvas([])]} tool="rect" starts={<button type="button">Rectangle</button>} />);
+    expect(starts()).toBeNull();
   });
 });
 

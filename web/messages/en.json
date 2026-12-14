@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Type the text, or add a variable",
     "insertVariable": "Insert a variable",
     "done": "Done",
-    "variablesTitle": "Variables"
+    "variablesTitle": "Variables",
+    "emptyCanvasHint": "An empty canvas. Start with:"
   },
   "canvasShapes": {
     "layersTitle": "Layers",

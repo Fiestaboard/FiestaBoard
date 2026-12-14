@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Metni yazın ya da bir değişken ekleyin",
     "insertVariable": "Değişken ekle",
     "done": "Bitti",
-    "variablesTitle": "Değişkenler"
+    "variablesTitle": "Değişkenler",
+    "emptyCanvasHint": "Boş bir tuval. Şununla başla:"
   },
   "canvasShapes": {
     "layersTitle": "Katmanlar",

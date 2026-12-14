@@ -37,7 +37,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { CanvasQuickStarts, type QuickStart } from "@/components/canvas-editor/canvas-quick-starts";
 import { defaultShape, SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasShape, StageShape } from "@/lib/api";
@@ -112,8 +111,6 @@ export interface CanvasLayersListProps {
   touch?: boolean;
   /** The content's size: "+ Add" puts a new shape in its middle. */
   contentSize?: readonly [number, number];
-  /** B: an empty canvas (no shapes, no pixels) offers its quick starts (3.16). */
-  onQuickStart?: (start: QuickStart) => void;
 }
 
 export function CanvasLayersList({
@@ -128,7 +125,6 @@ export function CanvasLayersList({
   editable = true,
   touch = false,
   contentSize,
-  onQuickStart,
 }: CanvasLayersListProps) {
   const t = useTranslations("canvasShapes");
   const tEditor = useTranslations("canvasEditor");
@@ -342,12 +338,9 @@ export function CanvasLayersList({
         </Flex>
       )}
       {shapes.length === 0 ? (
-        <Stack gap="2">
-          <Text size="xs" tone="muted">
-            {editable ? t("empty") : t("sourceNoShapes")}
-          </Text>
-          {editable && pixelsPainted === 0 && onQuickStart && <CanvasQuickStarts onStart={onQuickStart} />}
-        </Stack>
+        <Text size="xs" tone="muted">
+          {editable ? t("empty") : t("sourceNoShapes")}
+        </Text>
       ) : (
         <Flex gap="1" align="start">
           <Box

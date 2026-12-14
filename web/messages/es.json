@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Escribe el texto o añade una variable",
     "insertVariable": "Insertar una variable",
     "done": "Listo",
-    "variablesTitle": "Variables"
+    "variablesTitle": "Variables",
+    "emptyCanvasHint": "Un lienzo vacío. Empieza con:"
   },
   "canvasShapes": {
     "layersTitle": "Capas",

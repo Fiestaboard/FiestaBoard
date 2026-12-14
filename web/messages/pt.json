@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Digite o texto ou adicione uma variável",
     "insertVariable": "Inserir uma variável",
     "done": "Concluído",
-    "variablesTitle": "Variáveis"
+    "variablesTitle": "Variáveis",
+    "emptyCanvasHint": "Uma tela vazia. Comece com:"
   },
   "canvasShapes": {
     "layersTitle": "Camadas",

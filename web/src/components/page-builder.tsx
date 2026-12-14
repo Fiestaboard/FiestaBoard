@@ -4776,7 +4776,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       textEditIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
       onTextCommit={() => commitTextEdit()}
       textPickerSignal={textPickerSignal}
-      onQuickStart={(start) => quickStart(start)}
     />
   ) : null;
   const stageCanvas = canvases.find((c) => c.id === stage.activeId) ?? null;
@@ -4992,6 +4991,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onPlaceText={placeText}
         editingTextIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
         onStagePress={() => commitTextEdit("none")}
+        // Desktop (3.16): an empty canvas's quick starts on the canvas itself, in view (the phone has them in its row).
+        emptyCanvasStarts={touch ? undefined : <CanvasQuickStarts onStart={quickStart} />}
         // The prompt remembers the canvases it asked about: a change since makes it stale.
         onBoundPrompt={(prompt) => setBoundPrompt({ ...prompt, base: canvasesRef.current })}
         boundPrompt={boundPrompt}

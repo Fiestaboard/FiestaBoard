@@ -41,7 +41,6 @@ import {
 } from "@/components/canvas-editor/canvas-field-checks";
 import { CanvasLayersList, type LayerChange, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
-import { type QuickStart } from "@/components/canvas-editor/canvas-quick-starts";
 import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import {
   fieldProblemSentence,
@@ -203,8 +202,6 @@ interface CanvasesPanelProps {
   onTextCommit?: () => void;
   /** B: open the Text field's variable picker (the Variable quick start). */
   textPickerSignal?: number;
-  /** B: an empty canvas's quick starts (3.16). */
-  onQuickStart?: (start: QuickStart) => void;
 }
 
 export interface CanvasesPanelHandle {
@@ -252,7 +249,6 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     textEditIndex = null,
     onTextCommit,
     textPickerSignal = 0,
-    onQuickStart,
   },
   ref,
 ) {
@@ -555,7 +551,6 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   textEditIndex={isActive ? textEditIndex : null}
                   onTextCommit={onTextCommit}
                   textPickerSignal={textPickerSignal}
-                  onQuickStart={onQuickStart}
                   onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next, options) => {
@@ -599,7 +594,6 @@ interface CanvasEditorProps {
   textEditIndex: number | null;
   onTextCommit?: () => void;
   textPickerSignal: number;
-  onQuickStart?: (start: QuickStart) => void;
 }
 
 function CanvasEditor({
@@ -629,7 +623,6 @@ function CanvasEditor({
   textEditIndex,
   onTextCommit,
   textPickerSignal,
-  onQuickStart,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const tShapes = useTranslations("canvasShapes");
@@ -785,7 +778,6 @@ function CanvasEditor({
               pixels: (canvas.content?.pixels ?? []).map((row) => row.replace(/[^.]/g, ".")),
             })
           }
-          onQuickStart={onQuickStart}
         />
       )}
       {/* The selection's place is kept when the shape is deselected (its tallest height so

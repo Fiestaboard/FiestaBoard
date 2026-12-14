@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Saisissez le texte ou ajoutez une variable",
     "insertVariable": "Insérer une variable",
     "done": "Terminé",
-    "variablesTitle": "Variables"
+    "variablesTitle": "Variables",
+    "emptyCanvasHint": "Un canevas vide. Commencer par :"
   },
   "canvasShapes": {
     "layersTitle": "Calques",

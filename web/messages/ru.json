@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Введите текст или добавьте переменную",
     "insertVariable": "Вставить переменную",
     "done": "Готово",
-    "variablesTitle": "Переменные"
+    "variablesTitle": "Переменные",
+    "emptyCanvasHint": "Пустой холст. Начните с:"
   },
   "canvasShapes": {
     "layersTitle": "Слои",

@@ -4792,7 +4792,8 @@
     "textPlaceholder": "テキストを入力するか、変数を追加",
     "insertVariable": "変数を挿入",
     "done": "完了",
-    "variablesTitle": "変数"
+    "variablesTitle": "変数",
+    "emptyCanvasHint": "空のキャンバスです。はじめる："
   },
   "canvasShapes": {
     "layersTitle": "レイヤー",

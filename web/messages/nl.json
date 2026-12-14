@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Typ de tekst of voeg een variabele toe",
     "insertVariable": "Een variabele invoegen",
     "done": "Klaar",
-    "variablesTitle": "Variabelen"
+    "variablesTitle": "Variabelen",
+    "emptyCanvasHint": "Een leeg canvas. Begin met:"
   },
   "canvasShapes": {
     "layersTitle": "Lagen",

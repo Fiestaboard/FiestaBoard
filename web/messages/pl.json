@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Wpisz tekst albo dodaj zmienną",
     "insertVariable": "Wstaw zmienną",
     "done": "Gotowe",
-    "variablesTitle": "Zmienne"
+    "variablesTitle": "Zmienne",
+    "emptyCanvasHint": "Pusty obszar. Zacznij od:"
   },
   "canvasShapes": {
     "layersTitle": "Warstwy",

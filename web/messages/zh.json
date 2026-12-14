@@ -4792,7 +4792,8 @@
     "textPlaceholder": "输入文本，或添加变量",
     "insertVariable": "插入变量",
     "done": "完成",
-    "variablesTitle": "变量"
+    "variablesTitle": "变量",
+    "emptyCanvasHint": "空白画布。开始使用："
   },
   "canvasShapes": {
     "layersTitle": "图层",

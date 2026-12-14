@@ -4792,7 +4792,8 @@
     "textPlaceholder": "Text eingeben oder eine Variable einfügen",
     "insertVariable": "Variable einfügen",
     "done": "Fertig",
-    "variablesTitle": "Variablen"
+    "variablesTitle": "Variablen",
+    "emptyCanvasHint": "Ein leeres Canvas. Beginnen mit:"
   },
   "canvasShapes": {
     "layersTitle": "Ebenen",
