@@ -316,17 +316,18 @@ for (const [width, height] of [
   });
 }
 
-test("1440px: the Pixels row's Clear works right after painting on the pad (FABLE-2708 must-fix 3)", async ({
-  page,
-}) => {
+test("1440px: the Pixels row's Clear works right after painting (FABLE-2708 must-fix 3)", async ({ page }) => {
   await openStage(page, 1440, 900);
-  const pad = page.locator('[data-testid="pixel-pad"]:visible').first();
-  await pad.scrollIntoViewIfNeeded();
-  const p = (await pad.boundingBox())!;
-  await page.mouse.move(p.x + 20, p.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(p.x + 60, p.y + 20, { steps: 4 });
-  await page.mouse.up();
+  // C: painting is on the stage: B arms the brush, an arrow shows the pixel cursor, Space paints.
+  const stage = page.locator('[data-slot="canvas-stage-viewport"]');
+  await stage.focus();
+  await page.keyboard.press("b");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.down(" ");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.up(" ");
+  // Back to Select: the Pixels row is in Layers, the paint panel in the selection's place.
+  await page.keyboard.press("v");
   const row = page.locator('[data-slot="canvas-pixels-row"]');
   await expect(row).toBeVisible();
   await row.scrollIntoViewIfNeeded();

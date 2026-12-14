@@ -4,8 +4,8 @@
 // result as one step of the page's canvases history.
 
 import type { Canvas, CanvasContent } from "@/lib/api";
-import { encodePixels, floodFill, type PixelColor, type PixelGrid } from "@/lib/canvas-editing";
 import type { Point } from "@/lib/canvas-draw";
+import { encodePixels, floodFill, type PixelColor, type PixelGrid } from "@/lib/canvas-editing";
 
 /** The stage's paint tools (spec "Tools and modes"): B, E, G, I. */
 export type PaintTool = "brush" | "eraser" | "fill" | "picker";
@@ -67,13 +67,7 @@ export function paintGrid(grid: PixelGrid, points: readonly Point[], color: Pixe
 }
 
 /** A brush of *size* dragged from *from* to *to*: every pixel it passes over. */
-export function paintSegment(
-  grid: PixelGrid,
-  from: Point,
-  to: Point,
-  size: BrushSize,
-  color: PixelColor,
-): PixelGrid {
+export function paintSegment(grid: PixelGrid, from: Point, to: Point, size: BrushSize, color: PixelColor): PixelGrid {
   return paintGrid(
     grid,
     linePixels(from, to).flatMap((p) => brushPixels(p, size)),

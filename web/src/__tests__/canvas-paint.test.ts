@@ -95,7 +95,15 @@ describe("painting", () => {
 describe("fill", () => {
   it("fills the four-connected region", () => {
     // A red wall at column 1 keeps the right side unfilled; the diagonal gap doesn't leak.
-    let grid = paintGrid(blank(3, 3), [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 2 }], "#ff0000");
+    let grid = paintGrid(
+      blank(3, 3),
+      [
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 0, y: 2 },
+      ],
+      "#ff0000",
+    );
     grid = strokeFill(grid, { x: 0, y: 0 }, "#0000ff");
     expect(rows(grid)).toEqual(["br.", "br.", "r.."]);
   });
@@ -105,7 +113,14 @@ describe("fill", () => {
   });
 
   it("fills a transparent region inside a painted one", () => {
-    let grid = paintGrid(blank(3, 1), [{ x: 0, y: 0 }, { x: 2, y: 0 }], "#ff0000");
+    let grid = paintGrid(
+      blank(3, 1),
+      [
+        { x: 0, y: 0 },
+        { x: 2, y: 0 },
+      ],
+      "#ff0000",
+    );
     grid = strokeFill(grid, { x: 1, y: 0 }, "#0000ff");
     expect(rows(grid)).toEqual(["rbr"]);
   });
@@ -123,9 +138,9 @@ describe("pick colour", () => {
   });
 
   it("picks the shape's colour under a transparent pixel", () => {
-    expect(
-      pickColor(blank(4, 4), { x: 2, y: 2 }, [{ box: { x: 1, y: 1, w: 3, h: 3 }, color: "#00ff00" }]),
-    ).toBe("#00ff00");
+    expect(pickColor(blank(4, 4), { x: 2, y: 2 }, [{ box: { x: 1, y: 1, w: 3, h: 3 }, color: "#00ff00" }])).toBe(
+      "#00ff00",
+    );
   });
 
   it("picks the painted pixel over a shape (pixels are on top)", () => {
@@ -154,13 +169,24 @@ describe("committing a stroke", () => {
   });
 
   it("reuses the palette key of a colour already there", () => {
-    const grid = paintGrid(blank(2, 1), [{ x: 0, y: 0 }, { x: 1, y: 0 }], "#ff0000");
+    const grid = paintGrid(
+      blank(2, 1),
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      "#ff0000",
+    );
     const result = commitPaint(canvas({ size: [2, 1], palette: { z: "#ff0000" }, pixels: ["z."] }), grid, [2, 1]);
     expect(result).toEqual({ ok: true, content: { size: [2, 1], palette: { z: "#ff0000" }, pixels: ["zz"] } });
   });
 
   it("adds a new colour under a free key", () => {
-    const grid = paintGrid(decodePixels({ palette: { z: "#ff0000" }, pixels: ["z."] }, 2, 1), [{ x: 1, y: 0 }], "#0000ff");
+    const grid = paintGrid(
+      decodePixels({ palette: { z: "#ff0000" }, pixels: ["z."] }, 2, 1),
+      [{ x: 1, y: 0 }],
+      "#0000ff",
+    );
     const result = commitPaint(canvas({ size: [2, 1], palette: { z: "#ff0000" }, pixels: ["z."] }), grid, [2, 1]);
     expect(result.ok && result.content.pixels).toEqual(["za"]);
   });

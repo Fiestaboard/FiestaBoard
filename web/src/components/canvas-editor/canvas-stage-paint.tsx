@@ -10,22 +10,22 @@
 import { Box, Text } from "@fiestaboard/ui";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
-import type { Canvas } from "@/lib/api";
+import type { Canvas, StageShape } from "@/lib/api";
 import type { Point } from "@/lib/canvas-draw";
 import { decodePixels, MAX_PIXELS, type PixelColor, type PixelGrid } from "@/lib/canvas-editing";
 import {
-  type BrushSize,
   brushPixels,
+  type BrushSize,
   commitPaint,
   isPaintTool,
-  type PaintTool,
   paintGrid,
   paintSegment,
+  type PaintTool,
   pickColor,
   type PickShape,
   strokeFill,
 } from "@/lib/canvas-paint";
-import { contentRectToPanel, type StageMap, type StageShape } from "@/lib/canvas-stage-shapes";
+import { contentRectToPanel, type StageMap } from "@/lib/canvas-stage-shapes";
 
 export interface PaintSettings {
   /** The brush's colour, `#rrggbb`. */
@@ -115,11 +115,7 @@ export function useStagePaint({
   // answered the canvases as they were (or as first seen). Painted pixels that differ
   // from it are drawn in the overlay until the hub's next answer takes their place.
   const [rendered, setRendered] = useState<{ id: string; grid: PixelGrid } | null>(null);
-  if (
-    active &&
-    contentGrid &&
-    (rendered?.id !== active.id || (geometryFresh && rendered.grid !== contentGrid))
-  ) {
+  if (active && contentGrid && (rendered?.id !== active.id || (geometryFresh && rendered.grid !== contentGrid))) {
     setRendered({ id: active.id, grid: contentGrid });
   }
 
@@ -198,7 +194,13 @@ export function useStagePaint({
   const press = (
     pointerId: number,
     at: Point,
-    { shift, alt, touch, clientX, clientY }: { shift: boolean; alt: boolean; touch: boolean; clientX: number; clientY: number },
+    {
+      shift,
+      alt,
+      touch,
+      clientX,
+      clientY,
+    }: { shift: boolean; alt: boolean; touch: boolean; clientX: number; clientY: number },
   ): boolean => {
     if (!armed || !contentGrid || !isPaintTool(tool) || !inCanvas(at)) return false;
     setHover(null);
@@ -227,7 +229,11 @@ export function useStagePaint({
     if (current && current.pointerId === pointerId) {
       if (client && loupe) setLoupe({ at, ...client });
       if (tool === "fill" || sameCell(at, current.last)) return true;
-      setStroke({ ...current, grid: paintSegment(current.grid, current.last, at, paint.size, current.color), last: at });
+      setStroke({
+        ...current,
+        grid: paintSegment(current.grid, current.last, at, paint.size, current.color),
+        last: at,
+      });
       return true;
     }
     if (armed && !current) setHover(inCanvas(at) ? at : null);
@@ -256,7 +262,8 @@ export function useStagePaint({
   const leave = () => setHover(null);
 
   // ── Keyboard (5.11) ──────────────────────────────────────────────────────
-  const centre = (): Point => lastPainted.current ?? { x: Math.floor((width - 1) / 2), y: Math.floor((height - 1) / 2) };
+  const centre = (): Point =>
+    lastPainted.current ?? { x: Math.floor((width - 1) / 2), y: Math.floor((height - 1) / 2) };
   /** Paint (or erase, fill, pick) at *at* from the keyboard; a held Space joins a run. */
   const keyApply = (at: Point, which: PaintTool, runKey?: string) => {
     if (!contentGrid) return;
@@ -267,7 +274,9 @@ export function useStagePaint({
     const run = runRef.current;
     const base = run && runKey && run.key === runKey ? run.grid : contentGrid;
     const grid =
-      which === "fill" ? strokeFill(base, at, paint.color) : paintGrid(base, brushPixels(at, paint.size), toolColor(which));
+      which === "fill"
+        ? strokeFill(base, at, paint.color)
+        : paintGrid(base, brushPixels(at, paint.size), toolColor(which));
     const key = runKey ?? `stage-paint:${++paintSteps}`;
     if (commit(grid, key)) {
       lastPainted.current = at;
@@ -338,7 +347,8 @@ export function useStagePaint({
     if (!shown || !base) return [] as { x: number; y: number; color: PixelColor }[];
     const out: { x: number; y: number; color: PixelColor }[] = [];
     for (let y = 0; y < shown.length; y++)
-      for (let x = 0; x < shown[y].length; x++) if (shown[y][x] !== base[y]?.[x]) out.push({ x, y, color: shown[y][x] });
+      for (let x = 0; x < shown[y].length; x++)
+        if (shown[y][x] !== base[y]?.[x]) out.push({ x, y, color: shown[y][x] });
     return out;
   }, [shown, rendered, active?.id]);
 

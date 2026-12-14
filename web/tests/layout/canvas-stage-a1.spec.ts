@@ -297,20 +297,19 @@ for (const [width, height] of [
       await expectNoSeriousAxe(page, '[data-slot="canvas-phone-shell"]');
     });
 
-    test(`${width} × ${height}: Brush opens the pad as a full-height sheet over the stage, and closes back to it`, async ({
+    test(`${width} × ${height}: More › Source opens a full-height sheet over the stage, and closes back to it`, async ({
       page,
     }) => {
       await openStage(page, width, height);
       const header = await box(page, '[data-slot="canvas-phone-header"]');
       const bar = await box(page, '[data-slot="canvas-touch-bar"]');
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Brush" }).tap();
+      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "More" }).tap();
+      await page.getByRole("menuitem", { name: "Source" }).tap();
       const sheet = page.locator('[data-slot="canvas-interim-sheet"]');
       await expect(sheet).toBeVisible();
       const b = (await sheet.boundingBox())!;
       expect(b.y).toBeLessThanOrEqual(header.y + header.height + 1);
       expect(b.y + b.height).toBeGreaterThanOrEqual(bar.y - 1);
-      // The pad is on screen, not below the sheet's fold (FABLE-2706 must-fix 5).
-      await expect(sheet.getByTestId("pixel-pad")).toBeInViewport();
       await expectNoSeriousAxe(page, '[data-slot="canvas-interim-sheet"]');
       await sheet.getByRole("button", { name: "Back to the board" }).tap();
       await expect(sheet).toBeHidden();

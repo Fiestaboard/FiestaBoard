@@ -58,15 +58,15 @@ import {
 
 import type { BoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
 import { shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
+import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canvas-placement";
 import {
+  type PaintChange,
   PaintLoupe,
   PaintOverlay,
-  type PaintChange,
   type PaintSettings,
   pixelRect,
   useStagePaint,
 } from "@/components/canvas-editor/canvas-stage-paint";
-import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canvas-placement";
 import { useTranslations } from "@/i18n/translations";
 import type { Canvas, CanvasArea, CanvasGeometry, CanvasShape, StageRect, StageShape } from "@/lib/api";
 import { areaEdit } from "@/lib/canvas-area-edit";
@@ -532,6 +532,14 @@ export function CanvasStage({
     geometryFresh,
     shapes,
   });
+  // A paint tool armed: the canvas's and the shape's handles go, so a touch near an edge
+  // paints instead of catching a handle (their 44 px targets reach over the canvas).
+  const paintArmed = painter.armed;
+  useEffect(() => {
+    if (!paintArmed || (!state.selected && state.shapeIndex == null)) return;
+    onStateChange({ ...state, selected: false, shapeIndex: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the tool is armed
+  }, [paintArmed]);
   /** A client point relative to the stage's frame (where the loupe is placed). */
   const framePoint = (clientX: number, clientY: number) => {
     const rect = frameRef.current?.getBoundingClientRect();
@@ -789,8 +797,7 @@ export function CanvasStage({
   const paintColor = painter.readoutColor;
   const readout = useMemo(() => {
     // Painting: "x 105 y 6 · #ef5350" for the pixel under the pointer, finger or cursor (3.13).
-    if (paintAt)
-      return t("paintReadout", { x: paintAt.x, y: paintAt.y, color: paintColor ?? t("paintTransparent") });
+    if (paintAt) return t("paintReadout", { x: paintAt.x, y: paintAt.y, color: paintColor ?? t("paintTransparent") });
     // A draw: "Rectangle · x 4 y 2 · 12 × 6".
     if (drawing && drawingBox)
       return `${tEditor(`shapeTypes.${drawing.type}`)} · ${tShapes("readout", { x: drawingBox.x, y: drawingBox.y, w: drawingBox.w, h: drawingBox.h })}`;
@@ -935,7 +942,9 @@ export function CanvasStage({
     onStagePress?.();
     // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
     const chipHit = (e.target as HTMLElement).closest<HTMLElement>("[data-stage-chip]");
-    const throughChip = !!chipHit && isPlacing(tool) && chipHit.dataset.stageChip === active?.id;
+    // With a tool that draws or paints, the active canvas's own chip doesn't take the press:
+    // it sits over the canvas's top-left pixels (B; C).
+    const throughChip = !!chipHit && needsEditable(tool) && chipHit.dataset.stageChip === active?.id;
     if (!throughChip && (e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const viewport = viewportRef.current;
@@ -1867,7 +1876,11 @@ export function CanvasStage({
           </Box>
         </TooltipProvider>
       )}
-      <Box ref={frameRef} className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[#111]">
+      <Box
+        ref={frameRef}
+        data-slot="canvas-stage-frame"
+        className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[#111]"
+      >
         <Box
           ref={viewportRef}
           data-slot="canvas-stage-viewport"

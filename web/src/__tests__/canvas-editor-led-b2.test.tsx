@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
+import type { StageTool } from "@/components/canvas-editor/canvas-stage";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import type { Canvas, TemplateVariables } from "@/lib/api";
 import { api } from "@/lib/api";
@@ -207,13 +208,6 @@ describe("L8-7 · the form's words", () => {
     expect(del).not.toHaveAttribute("data-variant", "destructive");
     expect(screen.getByRole("group", { name: "Canvases" }).parentElement).toContainElement(del);
   });
-
-  it("names the pad's tools in words and says what Ctrl+Z undoes", () => {
-    render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
-    expect(screen.getByRole("button", { name: "Pick colour" })).toBeInTheDocument();
-    expect(screen.getByTestId("canvas-tool-rail")).toHaveAttribute("data-labelled", "");
-    expect(screen.getByText(/Ctrl\+Z undoes the last stroke|⌘Z undoes the last stroke/)).toBeInTheDocument();
-  });
 });
 
 describe("FOLLOWUPS-WAVE2 · the shrunken size comes back with the start", () => {
@@ -228,18 +222,17 @@ describe("FOLLOWUPS-WAVE2 · the shrunken size comes back with the start", () =>
   });
 });
 
-describe("FOLLOWUPS-WAVE2 · the panel's handle drives tabs and tools", () => {
-  it("showTab and selectTool switch the form's tab and the rail's tool", () => {
+describe("FOLLOWUPS-WAVE2 · the panel's handle opens Source", () => {
+  it("showTab opens the selected canvas's Source (painting is on the stage since C)", () => {
     const handle = createRef<CanvasesPanelHandle>();
     render(<Panel spy={vi.fn()} handle={handle} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
     act(() => handle.current!.showTab("source"));
-    expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
-    act(() => {
-      handle.current!.showTab("draw");
-      handle.current!.selectTool("eraser");
-    });
-    expect(screen.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "Eraser" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Source" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("activeId names the selected canvas", () => {
+    const handle = createRef<CanvasesPanelHandle>();
+    render(<Panel spy={vi.fn()} handle={handle} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
     expect(handle.current!.activeId()).toBe("sky");
   });
 });
@@ -250,21 +243,19 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
       activateCanvas: vi.fn(),
       add: vi.fn(),
       showTab: vi.fn(),
-      selectTool: vi.fn(),
       undo: vi.fn(),
       redo: vi.fn(),
       activeId: () => "sky",
     },
   });
 
-  it("Brush opens the interim sheet on the Draw tab and picks the brush", async () => {
-    const handle = controls();
-    const onOpenSheet = vi.fn();
+  // Canvas stage C (4.15): Brush paints on the board itself; no sheet covers it.
+  const bar = (tool: StageTool, onToolChange = vi.fn(), onOpenSheet = vi.fn()) =>
     render(
       <CanvasTouchBar
-        controls={handle}
-        tool="select"
-        onToolChange={vi.fn()}
+        controls={controls()}
+        tool={tool}
+        onToolChange={onToolChange}
         sheet={null}
         onOpenSheet={onOpenSheet}
         onAddCanvas={vi.fn()}
@@ -273,11 +264,36 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
         onToggleShapes={vi.fn()}
       />,
     );
+
+  it("Brush arms the brush on the board", async () => {
+    const onToolChange = vi.fn();
+    bar("select", onToolChange);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Brush" }));
+    expect(onToolChange).toHaveBeenLastCalledWith("brush");
+  });
+
+  it("Brush opens no sheet over the board", async () => {
+    const onOpenSheet = vi.fn();
+    bar("select", vi.fn(), onOpenSheet);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Brush" }));
+    expect(onOpenSheet).not.toHaveBeenCalledWith("draw", expect.anything());
+    expect(onOpenSheet).toHaveBeenLastCalledWith(null);
+  });
+
+  it("a second tap on Brush puts the brush down", async () => {
+    const onToolChange = vi.fn();
+    bar("brush", onToolChange);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Brush" }));
+    expect(onToolChange).toHaveBeenLastCalledWith("select");
+  });
+
+  it("More holds Eraser, Fill and Pick colour", async () => {
+    const onToolChange = vi.fn();
+    bar("brush", onToolChange);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Brush" }));
-    expect(onOpenSheet).toHaveBeenLastCalledWith("draw", "brush");
-    expect(handle.current.showTab).toHaveBeenCalledWith("draw");
-    expect(handle.current.selectTool).toHaveBeenCalledWith("brush");
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Fill" }));
+    expect(onToolChange).toHaveBeenLastCalledWith("fill");
   });
 
   it("Select is the stage's tool: it closes a sheet and marks itself pressed", async () => {
@@ -339,34 +355,38 @@ describe("FABLE-2702 · placement scans cells, rows first, as the board draws th
   });
 });
 
-function paintStroke() {
-  const pad = screen.getByTestId("pixel-pad");
-  fireEvent.pointerDown(pad, { clientX: 1, clientY: 1, pointerId: 1 });
-  fireEvent.pointerMove(pad, { clientX: 9, clientY: 1, pointerId: 1 });
-  fireEvent.pointerUp(pad, { pointerId: 1 });
+/** One canvases edit from the form: the area a row down (painting is on the stage since C). */
+function stepRow() {
+  fireEvent.click(screen.getByRole("button", { name: "Increase Row" }));
 }
 
 describe("FABLE-2702 · Ctrl+Z on the canvas surface is the canvas's", () => {
-  it("stroke, click Eraser, Ctrl+Z: the stroke is gone and the key goes no further", () => {
+  it("an edit, then Ctrl+Z on a form control: the edit is gone and the key goes no further", () => {
     const spy = vi.fn();
     const outside = vi.fn();
     window.addEventListener("keydown", outside);
     try {
       render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
-      paintStroke();
-      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).toMatch(/[^.]/);
-      const eraser = screen.getByRole("button", { name: "Eraser" });
-      fireEvent.click(eraser);
-      eraser.focus();
-      expect(fireEvent.keyDown(eraser, { key: "z", ctrlKey: true })).toBe(false);
-      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).not.toMatch(/[^.]/);
+      stepRow();
+      expect(spy.mock.calls.at(-1)![0][0].area.row).toBe(2);
+      const step = screen.getByRole("button", { name: "Increase Row" });
+      step.focus();
+      expect(fireEvent.keyDown(step, { key: "z", ctrlKey: true })).toBe(false);
+      expect(spy.mock.calls.at(-1)![0][0].area.row).toBe(1);
       expect(outside).not.toHaveBeenCalled();
-      // Ctrl+Shift+Z redoes it from the same place.
-      fireEvent.keyDown(eraser, { key: "z", ctrlKey: true, shiftKey: true });
-      expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).toMatch(/[^.]/);
     } finally {
       window.removeEventListener("keydown", outside);
     }
+  });
+
+  it("Ctrl+Shift+Z on a form control redoes the edit", () => {
+    const spy = vi.fn();
+    render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
+    stepRow();
+    const step = screen.getByRole("button", { name: "Increase Row" });
+    fireEvent.keyDown(step, { key: "z", ctrlKey: true });
+    fireEvent.keyDown(step, { key: "z", ctrlKey: true, shiftKey: true });
+    expect(spy.mock.calls.at(-1)![0][0].area.row).toBe(2);
   });
 
   it("leaves Ctrl+Z in the Name field to the field", () => {
@@ -375,13 +395,13 @@ describe("FABLE-2702 · Ctrl+Z on the canvas surface is the canvas's", () => {
     expect(fireEvent.keyDown(name, { key: "z", ctrlKey: true })).toBe(true);
   });
 
-  it("handle.undo takes back the selected canvas's last stroke", () => {
+  it("handle.undo takes back the last canvases edit", () => {
     const handle = createRef<CanvasesPanelHandle>();
     const spy = vi.fn();
     render(<Panel spy={spy} handle={handle} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} />);
-    paintStroke();
+    stepRow();
     act(() => handle.current!.undo());
-    expect(spy.mock.calls.at(-1)![0][0].content.pixels.join("")).not.toMatch(/[^.]/);
+    expect(spy.mock.calls.at(-1)![0][0].area.row).toBe(1);
   });
 });
 

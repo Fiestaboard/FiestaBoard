@@ -20,7 +20,15 @@ const Z = 4;
 const at = (x: number, y: number): [number, number] => [12 + x + 0.5, 24 + y + 0.5];
 
 function canvas(content: Canvas["content"] = { shapes: [] }, patch: Partial<Canvas> = {}): Canvas {
-  return { id: "canvas1", area: { row: 4, col: 3, rows: 7, cols: 20 }, bleed: [], scale: 1, text: "hide", content, ...patch };
+  return {
+    id: "canvas1",
+    area: { row: 4, col: 3, rows: 7, cols: 20 },
+    bleed: [],
+    scale: 1,
+    text: "hide",
+    content,
+    ...patch,
+  };
 }
 
 const LEVEL1: StageState = { activeId: "canvas1", selected: false, activated: true };
@@ -35,6 +43,8 @@ interface StageProps {
   onTool?: (tool: StageTool) => void;
   onPaint?: (change: { color?: string; size?: BrushSize }) => void;
   geometryFresh?: boolean;
+  state?: StageState;
+  onState?: (s: StageState) => void;
 }
 
 function Stage({
@@ -47,8 +57,10 @@ function Stage({
   onTool,
   onPaint,
   geometryFresh = true,
+  state: startState = LEVEL1,
+  onState,
 }: StageProps) {
-  const [state, setState] = useState<StageState>(LEVEL1);
+  const [state, setState] = useState<StageState>(startState);
   const [tool, setTool] = useState<StageTool>(startTool);
   const [paint, setPaint] = useState<{ color: string; size: BrushSize }>({ color: startColor, size: startSize });
   return (
@@ -59,7 +71,10 @@ function Stage({
             board={BOARD}
             canvases={hosted.canvases}
             state={state}
-            onStateChange={setState}
+            onStateChange={(next) => {
+              onState?.(next);
+              setState(next);
+            }}
             onCanvasesChange={hosted.onChange}
             renderBoard={(zoom) => <div data-testid="board" data-zoom={zoom} />}
             templateLines={[]}
@@ -156,7 +171,11 @@ describe("Brush", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas()]} spy={spy} size={2} />);
     stroke([at(4, 4)]);
-    expect(pixelsOf(last(spy)).slice(4, 6).map((row) => row.slice(3, 7))).toEqual([".aa.", ".aa."]);
+    expect(
+      pixelsOf(last(spy))
+        .slice(4, 6)
+        .map((row) => row.slice(3, 7)),
+    ).toEqual([".aa.", ".aa."]);
   });
 
   it("a stroke that leaves the canvas and comes back paints only on the canvas", () => {
@@ -221,7 +240,13 @@ describe("one stroke is one step", () => {
 describe("Eraser", () => {
   it("writes transparent", () => {
     const spy = vi.fn();
-    render(<Stage initial={[canvas({ size: [119, 55], palette: { a: "#ff0000" }, pixels: ["aaa"] })]} spy={spy} tool="eraser" />);
+    render(
+      <Stage
+        initial={[canvas({ size: [119, 55], palette: { a: "#ff0000" }, pixels: ["aaa"] })]}
+        spy={spy}
+        tool="eraser"
+      />,
+    );
     stroke([at(1, 0)]);
     expect(pixelsOf(last(spy))[0].slice(0, 3)).toBe("a.a");
   });
@@ -512,7 +537,12 @@ describe("keyboard pixel cursor (5.11)", () => {
   it("X erases the cursor's pixel", () => {
     const spy = vi.fn();
     const row = ".".repeat(60) + "a";
-    render(<Stage initial={[canvas({ size: [119, 55], palette: { a: "#ff0000" }, pixels: [...Array(27).fill(""), row] })]} spy={spy} />);
+    render(
+      <Stage
+        initial={[canvas({ size: [119, 55], palette: { a: "#ff0000" }, pixels: [...Array(27).fill(""), row] })]}
+        spy={spy}
+      />,
+    );
     key("ArrowRight");
     key("x");
     expect(spy).toHaveBeenCalled();
@@ -551,6 +581,46 @@ describe("the zoom holds", () => {
     up(at(1, 1), "touch", 1);
     up(at(30, 20), "touch", 2);
     expect(root().dataset.zoom).toBe(String(Z));
+  });
+});
+
+describe("handles give way to the brush", () => {
+  it("arming a paint tool puts a selected canvas's handles away", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas()]} tool="select" state={{ ...LEVEL1, selected: true }} onState={onState} />);
+    key("b");
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ selected: false }));
+  });
+
+  it("arming a paint tool puts a selected shape's handles away", () => {
+    const onState = vi.fn();
+    const rect: CanvasShape = { type: "rect", x: 10, y: 10, w: 5, h: 5, fill: "#abcdef" };
+    render(
+      <Stage
+        initial={[canvas({ shapes: [rect] })]}
+        tool="select"
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        onState={onState}
+      />,
+    );
+    key("b");
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: null }));
+  });
+
+  it("a touch on the active canvas's own chip paints the pixel under it", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} touch />);
+    const chip = document.querySelector<HTMLElement>('[data-stage-chip="canvas1"]')!;
+    fireEvent.pointerDown(chip, ev(at(1, 1), "touch", 1));
+    fireEvent.pointerUp(viewport(), ev(at(1, 1), "touch", 1));
+    expect(colorAt(last(spy), 1, 1)).toBe("#ff0000");
+  });
+
+  it("a touch near a selected canvas's edge paints, once the brush is armed", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} touch tool="brush" state={{ ...LEVEL1, selected: true }} />);
+    stroke([at(1, 1)], "touch");
+    expect(colorAt(last(spy), 1, 1)).toBe("#ff0000");
   });
 });
 

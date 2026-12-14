@@ -202,10 +202,23 @@ for (const [width, height] of [
   [1440, 900],
   [1280, 800],
 ]) {
-  test(`${width}px: the toolbar is Select · Rectangle · Ellipse · Line · Text · Pan`, async ({ page }) => {
+  test(`${width}px: the toolbar is Select · Rectangle · Ellipse · Line · Text, then C's paint tools, then Pan`, async ({
+    page,
+  }) => {
     await openStage(page, width, height);
     const tools = page.locator('[data-slot="canvas-stage-toolbar"] [data-stage-tool]');
-    await expect(tools).toHaveText(["Select", "Rectangle", "Ellipse", "Line", "Text", "Pan"]);
+    await expect(tools).toHaveText([
+      "Select",
+      "Rectangle",
+      "Ellipse",
+      "Line",
+      "Text",
+      "Brush",
+      "Eraser",
+      "Fill",
+      "Pick colour",
+      "Pan",
+    ]);
   });
 
   test(`${width}px: a mouse drag with Rectangle stores a 12 by 6 rectangle`, async ({ page }) => {
