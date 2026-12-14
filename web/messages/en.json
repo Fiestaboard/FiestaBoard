@@ -4796,7 +4796,17 @@
     "insertVariable": "Insert a variable",
     "done": "Done",
     "variablesTitle": "Variables",
-    "emptyCanvasHint": "An empty canvas. Start with:"
+    "emptyCanvasHint": "An empty canvas. Start with:",
+    "toolBrush": "Brush",
+    "toolEraser": "Eraser",
+    "toolFill": "Fill",
+    "toolPicker": "Pick colour",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "transparent",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "Painted {count} pixels",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "Nothing to pick: that pixel is transparent."
   },
   "canvasShapes": {
     "layersTitle": "Layers",
