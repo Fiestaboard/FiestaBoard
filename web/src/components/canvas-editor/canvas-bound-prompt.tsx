@@ -22,6 +22,23 @@ export interface BoundPrompt {
   next: CanvasShape;
   /** Each bound field's formula and its value today. */
   formulas: Record<string, { expression: string; now: number | null }>;
+  /** The canvases the prompt was asked about: any change since makes it stale. */
+  base?: unknown;
+}
+
+/**
+ * Whether *prompt* still applies: nothing changed the canvases since it was asked,
+ * and its shape is still the selected one. A stale prompt must not write
+ * `next` at `index`, which may be another shape by now (FABLE-2708 must-fix 2).
+ */
+export function promptApplies(
+  prompt: BoundPrompt,
+  canvases: unknown,
+  selection: { activeId: string | null; shapeIndex?: number | null },
+): boolean {
+  return (
+    canvases === prompt.base && selection.activeId === prompt.canvasId && (selection.shapeIndex ?? null) === prompt.index
+  );
 }
 
 export function CanvasBoundPrompt({

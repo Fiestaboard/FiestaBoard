@@ -106,7 +106,7 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
-import { type BoundPrompt, CanvasBoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
+import { type BoundPrompt, CanvasBoundPrompt, promptApplies } from "@/components/canvas-editor/canvas-bound-prompt";
 import { CanvasLayersList, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { CanvasPhoneShell } from "@/components/canvas-editor/canvas-phone-shell";
 import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
@@ -3469,6 +3469,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [pixelBoard, canvasesSurface]);
+  // A prompt goes when the canvases or the selection change under it: it answers for
+  // one shape as it was, never for whatever shape now sits at its index.
+  useEffect(() => {
+    if (boundPrompt && !promptApplies(boundPrompt, canvases, stage)) setBoundPrompt(null);
+  }, [boundPrompt, canvases, stage]);
   useEffect(() => {
     if (keepInspectorExpanded.current) keepInspectorExpanded.current = false;
     else setInspectorExpanded(false);
@@ -4797,7 +4802,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const unbindPrompt = () => {
     const prompt = boundPrompt;
     setBoundPrompt(null);
-    if (!prompt) return;
+    // Only for the shape it asked about, as it was (FABLE-2708 must-fix 2).
+    if (!prompt || !promptApplies(prompt, canvasesRef.current, stageRef.current)) return;
     commitCanvases(
       canvasesRef.current.map((c) => {
         if (c.id !== prompt.canvasId || !c.content?.shapes) return c;
@@ -4867,7 +4873,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           setInspectorExpanded(true);
           setEditTextSignal((n) => n + 1);
         }}
-        onBoundPrompt={setBoundPrompt}
+        // The prompt remembers the canvases it asked about: a change since makes it stale.
+        onBoundPrompt={(prompt) => setBoundPrompt({ ...prompt, base: canvasesRef.current })}
         boundPrompt={boundPrompt}
         overlayPrompt={
           !touch && boundPrompt ? (

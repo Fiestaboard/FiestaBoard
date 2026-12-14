@@ -268,6 +268,141 @@ describe("PageBuilder — pixel canvases", () => {
       );
     });
 
+    // FABLE-2708: the bound-value prompt, the request_seq guard and a stage gesture,
+    // all on the page's real history (commitCanvases / restoreCanvases).
+    describe("canvas stage A2 on the page's history", () => {
+      const BOUND = { type: "rect" as const, x: "{{a.x}}", y: 1, w: 2, h: 2, fill: "#ff0000" };
+      const PLAIN = { type: "rect" as const, x: 4, y: 4, w: 6, h: 4, fill: "#00ff00", name: "Green block" };
+      /** The hub's answer: geometry for every shape, echoing (or not) the request's sequence. */
+      function hubWithGeometry(echo: (seq: number) => number = (seq) => seq) {
+        vi.mocked(api.renderTemplate).mockImplementation(async (...args: unknown[]) => {
+          const canvases = (args[7] as typeof SKY[] | undefined) ?? [];
+          const opts = args[8] as { requestSeq?: number } | undefined;
+          const shapes = canvases[0]?.content?.shapes ?? [];
+          return {
+            rendered: "Hello there",
+            lines: ["Hello there"],
+            line_count: 1,
+            layers: [LAYER],
+            canvas_issues: [],
+            ...(opts?.requestSeq != null && {
+              request_seq: echo(opts.requestSeq),
+              canvas_geometry: [
+                {
+                  canvas_id: "sky",
+                  bleed: [],
+                  placement: { x: 0, y: 0, width: 24, height: 16, scale: 1 },
+                  content_from: "content" as const,
+                  content_size: [24, 16] as [number, number],
+                  fit: { x: 0, y: 0, width: 24, height: 16 },
+                  factor: { x: 1, y: 1 },
+                  shapes: shapes.map((shape: Record<string, unknown>, index: number) => {
+                    const x = typeof shape.x === "number" ? shape.x : 5;
+                    const y = shape.y as number;
+                    return {
+                      index,
+                      instance: null,
+                      type: "rect" as const,
+                      values: { x, y, w: shape.w as number, h: shape.h as number },
+                      box: { x, y, w: shape.w as number, h: shape.h as number },
+                      clipped: false,
+                      filled: true,
+                      stroked: false,
+                      skipped: null,
+                    };
+                  }),
+                },
+              ],
+            }),
+          };
+        });
+      }
+      const withShapes = (...shapes: object[]) =>
+        vi.mocked(api.getPage).mockResolvedValue({
+          ...PIXOO_PAGE,
+          canvases: [{ ...SKY, content: { ...SKY.content, shapes } }],
+        } as Page);
+      const lastShapes = () => (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as Record<string, unknown>[];
+      const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+      async function openWithBound(user: ReturnType<typeof userEvent.setup>) {
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        await user.click(await screen.findByText("Rectangle · {{a.x}}"));
+        // The hub's geometry has arrived: the bound shape's row says where it is now.
+        await screen.findByText(/x 5, y 1, 2 by 2/);
+        act(() => viewport().focus());
+        fireEvent.keyDown(viewport(), { key: "ArrowRight" });
+        return screen.findByRole("alertdialog");
+      }
+
+      it("Unbind and set writes the number it shows", async () => {
+        hubWithGeometry();
+        withShapes(BOUND, PLAIN);
+        const user = userEvent.setup();
+        const prompt = await openWithBound(user);
+        await user.click(within(prompt).getByRole("button", { name: "Unbind and set to 6" }));
+        await waitFor(() => expect(lastShapes()[0]).toMatchObject({ x: 6 }));
+      });
+
+      it("Keep the formula leaves it and closes the prompt", async () => {
+        hubWithGeometry();
+        withShapes(BOUND, PLAIN);
+        const user = userEvent.setup();
+        const prompt = await openWithBound(user);
+        await user.click(within(prompt).getByRole("button", { name: "Keep the formula" }));
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        expect(lastShapes()[0]).toMatchObject({ x: "{{a.x}}" });
+      });
+
+      it("a prompt goes when the shapes change under it, and writes nothing", async () => {
+        hubWithGeometry();
+        withShapes(BOUND, PLAIN);
+        const user = userEvent.setup();
+        await openWithBound(user);
+        await user.click(screen.getByRole("button", { name: "Green block: more actions" }));
+        await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+        await waitFor(() => expect(lastShapes()).toEqual([BOUND]));
+      });
+
+      it("drops an answer for an older request (request_seq)", async () => {
+        hubWithGeometry((seq) => seq - 1);
+        withShapes(BOUND);
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        await screen.findByText("Rectangle · {{a.x}}");
+        await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[8]).toMatchObject({ includeGeometry: true }));
+        await act(() => new Promise((r) => setTimeout(r, 400)));
+        // Never adopted: the bound shape has no box, so its row says no position.
+        expect(screen.queryByText(/x 5, y 1, 2 by 2/)).toBeNull();
+      });
+
+      it("a stage drag is one step on the page's history, and Undo brings back the shape and its selection", async () => {
+        hubWithGeometry();
+        withShapes(PLAIN);
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        await user.click(await screen.findByText("Green block"));
+        await screen.findByText(/x 4, y 4, 6 by 4/);
+        const z = Number(document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!.dataset.zoom);
+        const at = (x: number, y: number) => ({ clientX: x * z, clientY: y * z, pointerId: 1, pointerType: "mouse", button: 0 });
+        fireEvent.pointerDown(viewport(), at(7, 6));
+        fireEvent.pointerMove(viewport(), at(9, 6));
+        fireEvent.pointerMove(viewport(), at(10, 6));
+        fireEvent.pointerUp(viewport(), at(10, 6));
+        await waitFor(() => expect(lastShapes()[0]).toMatchObject({ x: 7, y: 4 }));
+        // Select nothing, then Undo: the moved shape comes back selected.
+        fireEvent.keyDown(viewport(), { key: "Escape" });
+        await user.click(
+          within(screen.getByRole("toolbar", { name: "Canvas stage tools" })).getByRole("button", { name: "Undo" }),
+        );
+        await waitFor(() => expect(lastShapes()[0]).toMatchObject({ x: 4, y: 4 }));
+        expect(document.querySelector('[data-slot="canvas-shape-inspector"]')).toHaveAttribute("data-index", "0");
+      });
+    });
+
     // L8-3 (498:81611): a click in Text selects in place; Enter, Space and a
     // double-click open it. (Contract change: a single click used to open it.)
     it("selects a canvas in place with a click: Text stays, the caret stays, the region is marked", async () => {
