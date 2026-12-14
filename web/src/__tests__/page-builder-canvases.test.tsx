@@ -808,6 +808,18 @@ describe("PageBuilder — pixel canvases", () => {
       });
     });
 
+    // 3.16 (FABLE-2706 nit 8): the panel's Add canvas opens the new canvas selected on the stage.
+    it("opens a canvas added from the panel selected on the stage", async () => {
+      vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }));
+      await user.click(await screen.findByRole("button", { name: "Add canvas" }, { timeout: 5000 }));
+      await waitFor(() =>
+        expect(document.querySelector('[data-slot="canvas-stage"]')).toHaveAttribute("data-selected"),
+      );
+    });
+
     it("adds a canvas and saves it with the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
       vi.mocked(api.updatePage).mockResolvedValue({ page: PIXOO_PAGE, incompatible_references: [] });
