@@ -325,8 +325,12 @@ for (const [width, height] of [
     await viewport.focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press("+");
     await page.keyboard.press("b");
+    // From the top, with room below: a browser pages a focused scroller down on Space.
+    await viewport.evaluate((el) => el.scrollTo(0, 0));
+    expect(await viewport.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
     const before = await viewport.evaluate((el) => el.scrollTop);
     await page.keyboard.press(" ");
+    await page.waitForTimeout(300);
     expect(await viewport.evaluate((el) => el.scrollTop)).toBe(before);
   });
 
