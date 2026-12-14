@@ -528,7 +528,9 @@ export function PixelPad({ grid, tool, color, zoom, showGrid, onChange, onPick, 
       <Text id={hintId} size="xs" tone="muted">
         {t("padHint")}
       </Text>
-      <Text size="xs" tone="muted" aria-live="polite" data-testid="pixel-pad-cursor">
+      {/* Its line stays when the pad loses focus: collapsing it moved everything below
+          between a press and its release, so a click there missed (FABLE-2708 must-fix 3). */}
+      <Text size="xs" tone="muted" aria-live="polite" data-testid="pixel-pad-cursor" className="min-h-4">
         {cursor ? t("padCursor", { x: cursor.x + 1, y: cursor.y + 1, color: cursorColor ?? t("transparent") }) : ""}
       </Text>
     </Stack>

@@ -453,6 +453,12 @@ function StepButton({
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
+  // A hold repeats with the latest step, which reads the value as it is now
+  // (a step made from the press's render wrote the same number each time).
+  const latest = useRef(onStep);
+  useEffect(() => {
+    latest.current = onStep;
+  });
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -478,7 +484,7 @@ function StepButton({
         stop();
         const repeat = () => {
           held.current = true;
-          onStep();
+          latest.current();
           timer.current = setTimeout(repeat, 90);
         };
         timer.current = setTimeout(repeat, 450);
