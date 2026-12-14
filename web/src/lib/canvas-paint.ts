@@ -5,7 +5,7 @@
 
 import type { Canvas, CanvasContent } from "@/lib/api";
 import type { Point } from "@/lib/canvas-draw";
-import { encodePixels, floodFill, type PixelColor, type PixelGrid } from "@/lib/canvas-editing";
+import { encodePixels, floodFill, MAX_PIXELS, type PixelColor, type PixelGrid } from "@/lib/canvas-editing";
 
 /** The stage's paint tools (spec "Tools and modes"): B, E, G, I. */
 export type PaintTool = "brush" | "eraser" | "fill" | "picker";
@@ -107,7 +107,10 @@ export type PaintCommit = { ok: true; content: CanvasContent } | { ok: false; re
 /**
  * *canvas*'s content with *grid* as its pixels: palette keys are reused, new
  * colours get free keys, and a canvas with no `size` gets *size* (the first
- * paint pins it, as the pad did). More than 62 colours is refused.
+ * paint pins it, as the pad did) — unless *size* is past the hub's 128 × 128
+ * content limit: such a canvas keeps no `size`, so the hub draws its content
+ * 1:1 at the canvas's own size and its first 128 columns and rows can be
+ * painted (FABLE-2712 must-fix 1). More than 62 colours is refused.
  */
 export function commitPaint(canvas: Canvas, grid: PixelGrid, size: readonly [number, number]): PaintCommit {
   const content = canvas.content ?? {};
@@ -116,7 +119,8 @@ export function commitPaint(canvas: Canvas, grid: PixelGrid, size: readonly [num
   );
   try {
     const { palette, pixels } = encodePixels(grid, content.palette ?? {}, references);
-    return { ok: true, content: { ...content, size: content.size ?? [size[0], size[1]], palette, pixels } };
+    const pin = !content.size && size[0] <= MAX_PIXELS && size[1] <= MAX_PIXELS;
+    return { ok: true, content: { ...content, ...(pin && { size: [size[0], size[1]] }), palette, pixels } };
   } catch {
     return { ok: false, reason: "tooManyColors" };
   }

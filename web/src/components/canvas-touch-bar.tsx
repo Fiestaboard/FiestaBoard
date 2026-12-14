@@ -165,7 +165,8 @@ export function CanvasTouchBar({
         <Brush aria-hidden="true" />,
         t("canvasBrush"),
         brush,
-        !sheet && painting,
+        // Pressed for the brush only: Eraser, Fill and Pick colour mark More (FABLE-2712 nit 9).
+        !sheet && tool === "brush",
         !hasCanvas || !canPlace,
       )}
       {item(

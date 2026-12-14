@@ -282,6 +282,54 @@ for (const [width, height] of [
     await expect(readout(page)).toBeInViewport();
   });
 
+  // FABLE-2712 must-fix 2: the view follows the keyboard pixel cursor (never zooming).
+  test(`${width}px: the stage scrolls to keep the keyboard pixel cursor in view`, async ({ page }) => {
+    await openStage(page, width, height);
+    const viewport = page.locator('[data-slot="canvas-stage-viewport"]');
+    await viewport.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("+");
+    const z = await zoom(page);
+    await viewport.evaluate((el) => el.scrollTo(el.scrollWidth, el.scrollHeight));
+    await page.keyboard.press("b");
+    for (let i = 0; i < 60; i++) await page.keyboard.press("ArrowLeft");
+    for (let i = 0; i < 30; i++) await page.keyboard.press("ArrowUp");
+    const cursor = page.locator('[data-slot="canvas-stage-paint-cursor"]');
+    await expect(cursor).toHaveAttribute("data-pixel", "0,0");
+    const frame = (await page.locator('[data-slot="canvas-stage-frame"]').boundingBox())!;
+    const c = (await cursor.boundingBox())!;
+    expect(c.x).toBeGreaterThanOrEqual(frame.x);
+    expect(c.y).toBeGreaterThanOrEqual(frame.y);
+    expect(c.x + c.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(c.y + c.height).toBeLessThanOrEqual(frame.y + frame.height);
+    expect(await zoom(page)).toBe(z);
+  });
+
+  // FABLE-2712 must-fix 3: Space+drag pans; it never paints, and Space never scrolls the stage.
+  test(`${width}px: Space held with a drag paints nothing`, async ({ page }) => {
+    await openStage(page, width, height);
+    await page.locator('[data-stage-tool="brush"]').click();
+    const from = await inLogo(page, 20, 20);
+    const to = await inLogo(page, 40, 30);
+    await page.keyboard.down(" ");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up(" ");
+    await expect(page.locator('[data-slot="canvas-paint-panel"]')).toContainText("0 painted");
+  });
+
+  test(`${width}px: Space alone doesn't scroll the stage`, async ({ page }) => {
+    await openStage(page, width, height);
+    const viewport = page.locator('[data-slot="canvas-stage-viewport"]');
+    await viewport.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("+");
+    await page.keyboard.press("b");
+    const before = await viewport.evaluate((el) => el.scrollTop);
+    await page.keyboard.press(" ");
+    expect(await viewport.evaluate((el) => el.scrollTop)).toBe(before);
+  });
+
   for (const motion of ["reduce", "no-preference"] as const) {
     test(`${width}px, ${motion} motion: arming Brush and painting move neither the board nor the zoom`, async ({
       page,
@@ -381,29 +429,49 @@ for (const [width, height] of [
       await expect(page.locator('[data-slot="canvas-pixels-row"]')).toHaveCount(0);
     });
 
-    test(`${width} × ${height}: the loupe shows during a touch, clear of the edges`, async ({ page }) => {
-      await openStage(page, width, height);
-      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Brush" }).tap();
-      const stage = (await settledBox(page.locator('[data-slot="canvas-stage-frame"]')))!;
-      for (const [x, y] of [
-        [0, 0],
-        [118, 0],
-        [0, 54],
-      ]) {
-        const at = await inLogo(page, x, y);
-        if (at.y < stage.y || at.y > stage.y + stage.height || at.x < stage.x || at.x > stage.x + stage.width) continue;
+    for (const edge of ["left", "right", "top"] as const) {
+      test(`${width} × ${height}: at the canvas's ${edge} edge the loupe and its label stay 24 px inside the stage`, async ({
+        page,
+      }) => {
+        await openStage(page, width, height);
+        await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Brush" }).tap();
+        const stage = (await settledBox(page.locator('[data-slot="canvas-stage-frame"]')))!;
+        const canvas = (await page.locator('[data-stage-outline="logo"]').boundingBox())!;
+        // Where the canvas and the stage overlap: every probe point is on both.
+        const x0 = Math.max(canvas.x, stage.x) + 3;
+        const x1 = Math.min(canvas.x + canvas.width, stage.x + stage.width) - 3;
+        const y0 = Math.max(canvas.y, stage.y) + 3;
+        const y1 = Math.min(canvas.y + canvas.height, stage.y + stage.height) - 3;
+        const at =
+          edge === "left"
+            ? { x: x0, y: (y0 + y1) / 2 }
+            : edge === "right"
+              ? { x: x1, y: (y0 + y1) / 2 }
+              : { x: (x0 + x1) / 2, y: y0 };
         await touchPath(page, [at], {
           hold: async () => {
-            const loupe = page.locator('[data-slot="canvas-stage-loupe"]');
-            await expect(loupe).toBeInViewport();
-            const l = (await loupe.boundingBox())!;
-            expect(l.x).toBeGreaterThanOrEqual(stage.x + 23);
-            expect(l.y).toBeGreaterThanOrEqual(stage.y + 23);
-            expect(l.x + l.width).toBeLessThanOrEqual(stage.x + stage.width - 23);
+            for (const part of ['[data-slot="canvas-stage-loupe"]', '[data-slot="canvas-stage-loupe-label"]']) {
+              const el = page.locator(part);
+              await expect(el).toBeInViewport({ ratio: 1 });
+              const b = (await el.boundingBox())!;
+              expect(b.x, part).toBeGreaterThanOrEqual(stage.x + 24);
+              expect(b.x + b.width, part).toBeLessThanOrEqual(stage.x + stage.width - 24);
+              expect(b.y, part).toBeGreaterThanOrEqual(stage.y + 24);
+              expect(b.y + b.height, part).toBeLessThanOrEqual(stage.y + stage.height - 24);
+            }
           },
         });
         await expect(page.locator('[data-slot="canvas-stage-loupe"]')).toHaveCount(0);
-      }
+      });
+    }
+
+    // FABLE-2712 must-fix 4.
+    test(`${width} × ${height}: Layers opens while the brush is armed`, async ({ page }) => {
+      await openStage(page, width, height);
+      const bar = page.getByRole("toolbar", { name: "Canvas tools" });
+      await bar.getByRole("button", { name: "Brush" }).tap();
+      await bar.getByRole("button", { name: "Layers" }).tap();
+      await expect(page.locator('[data-slot="canvas-phone-sheet"] [data-slot="canvas-layers-list"]')).toBeInViewport();
     });
   });
 }

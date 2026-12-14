@@ -202,6 +202,23 @@ describe("committing a stroke", () => {
     expect(commitPaint(canvas(null), grid, [62, 1]).ok).toBe(true);
   });
 
+  it("does not pin a size past 128: the hub draws such content at the canvas's own size", () => {
+    const grid = paintGrid(blank(128, 55), [{ x: 2, y: 3 }], "#ff0000");
+    const result = commitPaint(canvas({ shapes: [] }), grid, [143, 55]);
+    expect(result.ok && result.content.size).toBeUndefined();
+  });
+
+  it("refuses a colour when every palette key is held for an expression's use", () => {
+    // A shape or background bound to an expression may resolve to any key, so all are kept.
+    const keys = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const palette = Object.fromEntries([...keys].map((k, i) => [k, `#0000${i.toString(16).padStart(2, "0")}`]));
+    const grid = paintGrid(blank(2, 1), [{ x: 0, y: 0 }], "#ffffff");
+    expect(commitPaint(canvas({ background: "{{weather.color}}", palette }), grid, [2, 1])).toEqual({
+      ok: false,
+      reason: "tooManyColors",
+    });
+  });
+
   it("refuses the 63rd colour", () => {
     const grid = blank(63, 1).map((row) => row.map((_, x) => `#0000${x.toString(16).padStart(2, "0")}`));
     expect(commitPaint(canvas(null), grid, [63, 1])).toEqual({ ok: false, reason: "tooManyColors" });

@@ -401,6 +401,34 @@ describe("PageBuilder — pixel canvases", () => {
         expect(screen.queryByText(/x 5, y 1, 2 by 2/)).toBeNull();
       });
 
+      // Canvas stage C (M7): a stroke drawn on the stage stays until the hub answers for it.
+      const pending = () =>
+        document.querySelector<HTMLElement>('[data-slot="canvas-stage-paint-overlay"]')?.dataset.pending ?? "0";
+
+      it("a stroke stays drawn while the hub answers an older request (request_seq)", async () => {
+        hubWithGeometry((seq) => seq - 1);
+        withShapes();
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        const calls = vi.mocked(api.renderTemplate).mock.calls.length;
+        await paintOnStage();
+        await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.length).toBeGreaterThan(calls));
+        await act(() => new Promise((r) => setTimeout(r, 400)));
+        expect(pending()).toBe("1");
+      });
+
+      it("the hub's answer for the stroke's request takes its place", async () => {
+        hubWithGeometry();
+        withShapes();
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        await paintOnStage();
+        await waitFor(() => expect(pending()).toBe("0"), { timeout: 5000 });
+        expect((lastRenderCanvases()?.[0]?.content?.pixels ?? []).join("")).toMatch(/[^.]/);
+      });
+
       it("a stage drag is one step on the page's history, and Undo brings back the shape and its selection", async () => {
         hubWithGeometry();
         withShapes(PLAIN);

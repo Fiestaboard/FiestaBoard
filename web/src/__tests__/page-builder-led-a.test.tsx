@@ -627,6 +627,27 @@ describe("PageBuilder's phone canvas stage keeps focus (FABLE-2706)", () => {
     expect(document.querySelector('[data-slot="canvas-interim-sheet"]:not([hidden])')).toBeNull();
   });
 
+  // FABLE-2712 must-fix 4: Layers opens while painting (the brush goes down, as Text does).
+  it("Layers opens while a paint tool is armed", async () => {
+    const user = userEvent.setup();
+    const bar = await openCanvases(user);
+    await user.click(within(bar).getByRole("button", { name: "Brush" }));
+    await user.click(within(bar).getByRole("button", { name: "Layers" }));
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="canvas-phone-sheet"] [data-slot="canvas-layers-list"]'),
+      ).not.toBeNull(),
+    );
+  });
+
+  it("Layers puts the brush down", async () => {
+    const user = userEvent.setup();
+    const bar = await openCanvases(user);
+    await user.click(within(bar).getByRole("button", { name: "Brush" }));
+    await user.click(within(bar).getByRole("button", { name: "Layers" }));
+    expect(within(bar).getByRole("button", { name: "Brush" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("putting the brush down from the bar leaves focus on Brush", async () => {
     const user = userEvent.setup();
     const bar = await openCanvases(user);

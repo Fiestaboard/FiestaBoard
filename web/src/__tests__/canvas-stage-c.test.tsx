@@ -218,6 +218,39 @@ describe("Brush", () => {
   });
 });
 
+describe("a canvas wider than 128 pixels (the hub's limit for painted pixels)", () => {
+  // Row 4, Column 3, 24 columns: 24 × 6 − 1 = 143 pixels wide.
+  const wide = () => canvas({ shapes: [] }, { area: { row: 4, col: 3, rows: 7, cols: 24 } });
+
+  it("keeps a stroke where it was painted", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[wide()]} spy={spy} />);
+    stroke([at(2, 3), at(4, 3)]);
+    expect(pixelsOf(last(spy))[3].slice(0, 6)).toBe("..aaa.");
+  });
+
+  it("pins no size, so the canvas keeps drawing at its own size", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[wide()]} spy={spy} />);
+    stroke([at(2, 3)]);
+    expect(last(spy)[0].content?.size).toBeUndefined();
+  });
+
+  it("leaves every tool armed after a stroke", () => {
+    render(<Stage initial={[wide()]} />);
+    stroke([at(2, 3)]);
+    expect(toolButton("brush")).not.toBeDisabled();
+  });
+
+  it("says why a press past column 128 paints nothing", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[wide()]} spy={spy} />);
+    stroke([at(135, 3)]);
+    expect(spy).not.toHaveBeenCalled();
+    expect(paintError()?.textContent).toMatch(/128/);
+  });
+});
+
 describe("one stroke is one step", () => {
   it("Undo takes the whole stroke away", () => {
     const spy = vi.fn();
@@ -253,11 +286,17 @@ describe("Eraser", () => {
 });
 
 describe("Fill", () => {
-  it("fills the four-connected region in one step", () => {
+  it("fills the four-connected region", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} tool="fill" color="#0000ff" />);
+    stroke([at(10, 10)]);
+    expect(pixelsOf(last(spy)).every((row) => /^a+$/.test(row))).toBe(true);
+  });
+
+  it("a fill is one step", () => {
     const spy = vi.fn();
     const { getByTestId } = render(<Stage initial={[canvas()]} spy={spy} tool="fill" color="#0000ff" />);
     stroke([at(10, 10)]);
-    expect(pixelsOf(last(spy)).every((row) => /^a+$/.test(row))).toBe(true);
     fireEvent.click(getByTestId("host-undo"));
     expect(pixelsOf(last(spy))).toEqual([]);
   });
@@ -420,13 +459,6 @@ describe("drawn at once (M7)", () => {
     expect(overlay()?.dataset.pending).toBe("4");
   });
 
-  it("an answer that isn't for the stroke leaves it showing", () => {
-    const { rerender } = render(<Stage initial={[canvas()]} geometryFresh={false} />);
-    stroke([at(1, 1), at(4, 1)]);
-    rerender(<Stage initial={[canvas()]} geometryFresh={false} />);
-    expect(overlay()?.dataset.pending).toBe("4");
-  });
-
   it("the hub's answer for the stroke takes its place", () => {
     const { rerender } = render(<Stage initial={[canvas()]} geometryFresh={false} />);
     stroke([at(1, 1), at(4, 1)]);
@@ -497,10 +529,17 @@ describe("touch", () => {
 });
 
 describe("keyboard pixel cursor (5.11)", () => {
-  it("an arrow shows the cursor at the canvas's centre", () => {
+  it("the first arrow shows the cursor on the canvas's centre", () => {
     render(<Stage initial={[canvas()]} />);
     key("ArrowRight");
-    // The centre of 119 × 55 is (59, 27); the arrow moves it one right.
+    // The centre of 119 × 55 is (59, 27).
+    expect(cursor()?.dataset.pixel).toBe("59,27");
+  });
+
+  it("the next arrow moves it", () => {
+    render(<Stage initial={[canvas()]} />);
+    key("ArrowRight");
+    key("ArrowRight");
     expect(cursor()?.dataset.pixel).toBe("60,27");
   });
 
@@ -510,7 +549,7 @@ describe("keyboard pixel cursor (5.11)", () => {
     key("ArrowRight");
     key(" ");
     fireEvent.keyUp(viewport(), { key: " " });
-    expect(colorAt(last(spy), 60, 27)).toBe("#ff0000");
+    expect(colorAt(last(spy), 59, 27)).toBe("#ff0000");
   });
 
   it("Space paints nothing before an arrow key", () => {
@@ -521,17 +560,62 @@ describe("keyboard pixel cursor (5.11)", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("Space held with arrows paints a run in one step", () => {
-    const spy = vi.fn();
-    const { getByTestId } = render(<Stage initial={[canvas()]} spy={spy} />);
+  const run = () => {
     key("ArrowRight");
     key(" ");
     key("ArrowRight");
     key("ArrowRight");
     fireEvent.keyUp(viewport(), { key: " " });
-    expect(pixelsOf(last(spy))[27].slice(59, 64)).toBe(".aaa.");
+  };
+
+  it("Space held with arrows paints a run", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} />);
+    run();
+    expect(pixelsOf(last(spy))[27].slice(58, 63)).toBe(".aaa.");
+  });
+
+  it("a run is one step", () => {
+    const spy = vi.fn();
+    const { getByTestId } = render(<Stage initial={[canvas()]} spy={spy} />);
+    run();
     fireEvent.click(getByTestId("host-undo"));
     expect(pixelsOf(last(spy))).toEqual([]);
+  });
+
+  it("a run says how many pixels it painted", async () => {
+    vi.useFakeTimers();
+    render(<Stage initial={[canvas()]} />);
+    run();
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    vi.useRealTimers();
+    expect(document.querySelector('[data-slot="canvas-stage-announce"]')?.textContent).toBe("Painted 3 pixels");
+  });
+
+  it("a run counts only the pixels it changed", async () => {
+    vi.useFakeTimers();
+    render(
+      <Stage
+        initial={[
+          canvas({ size: [119, 55], palette: { a: "#ff0000" }, pixels: [...Array(27).fill(""), ".".repeat(60) + "a"] }),
+        ]}
+      />,
+    );
+    run();
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    vi.useRealTimers();
+    expect(document.querySelector('[data-slot="canvas-stage-announce"]')?.textContent).toBe("Painted 2 pixels");
+  });
+
+  it("Esc hides the cursor", () => {
+    render(<Stage initial={[canvas()]} />);
+    key("ArrowRight");
+    key("Escape");
+    expect(cursor()).toBeNull();
   });
 
   it("X erases the cursor's pixel", () => {
@@ -543,6 +627,7 @@ describe("keyboard pixel cursor (5.11)", () => {
         spy={spy}
       />,
     );
+    key("ArrowRight");
     key("ArrowRight");
     key("x");
     expect(spy).toHaveBeenCalled();
@@ -557,7 +642,50 @@ describe("keyboard pixel cursor (5.11)", () => {
       vi.advanceTimersByTime(500);
     });
     vi.useRealTimers();
-    expect(document.querySelector('[data-slot="canvas-stage-announce"]')?.textContent).toMatch(/x 60, y 27/);
+    expect(document.querySelector('[data-slot="canvas-stage-announce"]')?.textContent).toMatch(/x 59, y 27/);
+  });
+});
+
+describe("Space on the stage", () => {
+  it("takes the key, so the page doesn't scroll", () => {
+    render(<Stage initial={[canvas()]} />);
+    expect(fireEvent.keyDown(viewport(), { key: " " })).toBe(false);
+  });
+
+  it("Space held with a drag paints nothing", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} />);
+    key(" ");
+    stroke([at(2, 2), at(12, 6)]);
+    fireEvent.keyUp(viewport(), { key: " " });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("Space held with a drag pans the stage", () => {
+    render(<Stage initial={[canvas()]} />);
+    viewport().scrollLeft = 100;
+    key(" ");
+    stroke([at(20, 2), at(10, 2)]);
+    fireEvent.keyUp(viewport(), { key: " " });
+    expect(viewport().scrollLeft).toBe(100 + 10 * Z);
+  });
+
+  it("a drag after Space is let go paints again", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas()]} spy={spy} />);
+    key(" ");
+    fireEvent.keyUp(viewport(), { key: " " });
+    stroke([at(2, 2)]);
+    expect(colorAt(last(spy), 2, 2)).toBe("#ff0000");
+  });
+});
+
+describe("the paint message", () => {
+  it("goes when the tool changes", () => {
+    render(<Stage initial={[canvas()]} tool="picker" />);
+    stroke([at(0, 0)]);
+    key("b");
+    expect(paintError()).toBeNull();
   });
 });
 

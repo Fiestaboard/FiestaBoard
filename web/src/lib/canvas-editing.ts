@@ -1,7 +1,7 @@
 // Pixel canvas editing helpers for the page editor (design:
 // docs/internal/reference/PIXEL_CANVAS.md §1, §2, §5). Core validates and
 // rasterises canvases; these only place them for the editor, and convert the
-// pixel pad's colour grid to and from `content.pixels` + `palette`.
+// stage's painted colour grid to and from `content.pixels` + `palette`.
 
 import { type DeviceModel, LED_FONTS, type LedFontId, ledGridLayout } from "@fiestaboard/ui";
 
@@ -30,9 +30,9 @@ export const BOARD_COLOR_HEX: Readonly<Record<string, string>> = {
   black: "#1a1a1a",
 };
 
-/** One pad pixel: `#rrggbb`, or `null` for transparent. */
+/** One painted pixel: `#rrggbb`, or `null` for transparent. */
 export type PixelColor = string | null;
-/** Rows of pad pixels, `grid[y][x]`. */
+/** Rows of painted pixels, `grid[y][x]`. */
 export type PixelGrid = PixelColor[][];
 
 /** A pixel-matrix board as the canvas geometry needs it. */

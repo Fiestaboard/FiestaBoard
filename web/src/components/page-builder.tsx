@@ -674,7 +674,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // card never stretches the preview column (UX-8-3). A CSS variable: no render.
   // On a pixel board's Canvases surface the card is hidden and the canvas form
   // is what scrolls: the preview travels as far as it, so it stays beside the
-  // pad (LED walk 1 · L1-3, Figma 496:81282).
+  // form (LED walk 1 · L1-3, Figma 496:81282).
   const [workspaceElement, setWorkspaceElement] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const column = workspaceElement?.querySelector<HTMLElement>('[data-slot="page-editor-template-column"]');
@@ -925,7 +925,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   stageRef.current = stage;
   const [stageTool, setStageTool] = useState<StageTool>("select");
   // Canvas stage C: the brush's colour and size, and the colours used this session (the swatches).
-  const [paint, setPaint] = useState<PaintSettings>({ color: "#ff0000", size: 1 });
+  // The brush starts in the board's red, the first swatch (FABLE-2712 nit 7).
+  const [paint, setPaint] = useState<PaintSettings>({ color: BOARD_SWATCHES[0], size: 1 });
   const [paintRecent, setPaintRecent] = useState<string[]>([]);
   const changePaint = (change: PaintChange) => {
     setPaint((current) => ({ ...current, ...change }));
@@ -3489,7 +3490,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const onPanelCanvasesChange = (next: Canvas[], options?: CanvasChangeOptions) => commitCanvases(next, options);
   // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases history, never
   // to the template editor (hidden there, it may still hold focus). A field keeps
-  // its own undo; the pixel pad handles its own (it calls the same history).
+  // its own undo; the stage's own keys reach this same history.
   const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
   const historyKeys = useRef({ undoCanvases, redoCanvases, peek: canvasHistory.peek });
   historyKeys.current = { undoCanvases, redoCanvases, peek: canvasHistory.peek };
@@ -6809,6 +6810,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               layersOpen={layersSheet}
               onToggleLayers={() => {
                 setShapesRow(false);
+                // Layers while painting: the brush goes down and the list opens (FABLE-2712 must-fix 4).
+                if (isPaintTool(stageTool)) {
+                  setStageTool("select");
+                  setLayersSheet(true);
+                  return;
+                }
                 setLayersSheet((open) => !open);
               }}
               canPlace={!!stageCanvas && shapesEditable(stageCanvas, pixelBoard)}

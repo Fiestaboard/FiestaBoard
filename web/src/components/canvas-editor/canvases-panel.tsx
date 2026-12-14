@@ -62,7 +62,6 @@ import {
   canvasPixelSize,
   makeCanvas,
   MAX_CANVASES,
-  MAX_PIXELS,
   MAX_SCALE,
   nextCanvasId,
   type PixelBoard,
@@ -704,13 +703,6 @@ function CanvasEditor({
 
   const sourceRef = useRef<HTMLDivElement>(null);
   const sourceId = useId();
-  const padSize = (() => {
-    const size = canvas.content?.size;
-    if (size) return { width: size[0], height: size[1] };
-    return canvasPixelSize(canvas, board) ?? { width: 32, height: 32 };
-  })();
-  const padWidth = Math.min(MAX_PIXELS, padSize.width);
-  const padHeight = Math.min(MAX_PIXELS, padSize.height);
   // Canvas kinds (spec M11): a source canvas's art comes from a variable; a
   // content size that isn't the canvas's is fitted (letterboxed) and can't be
   // edited 1:1 until it matches.

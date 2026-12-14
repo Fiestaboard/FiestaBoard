@@ -185,6 +185,29 @@ describe("CanvasesPanel", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  // Ported from the pad (FABLE-2712): Clear keeps a palette key an expression uses.
+  it("Clear in the Pixels row keeps a palette key that a background expression uses", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    const canvas = makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 });
+    canvas.content = { background: "a", palette: { a: "{{weather.color}}", b: "#ff0000" }, pixels: ["b..."] };
+    render(<Panel spy={spy} initial={[canvas]} />);
+    await user.click(within(screen.getByTestId("canvas-editor-sky")).getByRole("button", { name: "Clear" }));
+    const content: CanvasContent = spy.mock.calls.at(-1)![0][0].content;
+    expect(content.palette).toMatchObject({ a: "{{weather.color}}" });
+  });
+
+  it("Clear in the Pixels row leaves no painted pixel", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    const canvas = makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 });
+    canvas.content = { background: "a", palette: { a: "{{weather.color}}", b: "#ff0000" }, pixels: ["b..."] };
+    render(<Panel spy={spy} initial={[canvas]} />);
+    await user.click(within(screen.getByTestId("canvas-editor-sky")).getByRole("button", { name: "Clear" }));
+    const content: CanvasContent = spy.mock.calls.at(-1)![0][0].content;
+    expect((content.pixels ?? []).join("")).not.toMatch(/[^.]/);
+  });
+
   it("adds a canvas over the top-left half of the grid", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();

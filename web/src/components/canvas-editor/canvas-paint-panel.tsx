@@ -173,6 +173,17 @@ export function CanvasPaintPanel({
         <Flex align="center" gap="2" className="flex-wrap">
           {sizeRow}
           {hexField}
+          {/* Clear while painting, without leaving the brush (FABLE-2712 must-fix 4). */}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onClear}
+            disabled={painted === 0}
+            className="ml-auto h-11 gap-1.5"
+          >
+            <Trash2 aria-hidden="true" />
+            {t("clear")}
+          </Button>
         </Flex>
       </Stack>
     );

@@ -78,7 +78,14 @@ import {
   pixelAt,
   type Point,
 } from "@/lib/canvas-draw";
-import { canvasPlacement, cellPitch, clampArea, MAX_PALETTE_COLORS, type PixelBoard } from "@/lib/canvas-editing";
+import {
+  canvasPlacement,
+  cellPitch,
+  clampArea,
+  MAX_PALETTE_COLORS,
+  MAX_PIXELS,
+  type PixelBoard,
+} from "@/lib/canvas-editing";
 import { isPaintTool, type PaintTool } from "@/lib/canvas-paint";
 import {
   areaFromDrag,
@@ -540,6 +547,26 @@ export function CanvasStage({
     onStateChange({ ...state, selected: false, shapeIndex: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the tool is armed
   }, [paintArmed]);
+  // Space held on the stage: a drag pans (never paints), and the key never scrolls the page.
+  const spaceRef = useRef(false);
+  // The keyboard pixel cursor stays in view: the stage scrolls to it (never zooms).
+  const cursorPixel = painter.cursor;
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const layer = layerRef.current;
+    if (!cursorPixel || !map || !viewport || !layer) return;
+    const r = pixelRect(map, cursorPixel, zRef.current);
+    const v = viewport.getBoundingClientRect();
+    const l = layer.getBoundingClientRect();
+    const margin = 24;
+    const left = l.left + r.x;
+    const top = l.top + r.y;
+    if (left < v.left + margin) viewport.scrollLeft -= v.left + margin - left;
+    else if (left + r.w > v.right - margin) viewport.scrollLeft += left + r.w - (v.right - margin);
+    if (top < v.top + margin) viewport.scrollTop -= v.top + margin - top;
+    else if (top + r.h > v.bottom - margin) viewport.scrollTop += top + r.h - (v.bottom - margin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the cursor moves
+  }, [cursorPixel?.x, cursorPixel?.y]);
   /** A client point relative to the stage's frame (where the loupe is placed). */
   const framePoint = (clientX: number, clientY: number) => {
     const rect = frameRef.current?.getBoundingClientRect();
@@ -948,7 +975,7 @@ export function CanvasStage({
     if (!throughChip && (e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const viewport = viewportRef.current;
-    if (tool === "pan" && viewport) {
+    if ((tool === "pan" || spaceRef.current) && viewport) {
       panRef.current = {
         pointerId: e.pointerId,
         cx: e.clientX,
@@ -1258,9 +1285,15 @@ export function CanvasStage({
   // ── Keyboard (5.11, as far as A1 reaches) ─────────────────────────────────
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.ctrlKey || e.metaKey) return; // Ctrl/⌘ + − 0 stay the browser's; Ctrl+Z is the host's.
+    if (e.key === " ") spaceRef.current = true;
     // A paint tool armed: [ ] size, arrows move the pixel cursor, Space paints, X erases (5.11).
     if (!e.altKey && painter.keyDown(e)) return;
     const key = e.key;
+    // Space is the stage's (Space+drag pans): the focused stage never pages down.
+    if (key === " ") {
+      e.preventDefault();
+      return;
+    }
     const handled = () => {
       e.preventDefault();
       e.stopPropagation();
@@ -1893,7 +1926,14 @@ export function CanvasStage({
           aria-label={t("label")}
           aria-describedby={`${readoutId}-hint`}
           onKeyDown={onKeyDown}
-          onKeyUp={painter.keyUp}
+          onKeyUp={(e) => {
+            if (e.key === " ") spaceRef.current = false;
+            painter.keyUp(e);
+          }}
+          onBlur={() => {
+            spaceRef.current = false;
+            painter.blur();
+          }}
           onPointerLeave={painter.leave}
           onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
           className="absolute inset-0 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -2210,7 +2250,9 @@ export function CanvasStage({
           >
             {painter.message.kind === "tooManyColors"
               ? tEditor("tooManyColors", { max: MAX_PALETTE_COLORS })
-              : t("nothingToPick")}
+              : painter.message.kind === "pastLimit"
+                ? t("paintPastLimit", { max: MAX_PIXELS })
+                : t("nothingToPick")}
           </Text>
         )}
         {readout && (
