@@ -10,7 +10,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
-import { CanvasShapesEditor } from "@/components/canvas-editor/canvas-shapes-editor";
+import { CanvasLayersList } from "@/components/canvas-editor/canvas-layers-list";
+import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
+import { ShapesJsonEditor } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-picker";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import type { Canvas, CanvasContent, CanvasShape, TemplateVariables } from "@/lib/api";
@@ -73,11 +75,11 @@ beforeEach(() => {
 });
 
 describe("CanvasesPanel", () => {
-  it("opens saved shape-only art in Shapes instead of an empty Draw layer", () => {
+  it("lists saved shape-only art in Layers and edits a shape in the inspector (A2)", () => {
     const canvas = makeCanvas("poster", { row: 1, col: 1, rows: 2, cols: 2 });
     canvas.content = { background: "#123456", shapes: [{ type: "rect", x: 3, y: 0, w: 4, h: 4, fill: "#ff0000" }] };
     render(<Panel spy={vi.fn()} initial={[canvas]} />);
-    expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByText("Rectangle 1"));
     expect(screen.getByLabelText("X *")).toHaveValue("3");
   });
 
@@ -118,26 +120,24 @@ describe("CanvasesPanel", () => {
     expect(screen.getByLabelText("Hex colour")).toHaveValue("#12ab34");
   });
 
-  it("keeps an unfinished Shapes JSON draft when visiting Draw and returning", async () => {
+  it("keeps an unfinished shapes JSON draft when visiting Draw and returning", async () => {
     // Complete tab transitions before returning so a quick click cannot mask an unmount.
     vi.stubGlobal("BASE_UI_ANIMATIONS_DISABLED", true);
     try {
       const user = userEvent.setup();
       render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
-      await user.click(screen.getByRole("tab", { name: "Shapes" }));
-      await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
+      // A2: the shapes' JSON is in Source.
+      await user.click(screen.getByRole("tab", { name: "Source" }));
       fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: "[{" } });
       await user.click(screen.getByRole("tab", { name: "Draw" }));
-      await user.click(screen.getByRole("tab", { name: "Shapes" }));
-      expect(screen.getByRole("switch", { name: "Edit as JSON" })).toHaveAttribute("aria-checked", "true");
+      await user.click(screen.getByRole("tab", { name: "Source" }));
       expect(screen.getByLabelText("Shapes JSON")).toHaveValue("[{");
-      expect(screen.getByRole("button", { name: "Add shape" })).toBeDisabled();
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("keeps unfinished Shapes JSON attached to its canvas when selecting another and returning", async () => {
+  it("keeps unfinished shapes JSON attached to its canvas when selecting another and returning", async () => {
     const user = userEvent.setup();
     render(
       <Panel
@@ -149,8 +149,7 @@ describe("CanvasesPanel", () => {
       />,
     );
     expect(screen.queryByTestId("canvas-editor-sea")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Shapes" }));
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
+    await user.click(screen.getByRole("tab", { name: "Source" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Shapes JSON" }), { target: { value: "[{" } });
     const idInput = screen.getByRole("textbox", { name: "Name" });
     fireEvent.change(idInput, { target: { value: "renamed" } });
@@ -159,9 +158,8 @@ describe("CanvasesPanel", () => {
     expect(screen.getAllByRole("textbox", { name: "Name" })).toHaveLength(1);
     expect(screen.getByTestId("canvas-editor-renamed")).not.toBeVisible();
     await user.click(screen.getByRole("button", { name: "Edit canvas renamed" }));
-    expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("textbox", { name: "Shapes JSON" })).toHaveValue("[{");
-    expect(screen.getByRole("button", { name: "Add shape" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("textbox", { name: "Shapes JSON" }).find((el) => el.closest("[data-testid='canvas-editor-renamed']"))).toHaveValue("[{");
   });
 
   it("explains the Draw layer when stored shapes and a background are shown in the page preview", async () => {
@@ -187,7 +185,7 @@ describe("CanvasesPanel", () => {
     ).toBeVisible();
   });
 
-  it("does not give the next canvas a deleted canvas's invalid Shapes draft", async () => {
+  it("does not give the next canvas a deleted canvas's invalid shapes JSON", async () => {
     const user = userEvent.setup();
     render(
       <Panel
@@ -198,13 +196,11 @@ describe("CanvasesPanel", () => {
         ]}
       />,
     );
-    await user.click(screen.getByRole("tab", { name: "Shapes" }));
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
+    await user.click(screen.getByRole("tab", { name: "Source" }));
     fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: "[{" } });
     await user.click(screen.getByRole("button", { name: "Delete canvas sky" }));
-    await user.click(screen.getByRole("tab", { name: "Shapes" }));
-    expect(screen.getByRole("button", { name: "Add shape" })).toBeEnabled();
-    expect(screen.getByRole("switch", { name: "Edit as JSON" })).toHaveAttribute("aria-checked", "false");
+    await user.click(screen.getByRole("tab", { name: "Source" }));
+    expect(screen.getByLabelText("Shapes JSON")).toHaveValue("[]");
   });
 
   it("activates another canvas and scrolls its settings into view without moving focus or changing content", async () => {
@@ -248,14 +244,14 @@ describe("CanvasesPanel", () => {
     expect(screen.getByTestId("canvas-editor-canvas1")).toBeInTheDocument();
   });
 
-  it("keeps the chosen brush colour when returning from Shapes and Source", async () => {
+  it("keeps the chosen brush colour when returning from Source", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
     render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
     fireEvent.change(screen.getByLabelText("Hex colour"), { target: { value: "#12ab34" } });
     fireEvent.keyDown(screen.getByTestId("pixel-pad"), { key: " " });
 
-    for (const [index, tab] of ["Shapes", "Source"].entries()) {
+    for (const [index, tab] of ["Source"].entries()) {
       await user.click(screen.getByRole("tab", { name: tab }));
       await waitFor(() => expect(screen.queryByRole("application")).not.toBeInTheDocument());
       await user.click(screen.getByRole("tab", { name: "Draw" }));
@@ -475,48 +471,77 @@ describe("CanvasDrawTab (pixel pad)", () => {
   });
 });
 
-describe("CanvasShapesEditor", () => {
+// A2: the per-row shape editor is gone. Its field rules live on in the inspector,
+// adding / reordering / deleting in Layers, and the JSON in the Source tab.
+describe("shapes in Layers, the inspector and the JSON (A2)", () => {
   function Shapes({ spy, initial = [] }: { spy: (s: CanvasShape[]) => void; initial?: CanvasShape[] }) {
     const [shapes, setShapes] = useState<CanvasShape[]>(initial);
+    const [selected, setSelected] = useState<number | null>(initial.length ? 0 : null);
+    const change = (next: CanvasShape[]) => {
+      spy(next);
+      setShapes(next);
+    };
     return wrap(
-      <CanvasShapesEditor
-        shapes={shapes}
-        onChange={(s) => {
-          spy(s);
-          setShapes(s);
-        }}
-      />,
+      <>
+        <CanvasLayersList
+          canvasId="sky"
+          shapes={shapes}
+          pixelsPainted={0}
+          selected={selected}
+          onSelect={setSelected}
+          contentSize={[32, 16]}
+          onChange={(c) => change(c.shapes)}
+          onClearPixels={vi.fn()}
+        />
+        {selected !== null && shapes[selected] && (
+          <CanvasShapeInspector
+            shape={shapes[selected]}
+            index={selected}
+            onChange={(next) => change(shapes.map((s, i) => (i === selected ? next : s)))}
+          />
+        )}
+      </>,
     );
   }
 
-  it("adds a shape of the chosen type", async () => {
+  it("adds a shape of the chosen kind in the canvas's middle, selected", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
     render(<Shapes spy={spy} />);
-    await user.click(screen.getByRole("button", { name: "Add shape" }));
-    expect(spy).toHaveBeenLastCalledWith([{ type: "rect", x: 0, y: 0, w: 8, h: 8, fill: "#ff0000" }]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rectangle" }));
+    expect(spy).toHaveBeenLastCalledWith([{ type: "rect", x: 12, y: 4, w: 8, h: 8, fill: "#ff0000" }]);
+    expect(screen.getByLabelText("X *")).toHaveValue("12");
   });
 
-  it("keeps numbers as numbers and {{…}} expressions as text", () => {
+  it("keeps numbers as numbers and {{…}} expressions as text", async () => {
     const spy = vi.fn();
     render(<Shapes spy={spy} initial={[{ type: "rect", x: 0, y: 0, w: 8, h: 8 }]} />);
     fireEvent.change(screen.getByLabelText("X *"), { target: { value: "12" } });
     expect(spy.mock.calls.at(-1)![0][0].x).toBe(12);
     fireEvent.change(screen.getByLabelText("Width *"), { target: { value: "{{weather.temp}}" } });
     expect(spy.mock.calls.at(-1)![0][0].w).toBe("{{weather.temp}}");
-    fireEvent.change(screen.getByLabelText("Only if"), { target: { value: "{{weather.temp > 20}}" } });
-    expect(spy.mock.calls.at(-1)![0][0].if).toBe("{{weather.temp > 20}}");
   });
 
-  it("reorders and deletes shapes", async () => {
+  it("moves a shape up a layer from its row's menu", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
     const a: CanvasShape = { type: "rect", x: 0, y: 0, w: 1, h: 1 };
     const b: CanvasShape = { type: "circle", cx: 1, cy: 1, r: 1 };
     render(<Shapes spy={spy} initial={[a, b]} />);
-    await user.click(screen.getByRole("button", { name: "Move shape 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Rectangle 1: more actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move up" }));
     expect(spy).toHaveBeenLastCalledWith([b, a]);
-    await user.click(screen.getByRole("button", { name: "Delete shape 1" }));
+  });
+
+  it("deletes a shape from its row's menu", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    const a: CanvasShape = { type: "rect", x: 0, y: 0, w: 1, h: 1 };
+    const b: CanvasShape = { type: "circle", cx: 1, cy: 1, r: 1 };
+    render(<Shapes spy={spy} initial={[a, b]} />);
+    await user.click(screen.getByRole("button", { name: "Circle 1: more actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(spy).toHaveBeenLastCalledWith([a]);
   });
 
@@ -527,80 +552,44 @@ describe("CanvasShapesEditor", () => {
     expect(spy.mock.calls.at(-1)![0][0].text).toBe("00123");
   });
 
-  it.each([true, false])("stores Only if %s as a boolean", (value) => {
+  it.each([true, false])("stores Only if %s as a boolean", async (value) => {
     const spy = vi.fn();
     render(<Shapes spy={spy} initial={[{ type: "rect", x: 0, y: 0, w: 8, h: 8 }]} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Advanced" }));
     fireEvent.change(screen.getByLabelText("Only if"), { target: { value: String(value) } });
     expect(spy.mock.calls.at(-1)![0][0].if).toBe(value);
   });
+
+  function Json({ spy, initial = [] }: { spy: (s: CanvasShape[]) => void; initial?: CanvasShape[] }) {
+    const [shapes, setShapes] = useState<CanvasShape[]>(initial);
+    return wrap(
+      <ShapesJsonEditor
+        shapes={shapes}
+        onInvalidChange={vi.fn()}
+        onChange={(next) => {
+          spy(next);
+          setShapes(next);
+        }}
+      />,
+    );
+  }
 
   it.each(
     [null, 123, "rect", [], {}, { type: "unknown" }, { type: "toString" }, { type: ["rect"] }].map((entry) => ({
       entry,
     })),
-  )("rejects an invalid JSON shape entry $entry and retains the last editable shapes", async ({ entry }) => {
-    const user = userEvent.setup();
+  )("rejects an invalid JSON shape entry $entry without applying it", ({ entry }) => {
     const spy = vi.fn();
     const shape: CanvasShape = { type: "rect", x: 3, y: 0, w: 8, h: 8 };
-    render(<Shapes spy={spy} initial={[shape]} />);
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
+    render(<Json spy={spy} initial={[shape]} />);
     fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: JSON.stringify([shape, entry]) } });
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
-    expect(screen.getByLabelText("X *")).toHaveValue("3");
   });
 
-  it("keeps a shape added in JSON mode after the next whitespace edit", async () => {
-    const user = userEvent.setup();
+  it("edits as JSON, reporting invalid JSON without applying it", () => {
     const spy = vi.fn();
-    render(<Shapes spy={spy} />);
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
-    await user.click(screen.getByRole("button", { name: "Add shape" }));
-    const json = screen.getByLabelText<HTMLTextAreaElement>("Shapes JSON");
-    expect(JSON.parse(json.value)).toEqual([{ type: "rect", x: 0, y: 0, w: 8, h: 8, fill: "#ff0000" }]);
-    fireEvent.change(json, { target: { value: `${json.value} ` } });
-    expect(spy).toHaveBeenLastCalledWith([{ type: "rect", x: 0, y: 0, w: 8, h: 8, fill: "#ff0000" }]);
-  });
-
-  it("preserves an invalid JSON draft by disabling Add shape until it is repaired", async () => {
-    const user = userEvent.setup();
-    const spy = vi.fn();
-    render(<Shapes spy={spy} />);
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
-    const json = screen.getByLabelText("Shapes JSON");
-    fireEvent.change(json, { target: { value: "[{" } });
-    expect(screen.getByRole("button", { name: "Add shape" })).toBeDisabled();
-    expect(json).toHaveValue("[{");
-    fireEvent.change(json, { target: { value: "[]" } });
-    expect(screen.getByRole("button", { name: "Add shape" })).toBeEnabled();
-  });
-
-  it("recovers the invalid draft after switching to the form and back", async () => {
-    const user = userEvent.setup();
-    const spy = vi.fn();
-    render(<Shapes spy={spy} initial={[{ type: "rect", x: 3, y: 0, w: 8, h: 8 }]} />);
-    const toggle = screen.getByRole("switch", { name: "Edit as JSON" });
-    await user.click(toggle);
-    fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: "[null]" } });
-    await user.click(toggle);
-    expect(screen.getByLabelText("X *")).toHaveValue("3");
-    await user.click(toggle);
-    expect(screen.getByLabelText("Shapes JSON")).toHaveValue("[null]");
-    expect(screen.getByRole("button", { name: "Add shape" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Shapes JSON"), {
-      target: { value: '[{"type":"circle","cx":2,"cy":3,"r":1}]' },
-    });
-    await user.click(toggle);
-    expect(spy).toHaveBeenLastCalledWith([{ type: "circle", cx: 2, cy: 3, r: 1 }]);
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-  });
-
-  it("edits as JSON, reporting invalid JSON without applying it", async () => {
-    const user = userEvent.setup();
-    const spy = vi.fn();
-    render(<Shapes spy={spy} />);
-    await user.click(screen.getByRole("switch", { name: "Edit as JSON" }));
+    render(<Json spy={spy} />);
     const json = screen.getByLabelText("Shapes JSON");
     fireEvent.change(json, { target: { value: "[{" } });
     expect(screen.getByRole("alert")).toHaveTextContent("Not valid JSON");
@@ -612,43 +601,6 @@ describe("CanvasShapesEditor", () => {
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(spy).toHaveBeenLastCalledWith([{ type: "line", x1: 0, y1: 0, x2: 3, y2: 3, stroke: "red" }]);
-  });
-
-  it("blocks competing form changes until the preserved JSON draft is repaired", async () => {
-    const user = userEvent.setup();
-    const spy = vi.fn();
-    const initial: CanvasShape[] = [
-      { type: "rect", x: 3, y: 0, w: 8, h: 8 },
-      { type: "circle", cx: 2, cy: 3, r: 1 },
-    ];
-    render(<Shapes spy={spy} initial={initial} />);
-    const toggle = screen.getByRole("switch", { name: "Edit as JSON" });
-    await user.click(toggle);
-    const draft = JSON.stringify(initial).slice(0, -1);
-    fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: draft } });
-    await user.click(toggle);
-
-    const add = screen.getByRole("button", { name: "Add shape" });
-    const x = screen.getByLabelText("X *");
-    const remove = screen.getByRole("button", { name: "Delete shape 1" });
-    const move = screen.getByRole("button", { name: "Move shape 2 up" });
-    await user.click(add);
-    await user.type(x, "9");
-    await user.click(remove);
-    await user.click(move);
-    expect(spy).not.toHaveBeenCalled();
-    for (const control of [add, x, remove, move]) expect(control).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent("Repair the JSON draft before editing shapes");
-
-    await user.click(toggle);
-    expect(screen.getByLabelText("Shapes JSON")).toHaveValue(draft);
-    fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: `${draft}]` } });
-    expect(spy).toHaveBeenLastCalledWith(initial);
-    await user.click(toggle);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("X *")).toBeEnabled();
-    await user.click(add);
-    expect(spy.mock.calls.at(-1)![0]).toHaveLength(3);
   });
 });
 

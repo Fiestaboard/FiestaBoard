@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
-import { CanvasShapesEditor } from "@/components/canvas-editor/canvas-shapes-editor";
+import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-picker";
 import { CanvasesPanel } from "@/components/canvas-editor/canvases-panel";
 import type { Canvas, CanvasContent, CanvasIssue, CanvasShape, TemplateVariables } from "@/lib/api";
@@ -105,14 +105,17 @@ function Shapes({
   initial: CanvasShape[];
   problems?: ReadonlyMap<string, string>;
 }) {
+  // A2: a shape's fields are in the inspector (the per-row editor is gone).
   const [shapes, setShapes] = useState<CanvasShape[]>(initial);
   return wrap(
-    <CanvasShapesEditor
-      shapes={shapes}
+    <CanvasShapeInspector
+      shape={shapes[0]}
+      index={0}
       fieldProblems={problems}
-      onChange={(s) => {
-        spy(s);
-        setShapes(s);
+      onChange={(next) => {
+        const all = shapes.map((s, i) => (i === 0 ? next : s));
+        spy(all);
+        setShapes(all);
       }}
     />,
   );
@@ -281,6 +284,8 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
       },
     ];
     render(<Panel spy={vi.fn()} initial={[sky]} error={JSON.stringify(detail)} />);
+    // A2: the shape's fields are in the inspector once it's selected in Layers.
+    fireEvent.click(screen.getByText("Circle 1"));
     expect(screen.getAllByLabelText("Radius *")[0]).toHaveAccessibleDescription(
       "Radius must be between -1024 and 1024",
     );
@@ -311,6 +316,7 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
       },
     ];
     render(<Panel spy={vi.fn()} initial={[poly]} error={JSON.stringify(detail)} />);
+    fireEvent.click(screen.getByText("Polygon 1"));
     expect(screen.getByLabelText("Points *")).toHaveAccessibleDescription("Point 2 x needs a number");
   });
 

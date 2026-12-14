@@ -683,3 +683,34 @@ export function cleanName(raw: string): string | null | undefined {
   if (text === "") return null;
   return text.slice(0, MAX_NAME);
 }
+
+/**
+ * *shape* moved so its middle sits at the middle of content of *size* (a shape
+ * added from "+ Add" lands in the canvas's centre). Text is measured as the
+ * 5×7 face draws it (6 pixels a character); a kind with no position (a
+ * gradient filling the content) stays as it is.
+ */
+export function centredShape(shape: CanvasShape, size: readonly [number, number]): CanvasShape {
+  const values = literalValues(shape);
+  let box = values ? shapeBox(shape.type, values, size) : null;
+  if (!box && shape.type === "text" && typeof shape.x === "number" && typeof shape.y === "number") {
+    const small = shape.font === "3x5";
+    box = { x: shape.x, y: shape.y, w: Math.max(1, shape.text.length * (small ? 4 : 6) - 1), h: small ? 5 : 7 };
+  }
+  if (!box && shape.type === "polygon" && Array.isArray(shape.points)) {
+    const xs = shape.points.map(([x]) => Number(x));
+    const ys = shape.points.map(([, y]) => Number(y));
+    box = {
+      x: Math.min(...xs),
+      y: Math.min(...ys),
+      w: Math.max(...xs) - Math.min(...xs) + 1,
+      h: Math.max(...ys) - Math.min(...ys) + 1,
+    };
+  }
+  if (!box || (shape.type === "gradient" && shape.x === undefined)) return shape;
+  return shiftShape(
+    shape,
+    Math.round(size[0] / 2 - (box.x + box.w / 2)),
+    Math.round(size[1] / 2 - (box.y + box.h / 2)),
+  );
+}

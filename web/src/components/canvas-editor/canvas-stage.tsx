@@ -229,6 +229,8 @@ export interface CanvasStageProps {
   onBoundPrompt?: (prompt: BoundPrompt) => void;
   /** The prompt the host is asking: its result shows as a ghost. */
   boundPrompt?: BoundPrompt | null;
+  /** Desktop: the Unbind prompt, shown on the stage beside the selection. */
+  overlayPrompt?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -288,6 +290,7 @@ export function CanvasStage({
   onEditShapeText,
   onBoundPrompt,
   boundPrompt = null,
+  overlayPrompt,
   className,
   style,
 }: CanvasStageProps) {
@@ -1604,6 +1607,11 @@ export function CanvasStage({
         {overlayEnd && (
           <Box className="pointer-events-none absolute top-2 right-2 z-10 flex items-center gap-1.5 [&>*]:pointer-events-auto">
             {overlayEnd}
+          </Box>
+        )}
+        {overlayPrompt && (
+          <Box className="absolute right-2 bottom-12 z-20" data-slot="canvas-stage-prompt">
+            {overlayPrompt}
           </Box>
         )}
         {readout && (

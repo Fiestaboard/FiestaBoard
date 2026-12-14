@@ -287,9 +287,10 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
         expect.objectContaining({ type: "text" }),
       ]),
     );
-    // The text shape's fields: the Shapes editor, as a full-height sheet over the stage (R2).
-    expect(within(bar).getByRole("button", { name: "Shapes" })).toHaveAttribute("aria-pressed", "true");
-    expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).not.toHaveAttribute("hidden");
+    // A2: the new text shape is selected and its inspector, under the stage, has the Text field ready.
+    const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-phone-sheet"]')!;
+    await waitFor(() => expect(within(sheet).getByLabelText("Text *")).toHaveFocus());
+    expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).toHaveAttribute("hidden");
   });
 
   it("Pan, in More, makes the stage pan until Select is chosen", async () => {

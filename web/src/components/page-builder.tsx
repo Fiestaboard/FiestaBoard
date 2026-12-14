@@ -106,9 +106,12 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
+import { type BoundPrompt, CanvasBoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
+import { CanvasLayersList, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { CanvasPhoneShell } from "@/components/canvas-editor/canvas-phone-shell";
 import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
-import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
+import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
+import { defaultShape, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import {
   CanvasStage,
   type CanvasStageProps,
@@ -184,7 +187,7 @@ import {
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
 import { useBoardVisibleRows } from "@/hooks/use-board-visible-rows";
-import { TYPING_BURST_MS, useCanvasesHistory } from "@/hooks/use-canvases-history";
+import { type StageSelection, TYPING_BURST_MS, useCanvasesHistory } from "@/hooks/use-canvases-history";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
@@ -204,8 +207,10 @@ import type { PageDeleteResponse } from "@/lib/api";
 import type {
   BoardInstance,
   Canvas,
+  CanvasGeometry,
   CanvasIssue,
   CanvasLayerJson,
+  CanvasShape,
   CharsetIssue,
   CurrentDisplayResponse,
   DeviceType,
@@ -225,8 +230,9 @@ import type { RenderDiagnostics } from "@/lib/api/formula-debug";
 import type { PageContent } from "@/lib/api/page-history";
 import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
-import { areaEdit } from "@/lib/canvas-area-edit";
-import { canvasMarkers, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
+import { areaEdit, paintedCount } from "@/lib/canvas-area-edit";
+import { canvasMarkers, canvasPixelSize, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
+import { centredShape } from "@/lib/canvas-stage-shapes";
 import { canvasOverflows } from "@/lib/canvas-overflows";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
@@ -766,6 +772,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tCanvas = useTranslations("canvasEditor");
   const tLed = useTranslations("ledEditor");
   const tStage = useTranslations("canvasStage");
+  const tShapes = useTranslations("canvasShapes");
   const tDisplaySettings = useTranslations("displaySettings");
   const tPanels = useTranslations("fiestaPanels");
   // Shared with the global transition settings card so both surfaces label the
@@ -949,6 +956,21 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const [debouncedCanvases, setDebouncedCanvases] = useState<Canvas[]>([]);
   const [previewLayers, setPreviewLayers] = useState<CanvasLayerJson[] | null>(null);
   const [canvasIssues, setCanvasIssues] = useState<CanvasIssue[]>([]);
+  // Canvas stage A2: the hub's geometry for the canvases (its boxes, values now), from
+  // the preview render. Each request carries a sequence number; an answer older than
+  // the newest request sent is dropped. `canvases` is what that request drew, so the
+  // stage knows the boxes are current while nothing has changed since.
+  const geometrySeq = useRef(0);
+  const geometrySent = useRef<{ seq: number; canvases: Canvas[] } | null>(null);
+  const [canvasGeometry, setCanvasGeometry] = useState<{
+    byId: Readonly<Record<string, CanvasGeometry>>;
+    canvases: Canvas[];
+  } | null>(null);
+  const [boundPrompt, setBoundPrompt] = useState<BoundPrompt | null>(null);
+  const [editTextSignal, setEditTextSignal] = useState(0);
+  // Phone (A2): the Layers sheet, and the inspector's More (every field, at the 40% cap).
+  const [layersSheet, setLayersSheet] = useState(false);
+  const [inspectorExpanded, setInspectorExpanded] = useState(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
 
   // Pencil draw-mode state — see handleStrokeCommit / drawPreviewMessage
@@ -1568,16 +1590,36 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Shapes · Text · More) in place of the text tools.
   const canvasBarShown = useTouchToolbar && !!pixelBoard && editingSurface === "canvases";
   // The bar's Text: a text shape on that canvas, as Shapes › Text › Add shape adds it.
-  const addTextShape = (id: string) => {
-    const canvas = canvases.find((c) => c.id === id);
-    if (!canvas?.content) return false;
+  /** Add a shape of *type* to canvas *id*, in its middle, selected (one step); its index, or null. */
+  const addShapeTo = (id: string, type: ShapeType): number | null => {
+    const canvas = canvasesRef.current.find((c) => c.id === id);
+    if (!canvas?.content || canvas.source?.trim() || !pixelBoard) return null;
+    const size = canvas.content.size ?? (() => {
+      const px = canvasPixelSize(canvas, pixelBoard);
+      return px ? ([px.width, px.height] as [number, number]) : ([32, 32] as [number, number]);
+    })();
+    const shapes = canvas.content.shapes ?? [];
+    const index = shapes.length;
     commitCanvases(
       canvasesRef.current.map((c) =>
         c.id === id && c.content
-          ? { ...c, content: { ...c.content, shapes: [...(c.content.shapes ?? []), defaultShape("text")] } }
+          ? { ...c, content: { ...c.content, shapes: [...shapes, centredShape(defaultShape(type), size)] } }
           : c,
       ),
     );
+    setStage({ activeId: id, selected: false, activated: true, shapeIndex: index });
+    setLayersSheet(false);
+    // The stage, with the new shape selected (never <body>).
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')?.focus({ preventScroll: true }),
+    );
+    return index;
+  };
+  /** Text from the phone's bar: a text shape, selected, its Text field ready (until B types on the stage). */
+  const addTextShape = (id: string) => {
+    if (addShapeTo(id, "text") === null) return false;
+    setInspectorExpanded(true);
+    requestAnimationFrame(() => setEditTextSignal((n) => n + 1));
     return true;
   };
   // Cells of the last render that board's character set draws differently
@@ -2599,6 +2641,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // H5's line report: a flow canvas pushes a line past the edge that the
       // hub's text-only width check passes (LED-A, #2694: "36 of 32 columns").
       if (hasCanvases) {
+        // On the Canvases surface the stage needs where each shape is (A2): the
+        // geometry rides on the same render, tagged so a late answer is dropped.
+        const wantGeometry = !!pixelBoard && editingSurface === "canvases";
+        const seq = wantGeometry ? ++geometrySeq.current : undefined;
+        if (seq !== undefined) geometrySent.current = { seq, canvases: debouncedCanvases };
         return api.renderTemplate(
           cleanedLines,
           metadata,
@@ -2608,7 +2655,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           panelGrid,
           previewBoardId,
           debouncedCanvases,
-          { diagnostics: true },
+          { diagnostics: true, ...(seq !== undefined && { includeGeometry: true, requestSeq: seq }) },
         );
       }
       // Web 2.10: a page with formulas asks this render for their values (H5),
@@ -2642,6 +2689,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       setPreviewLayers(data.layers ?? null);
       setCanvasIssues(data.canvas_issues ?? []);
       setCanvasError(null);
+      // Only the newest request's geometry counts (a superseded answer is dropped).
+      if (data.request_seq != null && data.request_seq === geometrySeq.current && data.canvas_geometry) {
+        const sent = geometrySent.current;
+        setCanvasGeometry({
+          byId: Object.fromEntries(data.canvas_geometry.map((entry) => [entry.canvas_id, entry])),
+          canvases: sent?.seq === data.request_seq ? sent.canvases : [],
+        });
+      }
 
       const hasContent = debouncedCanvases.length > 0 || debouncedTemplateLines.some((line) => line.trim().length > 0);
       if (!hasContent) {
@@ -3323,10 +3378,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       key = `type:${id}`;
       burstMs = TYPING_BURST_MS;
     }
-    const { activeId, selected } = stageRef.current;
+    const { activeId, selected, shapeIndex } = stageRef.current;
     canvasHistory.record({
       before,
-      selection: { activeId, selected },
+      selection: { activeId, selected, shapeIndex: shapeIndex ?? null },
       after: next,
       key,
       burstMs,
@@ -3336,9 +3391,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     canvasesRef.current = next;
     setCanvases(next);
   };
-  const restoreCanvases = (
-    restore: { canvases: Canvas[]; selection: { activeId: string | null; selected: boolean } } | null,
-  ) => {
+  const restoreCanvases = (restore: { canvases: Canvas[]; selection: StageSelection } | null) => {
     if (!restore) return;
     canvasesRef.current = restore.canvases;
     setCanvases(restore.canvases);
@@ -3346,15 +3399,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       activeId: restore.selection.activeId ?? current.activeId,
       selected: restore.selection.selected,
       activated: true,
+      // A2: the shape that was selected comes back with the step.
+      shapeIndex: restore.selection.shapeIndex ?? null,
     }));
   };
   const undoCanvases = () => {
-    const { activeId, selected } = stageRef.current;
-    restoreCanvases(canvasHistory.undo(canvasesRef.current, { activeId, selected }));
+    const { activeId, selected, shapeIndex } = stageRef.current;
+    restoreCanvases(canvasHistory.undo(canvasesRef.current, { activeId, selected, shapeIndex: shapeIndex ?? null }));
   };
   const redoCanvases = () => {
-    const { activeId, selected } = stageRef.current;
-    restoreCanvases(canvasHistory.redo(canvasesRef.current, { activeId, selected }));
+    const { activeId, selected, shapeIndex } = stageRef.current;
+    restoreCanvases(canvasHistory.redo(canvasesRef.current, { activeId, selected, shapeIndex: shapeIndex ?? null }));
   };
   const flowAround = (id: string) => {
     commitCanvases(
@@ -4662,6 +4717,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
       // canvas says what it covers: the lines as the board draws them.
       templateLines={boardLines}
+      // A2: Layers and the inspector follow the stage's selected shape.
+      shapeIndex={stage.shapeIndex ?? null}
+      onShapeIndexChange={(index) =>
+        setStage((current) => ({ ...current, selected: false, activated: true, shapeIndex: index }))
+      }
+      geometry={canvasGeometry?.byId}
+      editTextSignal={editTextSignal}
+      shapesOnStage={canvasBarShown}
     />
   ) : null;
   const stageCanvas = canvases.find((c) => c.id === stage.activeId) ?? null;
@@ -4711,6 +4774,39 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       )?.focus(),
     );
   };
+  /** The Unbind prompt's answers: write the number (one step), or leave the formula. Focus goes back to the stage. */
+  const unbindPrompt = () => {
+    const prompt = boundPrompt;
+    setBoundPrompt(null);
+    if (!prompt) return;
+    commitCanvases(
+      canvasesRef.current.map((c) => {
+        if (c.id !== prompt.canvasId || !c.content?.shapes) return c;
+        const shapes = c.content.shapes.map((shape, i) => (i === prompt.index ? prompt.next : shape));
+        return { ...c, content: { ...c.content, shapes } };
+      }),
+    );
+    requestAnimationFrame(() => focusStage());
+  };
+  const keepPrompt = () => {
+    setBoundPrompt(null);
+    requestAnimationFrame(() => focusStage());
+  };
+  const stageShape: CanvasShape | null =
+    stageCanvas && stage.shapeIndex != null ? (stageCanvas.content?.shapes?.[stage.shapeIndex] ?? null) : null;
+  /** Shape *index* of the active canvas replaced (the phone's inspector). */
+  const changeStageShape = (next: CanvasShape, options?: CanvasChangeOptions) => {
+    const index = stage.shapeIndex;
+    if (!stageCanvas || index == null) return;
+    commitCanvases(
+      canvasesRef.current.map((c) => {
+        if (c.id !== stageCanvas.id || !c.content) return c;
+        const shapes = (c.content.shapes ?? []).map((shape, i) => (i === index ? next : shape));
+        return { ...c, content: { ...c.content, shapes } };
+      }),
+      options,
+    );
+  };
   const stageNode = (touch: boolean, extra: Partial<CanvasStageProps> = {}) =>
     pixelBoard ? (
       <CanvasStage
@@ -4744,6 +4840,25 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         canUndo={canvasHistory.canUndo}
         canRedo={canvasHistory.canRedo}
         matchGhostId={matchPendingId}
+        geometry={canvasGeometry?.byId}
+        geometryFresh={!!canvasGeometry && canvasGeometry.canvases === canvases}
+        onEditShapeText={(index) => {
+          setStage((current) => ({ ...current, selected: false, shapeIndex: index }));
+          setInspectorExpanded(true);
+          setEditTextSignal((n) => n + 1);
+        }}
+        onBoundPrompt={setBoundPrompt}
+        boundPrompt={boundPrompt}
+        overlayPrompt={
+          !touch && boundPrompt ? (
+            <CanvasBoundPrompt
+              prompt={boundPrompt}
+              fieldLabel={(field) => tCanvas(`fields.${field}`)}
+              onUnbind={unbindPrompt}
+              onKeep={keepPrompt}
+            />
+          ) : undefined
+        }
         {...extra}
       />
     ) : null;
@@ -6267,10 +6382,88 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             ),
             emptyState: <CanvasEmptyState onAdd={addStageCanvas} />,
           })}
-          sheetKind={!stageCanvas ? "none" : stage.selected ? "peek" : "row"}
+          sheetKind={
+            !stageCanvas
+              ? "none"
+              : boundPrompt
+                ? "peek"
+                : layersSheet || (stageShape && inspectorExpanded)
+                  ? "cap"
+                  : stageShape || stage.selected
+                    ? "peek"
+                    : "row"
+          }
           sheet={
             stageCanvas &&
-            (stage.selected ? (
+            (boundPrompt ? (
+              // 4.18: the prompt takes the sheet's place.
+              <CanvasBoundPrompt
+                touch
+                prompt={boundPrompt}
+                fieldLabel={(field) => tCanvas(`fields.${field}`)}
+                onUnbind={unbindPrompt}
+                onKeep={keepPrompt}
+              />
+            ) : layersSheet ? (
+              <CanvasLayersList
+                touch
+                canvasId={stageCanvas.id}
+                shapes={stageCanvas.content?.shapes ?? []}
+                geometry={canvasGeometry?.byId[stageCanvas.id]?.shapes}
+                pixelsPainted={paintedCount(stageCanvas.content?.pixels)}
+                selected={stage.shapeIndex ?? null}
+                editable={!stageCanvas.source?.trim()}
+                contentSize={
+                  stageCanvas.content?.size ??
+                  (() => {
+                    const px = canvasPixelSize(stageCanvas, pixelBoard);
+                    return px ? ([px.width, px.height] as const) : undefined;
+                  })()
+                }
+                onSelect={(index) => {
+                  setStage((current) => ({ ...current, selected: false, activated: true, shapeIndex: index }));
+                }}
+                onChange={(change) =>
+                  commitCanvases(
+                    canvasesRef.current.map((c) =>
+                      c.id === stageCanvas.id ? { ...c, content: { ...(c.content ?? {}), shapes: change.shapes } } : c,
+                    ),
+                  )
+                }
+                onClearPixels={() =>
+                  commitCanvases(
+                    canvasesRef.current.map((c) =>
+                      c.id === stageCanvas.id
+                        ? {
+                            ...c,
+                            content: {
+                              ...(c.content ?? {}),
+                              pixels: (c.content?.pixels ?? []).map((row) => row.replace(/[^.]/g, ".")),
+                            },
+                          }
+                        : c,
+                    ),
+                  )
+                }
+              />
+            ) : stageShape && stage.shapeIndex != null ? (
+              <CanvasShapeInspector
+                key={`${stageCanvas.id}:${stage.shapeIndex}`}
+                touch
+                expanded={inspectorExpanded}
+                onExpandedChange={setInspectorExpanded}
+                shape={stageShape}
+                index={stage.shapeIndex}
+                geometry={canvasGeometry?.byId[stageCanvas.id]?.shapes.filter((e) => e.index === stage.shapeIndex)}
+                focusTextSignal={editTextSignal}
+                title={
+                  <Text size="sm" weight="medium" className="truncate">
+                    {shapeLabel(stageCanvas.content?.shapes ?? [], stage.shapeIndex, tShapes, tCanvas)}
+                  </Text>
+                }
+                onChange={changeStageShape}
+              />
+            ) : stage.selected ? (
               <CanvasAreaStepper
                 area={stageCanvas.area}
                 grid={{ rows: dims.rows, cols: dims.cols }}
@@ -6300,6 +6493,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               onAddCanvas={addStageCanvas}
               canAddCanvas={canvases.length < MAX_CANVASES}
               onAddText={addTextShape}
+              onAddShape={(type) => stageCanvas && addShapeTo(stageCanvas.id, type)}
+              layersOpen={layersSheet}
+              onToggleLayers={() => setLayersSheet((open) => !open)}
             />
           }
           interim={canvasesPanelNode}

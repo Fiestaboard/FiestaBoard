@@ -40,18 +40,19 @@ import {
   shapeFieldFromPath,
 } from "@/components/canvas-editor/canvas-field-checks";
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
+import { CanvasLayersList, type LayerChange, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
+import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import {
-  CanvasShapesEditor,
   fieldProblemSentence,
   impliedProblem,
   SHAPE_FIELDS,
   shapeFieldLabel,
+  ShapesJsonEditor,
 } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-picker";
-import { CanvasLayers } from "@/components/complex-editing/canvas-layers";
 import { useTranslations } from "@/i18n/translations";
-import type { Canvas, CanvasArea, CanvasBleedSide, CanvasContent, CanvasIssue } from "@/lib/api";
-import { areaEdit, setBleedKeepingContent } from "@/lib/canvas-area-edit";
+import type { Canvas, CanvasArea, CanvasBleedSide, CanvasContent, CanvasGeometry, CanvasIssue } from "@/lib/api";
+import { areaEdit, paintedCount, setBleedKeepingContent } from "@/lib/canvas-area-edit";
 import {
   canvasPixelSize,
   makeCanvas,
@@ -85,7 +86,8 @@ export function canvasIdFromName(name: string): string {
     .slice(0, 16);
 }
 
-export type CanvasTab = "draw" | "shapes" | "source";
+/** The panel's tabs; shapes are edited on the stage, in Layers and the inspector (A2). */
+export type CanvasTab = "draw" | "source";
 
 type Translate = ReturnType<typeof useTranslations>;
 
@@ -149,8 +151,7 @@ function flaggedFields(
 
 function initialCanvasTab(canvas: Canvas): CanvasTab {
   if (canvas.source?.trim()) return "source";
-  const hasPixels = canvas.content?.pixels?.some((row) => /[^.]/.test(row));
-  return canvas.content?.shapes?.length && !hasPixels ? "shapes" : "draw";
+  return "draw";
 }
 
 /** How a change joins the page's canvases history (canvas stage R1): changes with one key are one step. */
@@ -187,6 +188,15 @@ interface CanvasesPanelProps {
    * starts clear of their text, and a canvas that hides some says which.
    */
   templateLines?: readonly CanvasBoardLine[];
+  /** The stage's selected shape on the active canvas (A2), and how to change it. */
+  shapeIndex?: number | null;
+  onShapeIndexChange?: (index: number | null) => void;
+  /** The hub's geometry for each canvas (by id): values now, outside, repeats. */
+  geometry?: Readonly<Record<string, CanvasGeometry>>;
+  /** Bumped to focus the selected text shape's Text field (a second click on it on the stage). */
+  editTextSignal?: number;
+  /** Phone: the Layers list and the inspector live in the stage's sheets, not here. */
+  shapesOnStage?: boolean;
 }
 
 export interface CanvasesPanelHandle {
@@ -226,6 +236,11 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     issues,
     error,
     templateLines,
+    shapeIndex: hostShapeIndex,
+    onShapeIndexChange,
+    geometry,
+    editTextSignal = 0,
+    shapesOnStage = false,
   },
   ref,
 ) {
@@ -237,6 +252,13 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     onActiveIdChange?.(id);
   };
   const active = canvases.find((c) => c.id === activeId) ?? canvases[0] ?? null;
+  // The selected shape: the host's (the stage shares it), else the panel's own.
+  const [ownShapeIndex, setOwnShapeIndex] = useState<number | null>(null);
+  const shapeIndex = hostShapeIndex !== undefined ? hostShapeIndex : ownShapeIndex;
+  const setShapeIndex = (index: number | null) => {
+    setOwnShapeIndex(index);
+    onShapeIndexChange?.(index);
+  };
   // IDs can be renamed and list positions can change after deletion. Keep a
   // client identity through explicit replacements, and retain only visited
   // editors so their unfinished drafts never move to another canvas.
@@ -513,6 +535,11 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   canUndo={canUndo}
                   canRedo={canRedo}
                   matchPending={matchPendingId === canvas.id}
+                  shapeIndex={isActive ? shapeIndex : null}
+                  onShapeIndexChange={setShapeIndex}
+                  geometry={geometry?.[canvas.id]}
+                  editTextSignal={editTextSignal}
+                  shapesOnStage={shapesOnStage}
                   onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next, options) => {
@@ -548,6 +575,11 @@ interface CanvasEditorProps {
   onMatchPendingChange: (pending: boolean) => void;
   fieldProblems?: ReadonlyMap<string, string>;
   onChange: (canvas: Canvas, options?: CanvasChangeOptions) => void;
+  shapeIndex: number | null;
+  onShapeIndexChange: (index: number | null) => void;
+  geometry?: CanvasGeometry;
+  editTextSignal: number;
+  shapesOnStage: boolean;
 }
 
 function CanvasEditor({
@@ -569,8 +601,14 @@ function CanvasEditor({
   onMatchPendingChange,
   fieldProblems,
   onChange,
+  shapeIndex,
+  onShapeIndexChange,
+  geometry,
+  editTextSignal,
+  shapesOnStage,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
+  const tShapes = useTranslations("canvasShapes");
   const idFieldId = useId();
   const scaleId = useId();
   // The name as typed; the id is derived from it (L8-7).
@@ -659,7 +697,6 @@ function CanvasEditor({
       <Tabs value={tab} onValueChange={(value) => onTabChange(value as CanvasTab)}>
         <TabsList>
           <TabsTrigger value="draw">{t("tabDraw")}</TabsTrigger>
-          <TabsTrigger value="shapes">{t("tabShapes")}</TabsTrigger>
           <TabsTrigger value="source">{t("tabSource")}</TabsTrigger>
         </TabsList>
         <TabsContent value="draw" className="pt-3" keepMounted>
@@ -677,22 +714,60 @@ function CanvasEditor({
             canRedo={canRedo}
           />
         </TabsContent>
-        <TabsContent value="shapes" className="pt-3" keepMounted>
-          <CanvasShapesEditor
-            shapes={canvas.content?.shapes ?? []}
-            fieldProblems={fieldProblems}
-            onChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
-          />
-        </TabsContent>
-        <TabsContent value="source" className="pt-3">
-          <CanvasSourcePicker source={canvas.source} onChange={(source) => onChange({ ...canvas, source })} />
+        <TabsContent value="source" className="pt-3" keepMounted>
+          <Stack gap="3">
+            <CanvasSourcePicker source={canvas.source} onChange={(source) => onChange({ ...canvas, source })} />
+            {!fromSource && (
+              <ShapesJsonEditor
+                shapes={canvas.content?.shapes ?? []}
+                onChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
+                onInvalidChange={() => {}}
+              />
+            )}
+          </Stack>
         </TabsContent>
       </Tabs>
-      <CanvasLayers
-        canvasId={canvas.id}
-        shapes={canvas.content?.shapes ?? []}
-        onShapesChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
-      />
+      {/* A2: Layers, then the selected shape's inspector (3.11); on the phone they're the stage's sheets. */}
+      {!shapesOnStage && (
+        <CanvasLayersList
+          canvasId={canvas.id}
+          shapes={canvas.content?.shapes ?? []}
+          geometry={geometry?.shapes}
+          pixelsPainted={paintedCount(canvas.content?.pixels)}
+          selected={shapeIndex}
+          onSelect={onShapeIndexChange}
+          editable={!fromSource && !mismatch}
+          contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
+          onChange={(change: LayerChange) => setContent({ ...(canvas.content ?? {}), shapes: change.shapes })}
+          onClearPixels={() =>
+            setContent({
+              ...(canvas.content ?? {}),
+              pixels: (canvas.content?.pixels ?? []).map((row) => row.replace(/[^.]/g, ".")),
+            })
+          }
+        />
+      )}
+      {!shapesOnStage && shapeIndex !== null && canvas.content?.shapes?.[shapeIndex] && (
+        <Box className="border-t pt-3" data-slot="canvas-selection">
+          <CanvasShapeInspector
+            key={shapeIndex}
+            shape={canvas.content.shapes[shapeIndex]}
+            index={shapeIndex}
+            geometry={geometry?.shapes.filter((entry) => entry.index === shapeIndex)}
+            fieldProblems={fieldProblems}
+            focusTextSignal={editTextSignal}
+            title={
+              <Text size="sm" weight="medium">
+                {shapeLabel(canvas.content.shapes, shapeIndex, tShapes, t)}
+              </Text>
+            }
+            onChange={(next, options) => {
+              const shapes = (canvas.content?.shapes ?? []).map((shape, i) => (i === shapeIndex ? next : shape));
+              onChange({ ...canvas, content: { ...(canvas.content ?? {}), shapes } }, options);
+            }}
+          />
+        </Box>
+      )}
 
       <Stack
         ref={settingsRef}

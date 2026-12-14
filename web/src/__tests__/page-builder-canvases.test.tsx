@@ -209,7 +209,7 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.queryByRole("textbox", { name: "Template" })).not.toBeInTheDocument();
       fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "draft-sky" } });
-      await user.click(screen.getByRole("tab", { name: "Shapes" }));
+      await user.click(screen.getByRole("tab", { name: "Source" }));
       expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled();
       expect(screen.getByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
       await user.click(textMode);
@@ -217,7 +217,7 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       const retainedEditor = screen.getByRole("textbox", { name: "Template editor" });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
-      expect(screen.getByRole("tab", { name: "Shapes" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
       await user.click(textMode);
       expect(screen.getByRole("textbox", { name: "Template editor" })).toBe(retainedEditor);
       expect(retainedEditor).toHaveTextContent("Draft text");

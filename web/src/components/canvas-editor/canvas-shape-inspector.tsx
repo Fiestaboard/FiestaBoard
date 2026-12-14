@@ -189,7 +189,10 @@ export function CanvasShapeInspector({
   const fieldInput = (field: { name: string; required: boolean; kind: "num" | "color" | "text" }) => {
     const value = record[field.name];
     const bindable = field.kind === "num" || field.kind === "color" || field.name === "text";
-    if (isExpression(value) && field.name !== "text" && !editing.has(field.name)) {
+    // A bound field shows its chip and its value now, unless it's being edited here or the
+    // last render named a problem with it (then the field and its sentence show).
+    const flagged = fieldProblems?.get(`${index}.${field.name}`);
+    if (isExpression(value) && field.name !== "text" && !editing.has(field.name) && !flagged) {
       const now = resolvedValue(geometry, field.name);
       return (
         <BoundField
@@ -213,6 +216,7 @@ export function CanvasShapeInspector({
         value={fieldText(value)}
         inputRef={field.name === "text" ? textRef : undefined}
         onChange={(raw) => {
+          if (!editing.has(field.name)) setEditing((current) => new Set(current).add(field.name));
           const numeric = field.kind === "num" && /^-?\d+(\.\d+)?$/.test(raw.trim());
           set(field.name, numeric ? Number(raw.trim()) : raw.trim() === "" ? undefined : raw);
         }}

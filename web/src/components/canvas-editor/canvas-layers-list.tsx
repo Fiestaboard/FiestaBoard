@@ -40,7 +40,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { defaultShape, SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasShape, StageShape } from "@/lib/api";
-import { cleanName, deleteLayer, duplicateLayer, isExpression, moveLayer } from "@/lib/canvas-stage-shapes";
+import {
+  centredShape,
+  cleanName,
+  deleteLayer,
+  duplicateLayer,
+  isExpression,
+  moveLayer,
+} from "@/lib/canvas-stage-shapes";
 
 type Translate = ReturnType<typeof useTranslations>;
 
@@ -102,6 +109,8 @@ export interface CanvasLayersListProps {
   /** Whether the canvas has shapes to edit here (not a source canvas). */
   editable?: boolean;
   touch?: boolean;
+  /** The content's size: "+ Add" puts a new shape in its middle. */
+  contentSize?: readonly [number, number];
 }
 
 export function CanvasLayersList({
@@ -115,6 +124,7 @@ export function CanvasLayersList({
   onClearPixels,
   editable = true,
   touch = false,
+  contentSize,
 }: CanvasLayersListProps) {
   const t = useTranslations("canvasShapes");
   const tEditor = useTranslations("canvasEditor");
@@ -188,7 +198,7 @@ export function CanvasLayersList({
     apply({ shapes: shapes.map((s, i) => (i === index ? next : s)), select: index, focus: "row" });
   };
   const add = (type: ShapeType) => {
-    const shape = defaultShape(type);
+    const shape = contentSize ? centredShape(defaultShape(type), contentSize) : defaultShape(type);
     apply({ shapes: [...shapes, shape], select: shapes.length });
   };
 

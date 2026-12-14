@@ -12,12 +12,16 @@ import {
 import { Brush, Code, Ellipsis, Hand, Layers, MousePointer2, Plus, Square, Type } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
+import { SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import type { StageTool } from "@/components/canvas-editor/canvas-stage";
 import type { CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { useTranslations } from "@/i18n/translations";
 
-/** The old editors' interim homes on the phone (canvas stage R2): a full-height sheet over the stage. */
-export type InterimSheet = "layers" | "draw" | "shapes" | "source";
+/**
+ * The old editors' interim homes on the phone (canvas stage R2): a full-height
+ * sheet over the stage. Layers and shapes are on the stage itself since A2.
+ */
+export type InterimSheet = "draw" | "source";
 
 /**
  * The phone's bottom bar on a pixel board's Canvases surface (canvas stage A1,
@@ -25,11 +29,11 @@ export type InterimSheet = "layers" | "draw" | "shapes" | "source";
  * More holds Pan, Add canvas and Source. Undo and Redo are on the stage itself,
  * always in sight (M4), not in More.
  *
- * Select is the stage's own tool. Until their replacements ship on the stage
- * (A2, B, C), Layers, Brush, Shapes, Text and Source open the existing editor
- * as a full-height sheet over the stage (R2), driven through the canvases
- * panel's handle: Brush picks the pad's brush, Text adds a text shape to the
- * active canvas and opens its fields.
+ * Select is the stage's own tool. Layers opens the Layers sheet under the
+ * stage (A2, 4.16); Shapes adds a shape of any kind, selected, and Text a text
+ * shape with its Text field ready (until B draws them on the stage). Brush and
+ * Source still open their editor as a full-height sheet over the stage (R2),
+ * driven through the canvases panel's handle.
  */
 export function CanvasTouchBar({
   controls,
@@ -40,6 +44,9 @@ export function CanvasTouchBar({
   onAddCanvas,
   canAddCanvas,
   onAddText,
+  onAddShape,
+  layersOpen = false,
+  onToggleLayers,
   hasCanvas = true,
 }: {
   /** The canvases panel's handle (`CanvasesPanel`'s ref). */
@@ -54,8 +61,13 @@ export function CanvasTouchBar({
   hasCanvas?: boolean;
   onAddCanvas: () => void;
   canAddCanvas: boolean;
-  /** Add a text shape to the canvas `id`; false when it has no shapes to add to (a `source` canvas). */
+  /** Add a text shape to the canvas `id`, selected, its Text field ready; false when it can't take shapes. */
   onAddText: (id: string) => boolean;
+  /** Add a shape of *type* to the active canvas, selected (one step). */
+  onAddShape: (type: ShapeType) => void;
+  /** The Layers sheet under the stage (A2). */
+  layersOpen?: boolean;
+  onToggleLayers: () => void;
 }) {
   const t = useTranslations("ledEditor");
   const tStage = useTranslations("canvasStage");
@@ -64,7 +76,7 @@ export function CanvasTouchBar({
 
   const open = (next: InterimSheet, from: string = next) => {
     onOpenSheet(next, from);
-    if (next === "draw" || next === "shapes" || next === "source") handle()?.showTab(next);
+    handle()?.showTab(next);
   };
   const brush = () => {
     open("draw", "brush");
@@ -80,22 +92,7 @@ export function CanvasTouchBar({
   };
   const text = () => {
     const id = handle()?.activeId();
-    const added = id ? onAddText(id) : false;
-    open("shapes", "text");
-    // Its fields, the text first (or the type picker when nothing could be added).
-    requestAnimationFrame(() => {
-      const editor = document.querySelector<HTMLElement>(
-        '[data-slot="canvas-interim-sheet"] [data-testid^="canvas-editor-"]:not([hidden] *)',
-      );
-      const fields = editor?.querySelectorAll<HTMLInputElement>(
-        '[role="list"] input[type="text"], [role="list"] input:not([type])',
-      );
-      const field = added
-        ? fields?.[fields.length - 1]
-        : editor?.querySelector<HTMLElement>(`[aria-label="${tCanvas("shapeType")}"]`);
-      field?.scrollIntoView({ block: "nearest" });
-      field?.focus({ preventScroll: true });
-    });
+    if (id) onAddText(id);
   };
 
   const item = (
@@ -136,8 +133,11 @@ export function CanvasTouchBar({
         "layers",
         <Layers aria-hidden="true" />,
         t("canvasLayers"),
-        () => open("layers"),
-        sheet === "layers",
+        () => {
+          onOpenSheet(null);
+          onToggleLayers();
+        },
+        layersOpen,
         !hasCanvas,
       )}
       {item(
@@ -151,14 +151,28 @@ export function CanvasTouchBar({
         !sheet && tool === "select",
       )}
       {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw", !hasCanvas)}
-      {item(
-        "shapes",
-        <Square aria-hidden="true" />,
-        t("canvasShapes"),
-        () => open("shapes"),
-        sheet === "shapes",
-        !hasCanvas,
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild disabled={!hasCanvas}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={!hasCanvas}
+            data-bar-item="shapes"
+            data-slot="canvas-touch-bar-item"
+            className="h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium"
+          >
+            <Square aria-hidden="true" />
+            {t("canvasShapes")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" side="top">
+          {SHAPE_TYPES.map((type) => (
+            <DropdownMenuItem key={type} className="min-h-11" onClick={() => onAddShape(type)}>
+              {tCanvas(`shapeTypes.${type}`)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {item("text", <Type aria-hidden="true" />, t("canvasText"), text, undefined, !hasCanvas)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
