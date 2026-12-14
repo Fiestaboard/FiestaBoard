@@ -376,9 +376,12 @@ export function CanvasStage({
       const stored = storedShapes[entry.index];
       if (stored?.hidden) return { ...entry, box: null, skipped: { reason: "hidden", field: null, message: null } };
       const own = live[entry.index];
-      if (entry.instance === null && own?.box && literalValues(stored)) return { ...entry, box: own.box, skipped: null };
+      if (entry.instance === null && own?.box && literalValues(stored))
+        return { ...entry, box: own.box, skipped: null };
       const off = pendingMoves.get(entry.index);
-      return off && entry.box ? { ...entry, box: { ...entry.box, x: entry.box.x + off.dx, y: entry.box.y + off.dy } } : entry;
+      return off && entry.box
+        ? { ...entry, box: { ...entry.box, x: entry.box.x + off.dx, y: entry.box.y + off.dy } }
+        : entry;
     });
   }, [active, editableShapes, activeGeometry, geometryFresh, storedShapes, pendingMoves]);
   const shapeIndex =
@@ -445,7 +448,13 @@ export function CanvasStage({
     onStateChange({ activeId: active.id, selected: false, activated: true, shapeIndex: index });
   };
   /** Finish a shape change: commit it, or ask first when it writes a bound value. */
-  const finishShape = (index: number, start: CanvasShape, next: CanvasShape, bound: string[], options: StageChangeOptions) => {
+  const finishShape = (
+    index: number,
+    start: CanvasShape,
+    next: CanvasShape,
+    bound: string[],
+    options: StageChangeOptions,
+  ) => {
     if (!active) return;
     if (bound.length > 0) {
       const values = shapes.find((entry) => entry.index === index && entry.values)?.values ?? {};
@@ -458,7 +467,10 @@ export function CanvasStage({
         formulas: Object.fromEntries(
           bound.map((field) => [
             field,
-            { expression: String(record[field]), now: typeof values[field] === "number" ? (values[field] as number) : null },
+            {
+              expression: String(record[field]),
+              now: typeof values[field] === "number" ? (values[field] as number) : null,
+            },
           ]),
         ),
       });
@@ -656,7 +668,9 @@ export function CanvasStage({
       tShapes("ofCount", { n: position, count }),
     ];
     if (shape.hidden) parts.push(tShapes("itemHidden"));
-    const bound = Object.entries(shape).filter(([field, value]) => field !== "foreach" && typeof value === "string" && value.includes("{{"));
+    const bound = Object.entries(shape).filter(
+      ([field, value]) => field !== "foreach" && typeof value === "string" && value.includes("{{"),
+    );
     for (const [field] of bound) parts.push(tShapes("itemBound", { field: tEditor(`fields.${field}`).toLowerCase() }));
     if (entries.some((entry) => entry.clipped)) parts.push(tShapes("itemOutside"));
     if (shape.foreach) parts.push(tShapes("itemRepeats", { count: entries.filter((entry) => !entry.skipped).length }));
@@ -702,8 +716,8 @@ export function CanvasStage({
     const hit = canvasAt(canvases, board, state.activated ? state.activeId : null, px, py);
     // A2: a selected shape's handle; or a shape on the active canvas (unless the canvas
     // itself is selected and this presses its body or a handle: that moves the canvas).
-    const shapeHandle = (e.target as HTMLElement).closest<HTMLElement>("[data-shape-handle]")?.dataset
-      .shapeHandle as ShapeHandle | undefined;
+    const shapeHandle = (e.target as HTMLElement).closest<HTMLElement>("[data-shape-handle]")?.dataset.shapeHandle as
+      ShapeHandle | undefined;
     const sx = px * z;
     const sy = py * z;
     if (active && map && editableShapes && !(state.selected && (handle || hit === active.id))) {
@@ -1099,7 +1113,10 @@ export function CanvasStage({
     const names = Object.keys(selectedFields) as ShapeHandle[];
     if (names.length === 0) return [];
     if (storedSelected.type === "line") {
-      const values = selectedEntries[0] && !literalValues(shapeNow) ? (selectedEntries[0].values ?? {}) : (shapeNow as unknown as Record<string, unknown>);
+      const values =
+        selectedEntries[0] && !literalValues(shapeNow)
+          ? (selectedEntries[0].values ?? {})
+          : (shapeNow as unknown as Record<string, unknown>);
       const at = (x: unknown, y: unknown) => pointScreen(Number(x), Number(y));
       return [
         { handle: "p1" as const, ...at(values.x1, values.y1), bound: badge(selectedFields.p1) },
@@ -1115,7 +1132,12 @@ export function CanvasStage({
         { left: 0, top: touchTopInset, width: viewportSize.width, height: viewportSize.height - touchTopInset },
       )
         .filter((h) => h.placement !== "tab" && names.includes(h.edge))
-        .map((h) => ({ handle: h.edge, x: h.x - boardOffset.x, y: h.y - boardOffset.y, bound: badge(selectedFields[h.edge]) }));
+        .map((h) => ({
+          handle: h.edge,
+          x: h.x - boardOffset.x,
+          y: h.y - boardOffset.y,
+          bound: badge(selectedFields[h.edge]),
+        }));
     }
     return names.map((edge) => ({
       handle: edge,
@@ -1167,7 +1189,9 @@ export function CanvasStage({
           data-slot="canvas-stage-shape-outline"
           data-shape-index={shapeIndex ?? undefined}
           className="absolute border-2 border-primary"
-          style={(({ x, y, w, h }) => ({ left: x - 1, top: y - 1, width: w + 2, height: h + 2 }))(shapeScreen(liveShapeBox))}
+          style={(({ x, y, w, h }) => ({ left: x - 1, top: y - 1, width: w + 2, height: h + 2 }))(
+            shapeScreen(liveShapeBox),
+          )}
         />
       )}
       {shapeHandles.map((h) => (
@@ -1178,9 +1202,19 @@ export function CanvasStage({
           aria-hidden="true"
           className={cn(
             "pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center",
-            touch ? "size-11" : "size-2.5 border border-primary bg-background before:absolute before:-inset-1 before:content-['']",
+            touch
+              ? "size-11"
+              : "size-2.5 border border-primary bg-background before:absolute before:-inset-1 before:content-['']",
           )}
-          style={{ left: h.x, top: h.y, cursor: touch ? undefined : h.handle.length <= 2 && h.handle !== "p1" && h.handle !== "p2" ? `${h.handle}-resize` : "move" }}
+          style={{
+            left: h.x,
+            top: h.y,
+            cursor: touch
+              ? undefined
+              : h.handle.length <= 2 && h.handle !== "p1" && h.handle !== "p2"
+                ? `${h.handle}-resize`
+                : "move",
+          }}
         >
           {touch && <Box className="size-4 rounded-full border-2 border-primary bg-background" />}
           {h.bound && (

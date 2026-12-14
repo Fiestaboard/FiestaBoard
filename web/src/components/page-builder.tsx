@@ -232,8 +232,8 @@ import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { areaEdit, paintedCount } from "@/lib/canvas-area-edit";
 import { canvasMarkers, canvasPixelSize, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
-import { centredShape } from "@/lib/canvas-stage-shapes";
 import { canvasOverflows } from "@/lib/canvas-overflows";
+import { centredShape } from "@/lib/canvas-stage-shapes";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
   isBigBoard,
@@ -1594,10 +1594,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const addShapeTo = (id: string, type: ShapeType): number | null => {
     const canvas = canvasesRef.current.find((c) => c.id === id);
     if (!canvas?.content || canvas.source?.trim() || !pixelBoard) return null;
-    const size = canvas.content.size ?? (() => {
-      const px = canvasPixelSize(canvas, pixelBoard);
-      return px ? ([px.width, px.height] as [number, number]) : ([32, 32] as [number, number]);
-    })();
+    const size =
+      canvas.content.size ??
+      (() => {
+        const px = canvasPixelSize(canvas, pixelBoard);
+        return px ? ([px.width, px.height] as [number, number]) : ([32, 32] as [number, number]);
+      })();
     const shapes = canvas.content.shapes ?? [];
     const index = shapes.length;
     commitCanvases(

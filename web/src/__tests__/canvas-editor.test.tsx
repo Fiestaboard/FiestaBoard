@@ -159,7 +159,11 @@ describe("CanvasesPanel", () => {
     expect(screen.getByTestId("canvas-editor-renamed")).not.toBeVisible();
     await user.click(screen.getByRole("button", { name: "Edit canvas renamed" }));
     expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByRole("textbox", { name: "Shapes JSON" }).find((el) => el.closest("[data-testid='canvas-editor-renamed']"))).toHaveValue("[{");
+    expect(
+      screen
+        .getAllByRole("textbox", { name: "Shapes JSON" })
+        .find((el) => el.closest("[data-testid='canvas-editor-renamed']")),
+    ).toHaveValue("[{");
   });
 
   it("explains the Draw layer when stored shapes and a background are shown in the page preview", async () => {

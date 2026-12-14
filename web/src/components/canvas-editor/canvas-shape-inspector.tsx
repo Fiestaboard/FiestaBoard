@@ -300,11 +300,10 @@ export function CanvasShapeInspector({
               >
                 <Minus aria-hidden="true" />
               </StepButton>
-              <Text
-                className="min-w-0 flex-1 truncate text-center font-mono text-sm"
-                data-slot="canvas-stepper-value"
-              >
-                {bound ? `${value} ${t("boundNow", { value: String(resolvedValue(geometry, pickedField.name) ?? "–") })}` : fieldText(value)}
+              <Text className="min-w-0 flex-1 truncate text-center font-mono text-sm" data-slot="canvas-stepper-value">
+                {bound
+                  ? `${value} ${t("boundNow", { value: String(resolvedValue(geometry, pickedField.name) ?? "–") })}`
+                  : fieldText(value)}
               </Text>
               <BindButton
                 size="touch"
@@ -414,10 +413,18 @@ export function CanvasShapeInspector({
                 key={name}
                 name={name}
                 kind="text"
-                label={name === "if" ? tEditor("conditionLabel") : name === "foreach" ? tEditor("foreachLabel") : tEditor("asLabel")}
+                label={
+                  name === "if"
+                    ? tEditor("conditionLabel")
+                    : name === "foreach"
+                      ? tEditor("foreachLabel")
+                      : tEditor("asLabel")
+                }
                 flagged={fieldProblems?.get(`${index}.${name}`)}
                 value={fieldText(record[name])}
-                onChange={(raw) => set(name, raw.trim() === "" ? undefined : raw === "true" ? true : raw === "false" ? false : raw)}
+                onChange={(raw) =>
+                  set(name, raw.trim() === "" ? undefined : raw === "true" ? true : raw === "false" ? false : raw)
+                }
                 addon={
                   name === "as" ? undefined : (
                     <BindButton label={t("bind", { field: name })} onPick={(expression) => set(name, expression)} />
@@ -484,4 +491,3 @@ function StepButton({
     </Button>
   );
 }
-

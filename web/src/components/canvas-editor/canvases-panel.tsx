@@ -39,8 +39,8 @@ import {
   type RefusalEntry,
   shapeFieldFromPath,
 } from "@/components/canvas-editor/canvas-field-checks";
-import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import { CanvasLayersList, type LayerChange, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
+import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import {
   fieldProblemSentence,

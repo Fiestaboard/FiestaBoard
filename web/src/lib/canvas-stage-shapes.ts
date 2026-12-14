@@ -134,21 +134,9 @@ export function shapeBox(type: CanvasShape["type"], v: ShapeValues, size: readon
     case "rect":
       return rectBounds(v, paints(v.fill) || paints(v.stroke));
     case "circle":
-      return ellipseBounds(
-        Number(v.cx),
-        Number(v.cy),
-        Number(v.r),
-        Number(v.r),
-        paints(v.fill) || paints(v.stroke),
-      );
+      return ellipseBounds(Number(v.cx), Number(v.cy), Number(v.r), Number(v.r), paints(v.fill) || paints(v.stroke));
     case "ellipse":
-      return ellipseBounds(
-        Number(v.cx),
-        Number(v.cy),
-        Number(v.rx),
-        Number(v.ry),
-        paints(v.fill) || paints(v.stroke),
-      );
+      return ellipseBounds(Number(v.cx), Number(v.cy), Number(v.rx), Number(v.ry), paints(v.fill) || paints(v.stroke));
     case "line":
       return lineBounds(v);
     case "gradient":
@@ -178,8 +166,7 @@ export function literalValues(shape: CanvasShape): ShapeValues | null {
     if (value === undefined) continue;
     if (typeof value !== "number") return null;
   }
-  for (const field of ["fill", "stroke", "from", "to", "color"])
-    if (isExpression(record[field])) return null;
+  for (const field of ["fill", "stroke", "from", "to", "color"]) if (isExpression(record[field])) return null;
   return record as ShapeValues;
 }
 
@@ -419,7 +406,9 @@ export function hitShapes(
     if (shape.skipped || !shape.box) return;
     const panel = contentRectToPanel(map, shape.box);
     const r = { x: panel.x * zoom, y: panel.y * zoom, w: panel.w * zoom, h: panel.h * zoom };
-    let { exact, distance } = measure(shape, map, r, sx, sy, zoom);
+    const measured = measure(shape, map, r, sx, sy, zoom);
+    const { exact } = measured;
+    let { distance } = measured;
     // A finger's target around a small shape: anywhere in it counts, measured from its centre.
     if (!exact && touch && (r.w < TOUCH_TARGET || r.h < TOUCH_TARGET)) {
       const tw = Math.max(r.w, TOUCH_TARGET);
@@ -520,7 +509,8 @@ export function boundFields(shape: CanvasShape, fields: readonly string[]): stri
   const record = shape as unknown as Record<string, unknown>;
   return fields.filter((field) => {
     const value = record[field];
-    if (field === "points") return typeof value === "string" || (Array.isArray(value) && value.flat().some(isExpression));
+    if (field === "points")
+      return typeof value === "string" || (Array.isArray(value) && value.flat().some(isExpression));
     return isExpression(value);
   });
 }
@@ -678,7 +668,6 @@ export const MAX_NAME = 40;
  */
 export function cleanName(raw: string): string | null | undefined {
   const text = raw.replace(/\t/g, " ").trim();
-  // eslint-disable-next-line no-control-regex -- the hub refuses these
   if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(text)) return undefined;
   if (text === "") return null;
   return text.slice(0, MAX_NAME);

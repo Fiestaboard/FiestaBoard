@@ -281,7 +281,7 @@ test.describe("phone", () => {
       await expect(handle).toHaveAttribute("data-bound", "");
       const h = (await handle.boundingBox())!;
       const cdp = await page.context().newCDPSession(page);
-      const touch = (type: string, x: number, y: number) =>
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
         cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
       const x = h.x + h.width / 2;
       const y = h.y + h.height / 2;

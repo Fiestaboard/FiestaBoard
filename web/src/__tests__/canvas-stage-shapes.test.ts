@@ -21,8 +21,8 @@ import {
   pickShape,
   resizeShape,
   shapeBox,
-  type ShapeValues,
   shapesEditable,
+  type ShapeValues,
   stageMap,
   stageShapes,
 } from "@/lib/canvas-stage-shapes";
@@ -120,11 +120,7 @@ const shape = (patch: Partial<StageShape> & Pick<StageShape, "index" | "type" | 
   skipped: null,
   ...patch,
 });
-const map1 = stageMap(
-  canvas(),
-  board,
-  geometry({ placement: { x: 0, y: 0, width: 40, height: 20, scale: 1 } }),
-)!;
+const map1 = stageMap(canvas(), board, geometry({ placement: { x: 0, y: 0, width: 40, height: 20, scale: 1 } }))!;
 const mouse = { zoom: 1, touch: false };
 
 describe("hit rules", () => {
