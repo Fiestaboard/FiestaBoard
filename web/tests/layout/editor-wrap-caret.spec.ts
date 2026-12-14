@@ -34,11 +34,12 @@ async function openWrappedPage(page: Page, template = [WRAPPED, "", "", "LUNCH A
 
 const meta = (page: Page) => page.getByTestId("template-card-meta");
 
-// ProseMirror's focus handler checks the DOM selection 20 ms after focus and
-// puts its own back if they differ. A key pressed inside that window is lost
-// under load: the browser moves the caret down, then the timer moves it back
-// to where Ctrl+Home left it ("Ln 1, Col 1"). A timer set after focus with the
-// same delay fires after ProseMirror's, so once it has run the editor is settled.
+// prosemirror-view's `handlers.focus` sets a 20 ms timer that checks the DOM
+// selection and puts its own back if they differ. A key pressed before that
+// timer has run (much later than 20 ms under load) can be lost: the browser
+// moves the caret down, then the timer moves it back to where Ctrl+Home left it
+// ("Ln 1, Col 1"). A timer set after focus with the same delay fires after
+// ProseMirror's, so once it has run the editor is settled.
 async function focusTemplate(page: Page) {
   const template = page.locator(".ProseMirror").first();
   await template.focus();
