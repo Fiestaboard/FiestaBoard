@@ -564,6 +564,37 @@ describe("shapes in Layers, the inspector and the JSON (A2)", () => {
     expect(spy.mock.calls.at(-1)![0][0].if).toBe(value);
   });
 
+  it("keeps Only if as text when it is an expression", async () => {
+    const spy = vi.fn();
+    render(<Shapes spy={spy} initial={[{ type: "rect", x: 0, y: 0, w: 8, h: 8 }]} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Advanced" }));
+    fireEvent.change(screen.getByLabelText("Only if"), { target: { value: "{{weather.temp > 20}}" } });
+    expect(spy.mock.calls.at(-1)![0][0].if).toBe("{{weather.temp > 20}}");
+  });
+
+  it("a shape added in Layers shows in the Source JSON and survives a whitespace edit there", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(<Panel spy={spy} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rectangle" }));
+    await user.click(screen.getByRole("tab", { name: "Source" }));
+    const json = screen.getByLabelText<HTMLTextAreaElement>("Shapes JSON");
+    expect(JSON.parse(json.value)).toHaveLength(1);
+    fireEvent.change(json, { target: { value: `${json.value} ` } });
+    expect(spy.mock.calls.at(-1)![0][0].content.shapes).toHaveLength(1);
+  });
+
+  it("an unfinished JSON draft stays while Layers edits the shapes", async () => {
+    const user = userEvent.setup();
+    render(<Panel spy={vi.fn()} initial={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]} />);
+    await user.click(screen.getByRole("tab", { name: "Source" }));
+    fireEvent.change(screen.getByLabelText("Shapes JSON"), { target: { value: "[{" } });
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rectangle" }));
+    expect(screen.getByLabelText("Shapes JSON")).toHaveValue("[{");
+  });
+
   function Json({ spy, initial = [] }: { spy: (s: CanvasShape[]) => void; initial?: CanvasShape[] }) {
     const [shapes, setShapes] = useState<CanvasShape[]>(initial);
     return wrap(
