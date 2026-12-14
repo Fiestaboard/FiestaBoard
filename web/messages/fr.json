@@ -4796,7 +4796,17 @@
     "insertVariable": "Insérer une variable",
     "done": "Terminé",
     "variablesTitle": "Variables",
-    "emptyCanvasHint": "Un canevas vide. Commencer par :"
+    "emptyCanvasHint": "Un canevas vide. Commencer par :",
+    "toolBrush": "Pinceau",
+    "toolEraser": "Gomme",
+    "toolFill": "Remplissage",
+    "toolPicker": "Prélever une couleur",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "transparent",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "{count} pixels peints",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "Rien à prélever : ce pixel est transparent."
   },
   "canvasShapes": {
     "layersTitle": "Calques",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {se répète # fois} other {se répète # fois}}",
     "selectHint": "Sélectionnez une forme sur le tableau ou dans les calques pour la modifier.",
     "fitChars": "{count, plural, =0 {Aucun caractère ne tient avant le bord} one {# caractère tient avant le bord} other {# caractères tiennent avant le bord}}"
+  },
+  "canvasPaint": {
+    "title": "Peindre",
+    "swatches": "Couleurs",
+    "swatch": "Couleur {color}",
+    "eraserSwatch": "Gomme",
+    "size": "Taille",
+    "sizeOption": "Taille du pinceau {n}",
+    "hint": "Maj+clic trace une ligne · Alt+clic prélève une couleur · [ et ] changent la taille",
+    "keyboardHint": "Avec le tableau actif : les flèches déplacent le curseur de pixel, Espace peint, X efface",
+    "clear": "Effacer les pixels",
+    "painted": "{count, plural, one {# peint} other {# peints}}"
   }
 }

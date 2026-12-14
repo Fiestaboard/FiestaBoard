@@ -4796,7 +4796,17 @@
     "insertVariable": "Inserir uma variável",
     "done": "Concluído",
     "variablesTitle": "Variáveis",
-    "emptyCanvasHint": "Uma tela vazia. Comece com:"
+    "emptyCanvasHint": "Uma tela vazia. Comece com:",
+    "toolBrush": "Pincel",
+    "toolEraser": "Borracha",
+    "toolFill": "Preencher",
+    "toolPicker": "Capturar cor",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "transparente",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "{count} pixels pintados",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "Nada para capturar: esse pixel é transparente."
   },
   "canvasShapes": {
     "layersTitle": "Camadas",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {repete # vez} other {repete # vezes}}",
     "selectHint": "Selecione uma forma no quadro ou em Camadas para editá-la.",
     "fitChars": "{count, plural, =0 {Nenhum caractere cabe antes da borda} one {# caractere cabe antes da borda} other {# caracteres cabem antes da borda}}"
+  },
+  "canvasPaint": {
+    "title": "Pintar",
+    "swatches": "Cores",
+    "swatch": "Cor {color}",
+    "eraserSwatch": "Borracha",
+    "size": "Tamanho",
+    "sizeOption": "Tamanho do pincel {n}",
+    "hint": "Shift+clique traça uma linha · Alt+clique captura uma cor · [ e ] mudam o tamanho",
+    "keyboardHint": "Com o quadro em foco: as setas movem o cursor de pixel, Espaço pinta, X apaga",
+    "clear": "Limpar pixels",
+    "painted": "{count, plural, one {# pintado} other {# pintados}}"
   }
 }

@@ -4796,7 +4796,17 @@
     "insertVariable": "插入变量",
     "done": "完成",
     "variablesTitle": "变量",
-    "emptyCanvasHint": "空白画布。开始使用："
+    "emptyCanvasHint": "空白画布。开始使用：",
+    "toolBrush": "画笔",
+    "toolEraser": "橡皮擦",
+    "toolFill": "填充",
+    "toolPicker": "取色",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "透明",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "已绘制 {count} 个像素",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "无可取色：该像素是透明的。"
   },
   "canvasShapes": {
     "layersTitle": "图层",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {重复 # 次} other {重复 # 次}}",
     "selectHint": "在面板或图层中选择一个形状即可编辑。",
     "fitChars": "{count, plural, =0 {边缘前放不下任何字符} other {边缘前可放 # 个字符}}"
+  },
+  "canvasPaint": {
+    "title": "绘制",
+    "swatches": "颜色",
+    "swatch": "颜色 {color}",
+    "eraserSwatch": "橡皮擦",
+    "size": "大小",
+    "sizeOption": "画笔大小 {n}",
+    "hint": "Shift+点击画直线 · Alt+点击取色 · [ 和 ] 调整大小",
+    "keyboardHint": "面板获得焦点时：方向键移动像素光标，空格绘制，X 擦除",
+    "clear": "清除像素",
+    "painted": "{count, plural, one {已绘 # 个} other {已绘 # 个}}"
   }
 }

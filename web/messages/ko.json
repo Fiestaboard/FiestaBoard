@@ -4796,7 +4796,17 @@
     "insertVariable": "변수 삽입",
     "done": "완료",
     "variablesTitle": "변수",
-    "emptyCanvasHint": "빈 캔버스입니다. 시작하기:"
+    "emptyCanvasHint": "빈 캔버스입니다. 시작하기:",
+    "toolBrush": "브러시",
+    "toolEraser": "지우개",
+    "toolFill": "채우기",
+    "toolPicker": "색 추출",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "투명",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "{count}개 픽셀을 칠함",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "추출할 색이 없습니다: 이 픽셀은 투명합니다."
   },
   "canvasShapes": {
     "layersTitle": "레이어",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {# 번 반복} other {# 번 반복}}",
     "selectHint": "보드나 레이어에서 도형을 선택하면 편집할 수 있습니다.",
     "fitChars": "{count, plural, =0 {가장자리 앞에 들어갈 문자가 없습니다} other {가장자리 앞에 # 자가 들어갑니다}}"
+  },
+  "canvasPaint": {
+    "title": "칠하기",
+    "swatches": "색",
+    "swatch": "색 {color}",
+    "eraserSwatch": "지우개",
+    "size": "크기",
+    "sizeOption": "브러시 크기 {n}",
+    "hint": "Shift+클릭으로 선 그리기 · Alt+클릭으로 색 추출 · [ 와 ] 로 크기 변경",
+    "keyboardHint": "보드에 포커스가 있을 때: 화살표로 픽셀 커서 이동, Space로 칠하기, X로 지우기",
+    "clear": "픽셀 지우기",
+    "painted": "{count, plural, one {# 칠함} other {# 칠함}}"
   }
 }

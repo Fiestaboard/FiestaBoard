@@ -4796,7 +4796,17 @@
     "insertVariable": "Insertar una variable",
     "done": "Listo",
     "variablesTitle": "Variables",
-    "emptyCanvasHint": "Un lienzo vacío. Empieza con:"
+    "emptyCanvasHint": "Un lienzo vacío. Empieza con:",
+    "toolBrush": "Pincel",
+    "toolEraser": "Borrador",
+    "toolFill": "Relleno",
+    "toolPicker": "Tomar color",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "transparente",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "{count} píxeles pintados",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "Nada que tomar: ese píxel es transparente."
   },
   "canvasShapes": {
     "layersTitle": "Capas",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {se repite # vez} other {se repite # veces}}",
     "selectHint": "Selecciona una forma en el tablero o en Capas para editarla.",
     "fitChars": "{count, plural, =0 {No caben caracteres antes del borde} one {Cabe # carácter antes del borde} other {Caben # caracteres antes del borde}}"
+  },
+  "canvasPaint": {
+    "title": "Pintar",
+    "swatches": "Colores",
+    "swatch": "Color {color}",
+    "eraserSwatch": "Borrador",
+    "size": "Tamaño",
+    "sizeOption": "Tamaño del pincel {n}",
+    "hint": "Mayús+clic traza una línea · Alt+clic toma un color · [ y ] cambian el tamaño",
+    "keyboardHint": "Con el tablero enfocado: las flechas mueven el cursor de píxel, Espacio pinta, X borra",
+    "clear": "Borrar píxeles",
+    "painted": "{count, plural, one {# pintado} other {# pintados}}"
   }
 }

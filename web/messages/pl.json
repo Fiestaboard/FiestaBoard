@@ -4796,7 +4796,17 @@
     "insertVariable": "Wstaw zmienną",
     "done": "Gotowe",
     "variablesTitle": "Zmienne",
-    "emptyCanvasHint": "Pusty obszar. Zacznij od:"
+    "emptyCanvasHint": "Pusty obszar. Zacznij od:",
+    "toolBrush": "Pędzel",
+    "toolEraser": "Gumka",
+    "toolFill": "Wypełnienie",
+    "toolPicker": "Pobierz kolor",
+    "paintReadout": "x {x} y {y} · {color}",
+    "paintTransparent": "przezroczysty",
+    "paintCursor": "x {x}, y {y}, {color}",
+    "paintRun": "Zamalowano pikseli: {count}",
+    "loupeReadout": "x {x} y {y}",
+    "nothingToPick": "Nie ma czego pobrać: ten piksel jest przezroczysty."
   },
   "canvasShapes": {
     "layersTitle": "Warstwy",
@@ -4857,5 +4867,17 @@
     "itemRepeats": "{count, plural, one {powtarza się # raz} few {powtarza się # razy} many {powtarza się # razy} other {powtarza się # razy}}",
     "selectHint": "Wybierz kształt na tablicy lub w Warstwach, aby go edytować.",
     "fitChars": "{count, plural, =0 {Przed krawędzią nie zmieści się żaden znak} one {Przed krawędzią zmieści się # znak} few {Przed krawędzią zmieszczą się # znaki} many {Przed krawędzią zmieści się # znaków} other {Przed krawędzią zmieści się # znaku}}"
+  },
+  "canvasPaint": {
+    "title": "Malowanie",
+    "swatches": "Kolory",
+    "swatch": "Kolor {color}",
+    "eraserSwatch": "Gumka",
+    "size": "Rozmiar",
+    "sizeOption": "Rozmiar pędzla {n}",
+    "hint": "Shift+klik rysuje linię · Alt+klik pobiera kolor · [ i ] zmieniają rozmiar",
+    "keyboardHint": "Gdy tablica ma fokus: strzałki przesuwają kursor piksela, Spacja maluje, X wymazuje",
+    "clear": "Wyczyść piksele",
+    "painted": "{count, plural, one {# zamalowany} few {# zamalowane} many {# zamalowanych} other {# zamalowanego}}"
   }
 }
