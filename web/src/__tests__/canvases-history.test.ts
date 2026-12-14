@@ -4,7 +4,14 @@
 // a 600 ms burst of typing).
 import { describe, expect, it } from "vitest";
 
-import { emptyHistory, recordStep, redoStep, type StageSelection, undoStep } from "@/hooks/use-canvases-history";
+import {
+  discardStep,
+  emptyHistory,
+  recordStep,
+  redoStep,
+  type StageSelection,
+  undoStep,
+} from "@/hooks/use-canvases-history";
 import type { Canvas } from "@/lib/api";
 
 const canvas = (id: string, row = 1): Canvas => ({ id, area: { row, col: 1, rows: 2, cols: 2 }, content: {} });
@@ -56,5 +63,18 @@ describe("the canvases history", () => {
     expect(h.past.at(-1)).toMatchObject({ kind: "flow", lines, after: B });
     const undone = undoStep(h, B, idle)!;
     expect(undone.history.future[0]).toMatchObject({ kind: "flow", lines, after: A });
+  });
+
+  it("discards a last step with a matching key (B: an empty text leaves no step)", () => {
+    let h = recordStep(emptyHistory, { before: A, selection: idle, after: B, now: 0 });
+    h = recordStep(h, { before: B, selection: selected, after: C, key: "text:1", now: 1000 });
+    const dropped = discardStep(h, "text:1")!;
+    expect(dropped.restore).toEqual({ canvases: B, selection: selected });
+    expect(dropped.history.past).toHaveLength(1);
+  });
+
+  it("discards nothing when the last step has another key", () => {
+    const h = recordStep(emptyHistory, { before: A, selection: idle, after: B, key: "stroke:1", now: 0 });
+    expect(discardStep(h, "text:1")).toBeNull();
   });
 });

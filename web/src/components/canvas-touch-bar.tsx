@@ -12,7 +12,6 @@ import {
 import { Brush, Code, Ellipsis, Hand, Layers, MousePointer2, Plus, Square, Type } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
-import { SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import type { StageTool } from "@/components/canvas-editor/canvas-stage";
 import type { CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { useTranslations } from "@/i18n/translations";
@@ -30,10 +29,11 @@ export type InterimSheet = "draw" | "source";
  * always in sight (M4), not in More.
  *
  * Select is the stage's own tool. Layers opens the Layers sheet under the
- * stage (A2, 4.16); Shapes adds a shape of any kind, selected, and Text a text
- * shape with its Text field ready (until B draws them on the stage). Brush and
- * Source still open their editor as a full-height sheet over the stage (R2),
- * driven through the canvases panel's handle.
+ * stage (A2, 4.16). Shapes opens the three-item Shapes row (Rectangle ·
+ * Ellipse · Line) whose choice arms that tool, and Text arms the Text tool:
+ * the next touch on the board draws or places (B). A second tap disarms.
+ * Brush and Source still open their editor as a full-height sheet over the
+ * stage (R2), driven through the canvases panel's handle.
  */
 export function CanvasTouchBar({
   controls,
@@ -43,11 +43,12 @@ export function CanvasTouchBar({
   onOpenSheet,
   onAddCanvas,
   canAddCanvas,
-  onAddText,
-  onAddShape,
   layersOpen = false,
   onToggleLayers,
   hasCanvas = true,
+  canPlace = true,
+  shapesOpen = false,
+  onToggleShapes,
 }: {
   /** The canvases panel's handle (`CanvasesPanel`'s ref). */
   controls?: RefObject<CanvasesPanelHandle | null>;
@@ -61,13 +62,14 @@ export function CanvasTouchBar({
   hasCanvas?: boolean;
   onAddCanvas: () => void;
   canAddCanvas: boolean;
-  /** Add a text shape to the canvas `id`, selected, its Text field ready; false when it can't take shapes. */
-  onAddText: (id: string) => boolean;
-  /** Add a shape of *type* to the active canvas, selected (one step). */
-  onAddShape: (type: ShapeType) => void;
   /** The Layers sheet under the stage (A2). */
   layersOpen?: boolean;
   onToggleLayers: () => void;
+  /** B: whether the active canvas takes shapes (not a source or mismatched canvas). */
+  canPlace?: boolean;
+  /** B: the three-item Shapes row. */
+  shapesOpen?: boolean;
+  onToggleShapes: () => void;
 }) {
   const t = useTranslations("ledEditor");
   const tStage = useTranslations("canvasStage");
@@ -90,10 +92,7 @@ export function CanvasTouchBar({
       ),
     );
   };
-  const text = () => {
-    const id = handle()?.activeId();
-    if (id) onAddText(id);
-  };
+  const drawArmed = tool === "rect" || tool === "ellipse" || tool === "line";
 
   const item = (
     key: string,
@@ -151,29 +150,31 @@ export function CanvasTouchBar({
         !sheet && tool === "select",
       )}
       {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw", !hasCanvas)}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild disabled={!hasCanvas}>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!hasCanvas}
-            data-bar-item="shapes"
-            data-slot="canvas-touch-bar-item"
-            className="h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium"
-          >
-            <Square aria-hidden="true" />
-            {t("canvasShapes")}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" side="top">
-          {SHAPE_TYPES.map((type) => (
-            <DropdownMenuItem key={type} className="min-h-11" onClick={() => onAddShape(type)}>
-              {tCanvas(`shapeTypes.${type}`)}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {item("text", <Type aria-hidden="true" />, t("canvasText"), text, undefined, !hasCanvas)}
+      {item(
+        "shapes",
+        <Square aria-hidden="true" />,
+        t("canvasShapes"),
+        () => {
+          onOpenSheet(null);
+          // A second tap with a draw tool armed disarms it; else the row opens or closes.
+          if (drawArmed && !shapesOpen) onToolChange("select");
+          else onToggleShapes();
+        },
+        !sheet && (shapesOpen || drawArmed),
+        !hasCanvas || !canPlace,
+      )}
+      {item(
+        "text",
+        <Type aria-hidden="true" />,
+        t("canvasText"),
+        () => {
+          onOpenSheet(null);
+          if (shapesOpen) onToggleShapes();
+          onToolChange(tool === "text" ? "select" : "text");
+        },
+        !sheet && tool === "text",
+        !hasCanvas || !canPlace,
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

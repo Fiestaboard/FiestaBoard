@@ -197,6 +197,13 @@ interface CanvasesPanelProps {
   editTextSignal?: number;
   /** Phone: the Layers list and the inspector live in the stage's sheets, not here. */
   shapesOnStage?: boolean;
+  /** B: the text being typed on the active canvas (its shape index): its Text field commits it. */
+  textEditIndex?: number | null;
+  onTextCommit?: () => void;
+  /** B: open the Text field's variable picker (the Variable quick start). */
+  textPickerSignal?: number;
+  /** The Text field took focus as asked: the request is cleared. */
+  onFocusTextDone?: () => void;
 }
 
 export interface CanvasesPanelHandle {
@@ -241,6 +248,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     geometry,
     editTextSignal = 0,
     shapesOnStage = false,
+    textEditIndex = null,
+    onTextCommit,
+    textPickerSignal = 0,
+    onFocusTextDone,
   },
   ref,
 ) {
@@ -540,6 +551,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   geometry={geometry?.[canvas.id]}
                   editTextSignal={editTextSignal}
                   shapesOnStage={shapesOnStage}
+                  textEditIndex={isActive ? textEditIndex : null}
+                  onTextCommit={onTextCommit}
+                  textPickerSignal={textPickerSignal}
+                  onFocusTextDone={onFocusTextDone}
                   onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next, options) => {
@@ -580,6 +595,10 @@ interface CanvasEditorProps {
   geometry?: CanvasGeometry;
   editTextSignal: number;
   shapesOnStage: boolean;
+  textEditIndex: number | null;
+  onTextCommit?: () => void;
+  textPickerSignal: number;
+  onFocusTextDone?: () => void;
 }
 
 function CanvasEditor({
@@ -606,6 +625,10 @@ function CanvasEditor({
   geometry,
   editTextSignal,
   shapesOnStage,
+  textEditIndex,
+  onTextCommit,
+  textPickerSignal,
+  onFocusTextDone,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const tShapes = useTranslations("canvasShapes");
@@ -781,6 +804,12 @@ function CanvasEditor({
               geometry={geometry?.shapes.filter((entry) => entry.index === shapeIndex)}
               fieldProblems={fieldProblems}
               focusTextSignal={editTextSignal}
+              textEditing={textEditIndex === shapeIndex}
+              onTextCommit={onTextCommit}
+              // The inspector opens its picker on a *change* of this, never on mount (FABLE-2711 must-fix 6).
+              textPickerSignal={textPickerSignal}
+              onFocusTextDone={onFocusTextDone}
+              contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
               title={
                 <Text size="sm" weight="medium">
                   {shapeLabel(canvas.content?.shapes ?? [], shapeIndex, tShapes, t)}

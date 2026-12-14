@@ -4732,8 +4732,19 @@
     "roleDescription": "scène du canevas",
     "toolbarLabel": "Outils de la scène du canevas",
     "toolSelect": "Sélectionner",
+    "toolRect": "Rectangle",
+    "toolEllipse": "Ellipse",
+    "toolLine": "Ligne",
+    "toolText": "Texte",
+    "toolTextLabel": "Outil Texte",
     "toolPan": "Déplacer la vue",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Ajoutez un canevas pour dessiner dessus.",
+      "source": "Une variable dessine ce canevas : rien ne peut y être dessiné.",
+      "mismatch": "Son image a une autre taille : ajustez la taille du canevas pour dessiner dessus."
+    },
+    "added": "{kind} ajouté à x {x}, y {y}, {w} sur {h}",
     "undo": "Annuler",
     "redo": "Rétablir",
     "zoomIn": "Zoom avant",
@@ -4772,7 +4783,20 @@
     "interimLabel": "Éditeurs du canevas",
     "backToStage": "Retour à l’afficheur",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Les flèches parcourent le canevas puis ses formes ; Entrée en sélectionne une. Ensuite les flèches la déplacent et Alt avec les flèches la redimensionne. Échap revient en arrière. Plus, moins et 0 zooment."
+    "operatingHint": "Les flèches parcourent le canevas puis ses formes ; Entrée en sélectionne une. Ensuite, les flèches la déplacent et Alt avec les flèches la redimensionne. R, O, L et T choisissent Rectangle, Ellipse, Ligne et Texte : faites glisser sur le canevas ou appuyez sur Entrée pour en placer un. V correspond à Sélectionner, H à Déplacer la vue. Échap revient en arrière. Plus, moins et 0 zooment.",
+    "quickStartsLabel": "Commencer par",
+    "quickRect": "Rectangle",
+    "quickText": "Texte",
+    "quickVariable": "Variable",
+    "quickBrush": "Pinceau",
+    "quickStartItem": "{name}, démarrage rapide",
+    "shapesRowLabel": "Dessiner une forme",
+    "textField": "Texte",
+    "textPlaceholder": "Saisissez le texte ou ajoutez une variable",
+    "insertVariable": "Insérer une variable",
+    "done": "Terminé",
+    "variablesTitle": "Variables",
+    "emptyCanvasHint": "Un canevas vide. Commencer par :"
   },
   "canvasShapes": {
     "layersTitle": "Calques",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} lié à une formule",
     "itemOutside": "hors du canevas",
     "itemRepeats": "{count, plural, one {se répète # fois} other {se répète # fois}}",
-    "selectHint": "Sélectionnez une forme sur le tableau ou dans les calques pour la modifier."
+    "selectHint": "Sélectionnez une forme sur le tableau ou dans les calques pour la modifier.",
+    "fitChars": "{count, plural, =0 {Aucun caractère ne tient avant le bord} one {# caractère tient avant le bord} other {# caractères tiennent avant le bord}}"
   }
 }

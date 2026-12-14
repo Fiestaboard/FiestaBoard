@@ -24,8 +24,15 @@ vi.mock("@/components/variable-autocomplete-textarea", async () => {
   return {
     VariableAutocompleteTextarea: React.forwardRef<
       HTMLTextAreaElement,
-      { value: string; onChange: (v: string) => void; id?: string; ariaInvalid?: boolean; ariaDescribedBy?: string }
-    >(function Field({ value, onChange, id, ariaInvalid, ariaDescribedBy }, ref) {
+      {
+        value: string;
+        onChange: (v: string) => void;
+        id?: string;
+        ariaInvalid?: boolean;
+        ariaDescribedBy?: string;
+        onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+      }
+    >(function Field({ value, onChange, id, ariaInvalid, ariaDescribedBy, onKeyDown }, ref) {
       return (
         <textarea
           ref={ref}
@@ -34,6 +41,7 @@ vi.mock("@/components/variable-autocomplete-textarea", async () => {
           aria-invalid={ariaInvalid || undefined}
           aria-describedby={ariaDescribedBy}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyDown}
         />
       );
     }),
@@ -435,5 +443,58 @@ describe("focus never drops to <body> (FABLE-2708 must-fix 8)", () => {
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "F2" });
     const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Name of Sun" });
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]);
+  });
+});
+
+// Canvas stage B (3.12): the Text tool's text, typed in the inspector's Text field.
+describe("a text being typed in the inspector (canvas stage B)", () => {
+  const TEXT: CanvasShape = { type: "text", x: 4, y: 2, text: "Now ok", color: "#ffffff" };
+
+  it("a variable picked after { lands at the caret", async () => {
+    const onChange = vi.fn();
+    render(<CanvasShapeInspector shape={TEXT} index={0} onChange={onChange} textEditing />);
+    const field = screen.getByLabelText("Text") as HTMLTextAreaElement;
+    field.focus();
+    field.setSelectionRange(4, 4);
+    fireEvent.keyDown(field, { key: "{" });
+    await userEvent.setup().click(await screen.findByRole("button", { name: "weather.temp" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Now {{weather.temp}}ok" }), undefined);
+  });
+
+  it("Enter commits the text", () => {
+    const onTextCommit = vi.fn();
+    render(<CanvasShapeInspector shape={TEXT} index={0} onChange={vi.fn()} textEditing onTextCommit={onTextCommit} />);
+    fireEvent.keyDown(screen.getByLabelText("Text"), { key: "Enter" });
+    expect(onTextCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("Enter in a text that isn't being typed commits nothing", () => {
+    const onTextCommit = vi.fn();
+    render(<CanvasShapeInspector shape={TEXT} index={0} onChange={vi.fn()} onTextCommit={onTextCommit} />);
+    fireEvent.keyDown(screen.getByLabelText("Text *"), { key: "Enter" });
+    expect(onTextCommit).not.toHaveBeenCalled();
+  });
+
+  it("says how many characters fit before the canvas's edge", () => {
+    render(<CanvasShapeInspector shape={TEXT} index={0} onChange={vi.fn()} contentSize={[40, 24]} />);
+    expect(screen.getByText("6 characters fit before the edge")).toBeInTheDocument();
+  });
+
+  it("keeps a text's lines from Source JSON while its last line is typed", () => {
+    const onChange = vi.fn();
+    const lines: CanvasShape = { ...TEXT, text: "A\n\nB" };
+    render(<CanvasShapeInspector shape={lines} index={0} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Text *"), { target: { value: "A\n\nBC" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ text: "A\n\nBC" }), undefined);
+  });
+
+  it("refuses a newly typed line break in a text that has lines", () => {
+    const onChange = vi.fn();
+    const lines: CanvasShape = { ...TEXT, text: "A\n\nB" };
+    render(<CanvasShapeInspector shape={lines} index={0} onChange={onChange} />);
+    const field = screen.getByLabelText("Text *");
+    fireEvent.change(field, { target: { value: "A\n\nB\nC" } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue("A\n\nB");
   });
 });

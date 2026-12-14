@@ -1,7 +1,9 @@
 """Shared shape-box fixtures (canvas stage A2).
 
 The stage resizes shapes with a TypeScript port of ``paint_bounds`` for rect,
-circle, ellipse, line and gradient (web/src/lib/canvas-stage-shapes.ts). Both
+circle, ellipse, line and gradient, and since canvas stage B for text, so the
+selection and the caret follow typing before the hub answers
+(web/src/lib/canvas-stage-shapes.ts). Both
 suites read ``tests/fixtures/canvas_shape_boxes.json``: this side proves the
 file still says what the raster computes, the web side that the port agrees.
 A change to the raster's bounds fails here until the fixtures are regenerated
@@ -21,7 +23,7 @@ from src.canvas.raster import paint_bounds
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "canvas_shape_boxes.json"
 CASES = json.loads(FIXTURES.read_text())["cases"]
-COLOR_FIELDS = {"fill", "stroke", "from", "to"}
+COLOR_FIELDS = {"fill", "stroke", "from", "to", "color"}
 
 
 def _resolved(case):
@@ -29,8 +31,27 @@ def _resolved(case):
     return ResolvedShape(case["type"], values)
 
 
-def test_the_fixtures_cover_every_kind_a_handle_resizes():
-    assert {case["type"] for case in CASES} == {"rect", "circle", "ellipse", "line", "gradient"}
+def test_the_fixtures_cover_every_kind_a_handle_resizes_and_text():
+    assert {case["type"] for case in CASES} == {"rect", "circle", "ellipse", "line", "gradient", "text"}
+
+
+def _texts(**match):
+    return [c for c in CASES if c["type"] == "text" and all(c["values"].get(k) == v for k, v in match.items())]
+
+
+def test_the_text_fixtures_cover_each_align_with_both_fonts():
+    for align in (None, "left", "center", "right"):
+        for font in ("5x7", "3x5"):
+            assert _texts(align=align, font=font), (align, font)
+
+
+def test_the_text_fixtures_include_odd_widths_a_blank_line_and_text_off_the_content():
+    texts = _texts()
+    assert any(len(c["values"]["text"]) % 2 == 1 and c["values"].get("align") == "center" for c in texts)
+    assert any("\n\n" in c["values"]["text"] for c in texts)
+    assert any(c["values"]["text"] == "" for c in texts)
+    assert any(c["box"] and c["box"]["x"] + c["box"]["w"] > c["size"][0] for c in texts)
+    assert any(c["box"] and c["box"]["x"] < 0 for c in texts)
 
 
 def test_the_fixtures_include_shapes_that_paint_nothing_and_shapes_off_the_content():

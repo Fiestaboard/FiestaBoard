@@ -4732,8 +4732,19 @@
     "roleDescription": "ytscen",
     "toolbarLabel": "Verktyg för ytscenen",
     "toolSelect": "Markera",
+    "toolRect": "Rektangel",
+    "toolEllipse": "Ellips",
+    "toolLine": "Linje",
+    "toolText": "Text",
+    "toolTextLabel": "Textverktyg",
     "toolPan": "Panorera",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Lägg till en canvas att rita på.",
+      "source": "En variabel ritar den här canvasen, så inget kan ritas på den.",
+      "mismatch": "Bilden har en annan storlek: anpassa canvasens storlek för att rita på den."
+    },
+    "added": "{kind} tillagd vid x {x}, y {y}, {w} gånger {h}",
     "undo": "Ångra",
     "redo": "Gör om",
     "zoomIn": "Zooma in",
@@ -4772,7 +4783,20 @@
     "interimLabel": "Ytredigerare",
     "backToStage": "Tillbaka till tavlan",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Piltangenter går genom ytan och sedan dess former; Retur väljer en. Sedan flyttar pilar den och Alt med pilar ändrar storleken. Esc går tillbaka. Plus, minus och 0 zoomar."
+    "operatingHint": "Piltangenterna går genom canvasen och sedan dess former; Retur väljer en. Sedan flyttar pilarna den och Alt med pilar ändrar storleken. R, O, L och T väljer Rektangel, Ellips, Linje och Text: dra på canvasen eller tryck Retur för att placera en. V är Välj, H är Panorera. Esc går tillbaka ett steg. Plus, minus och 0 zoomar.",
+    "quickStartsLabel": "Börja med",
+    "quickRect": "Rektangel",
+    "quickText": "Text",
+    "quickVariable": "Variabel",
+    "quickBrush": "Pensel",
+    "quickStartItem": "{name}, snabbstart",
+    "shapesRowLabel": "Rita en form",
+    "textField": "Text",
+    "textPlaceholder": "Skriv texten eller lägg till en variabel",
+    "insertVariable": "Infoga en variabel",
+    "done": "Klar",
+    "variablesTitle": "Variabler",
+    "emptyCanvasHint": "En tom canvas. Börja med:"
   },
   "canvasShapes": {
     "layersTitle": "Lager",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} bundet till en formel",
     "itemOutside": "utanför ytan",
     "itemRepeats": "{count, plural, one {upprepas # gång} other {upprepas # gånger}}",
-    "selectHint": "Välj en form på tavlan eller i Lager för att redigera den."
+    "selectHint": "Välj en form på tavlan eller i Lager för att redigera den.",
+    "fitChars": "{count, plural, =0 {Inga tecken får plats före kanten} one {# tecken får plats före kanten} other {# tecken får plats före kanten}}"
   }
 }

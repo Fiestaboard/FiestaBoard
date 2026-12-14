@@ -269,9 +269,8 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
         onOpenSheet={onOpenSheet}
         onAddCanvas={vi.fn()}
         canAddCanvas
-        onAddText={() => false}
-        onAddShape={vi.fn()}
         onToggleLayers={vi.fn()}
+        onToggleShapes={vi.fn()}
       />,
     );
     const user = userEvent.setup();
@@ -293,9 +292,8 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
         onOpenSheet={onOpenSheet}
         onAddCanvas={vi.fn()}
         canAddCanvas
-        onAddText={() => false}
-        onAddShape={vi.fn()}
         onToggleLayers={vi.fn()}
+        onToggleShapes={vi.fn()}
       />,
     );
     const select = screen.getByRole("button", { name: "Select" });

@@ -4732,8 +4732,19 @@
     "roleDescription": "画布舞台",
     "toolbarLabel": "画布舞台工具",
     "toolSelect": "选择",
+    "toolRect": "矩形",
+    "toolEllipse": "椭圆",
+    "toolLine": "直线",
+    "toolText": "文本",
+    "toolTextLabel": "文本工具",
     "toolPan": "平移",
     "toolTip": "{tool}（{key}）",
+    "drawBlocked": {
+      "none": "添加画布后即可在上面绘制。",
+      "source": "此画布由变量绘制，因此无法在上面绘制。",
+      "mismatch": "其图像尺寸不同：匹配画布尺寸后即可在上面绘制。"
+    },
+    "added": "已在 x {x}、y {y} 添加{kind}，{w} × {h}",
     "undo": "撤销",
     "redo": "重做",
     "zoomIn": "放大",
@@ -4772,7 +4783,20 @@
     "interimLabel": "画布编辑器",
     "backToStage": "返回显示屏",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "方向键依次浏览画布及其形状；回车选择。之后方向键移动，Alt 加方向键调整大小。Esc 返回。加号、减号和 0 缩放。"
+    "operatingHint": "方向键依次经过画布及其形状；按 Enter 选中一个。之后方向键移动它，Alt 加方向键调整大小。R、O、L、T 分别选择矩形、椭圆、直线和文本：在画布上拖动，或按 Enter 放置一个。V 为选择，H 为平移。Esc 返回上一步。加号、减号和 0 用于缩放。",
+    "quickStartsLabel": "开始使用",
+    "quickRect": "矩形",
+    "quickText": "文本",
+    "quickVariable": "变量",
+    "quickBrush": "画笔",
+    "quickStartItem": "{name}，快速开始",
+    "shapesRowLabel": "绘制形状",
+    "textField": "文本",
+    "textPlaceholder": "输入文本，或添加变量",
+    "insertVariable": "插入变量",
+    "done": "完成",
+    "variablesTitle": "变量",
+    "emptyCanvasHint": "空白画布。开始使用："
   },
   "canvasShapes": {
     "layersTitle": "图层",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} 绑定到公式",
     "itemOutside": "超出画布",
     "itemRepeats": "{count, plural, one {重复 # 次} other {重复 # 次}}",
-    "selectHint": "在面板或图层中选择一个形状即可编辑。"
+    "selectHint": "在面板或图层中选择一个形状即可编辑。",
+    "fitChars": "{count, plural, =0 {边缘前放不下任何字符} other {边缘前可放 # 个字符}}"
   }
 }

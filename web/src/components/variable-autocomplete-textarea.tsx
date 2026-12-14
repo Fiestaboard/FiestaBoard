@@ -32,6 +32,8 @@ interface VariableAutocompleteTextareaProps {
    */
   expressionOnly?: boolean;
   disabled?: boolean;
+  /** Keys the suggestions didn't take (a canvas text's Enter, Esc and `{`). */
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
 const IDENT_CHAR = /[A-Za-z0-9_.]/;
@@ -89,6 +91,7 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
       ariaDescribedBy,
       expressionOnly = false,
       disabled,
+      onKeyDown,
     },
     ref,
   ) {
@@ -222,7 +225,10 @@ export const VariableAutocompleteTextarea = forwardRef<HTMLTextAreaElement, Vari
             onChange(e.target.value);
             requestAnimationFrame(refreshSuggestions);
           }}
-          onKeyDown={handleKeyDown}
+          onKeyDown={(e) => {
+            handleKeyDown(e);
+            if (!e.defaultPrevented) onKeyDown?.(e);
+          }}
           onKeyUp={(e) => {
             if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) refreshSuggestions();
           }}

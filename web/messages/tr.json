@@ -4732,8 +4732,19 @@
     "roleDescription": "tuval sahnesi",
     "toolbarLabel": "Tuval sahnesi araçları",
     "toolSelect": "Seç",
+    "toolRect": "Dikdörtgen",
+    "toolEllipse": "Elips",
+    "toolLine": "Çizgi",
+    "toolText": "Metin",
+    "toolTextLabel": "Metin aracı",
     "toolPan": "Kaydır",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Üzerine çizmek için bir tuval ekleyin.",
+      "source": "Bu tuvali bir değişken çiziyor, bu yüzden üzerine çizim yapılamaz.",
+      "mismatch": "Görseli farklı boyutta: üzerine çizmek için tuval boyutunu eşleştirin."
+    },
+    "added": "{kind} eklendi: x {x}, y {y}, {w} × {h}",
     "undo": "Geri al",
     "redo": "Yinele",
     "zoomIn": "Yakınlaştır",
@@ -4772,7 +4783,20 @@
     "interimLabel": "Tuval düzenleyicileri",
     "backToStage": "Panoya dön",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Ok tuşları tuvalde, ardından şekillerinde gezinir; Enter birini seçer. Sonra oklar onu taşır, Alt ile oklar boyutunu değiştirir. Esc geri gider. Artı, eksi ve 0 yakınlaştırır."
+    "operatingHint": "Ok tuşları tuvalde ve sonra şekillerinde gezinir; Enter birini seçer. Ardından oklar onu taşır, Alt ile oklar boyutunu değiştirir. R, O, L ve T Dikdörtgen, Elips, Çizgi ve Metin seçer: tuvalde sürükleyin ya da yerleştirmek için Enter’a basın. V Seç, H Kaydır’dır. Esc bir adım geri gider. Artı, eksi ve 0 yakınlaştırır.",
+    "quickStartsLabel": "Şununla başla",
+    "quickRect": "Dikdörtgen",
+    "quickText": "Metin",
+    "quickVariable": "Değişken",
+    "quickBrush": "Fırça",
+    "quickStartItem": "{name}, hızlı başlangıç",
+    "shapesRowLabel": "Şekil çiz",
+    "textField": "Metin",
+    "textPlaceholder": "Metni yazın ya da bir değişken ekleyin",
+    "insertVariable": "Değişken ekle",
+    "done": "Bitti",
+    "variablesTitle": "Değişkenler",
+    "emptyCanvasHint": "Boş bir tuval. Şununla başla:"
   },
   "canvasShapes": {
     "layersTitle": "Katmanlar",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} bir formüle bağlı",
     "itemOutside": "tuvalin dışında",
     "itemRepeats": "{count, plural, one {# kez tekrarlanır} other {# kez tekrarlanır}}",
-    "selectHint": "Düzenlemek için panoda veya Katmanlar'da bir şekil seçin."
+    "selectHint": "Düzenlemek için panoda veya Katmanlar'da bir şekil seçin.",
+    "fitChars": "{count, plural, =0 {Kenara kadar hiç karakter sığmıyor} one {Kenara kadar # karakter sığıyor} other {Kenara kadar # karakter sığıyor}}"
   }
 }

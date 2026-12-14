@@ -4732,8 +4732,19 @@
     "roleDescription": "scena kanwy",
     "toolbarLabel": "Narzędzia sceny kanwy",
     "toolSelect": "Zaznacz",
+    "toolRect": "Prostokąt",
+    "toolEllipse": "Elipsa",
+    "toolLine": "Linia",
+    "toolText": "Tekst",
+    "toolTextLabel": "Narzędzie tekstu",
     "toolPan": "Przesuń widok",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Dodaj obszar rysowania, aby na nim rysować.",
+      "source": "Ten obszar rysuje zmienna, więc nie można na nim rysować.",
+      "mismatch": "Jego grafika ma inny rozmiar: dopasuj rozmiar obszaru, aby na nim rysować."
+    },
+    "added": "Dodano: {kind} w x {x}, y {y}, {w} na {h}",
     "undo": "Cofnij",
     "redo": "Ponów",
     "zoomIn": "Powiększ",
@@ -4772,7 +4783,20 @@
     "interimLabel": "Edytory kanwy",
     "backToStage": "Wróć do tablicy",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Strzałki przechodzą przez kanwę, a potem jego kształty; Enter wybiera jeden. Potem strzałki go przesuwają, a Alt ze strzałkami zmienia rozmiar. Esc cofa. Plus, minus i 0 powiększają."
+    "operatingHint": "Strzałki przechodzą przez obszar, a potem jego kształty; Enter wybiera jeden. Potem strzałki go przesuwają, a Alt ze strzałkami zmienia rozmiar. R, O, L i T wybierają Prostokąt, Elipsę, Linię i Tekst: przeciągnij na obszarze albo naciśnij Enter, aby wstawić. V to Zaznacz, H to Przesuń. Esc cofa o krok. Plus, minus i 0 zmieniają powiększenie.",
+    "quickStartsLabel": "Zacznij od",
+    "quickRect": "Prostokąt",
+    "quickText": "Tekst",
+    "quickVariable": "Zmienna",
+    "quickBrush": "Pędzel",
+    "quickStartItem": "{name}, szybki start",
+    "shapesRowLabel": "Narysuj kształt",
+    "textField": "Tekst",
+    "textPlaceholder": "Wpisz tekst albo dodaj zmienną",
+    "insertVariable": "Wstaw zmienną",
+    "done": "Gotowe",
+    "variablesTitle": "Zmienne",
+    "emptyCanvasHint": "Pusty obszar. Zacznij od:"
   },
   "canvasShapes": {
     "layersTitle": "Warstwy",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} powiązane z formułą",
     "itemOutside": "poza kanwą",
     "itemRepeats": "{count, plural, one {powtarza się # raz} few {powtarza się # razy} many {powtarza się # razy} other {powtarza się # razy}}",
-    "selectHint": "Wybierz kształt na tablicy lub w Warstwach, aby go edytować."
+    "selectHint": "Wybierz kształt na tablicy lub w Warstwach, aby go edytować.",
+    "fitChars": "{count, plural, =0 {Przed krawędzią nie zmieści się żaden znak} one {Przed krawędzią zmieści się # znak} few {Przed krawędzią zmieszczą się # znaki} many {Przed krawędzią zmieści się # znaków} other {Przed krawędzią zmieści się # znaku}}"
   }
 }

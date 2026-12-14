@@ -8,8 +8,10 @@ file, so the port cannot drift from the raster:
 tests/canvas/test_shape_box_fixtures.py checks the Python side,
 web/src/__tests__/canvas-stage-shapes.test.ts the client.
 
-Text and polygons only move in A2: a whole-pixel move shifts their box by the
-same amount, so the stage moves the hub's box and needs no port for them.
+Text joined the port in canvas stage B: the Text tool draws a text shape's box
+and caret while a keystroke is still on its way to the hub. Polygons only
+move: a whole-pixel move shifts their box by the same amount, so the stage
+moves the hub's box and needs no port for them.
 
     python scripts/gen_canvas_shape_box_fixtures.py
 """
@@ -76,6 +78,27 @@ for stroke in (RED, None):
 for start, end in ((RED, RED), (RED, None), (None, None)):
     for x, y, w, h in ((2, 3, 10, 4), (None, None, None, None), (5, 4, None, None), (10, 10, -4, -3), (1.5, 1.5, 3, 3)):
         add("gradient", x=x, y=y, w=w, h=h, angle=90, **{"from": start, "to": end})
+
+# Text: each align (and none) with both faces, odd and even widths, a blank line,
+# an empty text, spaces only, lowercase, and text partly off either side.
+for font in ("5x7", "3x5"):
+    for align in (None, "left", "center", "right"):
+        for x, y, text in (
+            (4, 2, "ABC"),
+            (20, 8, "HELLO"),
+            (2.5, 1.5, "HI!"),
+            (36, 3, "ABCD"),
+            (1, 1, "A\n\nB"),
+            (5, 5, ""),
+            (5, 5, "  "),
+            (10, 4, "abc"),
+        ):
+            values = {"x": x, "y": y, "text": text, "color": RED, "font": font}
+            if align is not None:
+                values["align"] = align
+            add("text", **values)
+    add("text", x=-3, y=0, text="WXYZ", color=RED, font=font)
+    add("text", x=4, y=2, text="ABC", color=None, font=font)
 
 
 def _color(value):

@@ -4732,8 +4732,19 @@
     "roleDescription": "Canvas-Bühne",
     "toolbarLabel": "Werkzeuge der Canvas-Bühne",
     "toolSelect": "Auswählen",
+    "toolRect": "Rechteck",
+    "toolEllipse": "Ellipse",
+    "toolLine": "Linie",
+    "toolText": "Text",
+    "toolTextLabel": "Textwerkzeug",
     "toolPan": "Verschieben",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "Füge ein Canvas hinzu, um darauf zu zeichnen.",
+      "source": "Eine Variable zeichnet dieses Canvas, darauf lässt sich nichts zeichnen.",
+      "mismatch": "Seine Grafik hat eine andere Größe: Passe die Canvas-Größe an, um darauf zu zeichnen."
+    },
+    "added": "{kind} hinzugefügt bei x {x}, y {y}, {w} mal {h}",
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "zoomIn": "Vergrößern",
@@ -4772,7 +4783,20 @@
     "interimLabel": "Canvas-Editoren",
     "backToStage": "Zurück zur Anzeige",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "Pfeiltasten gehen durch das Canvas und dann seine Formen; Enter wählt eine aus. Danach bewegen Pfeile sie und Alt mit Pfeilen ändert ihre Größe. Esc geht zurück. Plus, Minus und 0 zoomen."
+    "operatingHint": "Pfeiltasten gehen durch das Canvas und dann seine Formen; Enter wählt eine aus. Danach bewegen Pfeile sie und Alt mit Pfeilen ändert ihre Größe. R, O, L und T wählen Rechteck, Ellipse, Linie und Text: Auf dem Canvas ziehen oder mit Enter eines platzieren. V ist Auswählen, H ist Verschieben. Esc geht zurück. Plus, Minus und 0 zoomen.",
+    "quickStartsLabel": "Beginnen mit",
+    "quickRect": "Rechteck",
+    "quickText": "Text",
+    "quickVariable": "Variable",
+    "quickBrush": "Pinsel",
+    "quickStartItem": "{name}, Schnellstart",
+    "shapesRowLabel": "Eine Form zeichnen",
+    "textField": "Text",
+    "textPlaceholder": "Text eingeben oder eine Variable einfügen",
+    "insertVariable": "Variable einfügen",
+    "done": "Fertig",
+    "variablesTitle": "Variablen",
+    "emptyCanvasHint": "Ein leeres Canvas. Beginnen mit:"
   },
   "canvasShapes": {
     "layersTitle": "Ebenen",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field} an eine Formel gebunden",
     "itemOutside": "außerhalb des Canvas",
     "itemRepeats": "{count, plural, one {wiederholt sich # Mal} other {wiederholt sich # Mal}}",
-    "selectHint": "Wähle eine Form auf dem Board oder in den Ebenen aus, um sie zu bearbeiten."
+    "selectHint": "Wähle eine Form auf dem Board oder in den Ebenen aus, um sie zu bearbeiten.",
+    "fitChars": "{count, plural, =0 {Keine Zeichen passen bis zum Rand} one {# Zeichen passt bis zum Rand} other {# Zeichen passen bis zum Rand}}"
   }
 }

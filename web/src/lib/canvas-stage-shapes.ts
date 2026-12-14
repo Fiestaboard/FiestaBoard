@@ -11,10 +11,12 @@
 // Boxes. The hub's answer (`canvas_geometry`, A0) is the truth: the bounds of
 // the pixels each shape paints, half-open, before clipping. While a gesture
 // runs the stage works a literal shape's box out itself (`shapeBox`, a port of
-// `paint_bounds` for the kinds a handle resizes, pinned to the raster by
-// tests/fixtures/canvas_shape_boxes.json) and adopts the hub's box when the
-// answer for that edit arrives. A whole-pixel move shifts any box by the same
-// amount, so text and polygons, which only move, need no port.
+// `paint_bounds` for the kinds a handle resizes and, since B, text, pinned to
+// the raster by tests/fixtures/canvas_shape_boxes.json) and adopts the hub's
+// box when the answer for that edit arrives. A whole-pixel move shifts any box
+// by the same amount, so polygons, which only move, need no port.
+
+import { LED_FONTS, type LedFontId } from "@fiestaboard/ui";
 
 import type { Canvas, CanvasGeometry, CanvasNum, CanvasShape, StageRect, StageShape } from "@/lib/api";
 import { shiftShape } from "@/lib/canvas-area-edit";
@@ -121,13 +123,122 @@ function gradientBounds(v: ShapeValues, size: readonly [number, number]): StageR
   return x1 <= x0 || y1 <= y0 ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-/** The kinds a handle resizes, whose box the stage works out while a gesture runs. */
-export const BOX_PORT_KINDS = ["rect", "circle", "ellipse", "line", "gradient"] as const;
+/** A text shape's face: the hub draws 5×7 unless the shape asks for 3×5. */
+const face = (font: unknown) => LED_FONTS[(font === "3x5" ? "3x5" : "5x7") as LedFontId];
+
+/** One line of a text shape: where it starts (content pixels), its top, the line, and its nominal width. */
+export interface TextLine {
+  left: number;
+  top: number;
+  line: string;
+  width: number;
+}
+
+/**
+ * Each line of a resolved text shape (raster `text_lines`): a line is
+ * `chars · (glyph + spacing) − spacing` wide (0 when empty); `align` places it
+ * against `round(x)`: left starts there, right ends just before it, centre
+ * starts `floor(width / 2)` before it. Lines are `glyph + spacing` apart.
+ */
+export function textLines(v: ShapeValues): TextLine[] {
+  const f = face(v.font);
+  const advance = f.glyphWidth + f.spacingX;
+  const x = rhu(Number(v.x));
+  const y = rhu(Number(v.y));
+  const align = v.align || "left";
+  return String(v.text ?? "")
+    .split("\n")
+    .map((line, k) => {
+      const width = line ? [...line].length * advance - f.spacingX : 0;
+      const left = align === "right" ? x - width : align === "center" ? x - Math.floor(width / 2) : x;
+      return { left, top: y + k * (f.glyphHeight + f.spacingY), line, width };
+    });
+}
+
+function textBounds(v: ShapeValues): StageRect | null {
+  if (!paints(v.color)) return null;
+  const f = face(v.font);
+  const advance = f.glyphWidth + f.spacingX;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const { left, top, line } of textLines(v)) {
+    [...line].forEach((ch, i) => {
+      const rows = f.glyphs[ch];
+      if (!rows) return;
+      rows.forEach((bits, dy) => {
+        for (let dx = 0; dx < bits.length; dx++) {
+          if (bits[dx] !== "#") continue;
+          const px = left + i * advance + dx;
+          const py = top + dy;
+          x0 = Math.min(x0, px);
+          y0 = Math.min(y0, py);
+          x1 = Math.max(x1, px + 1);
+          y1 = Math.max(y1, py + 1);
+        }
+      });
+    });
+  }
+  if (x0 !== Infinity) return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  // Nothing lights (empty, spaces, a variable empty now): the lines' nominal
+  // extent, so there is still something to select; all empty, one glyph cell at x.
+  let box: StageRect | null = null;
+  for (const { left, top, line, width } of textLines(v)) {
+    if (!line) continue;
+    if (!box) {
+      box = { x: left, y: top, w: width, h: f.glyphHeight };
+      continue;
+    }
+    const x = Math.min(box.x, left);
+    const y = Math.min(box.y, top);
+    box = {
+      x,
+      y,
+      w: Math.max(box.x + box.w, left + width) - x,
+      h: Math.max(box.y + box.h, top + f.glyphHeight) - y,
+    };
+  }
+  if (box) return box;
+  const [{ left, top }] = textLines({ ...v, text: " " });
+  return { x: left, y: top, w: f.glyphWidth, h: f.glyphHeight };
+}
+
+/**
+ * Where the caret sits after a text shape's last line (content pixels): the
+ * column after its last glyph (its left edge when empty), over the line's
+ * glyph height. Single line in v1; a `\n` from Source puts it on the last line.
+ */
+export function textCaret(v: ShapeValues): StageRect {
+  const f = face(v.font);
+  const lines = textLines(v);
+  const last = lines[lines.length - 1];
+  return { x: last.left + last.width, y: last.top, w: 1, h: f.glyphHeight };
+}
+
+/**
+ * How many characters of text fit from the shape's anchor to the content's
+ * edge, the way *align* grows it: right of x for left, left of x for right,
+ * the narrower side twice for centre.
+ */
+export function charsThatFit(v: ShapeValues, contentWidth: number): number {
+  const f = face(v.font);
+  const advance = f.glyphWidth + f.spacingX;
+  const x = rhu(Number(v.x));
+  const room = (px: number) => Math.max(0, Math.floor((px + f.spacingX) / advance));
+  const align = v.align || "left";
+  if (align === "right") return room(x);
+  if (align === "center") return Math.max(0, Math.min(room(2 * x), room(2 * (contentWidth - x))));
+  return room(contentWidth - x);
+}
+
+/** The kinds whose box the stage works out while a gesture runs (a handle resizes them, or text is typed). */
+export const BOX_PORT_KINDS = ["rect", "circle", "ellipse", "line", "gradient", "text"] as const;
 
 /**
  * The bounds of the pixels a literal *type* shape paints on content of *size*,
  * before clipping (raster `paint_bounds`); `null` when it paints nothing, or
- * for a kind the port doesn't cover (text, polygon).
+ * for a kind the port doesn't cover (a polygon).
  */
 export function shapeBox(type: CanvasShape["type"], v: ShapeValues, size: readonly [number, number]): StageRect | null {
   switch (type) {
@@ -141,6 +252,8 @@ export function shapeBox(type: CanvasShape["type"], v: ShapeValues, size: readon
       return lineBounds(v);
     case "gradient":
       return gradientBounds(v, size);
+    case "text":
+      return textBounds(v);
     default:
       return null;
   }
@@ -167,6 +280,8 @@ export function literalValues(shape: CanvasShape): ShapeValues | null {
     if (typeof value !== "number") return null;
   }
   for (const field of ["fill", "stroke", "from", "to", "color"]) if (isExpression(record[field])) return null;
+  // Text shows its variables' values: only the hub knows how wide that is.
+  if (shape.type === "text" && isExpression(shape.text)) return null;
   return record as ShapeValues;
 }
 

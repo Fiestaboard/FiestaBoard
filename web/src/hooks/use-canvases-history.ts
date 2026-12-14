@@ -111,6 +111,20 @@ export function redoStep(history: CanvasesHistory, current: Canvas[], selection:
   };
 }
 
+/**
+ * Drop the last step when its key is *key*: what it started from comes back,
+ * and no step is left (canvas stage B: a text placed and committed empty).
+ * `null` when the last step is another's.
+ */
+export function discardStep(history: CanvasesHistory, key: string): Step | null {
+  const last = history.past.at(-1);
+  if (!last || last.key !== key) return null;
+  return {
+    history: { past: history.past.slice(0, -1), future: history.future },
+    restore: { canvases: last.canvases, selection: last.selection },
+  };
+}
+
 /** The history as a hook: synchronous reads (a ref) and a re-render when it changes. */
 export function useCanvasesHistory() {
   const ref = useRef<CanvasesHistory>(emptyHistory);
@@ -141,13 +155,22 @@ export function useCanvasesHistory() {
     },
     [set],
   );
+  const discard = useCallback(
+    (key: string) => {
+      const step = discardStep(ref.current, key);
+      if (!step) return null;
+      set(step.history);
+      return step.restore;
+    },
+    [set],
+  );
   const clear = useCallback(() => {
     if (ref.current.past.length || ref.current.future.length) set(emptyHistory);
   }, [set]);
   const peek = useCallback(() => ({ undo: ref.current.past.at(-1), redo: ref.current.future[0] }), []);
   return useMemo(
-    () => ({ record, undo, redo, clear, peek, canUndo: depth.past > 0, canRedo: depth.future > 0 }),
-    [record, undo, redo, clear, peek, depth.past, depth.future],
+    () => ({ record, undo, redo, discard, clear, peek, canUndo: depth.past > 0, canRedo: depth.future > 0 }),
+    [record, undo, redo, discard, clear, peek, depth.past, depth.future],
   );
 }
 

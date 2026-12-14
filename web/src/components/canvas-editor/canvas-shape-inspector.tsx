@@ -29,7 +29,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "rea
 import { fieldText, SHAPE_FIELDS, ShapeField } from "@/components/canvas-editor/canvas-shapes-editor";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasShape, StageShape } from "@/lib/api";
-import { isExpression } from "@/lib/canvas-stage-shapes";
+import { charsThatFit, isExpression } from "@/lib/canvas-stage-shapes";
 
 const VariablePickerContent = lazy(() =>
   import("@/components/tiptap-template-editor/components/VariablePickerContent").then((m) => ({
@@ -57,12 +57,29 @@ export function BindButton({
   label,
   onPick,
   size = "sm",
+  openSignal = 0,
+  onOpenChange,
 }: {
   label: string;
   onPick: (expression: string) => void;
   size?: "sm" | "touch";
+  /** B: opened from outside (`{` typed in a text, the Variable quick start). */
+  openSignal?: number;
+  /** Told when it opens or closes (a text puts its caret back when it closes). */
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
+  const seenSignal = useRef(openSignal);
+  useEffect(() => {
+    if (openSignal === seenSignal.current) return;
+    seenSignal.current = openSignal;
+    if (openSignal > 0) setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a new signal only
+  }, [openSignal]);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -79,7 +96,7 @@ export function BindButton({
           </Text>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="w-80 p-0" data-slot="canvas-bind-picker">
         <Suspense fallback={null}>
           <VariablePickerContent
             maxHeight="20rem"
@@ -158,10 +175,20 @@ export interface CanvasShapeInspectorProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Fields the last render named: `"<index>.<field>"` → the sentence. */
   fieldProblems?: ReadonlyMap<string, string>;
-  /** Asked to focus the Text field (a second click on text on the stage). */
+  /** Asked to focus the Text field (text placed, or a second click on text on the stage). */
   focusTextSignal?: number;
+  /** The focus request was carried out: the host clears it, so selecting this text later leaves focus where it is (FABLE-2711 must-fix 3). */
+  onFocusTextDone?: () => void;
   /** Heading slot (the shape's name). */
   title?: ReactNode;
+  /** B: this text is being typed: Enter, Esc or leaving the field commits it. */
+  textEditing?: boolean;
+  /** *toStage*: focus goes to the stage (Enter, Esc, a click on nothing); false when it went to another control. */
+  onTextCommit?: (toStage?: boolean) => void;
+  /** B: open the Text field's variable picker (the Variable quick start). */
+  textPickerSignal?: number;
+  /** The content's size: how many characters fit before its edge. */
+  contentSize?: readonly [number, number];
 }
 
 export function CanvasShapeInspector({
@@ -174,7 +201,12 @@ export function CanvasShapeInspector({
   onExpandedChange,
   fieldProblems,
   focusTextSignal = 0,
+  onFocusTextDone,
   title,
+  textEditing = false,
+  onTextCommit,
+  textPickerSignal = 0,
+  contentSize,
 }: CanvasShapeInspectorProps) {
   const t = useTranslations("canvasShapes");
   const tEditor = useTranslations("canvasEditor");
@@ -183,10 +215,12 @@ export function CanvasShapeInspector({
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (focusTextSignal <= 0) return;
-    textRef.current?.focus();
+    if (focusTextSignal <= 0 || !textRef.current) return;
+    textRef.current.focus();
     // Typing replaces the starter text rather than landing before it.
-    textRef.current?.select();
+    textRef.current.select();
+    onFocusTextDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a request only
   }, [focusTextSignal]);
   // Where focus goes after an action removes the control that had it (FABLE-2708 must-fix 8):
   // the field itself, or a bound field's Edit formula. Never <body>.
@@ -202,9 +236,43 @@ export function CanvasShapeInspector({
     )?.focus();
   }, [focusField]);
 
+  // B: `{` in the Text field opens its picker; the pick lands at the caret that was there.
+  const [textPicker, setTextPicker] = useState(0);
+  const textCaretAt = useRef<number | null>(null);
+  // The picker opening takes focus from the field: that blur is not a commit.
+  const textPickerOpen = useRef(false);
+  const openTextPicker = () => {
+    textCaretAt.current = textRef.current?.selectionStart ?? null;
+    textPickerOpen.current = true;
+    setTextPicker((n) => n + 1);
+  };
+  const seenPickerSignal = useRef(textPickerSignal);
+  useEffect(() => {
+    if (textPickerSignal === seenPickerSignal.current) return;
+    seenPickerSignal.current = textPickerSignal;
+    if (textPickerSignal > 0) openTextPicker();
+  }, [textPickerSignal]);
+  const insertAtCaret = (current: string, expression: string) => {
+    const at = textCaretAt.current;
+    textCaretAt.current = null;
+    if (at === null || at > current.length) return `${current}${expression}`;
+    return `${current.slice(0, at)}${expression}${current.slice(at)}`;
+  };
+  const textKeys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "{") {
+      e.preventDefault();
+      openTextPicker();
+    } else if (textEditing && (e.key === "Enter" || e.key === "Escape")) {
+      // Single line in v1: Enter commits; so does Esc (the text stays).
+      e.preventDefault();
+      e.stopPropagation();
+      onTextCommit?.();
+    }
+  };
+
   const set = (field: string, value: unknown, options?: { key?: string; burstMs?: number }) => {
     const next = { ...record };
-    if (value === undefined || value === "") delete next[field];
+    if (value === undefined || (value === "" && field !== "text")) delete next[field];
     else next[field] = value;
     onChange(next as unknown as CanvasShape, options);
   };
@@ -244,26 +312,38 @@ export function CanvasShapeInspector({
         name={field.name}
         kind={field.kind}
         label={label(field.name)}
-        required={field.required}
+        // A text being typed may be emptied: committed empty, it goes (canvas stage B).
+        required={field.required && !(field.name === "text" && textEditing)}
         flagged={fieldProblems?.get(`${index}.${field.name}`)}
         value={fieldText(value)}
         inputRef={field.name === "text" ? textRef : undefined}
+        onKeyDown={field.name === "text" ? textKeys : undefined}
         onChange={(raw) => {
           if (!editing.has(field.name)) setEditing((current) => new Set(current).add(field.name));
           const numeric = field.kind === "num" && /^-?\d+(\.\d+)?$/.test(raw.trim());
+          // A text keeps an empty string (the board shows nothing; an empty commit removes it).
+          if (field.name === "text") return set(field.name, raw);
           set(field.name, numeric ? Number(raw.trim()) : raw.trim() === "" ? undefined : raw);
         }}
         addon={
           bindable ? (
             <BindButton
               label={t("bind", { field: label(field.name) })}
+              openSignal={field.name === "text" ? textPicker : undefined}
+              onOpenChange={(open) => {
+                if (field.name !== "text") return;
+                textPickerOpen.current = open;
+                if (open && textCaretAt.current === null) textCaretAt.current = textRef.current?.selectionStart ?? null;
+                // Closed without a pick: the caret goes back to the Text field.
+                if (!open) requestAnimationFrame(() => textRef.current?.focus());
+              }}
               onPick={(expression) => {
                 setEditing((s) => {
                   const next = new Set(s);
                   next.delete(field.name);
                   return next;
                 });
-                set(field.name, field.name === "text" ? `${fieldText(value)}${expression}` : expression);
+                set(field.name, field.name === "text" ? insertAtCaret(fieldText(value), expression) : expression);
                 focusOn(field.name);
               }}
             />
@@ -274,6 +354,11 @@ export function CanvasShapeInspector({
   };
 
   const textEntry = shape.type === "text" ? geometry?.find((entry) => entry.values) : undefined;
+  // 3.12: "11 characters fit before the edge".
+  const fitCount =
+    shape.type === "text" && contentSize && typeof shape.x === "number"
+      ? charsThatFit({ x: shape.x, font: shape.font, align: shape.align }, contentSize[0])
+      : null;
   const shownText = typeof textEntry?.values?.text === "string" ? textEntry.values.text : null;
 
   // The phone's peek: a field picker and the stepper.
@@ -392,8 +477,26 @@ export function CanvasShapeInspector({
           .filter((field) => field.name !== "font")
           .map((field) =>
             field.name === "text" ? (
-              <Box key={field.name} className="col-span-2" data-field={field.name}>
+              <Box
+                key={field.name}
+                className="col-span-2"
+                data-field={field.name}
+                // B: leaving the field (for anything but its picker) commits the text being typed.
+                onBlur={(e) => {
+                  if (!textEditing || textPickerOpen.current) return;
+                  const to = e.relatedTarget as HTMLElement | null;
+                  if (to && (e.currentTarget.contains(to) || to.closest('[data-slot="canvas-bind-picker"]'))) return;
+                  if (document.querySelector('[data-slot="canvas-bind-picker"]')) return;
+                  // To another control (X, Colour, Font, Align, a Tab): it keeps focus (FABLE-2711 must-fix 5).
+                  onTextCommit?.(!to);
+                }}
+              >
                 {fieldInput(field)}
+                {fitCount !== null && (
+                  <Text size="xs" tone="muted" data-slot="canvas-text-fit" className="mt-1">
+                    {t("fitChars", { count: fitCount })}
+                  </Text>
+                )}
               </Box>
             ) : (
               <Box key={field.name} className="min-w-0" data-field={field.name}>

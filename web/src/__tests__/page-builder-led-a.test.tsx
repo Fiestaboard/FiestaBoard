@@ -274,23 +274,279 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     expect(screen.queryByRole("toolbar", { name: "Canvas tools" })).not.toBeInTheDocument();
   });
 
-  it("Text adds a text shape to the canvas", async () => {
+  // Canvas stage B replaces A2's "Text adds a centred text": Text arms the Text tool, and the
+  // next tap on the canvas places the text there, with the phone's input row ready (4.13).
+  it("Text arms the Text tool without adding a text", async () => {
     const user = userEvent.setup();
     renderEditor();
     await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
     await user.click(screen.getByRole("button", { name: "Canvases" }));
     const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    const calls = vi.mocked(api.renderTemplate).mock.calls.length;
 
     await user.click(within(bar).getByRole("button", { name: "Text" }));
+    expect(within(bar).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+    expect(
+      vi
+        .mocked(api.renderTemplate)
+        .mock.calls.slice(calls)
+        .map((c) => c[7]?.[0]?.content?.shapes),
+    ).not.toContainEqual([expect.objectContaining({ type: "text" })]);
+  });
+
+  async function tapLogoWithText() {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    await user.click(within(bar).getByRole("button", { name: "Text" }));
+    const outline = document.querySelector<HTMLElement>('[data-stage-outline="logo"]')!;
+    const point = {
+      clientX: parseFloat(outline.style.left) + 2,
+      clientY: parseFloat(outline.style.top) + 2,
+      pointerId: 1,
+      pointerType: "touch",
+      button: 0,
+    };
+    const viewport = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+    fireEvent.pointerDown(viewport, point);
+    fireEvent.pointerUp(viewport, point);
+  }
+
+  it("a tap on the canvas with Text armed places an empty text there", async () => {
+    await tapLogoWithText();
     await waitFor(() =>
       expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes).toEqual([
-        expect.objectContaining({ type: "text" }),
+        expect.objectContaining({ type: "text", text: "" }),
       ]),
     );
-    // A2: the new text shape is selected and its inspector, under the stage, has the Text field ready.
-    const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-phone-sheet"]')!;
-    await waitFor(() => expect(within(sheet).getByLabelText("Text *")).toHaveFocus());
-    expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).toHaveAttribute("hidden");
+  });
+
+  it("a tap on the canvas with Text armed puts focus in the input row", async () => {
+    await tapLogoWithText();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
+  });
+
+  // Canvas stage B on the phone: the Shapes row, and typing with the board in view (4.13, 4.14).
+  describe("drawing and typing on the phone (canvas stage B)", () => {
+    const shell = () => document.querySelector<HTMLElement>('[data-slot="canvas-phone-shell"]')!;
+    const stageRoot = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!;
+    const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+    const lastShapes = () => vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes ?? [];
+    async function openCanvases() {
+      const user = userEvent.setup();
+      renderEditor();
+      await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+      await user.click(screen.getByRole("button", { name: "Canvases" }));
+      const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+      return { user, bar };
+    }
+    /** Tap *(dx, dy)* screen pixels into the logo canvas. */
+    function tapLogo() {
+      const outline = document.querySelector<HTMLElement>('[data-stage-outline="logo"]')!;
+      const point = {
+        clientX: parseFloat(outline.style.left) + 2,
+        clientY: parseFloat(outline.style.top) + 2,
+        pointerId: 1,
+        pointerType: "touch",
+        button: 0,
+      };
+      fireEvent.pointerDown(viewport(), point);
+      fireEvent.pointerUp(viewport(), point);
+    }
+    async function placeText() {
+      const opened = await openCanvases();
+      await opened.user.click(within(opened.bar).getByRole("button", { name: "Text" }));
+      tapLogo();
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
+      return opened;
+    }
+
+    // FABLE-2711 must-fix 1: the layout changes between the tap's press and its click.
+    it("a tap on the board that ends typing clicks nothing the layout brings back", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "C");
+      const calls = vi.mocked(api.updatePage).mock.calls.length;
+      fireEvent.pointerDown(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      fireEvent.pointerUp(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      // The click lands on what is now under the finger: the header's Save.
+      const header = document.querySelector<HTMLElement>('[data-slot="canvas-phone-header"]')!;
+      fireEvent.click(within(header).getByRole("button", { name: "Save page" }));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(vi.mocked(api.updatePage).mock.calls.length).toBe(calls);
+    });
+
+    it("a tap on the board that ends typing puts focus on the stage", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "C");
+      fireEvent.pointerDown(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      await waitFor(() => expect(viewport()).toHaveFocus());
+    });
+
+    it("a tap that places text clicks nothing the layout moves under it", async () => {
+      const opened = await openCanvases();
+      await opened.user.click(within(opened.bar).getByRole("button", { name: "Text" }));
+      tapLogo();
+      // The click lands on the canvas's chip, now under the finger.
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
+    });
+
+    it("selecting the canvas while typing ends the typing", async () => {
+      await placeText();
+      await act(() => new Promise((r) => setTimeout(r, 800)));
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      await waitFor(() => expect(shell()).not.toHaveAttribute("data-text-mode"));
+    });
+
+    // FABLE-2711 must-fix 7.
+    it("the Variable quick start opens the variable list once the text lands", async () => {
+      const { user } = await openCanvases();
+      await user.click(await screen.findByRole("button", { name: "Variable, quick start" }));
+      tapLogo();
+      await waitFor(() => expect(shell()).toHaveAttribute("data-text-mode", "list"));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(shell()).toHaveAttribute("data-text-mode", "list");
+    });
+
+    // FABLE-2711 must-fix 8.
+    it("in the variable list focus is on the list", async () => {
+      const { user } = await placeText();
+      await user.click(screen.getByRole("button", { name: "Insert a variable" }));
+      await waitFor(() => expect(document.querySelector('[data-slot="canvas-text-variable-list"]')).toHaveFocus());
+    });
+
+    it("Esc in the variable list goes back to typing", async () => {
+      const { user } = await placeText();
+      await user.click(screen.getByRole("button", { name: "Insert a variable" }));
+      fireEvent.keyDown(document.querySelector<HTMLElement>('[data-slot="canvas-text-variable-list"]')!, {
+        key: "Escape",
+      });
+      await waitFor(() => expect(shell()).toHaveAttribute("data-text-mode", "typing"));
+    });
+
+    it("closing the Shapes row without a choice keeps focus on Shapes", async () => {
+      const { user, bar } = await openCanvases();
+      const shapes = within(bar).getByRole("button", { name: "Shapes" });
+      await user.click(shapes);
+      await user.click(shapes);
+      expect(screen.queryByRole("group", { name: "Draw a shape" })).toBeNull();
+      expect(shapes).toHaveFocus();
+    });
+
+    it("Shapes opens the three-item row", async () => {
+      const { user, bar } = await openCanvases();
+      await user.click(within(bar).getByRole("button", { name: "Shapes" }));
+      const row = screen.getByRole("group", { name: "Draw a shape" });
+      expect(
+        within(row)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Rectangle", "Ellipse", "Line"]);
+    });
+
+    it("a choice in the Shapes row arms that tool", async () => {
+      const { user, bar } = await openCanvases();
+      await user.click(within(bar).getByRole("button", { name: "Shapes" }));
+      await user.click(
+        within(screen.getByRole("group", { name: "Draw a shape" })).getByRole("button", { name: "Ellipse" }),
+      );
+      expect(within(bar).getByRole("button", { name: "Shapes" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("group", { name: "Draw a shape" })).toBeNull();
+    });
+
+    it("closing the Shapes row with a choice puts focus on the stage", async () => {
+      const { user, bar } = await openCanvases();
+      await user.click(within(bar).getByRole("button", { name: "Shapes" }));
+      await user.click(
+        within(screen.getByRole("group", { name: "Draw a shape" })).getByRole("button", { name: "Line" }),
+      );
+      await waitFor(() => expect(viewport()).toHaveFocus());
+    });
+
+    it("a touch drag with Rectangle armed draws a rectangle", async () => {
+      const { user, bar } = await openCanvases();
+      await user.click(within(bar).getByRole("button", { name: "Shapes" }));
+      await user.click(
+        within(screen.getByRole("group", { name: "Draw a shape" })).getByRole("button", { name: "Rectangle" }),
+      );
+      const outline = document.querySelector<HTMLElement>('[data-stage-outline="logo"]')!;
+      const at = (dx: number) => ({
+        clientX: parseFloat(outline.style.left) + dx,
+        clientY: parseFloat(outline.style.top) + 2,
+        pointerId: 1,
+        pointerType: "touch",
+        button: 0,
+      });
+      fireEvent.pointerDown(viewport(), at(2));
+      fireEvent.pointerMove(viewport(), at(14));
+      fireEvent.pointerUp(viewport(), at(14));
+      // A drag, not a tap's 10 × 6 default: from the pressed pixel to the released one.
+      const z = Number(stageRoot().dataset.zoom);
+      await waitFor(() =>
+        expect(lastShapes()).toEqual([
+          expect.objectContaining({ type: "rect", w: Math.floor(14 / z) - Math.floor(2 / z) + 1, h: 1 }),
+        ]),
+      );
+    });
+
+    it("typing hides the header, the switch and the bar", async () => {
+      await placeText();
+      expect(shell()).toHaveAttribute("data-text-mode", "typing");
+      expect(document.querySelector('[data-slot="canvas-phone-header"]')).not.toBeVisible();
+      expect(screen.queryByRole("toolbar", { name: "Canvas tools" })).toBeNull();
+    });
+
+    it("typing shows the input row with { } and Done", async () => {
+      await placeText();
+      const row = document.querySelector<HTMLElement>('[data-slot="canvas-text-input-row"]')!;
+      expect(within(row).getByRole("button", { name: "Insert a variable" })).toBeInTheDocument();
+      expect(within(row).getByRole("button", { name: "Done" })).toBeInTheDocument();
+    });
+
+    it("{ } swaps the keyboard for the variable list", async () => {
+      const { user } = await placeText();
+      await user.click(screen.getByRole("button", { name: "Insert a variable" }));
+      expect(shell()).toHaveAttribute("data-text-mode", "list");
+      expect(document.querySelector('[data-slot="canvas-text-variable-list"]')).not.toBeNull();
+    });
+
+    it("Done commits the typed text", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(lastShapes()).toEqual([expect.objectContaining({ type: "text", text: "HI" })]));
+    });
+
+    it("Done brings the header, switch and bar back", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(shell()).not.toHaveAttribute("data-text-mode"));
+    });
+
+    it("Done puts focus on the stage", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "HI");
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(viewport()).toHaveFocus());
+    });
+
+    it("a selected empty canvas offers its quick starts above its stepper", async () => {
+      await openCanvases();
+      // Its chip selects it (as a new canvas opens).
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-phone-sheet"]')!;
+      await waitFor(() => expect(within(sheet).getByRole("group", { name: "Start with" })).toBeInTheDocument());
+      expect(within(sheet).getByRole("button", { name: "Decrease Row" })).toBeInTheDocument();
+    });
+
+    it("an empty canvas offers its quick starts in the sheet", async () => {
+      await openCanvases();
+      const starts = await screen.findByRole("group", { name: "Start with" });
+      expect(within(starts).getAllByRole("button")).toHaveLength(4);
+    });
   });
 
   it("Pan, in More, makes the stage pan until Select is chosen", async () => {

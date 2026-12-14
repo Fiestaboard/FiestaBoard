@@ -4732,8 +4732,19 @@
     "roleDescription": "캔버스 스테이지",
     "toolbarLabel": "캔버스 스테이지 도구",
     "toolSelect": "선택",
+    "toolRect": "사각형",
+    "toolEllipse": "타원",
+    "toolLine": "선",
+    "toolText": "텍스트",
+    "toolTextLabel": "텍스트 도구",
     "toolPan": "이동",
     "toolTip": "{tool} ({key})",
+    "drawBlocked": {
+      "none": "그리려면 캔버스를 추가하세요.",
+      "source": "변수가 이 캔버스를 그리므로 여기에 그릴 수 없습니다.",
+      "mismatch": "이미지 크기가 다릅니다. 그리려면 캔버스 크기에 맞추세요."
+    },
+    "added": "{kind}을(를) x {x}, y {y}, {w} × {h}에 추가했습니다",
     "undo": "실행 취소",
     "redo": "다시 실행",
     "zoomIn": "확대",
@@ -4772,7 +4783,20 @@
     "interimLabel": "캔버스 편집기",
     "backToStage": "보드로 돌아가기",
     "zoomPill": "{name} · {zoom}×",
-    "operatingHint": "화살표 키로 캔버스와 그 도형을 차례로 이동하고 Enter로 선택합니다. 그다음 화살표로 옮기고 Alt와 화살표로 크기를 바꿉니다. Esc로 돌아갑니다. 더하기, 빼기, 0으로 확대·축소합니다."
+    "operatingHint": "화살표 키로 캔버스와 그 도형을 차례로 이동하고 Enter로 선택합니다. 그다음 화살표로 이동하고 Alt와 화살표로 크기를 바꿉니다. R, O, L, T는 사각형, 타원, 선, 텍스트를 선택합니다. 캔버스에서 드래그하거나 Enter를 눌러 배치하세요. V는 선택, H는 이동입니다. Esc로 한 단계 뒤로 갑니다. 더하기, 빼기, 0으로 확대/축소합니다.",
+    "quickStartsLabel": "시작하기",
+    "quickRect": "사각형",
+    "quickText": "텍스트",
+    "quickVariable": "변수",
+    "quickBrush": "브러시",
+    "quickStartItem": "{name}, 빠른 시작",
+    "shapesRowLabel": "도형 그리기",
+    "textField": "텍스트",
+    "textPlaceholder": "텍스트를 입력하거나 변수를 추가하세요",
+    "insertVariable": "변수 삽입",
+    "done": "완료",
+    "variablesTitle": "변수",
+    "emptyCanvasHint": "빈 캔버스입니다. 시작하기:"
   },
   "canvasShapes": {
     "layersTitle": "레이어",
@@ -4831,6 +4855,7 @@
     "itemBound": "{field}가 수식에 연결됨",
     "itemOutside": "캔버스 밖",
     "itemRepeats": "{count, plural, one {# 번 반복} other {# 번 반복}}",
-    "selectHint": "보드나 레이어에서 도형을 선택하면 편집할 수 있습니다."
+    "selectHint": "보드나 레이어에서 도형을 선택하면 편집할 수 있습니다.",
+    "fitChars": "{count, plural, =0 {가장자리 앞에 들어갈 문자가 없습니다} other {가장자리 앞에 # 자가 들어갑니다}}"
   }
 }
