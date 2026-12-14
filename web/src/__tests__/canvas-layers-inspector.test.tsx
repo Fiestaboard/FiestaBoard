@@ -479,4 +479,20 @@ describe("a text being typed in the inspector (canvas stage B)", () => {
     render(<CanvasShapeInspector shape={TEXT} index={0} onChange={vi.fn()} contentSize={[40, 24]} />);
     expect(screen.getByText("6 characters fit before the edge")).toBeInTheDocument();
   });
+
+  it("keeps a text's lines from Source JSON while its last line is typed", () => {
+    const onChange = vi.fn();
+    const lines: CanvasShape = { ...TEXT, text: "A\n\nB" };
+    render(<CanvasShapeInspector shape={lines} index={0} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Text *"), { target: { value: "A\n\nBC" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ text: "A\n\nBC" }), undefined);
+  });
+
+  it("refuses a newly typed line break in a text that has lines", () => {
+    const onChange = vi.fn();
+    const lines: CanvasShape = { ...TEXT, text: "A\n\nB" };
+    render(<CanvasShapeInspector shape={lines} index={0} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Text *"), { target: { value: "A\n\nB\nC" } });
+    expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ text: "A\n\nB\nC" }), undefined);
+  });
 });

@@ -34,10 +34,16 @@ export function CanvasTextInput({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const t = useTranslations("canvasStage");
+  // Single line in v1: a text whose earlier lines came from Source JSON keeps them; the row
+  // edits its last line (an <input> can't hold a line break).
+  const cut = value.lastIndexOf("\n");
+  const before = cut === -1 ? "" : value.slice(0, cut + 1);
+  const line = value.slice(cut + 1);
+  const setLine = (next: string) => onChange(`${before}${next.replace(/\n/g, "")}`);
   // Where the caret was when the list opened: the pick goes there.
   const caretAt = useRef<number | null>(null);
   const openList = () => {
-    caretAt.current = inputRef.current?.selectionStart ?? value.length;
+    caretAt.current = inputRef.current?.selectionStart ?? line.length;
     // The keyboard goes down; the list takes its place (4.14).
     inputRef.current?.blur();
     onModeChange("list");
@@ -53,8 +59,8 @@ export function CanvasTextInput({
     });
   };
   const insert = (expression: string) => {
-    const at = Math.min(caretAt.current ?? value.length, value.length);
-    onChange(`${value.slice(0, at)}${expression}${value.slice(at)}`);
+    const at = Math.min(caretAt.current ?? line.length, line.length);
+    setLine(`${line.slice(0, at)}${expression}${line.slice(at)}`);
     caretAt.current = at + expression.length;
     backToTyping();
   };
@@ -63,14 +69,14 @@ export function CanvasTextInput({
       <Flex align="center" gap="1.5" className="h-14 shrink-0 px-2" data-slot="canvas-text-input-row">
         <Input
           ref={inputRef}
-          value={value}
+          value={line}
           aria-label={t("textField")}
           placeholder={t("textPlaceholder")}
           enterKeyHint="done"
           autoComplete="off"
           autoCorrect="off"
           className="h-11 min-w-0 flex-1 font-mono"
-          onChange={(e) => onChange(e.target.value.replace(/\n/g, ""))}
+          onChange={(e) => setLine(e.target.value)}
           onFocus={() => mode !== "typing" && onModeChange("typing")}
           onKeyDown={(e) => {
             if (e.key === "{") {

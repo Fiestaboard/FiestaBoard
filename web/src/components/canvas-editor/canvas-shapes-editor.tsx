@@ -249,7 +249,15 @@ export function ShapeField({
         ariaDescribedBy={sentence ? sentenceId : undefined}
         onKeyDown={onKeyDown}
         onChange={(next) => {
-          const single = next.replace(/\n/g, "");
+          // One line per field; a text's lines that came from Source JSON stay (canvas stage B):
+          // only a newly typed line break is refused.
+          const lines = (text: string) => text.split("\n").length;
+          const single =
+            name === "text" && draft.includes("\n")
+              ? lines(next) > lines(draft)
+                ? draft
+                : next
+              : next.replace(/\n/g, "");
           setDraft(single);
           if (!shapeFieldProblem(name, kind, required, single)) onChange(single);
         }}
