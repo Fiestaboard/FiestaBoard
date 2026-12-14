@@ -25,7 +25,7 @@ import {
   Textarea,
 } from "@fiestaboard/ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, type Ref, useId, useState } from "react";
 
 import { type FieldKind, type FieldProblem, shapeFieldProblem } from "@/components/canvas-editor/canvas-field-checks";
 import { VariableAutocompleteTextarea } from "@/components/variable-autocomplete-textarea";
@@ -183,7 +183,7 @@ export function parseFieldValue(name: string, raw: string): unknown {
   return raw;
 }
 
-function fieldText(value: unknown): string {
+export function fieldText(value: unknown): string {
   if (value === undefined || value === null) return "";
   if (typeof value === "string") return value;
   return JSON.stringify(value);
@@ -381,7 +381,7 @@ function ShapeCard({ shape, index, count, fieldProblems, onChange, onMove, onDel
   );
 }
 
-function ShapeField({
+export function ShapeField({
   name,
   kind,
   label,
@@ -389,6 +389,8 @@ function ShapeField({
   required = false,
   flagged,
   onChange,
+  addon,
+  inputRef,
 }: {
   name: string;
   kind: FieldKind;
@@ -398,6 +400,9 @@ function ShapeField({
   /** The sentence the last render or the hub's refusal gave for this field. */
   flagged?: string;
   onChange: (raw: string) => void;
+  /** Beside the label (the inspector's ƒ). */
+  addon?: ReactNode;
+  inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const t = useTranslations("canvasEditor");
   const id = useId();
@@ -416,11 +421,15 @@ function ShapeField({
   const sentenceId = `${id}-problem`;
   return (
     <Stack gap="1">
-      <Label htmlFor={id} className="text-xs">
-        {label}
-        {required ? " *" : ""}
-      </Label>
+      <Flex align="center" justify="between" gap="1">
+        <Label htmlFor={id} className="text-xs">
+          {label}
+          {required ? " *" : ""}
+        </Label>
+        {addon}
+      </Flex>
       <VariableAutocompleteTextarea
+        ref={inputRef}
         id={id}
         value={draft}
         expressionOnly
@@ -442,7 +451,7 @@ function ShapeField({
   );
 }
 
-function ShapesJsonEditor({
+export function ShapesJsonEditor({
   shapes,
   onChange,
   onInvalidChange,

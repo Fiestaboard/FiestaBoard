@@ -16,10 +16,12 @@ export const HISTORY_LIMIT = 100;
 /** A burst of typing in one field is one step until it pauses this long. */
 export const TYPING_BURST_MS = 600;
 
-/** Which canvas the stage has active, and whether it is selected (handles shown). */
+/** Which canvas the stage has active, whether it is selected (handles shown), and the selected shape (A2). */
 export interface StageSelection {
   activeId: string | null;
   selected: boolean;
+  /** The active canvas's selected shape (its `content.shapes` index); exclusive with a selected canvas. */
+  shapeIndex?: number | null;
 }
 
 export interface HistoryEntry {
