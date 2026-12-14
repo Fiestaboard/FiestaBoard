@@ -28,12 +28,11 @@ import {
   Toggle,
   ToggleGroup,
 } from "@fiestaboard/ui";
-import { Plus, Trash2 } from "lucide-react";
-import { forwardRef, type RefObject, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
-import { CanvasDrawTab, type DrawHistoryHandle, type PadTool } from "@/components/canvas-editor/canvas-draw-tab";
+import { CanvasDrawTab, type PadTool } from "@/components/canvas-editor/canvas-draw-tab";
 import {
   fieldKindOf,
   refusalEntries,
@@ -52,6 +51,7 @@ import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-pic
 import { CanvasLayers } from "@/components/complex-editing/canvas-layers";
 import { useTranslations } from "@/i18n/translations";
 import type { Canvas, CanvasArea, CanvasBleedSide, CanvasContent, CanvasIssue } from "@/lib/api";
+import { areaEdit, setBleedKeepingContent } from "@/lib/canvas-area-edit";
 import {
   canvasPixelSize,
   makeCanvas,
@@ -63,7 +63,7 @@ import {
 } from "@/lib/canvas-editing";
 
 /** A field whose own Ctrl+Z undoes its typing: those keep the key (a checkbox or the colour well does not). */
-function typesText(target: EventTarget | null): boolean {
+export function typesText(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   const input = target.closest("input");
   if (input) return !["checkbox", "radio", "color", "range", "button", "submit"].includes(input.type);
@@ -153,9 +153,26 @@ function initialCanvasTab(canvas: Canvas): CanvasTab {
   return canvas.content?.shapes?.length && !hasPixels ? "shapes" : "draw";
 }
 
+/** How a change joins the page's canvases history (canvas stage R1): changes with one key are one step. */
+export interface CanvasChangeOptions {
+  key?: string;
+  burstMs?: number;
+}
+
 interface CanvasesPanelProps {
   canvases: Canvas[];
-  onChange: (canvases: Canvas[]) => void;
+  onChange: (canvases: Canvas[], options?: CanvasChangeOptions) => void;
+  /** The active canvas, when the host holds it (the canvas stage shares it); else the panel's own. */
+  activeId?: string | null;
+  onActiveIdChange?: (id: string | null) => void;
+  /** The page's one canvases history (R1): the pad's rail, the form's Ctrl+Z and the handle's undo/redo are its. */
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  /** A size-mismatched canvas whose Match the canvas size is waiting for Match (the stage shows its ghost). */
+  matchPendingId?: string | null;
+  onMatchPendingChange?: (id: string | null) => void;
   /** The page's character grid. */
   gridRows: number;
   gridCols: number;
@@ -184,7 +201,7 @@ export interface CanvasesPanelHandle {
   showTab: (tab: CanvasTab) => void;
   /** Choose the pad's tool (and show Draw). */
   selectTool: (tool: PadTool) => void;
-  /** The selected canvas's Draw history. */
+  /** The page's canvases history (R1). */
   undo: () => void;
   redo: () => void;
   /** The selected canvas's id, or null with none. */
@@ -192,11 +209,33 @@ export interface CanvasesPanelHandle {
 }
 
 export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>(function CanvasesPanel(
-  { canvases, onChange, gridRows, gridCols, board, issues, error, templateLines },
+  {
+    canvases,
+    onChange,
+    activeId: hostActiveId,
+    onActiveIdChange,
+    onUndo,
+    onRedo,
+    canUndo = false,
+    canRedo = false,
+    matchPendingId = null,
+    onMatchPendingChange,
+    gridRows,
+    gridCols,
+    board,
+    issues,
+    error,
+    templateLines,
+  },
   ref,
 ) {
   const t = useTranslations("canvasEditor");
-  const [activeId, setActiveId] = useState<string | null>(canvases[0]?.id ?? null);
+  const [ownActiveId, setOwnActiveId] = useState<string | null>(canvases[0]?.id ?? null);
+  const activeId = hostActiveId !== undefined ? hostActiveId : ownActiveId;
+  const setActiveId = (id: string | null) => {
+    setOwnActiveId(id);
+    onActiveIdChange?.(id);
+  };
   const active = canvases.find((c) => c.id === activeId) ?? canvases[0] ?? null;
   // IDs can be renamed and list positions can change after deletion. Keep a
   // client identity through explicit replacements, and retain only visited
@@ -227,7 +266,6 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   const addRef = useRef<HTMLButtonElement>(null);
   // Where focus goes when the control that had it goes away (FABLE-2702 must-fix 4).
   const [refocus, setRefocus] = useState<{ to: "chip" | "add"; n: number } | null>(null);
-  const drawHistoryRef = useRef<DrawHistoryHandle>(null);
   const [activation, setActivation] = useState(0);
   // Each canvas's tab (by its client identity) and the pad's tool, so the phone bar can set them.
   const [tabs, setTabs] = useState<ReadonlyMap<number, CanvasTab>>(new Map());
@@ -268,8 +306,8 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
       if (active) setTab(active, "draw");
       setTool(next);
     },
-    undo: () => drawHistoryRef.current?.undo(),
-    redo: () => drawHistoryRef.current?.redo(),
+    undo: () => onUndo?.(),
+    redo: () => onRedo?.(),
     activeId: () => active?.id ?? null,
   }));
 
@@ -289,7 +327,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     if (refocus.to === "add") addRef.current?.focus();
     else panelRef.current?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')?.focus();
   }, [refocus]);
-  const replace = (id: string, next: Canvas) => {
+  const replace = (id: string, next: Canvas, options?: CanvasChangeOptions) => {
     if (next.id !== id) {
       setEditorState((previous) => {
         const nextIdentities = new Map(previous.identities);
@@ -301,7 +339,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
         return { ...previous, identities: nextIdentities };
       });
     }
-    onChange(canvases.map((c) => (c.id === id ? next : c)));
+    onChange(
+      canvases.map((c) => (c.id === id ? next : c)),
+      options,
+    );
   };
   const remove = (id: string) => {
     const index = canvases.findIndex((c) => c.id === id);
@@ -346,8 +387,8 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
         if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y") || typesText(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
-        if (key === "y" || e.shiftKey) drawHistoryRef.current?.redo();
-        else drawHistoryRef.current?.undo();
+        if (key === "y" || e.shiftKey) onRedo?.();
+        else onUndo?.();
       }}
     >
       <Flex align="center" justify="between" gap="2" className="flex-wrap">
@@ -467,10 +508,15 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   onTabChange={(tab) => setTab(canvas, tab)}
                   tool={tool}
                   onToolChange={setTool}
-                  drawHistoryRef={isActive ? drawHistoryRef : undefined}
+                  onUndo={onUndo}
+                  onRedo={onRedo}
+                  canUndo={canUndo}
+                  canRedo={canRedo}
+                  matchPending={matchPendingId === canvas.id}
+                  onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
-                  onChange={(next) => {
-                    replace(canvas.id, next);
+                  onChange={(next, options) => {
+                    replace(canvas.id, next, options);
                     if (next.id !== canvas.id) setActiveId(next.id);
                   }}
                 />
@@ -494,9 +540,14 @@ interface CanvasEditorProps {
   onTabChange: (tab: CanvasTab) => void;
   tool: PadTool;
   onToolChange: (tool: PadTool) => void;
-  drawHistoryRef: RefObject<DrawHistoryHandle | null> | undefined;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  matchPending: boolean;
+  onMatchPendingChange: (pending: boolean) => void;
   fieldProblems?: ReadonlyMap<string, string>;
-  onChange: (canvas: Canvas) => void;
+  onChange: (canvas: Canvas, options?: CanvasChangeOptions) => void;
 }
 
 function CanvasEditor({
@@ -510,7 +561,12 @@ function CanvasEditor({
   onTabChange,
   tool,
   onToolChange,
-  drawHistoryRef,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  matchPending,
+  onMatchPendingChange,
   fieldProblems,
   onChange,
 }: CanvasEditorProps) {
@@ -534,9 +590,11 @@ function CanvasEditor({
   // (FABLE-2695), and the size it had before: moving the start back gives it
   // back, so undoing the start undoes the shrink with it (FOLLOWUPS-WAVE2).
   const [fitNote, setFitNote] = useState<{ field: "row" | "col"; size: number; from: number } | null>(null);
+  // Fields and steppers move the canvas *with* its content (R4); 1:1 content keeps following its size.
+  const placeArea = (area: CanvasArea) => areaEdit(canvas, area, board, "move-with-canvas").canvas;
   const setArea = (area: CanvasArea) => {
     setFitNote(null);
-    onChange({ ...canvas, area });
+    onChange(placeArea(area));
   };
   /** A new Row or Column: the size shrinks so the canvas still ends on the board, and the field says so. */
   const setStart = (field: "row" | "col", start: number) => {
@@ -544,7 +602,7 @@ function CanvasEditor({
     const limit = field === "row" ? gridRows : gridCols;
     const wanted = fitNote?.field === field ? fitNote.from : canvas.area[sizeKey];
     const size = Math.min(wanted, Math.max(1, limit - start + 1));
-    onChange({ ...canvas, area: { ...canvas.area, [field]: start, [sizeKey]: size } });
+    onChange(placeArea({ ...canvas.area, [field]: start, [sizeKey]: size }));
     setFitNote(size !== wanted ? { field, size, from: wanted } : null);
   };
   // What a Hide canvas covers of the page's text, in one line (L8-2).
@@ -553,7 +611,8 @@ function CanvasEditor({
     fitNote?.field === field
       ? t("areaFitted", { field: t(field === "row" ? "areaRows" : "areaCols"), value: fitNote.size })
       : undefined;
-  const setContent = (content: CanvasContent) => onChange({ ...canvas, content });
+  const setContent = (content: CanvasContent, step?: string) =>
+    onChange({ ...canvas, content }, step ? { key: step } : undefined);
   const bleed = canvas.bleed ?? [];
   const allBleed = bleed.includes("all");
   const toggleSide = (side: Exclude<CanvasBleedSide, "all">, on: boolean) => {
@@ -561,7 +620,9 @@ function CanvasEditor({
     if (on) sides.add(side);
     else sides.delete(side);
     sides.delete("all");
-    onChange({ ...canvas, bleed: sides.size === SIDES.length ? ["all"] : SIDES.filter((s) => sides.has(s)) });
+    // Extending the top or left moves the origin: the content shifts back to stay on the board (R4).
+    const next: CanvasBleedSide[] = sides.size === SIDES.length ? ["all"] : SIDES.filter((s) => sides.has(s));
+    onChange(setBleedKeepingContent(canvas, next, board).canvas);
   };
 
   const padSize = (() => {
@@ -571,176 +632,30 @@ function CanvasEditor({
   })();
   const padWidth = Math.min(MAX_PIXELS, padSize.width);
   const padHeight = Math.min(MAX_PIXELS, padSize.height);
+  // Canvas kinds (spec M11): a source canvas's art comes from a variable; a
+  // content size that isn't the canvas's is fitted (letterboxed) and can't be
+  // edited 1:1 until it matches.
+  const fromSource = !!canvas.source?.trim();
+  const pixelSize = canvasPixelSize(canvas, board);
+  const contentSize = canvas.content?.size;
+  const mismatch =
+    !fromSource &&
+    !!contentSize &&
+    !!pixelSize &&
+    (contentSize[0] !== pixelSize.width || contentSize[1] !== pixelSize.height);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const matchSize = () => {
+    if (!pixelSize) return;
+    onChange({ ...canvas, content: { ...(canvas.content ?? {}), size: [pixelSize.width, pixelSize.height] } });
+    onMatchPendingChange(false);
+    // The card goes with the mismatch: focus goes to the Canvas section, never <body>.
+    requestAnimationFrame(() => settingsRef.current?.focus());
+  };
 
   return (
     <Stack gap="3" className="rounded-md border p-3" data-testid={`canvas-editor-${canvas.id}`}>
-      <Stack gap="1">
-        <Label htmlFor={idFieldId} className="text-xs">
-          {t("nameLabel")}
-        </Label>
-        <Input
-          id={idFieldId}
-          value={nameDraft}
-          aria-invalid={idValid ? undefined : true}
-          aria-describedby={`${idFieldId}-hint`}
-          className="h-8 w-48 text-xs pointer-coarse:h-11"
-          onChange={(e) => {
-            const value = e.target.value;
-            setNameDraft(value);
-            const id = canvasIdFromName(value);
-            if (CANVAS_ID.test(id) && !canvases.some((c) => c !== canvas && c.id === id)) {
-              onChange({ ...canvas, id });
-            }
-          }}
-        />
-        <Text id={`${idFieldId}-hint`} size="xs" tone={idValid ? "muted" : "destructive"}>
-          {idValid ? t("nameSavedAs", { id: derivedId }) : t("nameInvalid")}
-        </Text>
-      </Stack>
-
-      <Stack gap="2">
-        <Text size="xs" weight="medium">
-          {t("areaLabel")}
-        </Text>
-        <Grid cols="2" sm="4" gap="2">
-          <AreaField
-            label={t("areaRow")}
-            value={canvas.area.row}
-            max={gridRows}
-            note={fitText("row")}
-            onChange={(row) => setStart("row", row)}
-          />
-          <AreaField
-            label={t("areaCol")}
-            value={canvas.area.col}
-            max={gridCols}
-            note={fitText("col")}
-            onChange={(col) => setStart("col", col)}
-          />
-          <AreaField
-            label={t("areaRows")}
-            value={canvas.area.rows}
-            max={Math.max(1, gridRows - canvas.area.row + 1)}
-            onChange={(rows) => setArea({ ...canvas.area, rows })}
-          />
-          <AreaField
-            label={t("areaCols")}
-            value={canvas.area.cols}
-            max={Math.max(1, gridCols - canvas.area.col + 1)}
-            onChange={(cols) => setArea({ ...canvas.area, cols })}
-          />
-        </Grid>
-        <CanvasAreaPicker
-          rows={gridRows}
-          cols={gridCols}
-          canvases={canvases}
-          activeId={canvas.id}
-          onAreaChange={setArea}
-          templateLines={templateLines}
-        />
-      </Stack>
-
-      <Flex gap="4" className="flex-wrap">
-        <Stack gap="1" role="group" aria-labelledby={`${idFieldId}-bleed`}>
-          <Text id={`${idFieldId}-bleed`} size="xs" weight="medium">
-            {t("bleedLabel")}
-          </Text>
-          <Flex gap="3" className="flex-wrap pointer-coarse:gap-1">
-            {SIDES.map((side) => {
-              const id = `${idFieldId}-bleed-${side}`;
-              return (
-                // On touch the box and its label are one 44 px row (FABLE-2695).
-                <Label
-                  key={side}
-                  htmlFor={id}
-                  className="flex items-center gap-1.5 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:pr-2"
-                >
-                  <Checkbox
-                    id={id}
-                    checked={allBleed || bleed.includes(side)}
-                    onChange={(e) => toggleSide(side, e.target.checked)}
-                  />
-                  {t(`bleed.${side}`)}
-                </Label>
-              );
-            })}
-          </Flex>
-        </Stack>
-        <Stack gap="1">
-          <Label htmlFor={scaleId} className="text-xs">
-            {t("scaleLabel")}
-          </Label>
-          <Select
-            value={String(canvas.scale ?? 1)}
-            onValueChange={(v) => v && onChange({ ...canvas, scale: Number(v) })}
-          >
-            <SelectTrigger id={scaleId} className="h-8 w-28 text-xs" aria-label={t("scaleLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: MAX_SCALE }, (_, i) => i + 1).map((n) => (
-                <SelectItem key={n} value={String(n)} className="text-xs">
-                  {t("scaleOption", { n })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Stack>
-        <Stack gap="1" data-slot="canvas-text-mode">
-          <Text size="xs" weight="medium" id={`${idFieldId}-text`}>
-            {t("textModeLabel")}
-          </Text>
-          <ToggleGroup
-            aria-labelledby={`${idFieldId}-text`}
-            segmented
-            value={[canvas.text ?? "hide"]}
-            onValueChange={(values) => values[0] && onChange({ ...canvas, text: values[0] as "hide" | "flow" })}
-          >
-            <Toggle value="hide" size="sm">
-              {t("textHide")}
-            </Toggle>
-            <Toggle value="flow" size="sm" data-text-mode="flow">
-              {t("textFlow")}
-            </Toggle>
-          </ToggleGroup>
-          {covered && (
-            // One quiet line: no icon, no colour, one action (508:164059).
-            <Flex
-              align="center"
-              gap="1"
-              className="w-fit flex-wrap rounded-md border px-2.5 py-1"
-              data-testid="canvas-covers"
-            >
-              <Text size="xs" tone="muted">
-                {t(covered.first === covered.last ? "coversLine" : "coversLines", {
-                  text: covered.text,
-                  first: covered.first,
-                  last: covered.last,
-                })}
-              </Text>
-              <Text size="xs" tone="muted" aria-hidden="true">
-                ·
-              </Text>
-              <Button
-                size="sm"
-                variant="link"
-                className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
-                onClick={(e) => {
-                  // The line goes; focus moves to the switch, which now shows the choice.
-                  const flow = e.currentTarget
-                    .closest('[data-slot="canvas-text-mode"]')
-                    ?.querySelector<HTMLElement>('[data-text-mode="flow"]');
-                  onChange({ ...canvas, text: "flow" });
-                  flow?.focus();
-                }}
-              >
-                {t("textFlow")}
-              </Button>
-            </Flex>
-          )}
-        </Stack>
-      </Flex>
-
+      {/* A1 (R2): the existing Draw / Shapes / Source editors first, then the
+          Canvas panel; the area is placed on the stage. */}
       <Tabs value={tab} onValueChange={(value) => onTabChange(value as CanvasTab)}>
         <TabsList>
           <TabsTrigger value="draw">{t("tabDraw")}</TabsTrigger>
@@ -756,7 +671,10 @@ function CanvasEditor({
             onContentChange={setContent}
             tool={tool}
             onToolChange={onToolChange}
-            historyRef={drawHistoryRef}
+            onUndo={onUndo}
+            onRedo={onRedo}
+            canUndo={canUndo}
+            canRedo={canRedo}
           />
         </TabsContent>
         <TabsContent value="shapes" className="pt-3" keepMounted>
@@ -775,6 +693,236 @@ function CanvasEditor({
         shapes={canvas.content?.shapes ?? []}
         onShapesChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
       />
+
+      <Stack
+        ref={settingsRef}
+        tabIndex={-1}
+        gap="3"
+        data-slot="canvas-settings"
+        className="border-t pt-3 outline-none"
+        aria-label={t("canvasSection")}
+      >
+        <Heading level={4} className="text-sm font-medium">
+          {t("canvasSection")}
+        </Heading>
+        {fromSource && (
+          <Flex align="center" gap="2" className="flex-wrap" data-testid="canvas-from-source">
+            <Text size="xs" tone="muted">
+              {t("fromSource")}
+            </Text>
+            <Text size="xs" className="rounded bg-muted px-1.5 py-0.5 font-mono">
+              {canvas.source}
+            </Text>
+            <Button
+              size="sm"
+              variant="link"
+              className="h-auto p-0 text-xs pointer-coarse:min-h-11"
+              onClick={() => onTabChange("source")}
+            >
+              {t("editInSource")}
+            </Button>
+          </Flex>
+        )}
+        {mismatch && contentSize && pixelSize && (
+          <Stack gap="1.5" data-testid="canvas-size-mismatch" className="rounded-md border border-dashed px-3 py-2">
+            <Text size="xs" tone="muted">
+              {t("sizeMismatch", {
+                width: contentSize[0],
+                height: contentSize[1],
+                canvasWidth: pixelSize.width,
+                canvasHeight: pixelSize.height,
+              })}
+            </Text>
+            {matchPending ? (
+              <Flex align="center" gap="2" className="flex-wrap">
+                <Text size="xs">{t("matchPreview")}</Text>
+                <Button size="sm" onClick={matchSize} className="pointer-coarse:h-11">
+                  {t("matchConfirm")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onMatchPendingChange(false)}
+                  className="pointer-coarse:h-11"
+                >
+                  {t("matchCancel")}
+                </Button>
+              </Flex>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-fit pointer-coarse:h-11"
+                onClick={() => onMatchPendingChange(true)}
+              >
+                {t("matchSize")}
+              </Button>
+            )}
+          </Stack>
+        )}
+        <Stack gap="1">
+          <Label htmlFor={idFieldId} className="text-xs">
+            {t("nameLabel")}
+          </Label>
+          <Input
+            id={idFieldId}
+            value={nameDraft}
+            aria-invalid={idValid ? undefined : true}
+            aria-describedby={`${idFieldId}-hint`}
+            className="h-8 w-48 text-xs pointer-coarse:h-11"
+            onChange={(e) => {
+              const value = e.target.value;
+              setNameDraft(value);
+              const id = canvasIdFromName(value);
+              if (CANVAS_ID.test(id) && !canvases.some((c) => c !== canvas && c.id === id)) {
+                onChange({ ...canvas, id });
+              }
+            }}
+          />
+          <Text id={`${idFieldId}-hint`} size="xs" tone={idValid ? "muted" : "destructive"}>
+            {idValid ? t("nameSavedAs", { id: derivedId }) : t("nameInvalid")}
+          </Text>
+        </Stack>
+
+        <Stack gap="2">
+          <Text size="xs" weight="medium">
+            {t("areaLabel")}
+          </Text>
+          <Text size="xs" tone="muted">
+            {t("areaOnStageHint")}
+          </Text>
+          {/* Two per row: − value + needs the room the 22rem panel has for two (FABLE-2706 must-fix 2). */}
+          <Grid cols="2" gap="2" data-slot="canvas-area-fields">
+            <AreaField
+              label={t("areaRow")}
+              value={canvas.area.row}
+              max={gridRows}
+              note={fitText("row")}
+              onChange={(row) => setStart("row", row)}
+            />
+            <AreaField
+              label={t("areaCol")}
+              value={canvas.area.col}
+              max={gridCols}
+              note={fitText("col")}
+              onChange={(col) => setStart("col", col)}
+            />
+            <AreaField
+              label={t("areaRows")}
+              value={canvas.area.rows}
+              max={Math.max(1, gridRows - canvas.area.row + 1)}
+              onChange={(rows) => setArea({ ...canvas.area, rows })}
+            />
+            <AreaField
+              label={t("areaCols")}
+              value={canvas.area.cols}
+              max={Math.max(1, gridCols - canvas.area.col + 1)}
+              onChange={(cols) => setArea({ ...canvas.area, cols })}
+            />
+          </Grid>
+        </Stack>
+
+        <Flex gap="4" className="flex-wrap">
+          <Stack gap="1" role="group" aria-labelledby={`${idFieldId}-bleed`}>
+            <Text id={`${idFieldId}-bleed`} size="xs" weight="medium">
+              {t("bleedLabel")}
+            </Text>
+            <Flex gap="3" className="flex-wrap pointer-coarse:gap-1">
+              {SIDES.map((side) => {
+                const id = `${idFieldId}-bleed-${side}`;
+                return (
+                  // On touch the box and its label are one 44 px row (FABLE-2695).
+                  <Label
+                    key={side}
+                    htmlFor={id}
+                    className="flex items-center gap-1.5 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:pr-2"
+                  >
+                    <Checkbox
+                      id={id}
+                      checked={allBleed || bleed.includes(side)}
+                      onChange={(e) => toggleSide(side, e.target.checked)}
+                    />
+                    {t(`bleed.${side}`)}
+                  </Label>
+                );
+              })}
+            </Flex>
+          </Stack>
+          <Stack gap="1">
+            <Label htmlFor={scaleId} className="text-xs">
+              {t("scaleLabel")}
+            </Label>
+            <Select
+              value={String(canvas.scale ?? 1)}
+              onValueChange={(v) => v && onChange({ ...canvas, scale: Number(v) })}
+            >
+              <SelectTrigger id={scaleId} className="h-8 w-28 text-xs" aria-label={t("scaleLabel")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: MAX_SCALE }, (_, i) => i + 1).map((n) => (
+                  <SelectItem key={n} value={String(n)} className="text-xs">
+                    {t("scaleOption", { n })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Stack>
+          <Stack gap="1" data-slot="canvas-text-mode">
+            <Text size="xs" weight="medium" id={`${idFieldId}-text`}>
+              {t("textModeLabel")}
+            </Text>
+            <ToggleGroup
+              aria-labelledby={`${idFieldId}-text`}
+              segmented
+              value={[canvas.text ?? "hide"]}
+              onValueChange={(values) => values[0] && onChange({ ...canvas, text: values[0] as "hide" | "flow" })}
+            >
+              <Toggle value="hide" size="sm">
+                {t("textHide")}
+              </Toggle>
+              <Toggle value="flow" size="sm" data-text-mode="flow">
+                {t("textFlow")}
+              </Toggle>
+            </ToggleGroup>
+            {covered && (
+              // One quiet line: no icon, no colour, one action (508:164059).
+              <Flex
+                align="center"
+                gap="1"
+                className="w-fit flex-wrap rounded-md border px-2.5 py-1"
+                data-testid="canvas-covers"
+              >
+                <Text size="xs" tone="muted">
+                  {t(covered.first === covered.last ? "coversLine" : "coversLines", {
+                    text: covered.text,
+                    first: covered.first,
+                    last: covered.last,
+                  })}
+                </Text>
+                <Text size="xs" tone="muted" aria-hidden="true">
+                  ·
+                </Text>
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="h-auto p-0 text-xs text-foreground underline pointer-coarse:min-h-11"
+                  onClick={(e) => {
+                    // The line goes; focus moves to the switch, which now shows the choice.
+                    const flow = e.currentTarget
+                      .closest('[data-slot="canvas-text-mode"]')
+                      ?.querySelector<HTMLElement>('[data-text-mode="flow"]');
+                    onChange({ ...canvas, text: "flow" });
+                    flow?.focus();
+                  }}
+                >
+                  {t("textFlow")}
+                </Button>
+              </Flex>
+            )}
+          </Stack>
+        </Flex>
+      </Stack>
     </Stack>
   );
 }
@@ -819,45 +967,71 @@ function AreaField({
       <Label htmlFor={id} className="text-xs">
         {label}
       </Label>
-      <Input
-        id={id}
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={max}
-        value={draft}
-        aria-invalid={problem === "refused" ? true : undefined}
-        aria-describedby={sentence ? sentenceId : undefined}
-        className="h-8 text-xs pointer-coarse:h-11"
-        onChange={(e) => {
-          const raw = e.target.value;
-          setDraft(raw);
-          if (raw.trim() === "") {
+      {/* − value + : the stepper is the precise path and a single-pointer way to do
+          what a drag on the stage does (WCAG 2.5.7). */}
+      <Flex align="center" gap="1">
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="outline"
+          className="shrink-0 pointer-coarse:size-11"
+          aria-label={t("areaStepDown", { field: label })}
+          disabled={value <= 1}
+          onClick={() => commit(Math.max(1, value - 1))}
+        >
+          <Minus aria-hidden="true" />
+        </Button>
+        <Input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={max}
+          value={draft}
+          aria-invalid={problem === "refused" ? true : undefined}
+          aria-describedby={sentence ? sentenceId : undefined}
+          className="h-8 min-w-0 text-xs pointer-coarse:h-11"
+          onChange={(e) => {
+            const raw = e.target.value;
+            setDraft(raw);
+            if (raw.trim() === "") {
+              setProblem(null);
+              return;
+            }
+            const n = Number(raw);
+            if (!Number.isInteger(n) || n < 1) {
+              setProblem("refused");
+              return;
+            }
+            if (n > max) {
+              // L1-7: past the board is brought back to its edge, and the field says so.
+              setProblem("clamped");
+              setDraft(String(max));
+              if (max !== value) commit(max);
+              return;
+            }
             setProblem(null);
-            return;
-          }
-          const n = Number(raw);
-          if (!Number.isInteger(n) || n < 1) {
-            setProblem("refused");
-            return;
-          }
-          if (n > max) {
-            // L1-7: past the board is brought back to its edge, and the field says so.
-            setProblem("clamped");
-            setDraft(String(max));
-            if (max !== value) commit(max);
-            return;
-          }
-          setProblem(null);
-          commit(n);
-        }}
-        onBlur={() => {
-          if (problem === "refused" || draft.trim() === "") {
-            setDraft(String(value));
-            setProblem(null);
-          }
-        }}
-      />
+            commit(n);
+          }}
+          onBlur={() => {
+            if (problem === "refused" || draft.trim() === "") {
+              setDraft(String(value));
+              setProblem(null);
+            }
+          }}
+        />
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="outline"
+          className="shrink-0 pointer-coarse:size-11"
+          aria-label={t("areaStepUp", { field: label })}
+          disabled={value >= max}
+          onClick={() => commit(Math.min(max, value + 1))}
+        >
+          <Plus aria-hidden="true" />
+        </Button>
+      </Flex>
       {sentence && (
         <Text id={sentenceId} size="xs" tone={problem === "refused" ? "destructive" : "muted"}>
           {sentence}

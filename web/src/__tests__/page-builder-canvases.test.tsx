@@ -709,6 +709,136 @@ describe("PageBuilder — pixel canvases", () => {
       expect(screen.getByRole("textbox", { name: "Template editor" })).toHaveTextContent("Hello there");
     });
 
+    // Canvas stage A1 (R1): one history for every canvases change, whatever made it.
+    describe("one canvases history (canvas stage R1)", () => {
+      it("undoes a stroke painted after a canvas move, then the move", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
+        await user.click(canvasesButton);
+        await user.click(await screen.findByRole("button", { name: "Increase Row" }));
+        await waitFor(() => expect(lastRenderCanvases()?.[0]?.area.row).toBe(2), { timeout: 5000 });
+        fireEvent.keyDown(screen.getByTestId("pixel-pad"), { key: " " });
+        await waitFor(() => expect((lastRenderCanvases()?.[0]?.content?.pixels ?? []).join("")).toMatch(/[^.]/), {
+          timeout: 5000,
+        });
+
+        fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+        await waitFor(() => expect((lastRenderCanvases()?.[0]?.content?.pixels ?? []).join("")).not.toMatch(/[^.]/), {
+          timeout: 5000,
+        });
+        expect(lastRenderCanvases()?.[0]?.area.row).toBe(2);
+
+        fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(lastRenderCanvases()?.[0]?.area.row).toBe(1), { timeout: 5000 });
+      });
+
+      // FABLE-2706: the page-level wiring (restoreCanvases), not just the pure history.
+      it("Undo puts back the stage selection that went with the step", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+        const stage = await screen.findByRole("application", { name: "Canvas stage" });
+        const root = () => document.querySelector('[data-slot="canvas-stage"]')!;
+        stage.focus();
+        fireEvent.keyDown(stage, { key: "Enter" });
+        fireEvent.keyDown(stage, { key: "ArrowDown" });
+        await waitFor(() => expect(screen.getByLabelText("Row")).toHaveValue(2));
+        fireEvent.keyDown(stage, { key: "Escape" });
+        fireEvent.keyDown(stage, { key: "Escape" });
+        expect(root()).not.toHaveAttribute("data-selected");
+        fireEvent.keyDown(stage, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(screen.getByLabelText("Row")).toHaveValue(1));
+        expect(root()).toHaveAttribute("data-selected");
+        expect(root()).toHaveAttribute("data-activated");
+      });
+
+      it("a drag of a canvas's edge on the stage is one undo step", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+        const stage = await screen.findByRole("application", { name: "Canvas stage" });
+        fireEvent.keyDown(stage, { key: "Enter" });
+        const zoom = Number(document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!.dataset.zoom);
+        // sky's bottom edge is at panel y 13 on the Pixoo's 3x5 grid (row pitch 6).
+        const edge = document.querySelector<HTMLElement>('[data-stage-handle="s"]')!;
+        fireEvent.pointerDown(edge, { clientX: 8 * zoom, clientY: 13 * zoom, pointerId: 1, pointerType: "mouse" });
+        fireEvent.pointerMove(stage, { clientX: 8 * zoom, clientY: 25 * zoom, pointerId: 1, pointerType: "mouse" });
+        fireEvent.pointerUp(stage, { clientX: 8 * zoom, clientY: 25 * zoom, pointerId: 1, pointerType: "mouse" });
+        await waitFor(() => expect(screen.getByLabelText("Rows")).toHaveValue(4));
+        fireEvent.keyDown(stage, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(screen.getByLabelText("Rows")).toHaveValue(2));
+      });
+
+      it("a burst of typing in the Source expression is one step", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
+        await user.click(canvasesButton);
+        await user.click(await screen.findByRole("tab", { name: "Source" }));
+        await user.type(screen.getByLabelText("Source expression"), "{{{{a.b}}");
+        await waitFor(() => expect(lastRenderCanvases()?.[0]?.source).toBe("{{a.b}}"), { timeout: 5000 });
+
+        fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(lastRenderCanvases()?.[0]?.source ?? "").toBe(""), { timeout: 5000 });
+      });
+
+      it("a draft from the hub clears it: Undo can't reach into the page before", async () => {
+        const handle = createRef<PageBuilderHandle>();
+        const user = userEvent.setup();
+        render(<PageBuilder ref={handle} pageId="page-1" onClose={vi.fn()} onSave={vi.fn()} />, {
+          wrapper: TestWrapper,
+        });
+        const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
+        await user.click(canvasesButton);
+        await user.click(await screen.findByRole("button", { name: "Increase Row" }));
+        await waitFor(() => expect(lastRenderCanvases()?.[0]?.area.row).toBe(2), { timeout: 5000 });
+
+        act(() =>
+          handle.current!.applyContent({
+            ...PIXOO_PAGE,
+            canvases: [{ ...SKY, area: { ...SKY.area, row: 5 } }],
+          } as unknown as Parameters<PageBuilderHandle["applyContent"]>[0]),
+        );
+        await waitFor(() => expect(screen.getByLabelText("Row")).toHaveValue(5), { timeout: 5000 });
+        fireEvent.keyDown(canvasesButton, { key: "z", ctrlKey: true });
+        // Nothing to undo: the draft's canvases stay (the preview may serve them from its cache).
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(screen.getByLabelText("Row")).toHaveValue(5);
+      });
+    });
+
+    // FABLE-2706 re-review: typing a new name is a rename, not an add — the stage stays as it was.
+    it("renaming a canvas in the Name field neither selects nor re-activates it on the stage", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+      const stage = await screen.findByRole("application", { name: "Canvas stage" });
+      const root = () => document.querySelector('[data-slot="canvas-stage"]')!;
+      fireEvent.keyDown(stage, { key: "Escape" });
+      expect(root()).not.toHaveAttribute("data-activated");
+      const name = screen.getByRole("textbox", { name: "Name" });
+      await user.clear(name);
+      await user.type(name, "sun");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Make sun the active canvas" })).toBeInTheDocument(),
+      );
+      expect(root()).not.toHaveAttribute("data-activated");
+      expect(root()).not.toHaveAttribute("data-selected");
+    });
+
+    // 3.16 (FABLE-2706 nit 8): the panel's Add canvas opens the new canvas selected on the stage.
+    it("opens a canvas added from the panel selected on the stage", async () => {
+      vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }));
+      await user.click(await screen.findByRole("button", { name: "Add canvas" }, { timeout: 5000 }));
+      await waitFor(() =>
+        expect(document.querySelector('[data-slot="canvas-stage"]')).toHaveAttribute("data-selected"),
+      );
+    });
+
     it("adds a canvas and saves it with the page", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);
       vi.mocked(api.updatePage).mockResolvedValue({ page: PIXOO_PAGE, incompatible_references: [] });

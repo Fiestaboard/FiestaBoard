@@ -16,7 +16,14 @@ export interface DevicePreviewProps {
   cells?: BoardCellGrid;
   /** A pixel board's canvas layers (`layers` from the API), drawn over the cells. Ignored for a split-flap board. */
   layers?: CanvasLayerJson[] | null;
-  size?: "sm" | "md" | "lg";
+  /**
+   * The renderer's size; a number is screen pixels per panel pixel (the canvas
+   * stage's whole-number zoom). Kit ask: `DisplayPreview`'s `size` typed as
+   * `LedMatrixDisplay`'s (it passes a number through at runtime).
+   */
+  size?: "sm" | "md" | "lg" | number;
+  /** Draw the board's housing (default). The canvas stage draws the bare matrix, so a panel pixel maps 1:1 to its zoom. */
+  bezel?: boolean;
   /** A fixed accessible name (thumbnails), instead of one built from the message. */
   previewLabel?: string;
   /**
@@ -64,6 +71,7 @@ export const DevicePreview = memo(function DevicePreview({
   cells,
   layers,
   size,
+  bezel,
   previewLabel,
   ledLayout,
   announceUpdates,
@@ -86,7 +94,8 @@ export const DevicePreview = memo(function DevicePreview({
       model={model}
       message={message ?? null}
       cells={cells}
-      size={size}
+      size={size as "sm" | "md" | "lg" | undefined}
+      bezel={bezel}
       letterCase={ledLetterCase(model)}
       previewLabel={previewLabel}
       messageLabel={messageLabel}

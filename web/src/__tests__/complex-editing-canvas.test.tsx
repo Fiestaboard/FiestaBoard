@@ -7,10 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
 import { CanvasesPanel } from "@/components/canvas-editor/canvases-panel";
 import { CanvasLayers, describeShape, shapeIsBound } from "@/components/complex-editing/canvas-layers";
-import { useCanvasHistory } from "@/components/complex-editing/use-canvas-history";
 import type { Canvas, CanvasContent, CanvasShape, TemplateVariables } from "@/lib/api";
 import { api } from "@/lib/api";
 import { makeCanvas } from "@/lib/canvas-editing";
+
+import { CanvasesHistoryHost } from "./helpers/canvases-history-host";
 
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual("@/lib/api");
@@ -91,53 +92,27 @@ describe("CanvasLayers", () => {
   });
 });
 
-describe("useCanvasHistory", () => {
-  it("undoes and redoes committed content one step at a time", () => {
-    const onChange = vi.fn();
-    const a: CanvasContent = { pixels: ["a"] };
-    const b: CanvasContent = { pixels: ["b"] };
-    const { result, rerender } = renderHook(({ content }) => useCanvasHistory(content, onChange), {
-      initialProps: { content: a as CanvasContent | null },
-    });
-    expect(result.current.canUndo).toBe(false);
-    act(() => result.current.commit(b));
-    expect(onChange).toHaveBeenLastCalledWith(b);
-    rerender({ content: b });
-    expect(result.current.canUndo).toBe(true);
-    act(() => result.current.undo());
-    expect(onChange).toHaveBeenLastCalledWith(a);
-    rerender({ content: a });
-    expect(result.current.canRedo).toBe(true);
-    act(() => result.current.redo());
-    expect(onChange).toHaveBeenLastCalledWith(b);
-    rerender({ content: b });
-    expect(result.current.canRedo).toBe(false);
-  });
-
-  it("ignores undo and redo with nothing to step to", () => {
-    const onChange = vi.fn();
-    const { result } = renderHook(() => useCanvasHistory(null, onChange));
-    act(() => {
-      result.current.undo();
-      result.current.redo();
-    });
-    expect(onChange).not.toHaveBeenCalled();
-  });
-});
-
 describe("CanvasDrawTab tool rail", () => {
+  // The rail's Undo is the page's one canvases history (canvas stage R1).
   function Draw({ spy }: { spy: (c: CanvasContent) => void }) {
-    const [content, setContent] = useState<CanvasContent | null>(null);
     return (
-      <CanvasDrawTab
-        content={content}
-        width={4}
-        height={2}
-        onContentChange={(c) => {
-          spy(c);
-          setContent(c);
-        }}
-      />
+      <CanvasesHistoryHost
+        initial={[{ ...makeCanvas("c", { row: 1, col: 1, rows: 1, cols: 1 }), content: {} }]}
+        spy={(next) => spy(next[0].content ?? {})}
+      >
+        {({ canvases, onChange, onUndo, onRedo, canUndo, canRedo }) => (
+          <CanvasDrawTab
+            content={canvases[0].content}
+            width={4}
+            height={2}
+            onContentChange={(c, step) => onChange([{ ...canvases[0], content: c }], step ? { key: step } : undefined)}
+            onUndo={onUndo}
+            onRedo={onRedo}
+            canUndo={canUndo}
+            canRedo={canRedo}
+          />
+        )}
+      </CanvasesHistoryHost>
     );
   }
 
@@ -159,29 +134,31 @@ describe("CanvasDrawTab tool rail", () => {
   });
 });
 
-describe("Draw-rail Undo across the canvas tabs (Fable M1)", () => {
+describe("Draw-rail Undo across the canvas tabs (Fable M1, canvas stage R1)", () => {
   function Panel({ spy }: { spy: (c: Canvas[]) => void }) {
-    const [canvases, setCanvases] = useState<Canvas[]>([makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return (
       <QueryClientProvider client={client}>
-        <CanvasesPanel
-          canvases={canvases}
-          onChange={(next) => {
-            spy(next);
-            setCanvases(next);
-          }}
-          gridRows={10}
-          gridCols={16}
-          board={{ width: 64, height: 64, font: "3x5" }}
-          issues={[]}
-          error={null}
-        />
+        <CanvasesHistoryHost initial={[makeCanvas("sky", { row: 1, col: 1, rows: 1, cols: 1 })]} spy={spy}>
+          {(hosted) => (
+            <CanvasesPanel
+              {...hosted}
+              gridRows={10}
+              gridCols={16}
+              board={{ width: 64, height: 64, font: "3x5" }}
+              issues={[]}
+              error={null}
+            />
+          )}
+        </CanvasesHistoryHost>
       </QueryClientProvider>
     );
   }
 
-  it("undoes the stroke and keeps a shape added in the Shapes tab after it", async () => {
+  // R1 replaced the pad's own history (pixels only, laid over later edits) with
+  // the page's one history: the rail's Undo takes back the last step, whichever
+  // tab made it, so a stroke and a shape added after it undo in that order.
+  it("undoes the shape added after a stroke first, then the stroke", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
     render(<Panel spy={spy} />);
@@ -195,31 +172,13 @@ describe("Draw-rail Undo across the canvas tabs (Fable M1)", () => {
     expect((spy.mock.calls.at(-1)![0][0].content as CanvasContent).shapes).toHaveLength(1);
 
     await user.click(screen.getByRole("tab", { name: "Draw" }));
-    await user.click(within(screen.getByRole("group", { name: "Canvas tools" })).getByRole("button", { name: "Undo" }));
-    const undone = spy.mock.calls.at(-1)![0][0].content as CanvasContent;
-    expect(undone.shapes).toHaveLength(1);
-    expect((undone.pixels ?? []).join("")).not.toMatch(/[^.]/);
-  });
-});
-
-describe("useCanvasHistory keeps non-pad fields", () => {
-  it("restores only pixels, palette and size over the current content", () => {
-    const onChange = vi.fn();
-    const before: CanvasContent = { size: [2, 1], pixels: [".."], palette: {} };
-    const after: CanvasContent = { size: [2, 1], pixels: ["a."], palette: { a: "#ff0000" } };
-    const { result, rerender } = renderHook(({ content }) => useCanvasHistory(content, onChange), {
-      initialProps: { content: before as CanvasContent },
-    });
-    act(() => result.current.commit(after));
-    const shapes: CanvasShape[] = [{ type: "rect", x: 0, y: 0, w: 1, h: 1, fill: "b" }];
-    rerender({ content: { ...after, background: "#000", shapes, palette: { a: "#ff0000", b: "#00ff00" } } });
-    act(() => result.current.undo());
-    expect(onChange).toHaveBeenLastCalledWith({
-      size: [2, 1],
-      pixels: [".."],
-      palette: { b: "#00ff00" },
-      background: "#000",
-      shapes,
-    });
+    const undo = within(screen.getByRole("group", { name: "Canvas tools" })).getByRole("button", { name: "Undo" });
+    await user.click(undo);
+    const shapeUndone = spy.mock.calls.at(-1)![0][0].content as CanvasContent;
+    expect(shapeUndone.shapes ?? []).toHaveLength(0);
+    expect(shapeUndone.pixels![0][0]).not.toBe(".");
+    await user.click(undo);
+    const strokeUndone = spy.mock.calls.at(-1)![0][0].content as CanvasContent;
+    expect((strokeUndone.pixels ?? []).join("")).not.toMatch(/[^.]/);
   });
 });

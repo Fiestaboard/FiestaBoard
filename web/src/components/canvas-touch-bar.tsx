@@ -9,126 +9,93 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@fiestaboard/ui";
-import { Brush, Code, Ellipsis, Hand, Layers, Redo2, Square, Type, Undo2 } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
-import { createPortal } from "react-dom";
+import { Brush, Code, Ellipsis, Hand, Layers, MousePointer2, Plus, Square, Type } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
 
+import type { StageTool } from "@/components/canvas-editor/canvas-stage";
 import type { CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
-import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useTranslations } from "@/i18n/translations";
 
-/** What the bar last chose: shown pressed until the next choice. */
-type CanvasBarTool = "brush" | "shapes" | "text" | null;
+/** The old editors' interim homes on the phone (canvas stage R2): a full-height sheet over the stage. */
+export type InterimSheet = "layers" | "draw" | "shapes" | "source";
 
 /**
- * The phone's bottom bar on a pixel board's Canvases surface (LED walk 1 ·
- * L1-4; Figma 497:81282, the canvas set from 04b step 4 / 106:1741): Layers ·
- * Pan · Brush · Shapes · Text · More, in place of the text tools (Variables,
- * Text color, Icon, Size, Formula), which do nothing to a canvas.
+ * The phone's bottom bar on a pixel board's Canvases surface (canvas stage A1,
+ * Figma 4.11 / 4.17 / 4.20): Layers · Select · Brush · Shapes · Text · More.
+ * More holds Pan, Add canvas and Source. Undo and Redo are on the stage itself,
+ * always in sight (M4), not in More.
  *
- * It drives the canvas form in `panel` through the controls the form already
- * has (its Draw / Shapes / Source tabs, the Tool rail's tools and Undo /
- * Redo), so a tap here and a tap there are the same step. Pan is the host's:
- * while it is on, a finger scrolls the pad instead of painting.
- *
- * Text adds a text shape to the selected canvas through the host's canvases
- * (`onAddText`) and opens its fields.
- *
- * With `controls` (the panel's handle) the bar sets the form's tab, tool,
- * Undo and Redo through it (FOLLOWUPS-WAVE2); without it, it falls back to
- * the form's DOM (the tab order and the Tool rail's `data-tool` / labels).
- *
- * The bar takes the text bar's box (L8-4): it starts at the content column's
- * left edge, right of the nav rail, on the text bar's layer.
+ * Select is the stage's own tool. Until their replacements ship on the stage
+ * (A2, B, C), Layers, Brush, Shapes, Text and Source open the existing editor
+ * as a full-height sheet over the stage (R2), driven through the canvases
+ * panel's handle: Brush picks the pad's brush, Text adds a text shape to the
+ * active canvas and opens its fields.
  */
 export function CanvasTouchBar({
-  panel,
   controls,
-  pan,
-  onPanChange,
+  tool,
+  onToolChange,
+  sheet,
+  onOpenSheet,
+  onAddCanvas,
+  canAddCanvas,
   onAddText,
+  hasCanvas = true,
 }: {
-  /** The canvases form (`page-editor-canvases-panel`). */
-  panel: HTMLElement | null;
   /** The canvases panel's handle (`CanvasesPanel`'s ref). */
   controls?: RefObject<CanvasesPanelHandle | null>;
-  pan: boolean;
-  onPanChange: (pan: boolean) => void;
+  tool: StageTool;
+  onToolChange: (tool: StageTool) => void;
+  /** The interim sheet that is open, if any. */
+  sheet: InterimSheet | null;
+  /** Open (or close, with null) an interim sheet; *from* names the bar item that opened it. */
+  onOpenSheet: (sheet: InterimSheet | null, from?: string) => void;
+  /** With no canvas the canvas tools are inert (4.20): only Add canvas works. */
+  hasCanvas?: boolean;
+  onAddCanvas: () => void;
+  canAddCanvas: boolean;
   /** Add a text shape to the canvas `id`; false when it has no shapes to add to (a `source` canvas). */
   onAddText: (id: string) => boolean;
 }) {
   const t = useTranslations("ledEditor");
-  const tRail = useTranslations("complexEditing");
+  const tStage = useTranslations("canvasStage");
   const tCanvas = useTranslations("canvasEditor");
-  const [tool, setTool] = useState<CanvasBarTool>(null);
-  const left = useMainContentLeft();
   const handle = () => controls?.current ?? null;
 
-  /** The selected canvas's editor: the one whose tabs and rail the bar drives. */
-  const editor = () => panel?.querySelector<HTMLElement>('[data-testid^="canvas-editor-"]') ?? null;
-  const TAB_NAMES = ["draw", "shapes", "source"] as const;
-  const tab = (index: number) => {
-    handle()?.showTab(TAB_NAMES[index]);
-    const tabs = editor()?.querySelectorAll<HTMLElement>('[role="tab"]');
-    if (handle()) return tabs?.[index] ?? null;
-    const target = tabs?.[index];
-    target?.click();
-    return target ?? null;
-  };
-  const rail = (selector: string) => editor()?.querySelector<HTMLElement>(`[data-slot="tool-rail"] ${selector}`);
-  const reveal = (el: Element | null | undefined) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-
-  const layers = () => {
-    onPanChange(false);
-    setTool(null);
-    const list = panel?.querySelector<HTMLElement>('[data-testid="canvases-panel"]');
-    list?.scrollIntoView({ block: "start", behavior: "smooth" });
-    list?.querySelector<HTMLElement>("button, [tabindex='0']")?.focus({ preventScroll: true });
+  const open = (next: InterimSheet, from: string = next) => {
+    onOpenSheet(next, from);
+    if (next === "draw" || next === "shapes" || next === "source") handle()?.showTab(next);
   };
   const brush = () => {
-    onPanChange(false);
-    setTool("brush");
-    tab(0);
+    open("draw", "brush");
     handle()?.selectTool("brush");
-    // The rail renders with its tab: after the tab has switched.
-    requestAnimationFrame(() => {
-      if (!handle()) rail('[data-tool="brush"]')?.click();
-      // Its end above the bar (the pad's scroll margin is the bar's height).
-      editor()?.querySelector('[data-testid="pixel-pad"]')?.scrollIntoView({ block: "end", behavior: "smooth" });
-    });
-  };
-  const shapes = () => {
-    onPanChange(false);
-    setTool("shapes");
-    reveal(tab(1));
+    // The pad in view in the sheet (FABLE-2706 must-fix 5), once the sheet has laid out.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document
+          .querySelector('[data-slot="canvas-interim-sheet"] [data-testid="pixel-pad"]')
+          ?.scrollIntoView({ block: "nearest" }),
+      ),
+    );
   };
   const text = () => {
-    onPanChange(false);
-    setTool("text");
-    // A text shape on the selected canvas, then its fields in Shapes, the text first.
-    const id = handle() ? handle()!.activeId() : editor()?.dataset.testid?.replace(/^canvas-editor-/, "");
+    const id = handle()?.activeId();
     const added = id ? onAddText(id) : false;
-    tab(1);
+    open("shapes", "text");
+    // Its fields, the text first (or the type picker when nothing could be added).
     requestAnimationFrame(() => {
-      const fields = editor()?.querySelectorAll<HTMLInputElement>(
+      const editor = document.querySelector<HTMLElement>(
+        '[data-slot="canvas-interim-sheet"] [data-testid^="canvas-editor-"]:not([hidden] *)',
+      );
+      const fields = editor?.querySelectorAll<HTMLInputElement>(
         '[role="list"] input[type="text"], [role="list"] input:not([type])',
       );
       const field = added
         ? fields?.[fields.length - 1]
-        : editor()?.querySelector<HTMLElement>(`[aria-label="${tCanvas("shapeType")}"]`);
-      reveal(field);
+        : editor?.querySelector<HTMLElement>(`[aria-label="${tCanvas("shapeType")}"]`);
+      field?.scrollIntoView({ block: "nearest" });
       field?.focus({ preventScroll: true });
     });
-  };
-  const source = () => {
-    onPanChange(false);
-    setTool(null);
-    reveal(tab(2));
-  };
-  const step = (which: "undo" | "redo") => {
-    const controls = handle();
-    if (controls) controls[which]();
-    else rail(`button[aria-label="${tRail(which)}"]`)?.click();
   };
 
   const item = (
@@ -136,7 +103,8 @@ export function CanvasTouchBar({
     icon: ReactNode,
     label: string,
     onClick: () => void,
-    pressed: boolean | undefined = undefined,
+    pressed?: boolean,
+    disabled = false,
   ) => (
     <Button
       key={key}
@@ -144,6 +112,8 @@ export function CanvasTouchBar({
       variant="ghost"
       aria-pressed={pressed}
       onClick={onClick}
+      disabled={disabled}
+      data-bar-item={key}
       data-slot="canvas-touch-bar-item"
       className={cn(
         "h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium",
@@ -155,41 +125,74 @@ export function CanvasTouchBar({
     </Button>
   );
 
-  const bar = (
+  return (
     <Box
       role="toolbar"
       aria-label={t("canvasBarLabel")}
       data-slot="canvas-touch-bar"
-      style={{ left }}
-      className="fixed right-0 bottom-0 z-[var(--z-mobile-menu)] flex items-stretch gap-1 border-t bg-background px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+      className="flex h-16 items-stretch gap-1 border-t bg-background px-2 py-1"
     >
-      {item("layers", <Layers aria-hidden="true" />, t("canvasLayers"), layers)}
-      {item("pan", <Hand aria-hidden="true" />, t("canvasPan"), () => onPanChange(!pan), pan)}
-      {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, !pan && tool === "brush")}
-      {item("shapes", <Square aria-hidden="true" />, t("canvasShapes"), shapes, !pan && tool === "shapes")}
-      {item("text", <Type aria-hidden="true" />, t("canvasText"), text, !pan && tool === "text")}
+      {item(
+        "layers",
+        <Layers aria-hidden="true" />,
+        t("canvasLayers"),
+        () => open("layers"),
+        sheet === "layers",
+        !hasCanvas,
+      )}
+      {item(
+        "select",
+        <MousePointer2 aria-hidden="true" />,
+        tStage("toolSelect"),
+        () => {
+          onOpenSheet(null);
+          onToolChange("select");
+        },
+        !sheet && tool === "select",
+      )}
+      {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw", !hasCanvas)}
+      {item(
+        "shapes",
+        <Square aria-hidden="true" />,
+        t("canvasShapes"),
+        () => open("shapes"),
+        sheet === "shapes",
+        !hasCanvas,
+      )}
+      {item("text", <Type aria-hidden="true" />, t("canvasText"), text, undefined, !hasCanvas)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
             data-slot="canvas-touch-bar-item"
-            className="h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium"
+            data-bar-item="more"
+            aria-pressed={!sheet && tool === "pan" ? true : undefined}
+            className={cn(
+              "h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium",
+              !sheet && tool === "pan" && "bg-primary/15 text-foreground",
+            )}
           >
             <Ellipsis aria-hidden="true" />
             {t("canvasMore")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top">
-          <DropdownMenuItem className="min-h-11" onClick={() => step("undo")}>
-            <Undo2 aria-hidden="true" />
-            {tRail("undo")}
+          <DropdownMenuItem
+            className="min-h-11"
+            onClick={() => {
+              onOpenSheet(null);
+              onToolChange(tool === "pan" ? "select" : "pan");
+            }}
+          >
+            <Hand aria-hidden="true" />
+            {t("canvasPan")}
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onClick={() => step("redo")}>
-            <Redo2 aria-hidden="true" />
-            {tRail("redo")}
+          <DropdownMenuItem className="min-h-11" disabled={!canAddCanvas} onClick={onAddCanvas}>
+            <Plus aria-hidden="true" />
+            {tCanvas("add")}
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onClick={source}>
+          <DropdownMenuItem className="min-h-11" disabled={!hasCanvas} onClick={() => open("source", "more")}>
             <Code aria-hidden="true" />
             {t("canvasSource")}
           </DropdownMenuItem>
@@ -197,5 +200,4 @@ export function CanvasTouchBar({
       </DropdownMenu>
     </Box>
   );
-  return typeof document === "undefined" ? bar : createPortal(bar, document.body);
 }
