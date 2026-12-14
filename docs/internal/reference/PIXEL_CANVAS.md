@@ -38,10 +38,32 @@ Shapes (coordinates in the content space; numbers may be floats; every field may
 
 - `rect {x,y,w,h, fill?, stroke?}` · `circle {cx,cy,r, fill?, stroke?}` · `ellipse {cx,cy,rx,ry, fill?, stroke?}`
 - `line {x1,y1,x2,y2, stroke, width?=1}` · `polygon {points:[[x,y],…], fill?, stroke?}`
-- `text {x,y, text, color, font?: "3x5"|"5x7"}` (LED fonts; top-left anchored)
+- `text {x,y, text, color, font?: "3x5"|"5x7", align?: "left"|"center"|"right"}` (LED fonts; see "Text align")
 - `gradient {x?,y?,w?,h?, from, to, angle?=90}` (linear, default whole canvas, angle in degrees, 90 = top→bottom)
 - any shape: `"if": "{{expr}}"` (falsy → skipped); `"foreach": "{{array_expr}}", "as": "p"` (repeats the shape with
   `p` = item, `p.index` = 0-based index; item fields addressable as `p.<field>`, scalars as `p.value`).
+- any shape (canvas stage A0): `"name": "…"` (the editor's Layers label: trimmed, one line, ≤ 40 characters,
+  never a `{{…}}` value; blank is stored as absent; never evaluated) and `"hidden": true` (never drawn on any board;
+  checked before `if` and `foreach`, which are then not evaluated; the editor's eye toggles it and never touches `if`).
+  Both, and `align`, count as unset at their default, so a page that does not use them stores exactly what it did.
+
+**Text align** (pinned by `tests/canvas/test_shape_stage_fields.py`; the raster, the stage geometry box and the
+editor's own bounds for literal text all use it). Per line, `width = chars × (glyph_width + spacing_x) − spacing_x`
+(0 for an empty line), and the line's left pixel column is:
+
+| `align` | left column |
+|---|---|
+| `left` (default) | `round(x)` |
+| `right` | `round(x) − width` (the line ends just before x) |
+| `center` | `round(x) − floor(width / 2)` |
+
+`round` is round half up, as everywhere in the raster. Lines are `glyph_height + spacing_y` apart from `round(y)`.
+
+**Downgrade limit.** Shapes are `extra="forbid"` in the canvas DSL, so a build older than canvas stage A0 refuses
+`name`, `hidden` and `align` wherever it validates a bare canvas: the editor's preview (`POST /templates/render`),
+`render_page_preview` and the MCP canvas checks. Stored pages still load there (page documents keep unknown
+members as opaque extensions), but such a build ignores them: a hidden shape draws again and aligned text is
+left-aligned. No migration is needed going forward: the fields are optional with defaults.
 
 Content `size` decouples drawing resolution from the region: content is rasterised at `size` then scaled
 nearest-neighbour to the canvas pixel size (aspect preserved, centred, letterboxed transparent). So a plugin can draw
@@ -210,3 +232,33 @@ split-flap TVs, free (non-cell) placement.
   Source tab lists the `"canvas"` ones.
 - **Raw view.** The plain-text editor shows `{canvas:<id>}` beside a canvas's first row (`lineMarkers`); it is
   never written into the template.
+
+## 13. Canvas stage A0: resolved geometry for the editor's stage
+
+Spec: `program/status/editor-ux/CANVAS-STAGE-SPEC.md` (rev 2) and the Fable design re-review (R6–R8). Code:
+`src/canvas/stage.py`, with the `CanvasTrace` that `resolve_canvas` fills.
+
+- **Ask.** `POST /templates/render` (the editor's draft preview) with `include_geometry: true` and canvases, for a
+  pixel-matrix `board_id`, answers `canvas_geometry`: one entry per canvas, from the same resolve the `layers` are
+  drawn with. The live render (`/templates/render/live`) refuses it. Nothing about the render changes.
+- **`request_seq`.** Any `POST /templates/render` may send an integer `request_seq`; the answer echoes it unchanged
+  so the editor can drop answers to requests it has superseded. It is never stored and never part of a cache key,
+  and it is deliberately not named `revision` (page saves use that).
+- **Per canvas:** `canvas_id`, `bleed`, `placement` (`CanvasPlacement` as it is: `x`, `y`, `width`, `height`,
+  `scale`; canvas pixel `(i, j)` is the panel block at `(x + i·scale, y + j·scale)`; null off the grid),
+  `content_from` (`content` / `source`), `content_size`, `fit` (where content lands in the canvas pixels, as
+  `fit_nearest` draws it: canvas column `fit.x + c` shows content column `floor(c · content_w / fit.width)`) and
+  `factor` (`fit.width / content_w`, `fit.height / content_h`).
+- **Per shape:** one entry per drawn instance and per skipped shape or instance of the *stored* content, in drawing
+  order: `index`, `instance` (`foreach` position or null), `type`, `values` (every resolved field: numbers,
+  colours as `#rrggbb`, `text`, `font`, `align`, line `width`, polygon `points`), `box`, `clipped`, `filled`,
+  `stroked`, `skipped` (`hidden` / `if` / `error` with `field` and `message` / `limit`). Literal shapes are
+  included, so the editor adopts the hub's numbers whenever an answer matches its latest `request_seq`.
+- **`box`** is the bounds of the pixels the raster paints for that instance, half-open, in content pixels, before
+  clipping to the content; null when it paints nothing. It is computed by drawing the shape onto a bounds-only
+  surface through the raster's own code (`paint_bounds`), so it cannot drift from what the board shows;
+  `tests/canvas/test_stage_geometry.py` rasterises each shape alone and compares.
+- **`filled` / `stroked`** come from the resolved colours (a fill that resolves to `none` is not filled): filled
+  shapes hit-test on their interior, the rest on their stroke.
+- **Source canvases** get the mapping and no shapes: what a `source` yields is not the stored content, so its
+  indices would point at nothing.

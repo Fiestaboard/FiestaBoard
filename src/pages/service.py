@@ -632,6 +632,7 @@ class PageService(PageDraftsMixin):
         extended_markup: bool = SPLIT_FLAP_EXTENDED_MARKUP,
         display: Any = None,
         report: RenderReport | None = None,
+        canvas_geometry: list[dict] | None = None,
     ) -> DisplayResult:
         """Render a page to formatted text.
 
@@ -646,6 +647,9 @@ class PageService(PageDraftsMixin):
                 only; the other page types have no template to render.
             report: H5's line report, filled by a template page's render
                 (flow canvases included) for the page editor's overflow card.
+            canvas_geometry: Filled with each canvas's stage geometry
+                (:mod:`src.canvas.stage`) when the *display* draws pixels;
+                the page editor's preview only.
 
         Returns:
             DisplayResult with formatted text
@@ -680,12 +684,25 @@ class PageService(PageDraftsMixin):
                 display_type="page", formatted="", raw={}, available=False, error=f"Unknown page type: {page.type}"
             )
         if canvases and result.available:
-            self._apply_canvases(page, result, context, extended_markup=extended_markup, display=display)
+            self._apply_canvases(
+                page,
+                result,
+                context,
+                extended_markup=extended_markup,
+                display=display,
+                canvas_geometry=canvas_geometry,
+            )
         return result
 
     @staticmethod
     def _apply_canvases(
-        page: Page, result: DisplayResult, context: dict | None, *, extended_markup: bool, display: Any
+        page: Page,
+        result: DisplayResult,
+        context: dict | None,
+        *,
+        extended_markup: bool,
+        display: Any,
+        canvas_geometry: list[dict] | None = None,
     ) -> None:
         """Design §3: blank the cells under the page's canvases (every board),
         then, for a pixel-matrix *display*, rasterise them into ``result.layers``.
@@ -704,7 +721,7 @@ class PageService(PageDraftsMixin):
         if not draws_pixels(display):
             return
         grid = grid_layout(display.width, display.height, display.font or DEFAULT_LED_FONT)
-        layers, issues = render_canvases_on_grid(canvases, grid, context or {})
+        layers, issues = render_canvases_on_grid(canvases, grid, context or {}, geometry=canvas_geometry)
         result.layers = layers
         result.canvas_issues = issues
 

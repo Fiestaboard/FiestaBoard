@@ -18,10 +18,11 @@ from typing import Any
 from src.led.matrix import DEFAULT_LED_FONT, LedGridLayout, grid_layout
 from src.outputs.geometry import is_led_pixel_model
 
-from .evaluate import CanvasIssue, resolve_canvas
+from .evaluate import CanvasIssue, CanvasTrace, resolve_canvas
 from .geometry import canvas_placement
 from .models import Canvas
 from .raster import render_content, upscale
+from .stage import canvas_geometry
 
 __all__ = ["CanvasLayer", "render_canvases", "render_canvases_on_grid"]
 
@@ -75,9 +76,18 @@ class CanvasLayer:
 
 
 def render_canvases_on_grid(
-    canvases: Iterable[Canvas] | None, grid: LedGridLayout, context: Mapping[str, Any]
+    canvases: Iterable[Canvas] | None,
+    grid: LedGridLayout,
+    context: Mapping[str, Any],
+    *,
+    geometry: list[dict[str, Any]] | None = None,
 ) -> tuple[list[CanvasLayer], list[CanvasIssue]]:
-    """Layers for *canvases* on an LED character *grid*; see :func:`render_canvases`."""
+    """Layers for *canvases* on an LED character *grid*; see :func:`render_canvases`.
+
+    *geometry*, when given, gets each canvas's stage geometry
+    (:func:`src.canvas.stage.canvas_geometry`) from the same resolve the
+    layers are drawn with, so the two never disagree. It changes nothing drawn.
+    """
     layers: list[CanvasLayer] = []
     issues: list[CanvasIssue] = []
     for canvas in canvases or ():
@@ -91,9 +101,14 @@ def render_canvases_on_grid(
                     f"or too small for scale {canvas.scale}; nothing drawn",
                 )
             )
+            if geometry is not None:
+                geometry.append(canvas_geometry(canvas, None, None, None))
             continue
-        resolved, canvas_issues = resolve_canvas(canvas, context)
+        trace = CanvasTrace() if geometry is not None else None
+        resolved, canvas_issues = resolve_canvas(canvas, context, trace)
         issues.extend(canvas_issues)
+        if geometry is not None:
+            geometry.append(canvas_geometry(canvas, placement, resolved.size if resolved is not None else None, trace))
         pixels = render_content(resolved, placement.width, placement.height)
         rgba = upscale(pixels, placement.width, placement.height, placement.scale)
         layers.append(

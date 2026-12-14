@@ -20,7 +20,7 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.canvas.models import Canvas, validate_page_canvases
-from src.canvas.schemas import CanvasIssueModel, CanvasLayerModel
+from src.canvas.schemas import CanvasGeometryModel, CanvasIssueModel, CanvasLayerModel
 from src.devices import (
     ABSOLUTE_MIN_GRID_COLS,
     ABSOLUTE_MIN_GRID_ROWS,
@@ -304,6 +304,14 @@ class TemplateRenderRequest(TemplateTarget):
     #: Sample data, missing data, a clock or cached data for this render only
     #: (H6). Refused by ``/templates/render/live``, which writes the board.
     preview: RenderPreview | None = None
+    #: Canvas stage A0: also answer ``canvas_geometry``, each canvas's
+    #: resolved shapes and placement, for a pixel-matrix ``board_id`` with
+    #: canvases. The page editor's preview only; refused by the live render.
+    include_geometry: bool = False
+    #: The client's own counter for this request, echoed unchanged as
+    #: ``request_seq`` so it can drop answers to requests it has superseded.
+    #: Never stored and never part of a cache key. Not a page ``revision``.
+    request_seq: int | None = Field(default=None, ge=0, le=2**53 - 1)
 
     @model_validator(mode="after")
     def _debug_bounded(self) -> TemplateRenderRequest:
@@ -495,6 +503,11 @@ class TemplateRenderCheckedResponse(TemplateRenderResponse):
     #: Present only with ``preview``: the hub's own data per plugin the render
     #: used, sampled or marked missing.
     sources: dict[str, PreviewSource] | None = None
+    #: Present only when the request asked (``include_geometry``) and drew
+    #: canvas layers: each canvas's stage geometry, from the same resolve.
+    canvas_geometry: list[CanvasGeometryModel] | None = None
+    #: The request's ``request_seq``, unchanged; present only when it sent one.
+    request_seq: int | None = None
 
 
 class TemplateRenderLiveRequest(TemplateRenderRequest):
@@ -514,6 +527,8 @@ class TemplateRenderLiveRequest(TemplateRenderRequest):
                 "A preview with sample data, missing data or another time is never sent to a board; "
                 "use POST /templates/render"
             )
+        if self.include_geometry:
+            raise ValueError("Canvas geometry is for the editor's preview; use POST /templates/render")
         return self
 
 
