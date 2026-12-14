@@ -4766,6 +4766,8 @@
     "activeHint": "Tocca la tela per spostarla o ridimensionarla.",
     "sourceHint": "Una variabile disegna questa tela. Toccala per spostare o ridimensionare la sua area.",
     "interimLabel": "Editor della tela",
-    "backToStage": "Torna al display"
+    "backToStage": "Torna al display",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Le frecce scorrono le tele; Invio ne seleziona una. Poi le frecce la spostano di una cella e Alt con le frecce la ridimensiona. Esc torna indietro. Più, meno e 0 regolano lo zoom."
   }
 }

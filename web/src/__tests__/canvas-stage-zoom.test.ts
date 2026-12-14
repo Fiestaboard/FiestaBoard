@@ -52,6 +52,12 @@ describe("the stage's zoom rule", () => {
     });
   });
 
+  it("with no canvas yet, a phone stage opens the board at the touch minimum, not at 1× (4.20)", () => {
+    expect(
+      openingZoom({ stage: { width: 390, height: 376 }, board: LED_DEMO, canvas: null, pitch: PITCH, touch: true }),
+    ).toEqual({ zoom: 3, on: "board" });
+  });
+
   it("selecting the canvas returns to Fit only when Fit is at least 2×", () => {
     expect(zoomOnSelect(3, 1)).toBe(3);
     expect(zoomOnSelect(6, 2)).toBe(2);

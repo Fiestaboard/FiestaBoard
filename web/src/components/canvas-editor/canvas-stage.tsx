@@ -76,6 +76,10 @@ const MOUSE_THRESHOLD = 3;
 /** Room around the board the stage can pan into, so a handle at the edge is reachable. */
 const OVERPAN_TOUCH = 48;
 const OVERPAN_DESKTOP = 24;
+/** A drag held this close to the stage's edge scrolls it, by a step every tick. */
+const EDGE_SCROLL = 24;
+const AUTO_SCROLL_STEP = 12;
+const AUTO_SCROLL_MS = 40;
 /** The phone stage's top overlays (the pills, Undo / Redo): touch handles keep clear of them. */
 const TOUCH_OVERLAY_INSET = 52;
 /** Readouts are announced once they settle. */
@@ -106,6 +110,8 @@ interface DragState {
   start: CanvasArea;
   area: CanvasArea;
   started: boolean;
+  /** A press on the active canvas before it was selected: selecting and moving are one gesture. */
+  selectOnStart?: boolean;
 }
 
 /** A tap or click that hasn't become a drag: what it lands on decides what it does on release. */
@@ -155,6 +161,8 @@ export interface CanvasStageProps {
   overlayEnd?: ReactNode;
   /** Shown over the stage when the page has no canvas. */
   emptyState?: ReactNode;
+  /** Touch: the board's name, shown with the zoom in the stage's zoom pill. */
+  boardName?: string;
   /** The stage's size before it is measured (tests; the first frame). */
   initialSize?: { width: number; height: number };
   className?: string;
@@ -209,6 +217,7 @@ export function CanvasStage({
   overlayStart,
   overlayEnd,
   emptyState,
+  boardName,
   initialSize,
   className,
   style,
@@ -230,7 +239,14 @@ export function CanvasStage({
   });
   const setZoom = (zoom: number) => setZoomMode({ kind: "fixed", zoom });
   const [scroll, setScroll] = useState({ left: 0, top: 0 });
-  const [drag, setDrag] = useState<DragState | null>(null);
+  const [drag, setDragState] = useState<DragState | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const setDrag = (next: DragState | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  };
+  // Where a drag is held near the stage's edge: the stage scrolls that way (auto-inset).
+  const autoScrollRef = useRef<{ dx: number; dy: number; x: number; y: number }>({ dx: 0, dy: 0, x: 0, y: 0 });
   const pressRef = useRef<PressState | null>(null);
   const panRef = useRef<PanState | null>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
@@ -244,9 +260,17 @@ export function CanvasStage({
   const overpan = touch ? OVERPAN_TOUCH : OVERPAN_DESKTOP;
   const touchTopInset = overlayStart || overlayEnd ? TOUCH_OVERLAY_INSET : 0;
   const fit = size ? fitZoom(size, board) : 4;
-  const ruleZoom = size
-    ? openingZoom({ stage: size, board, canvas: active ? canvasRect(active, board) : null, pitch, touch })
-    : { zoom: fit, on: "board" as const };
+  // The rule picks its zoom when the stage's room or the active canvas changes,
+  // never while that canvas is moved or resized (FABLE-2706 must-fix 3): a
+  // resize mustn't zoom the board out from under the finger.
+  const ruleZoom = useMemo(
+    () =>
+      size
+        ? openingZoom({ stage: size, board, canvas: active ? canvasRect(active, board) : null, pitch, touch })
+        : { zoom: fit, on: "board" as const },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the active canvas's id, not its area
+    [size, board, pitch.pitchX, pitch.pitchY, touch, active?.id, canvases.length],
+  );
   const z = zoomMode.kind === "fixed" ? zoomMode.zoom : zoomMode.kind === "fit" ? fit : ruleZoom.zoom;
   const zRef = useRef(z);
   useEffect(() => {
@@ -313,10 +337,27 @@ export function CanvasStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setZoom only sets state
   }, []);
 
+  // Auto-scroll while a drag is held at the stage's edge.
+  const dragging = !!drag?.started;
+  useEffect(() => {
+    if (!dragging) return;
+    const timer = setInterval(() => {
+      const { dx, dy, x, y } = autoScrollRef.current;
+      const viewport = viewportRef.current;
+      if (!viewport || (dx === 0 && dy === 0)) return;
+      viewport.scrollLeft += dx * AUTO_SCROLL_STEP;
+      viewport.scrollTop += dy * AUTO_SCROLL_STEP;
+      updateDrag(x, y);
+    }, AUTO_SCROLL_MS);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs while a drag is held
+  }, [dragging]);
+
   const setState = (patch: Partial<StageState>) => onStateChange({ ...state, ...patch });
   const activate = (id: string) => onStateChange({ activeId: id, selected: false, activated: true });
   const select = () => {
     if (!active) return;
+    setItemAnnouncement(null);
     onStateChange({ activeId: active.id, selected: true, activated: true });
     // Selecting returns to Fit only when Fit is at least 2×; otherwise the stage stays put.
     if (zoomOnSelect(z, fit) === fit) setZoomMode({ kind: "fit" });
@@ -410,6 +451,8 @@ export function CanvasStage({
       setDrag(null);
       return;
     }
+    // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
+    if ((e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const viewport = viewportRef.current;
     if (tool === "pan" && viewport) {
@@ -426,10 +469,14 @@ export function CanvasStage({
     const handle = (e.target as HTMLElement).closest<HTMLElement>("[data-stage-handle]")?.dataset.stageHandle as
       StageHandle | undefined;
     const hit = canvasAt(canvases, board, state.activated ? state.activeId : null, px, py);
-    if (active && state.selected && (handle || hit === active.id)) {
+    // A press on the selected canvas (or a handle) drags it; a press on the active canvas
+    // before it's selected selects it and, if it moves, drags it in the same gesture.
+    const onActive =
+      !!active && state.activated && (state.selected ? !!handle || hit === active.id : hit === active.id);
+    if (active && onActive) {
       setDrag({
         pointerId: e.pointerId,
-        kind: handle ?? "move",
+        kind: (state.selected && handle) || "move",
         id: active.id,
         px,
         py,
@@ -438,6 +485,7 @@ export function CanvasStage({
         start: active.area,
         area: active.area,
         started: false,
+        selectOnStart: !state.selected,
       });
       return;
     }
@@ -467,15 +515,37 @@ export function CanvasStage({
       viewport.scrollTop = pan.top - (e.clientY - pan.cy);
       return;
     }
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const travelled = Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy);
+    const current = dragRef.current;
+    if (!current || current.pointerId !== e.pointerId) return;
+    const travelled = Math.hypot(e.clientX - current.cx, e.clientY - current.cy);
     const threshold = e.pointerType === "mouse" ? MOUSE_THRESHOLD : TOUCH_THRESHOLD;
-    if (!drag.started && travelled < threshold) return;
-    const { px, py } = panelPoint(e.clientX, e.clientY);
-    const dCols = Math.round((px - drag.px) / pitch.pitchX);
-    const dRows = Math.round((py - drag.py) / pitch.pitchY);
-    const area = areaFromDrag(drag.start, drag.kind, dRows, dCols, grid);
-    setDrag({ ...drag, area, started: true });
+    if (!current.started && travelled < threshold) return;
+    if (!current.started) {
+      setItemAnnouncement(null);
+      if (current.selectOnStart && active) onStateChange({ activeId: active.id, selected: true, activated: true });
+    }
+    updateDrag(e.clientX, e.clientY);
+    // Held within 24 px of the stage's edge: the stage scrolls that way.
+    const box = viewportRef.current?.getBoundingClientRect();
+    if (box && box.width > 0) {
+      const edge = (at: number, lo: number, hi: number) => (at < lo + EDGE_SCROLL ? -1 : at > hi - EDGE_SCROLL ? 1 : 0);
+      autoScrollRef.current = {
+        dx: edge(e.clientX, box.left, box.right),
+        dy: edge(e.clientY, box.top, box.bottom),
+        x: e.clientX,
+        y: e.clientY,
+      };
+    }
+  };
+  /** The drag's area for a pointer at a client point. */
+  const updateDrag = (clientX: number, clientY: number) => {
+    const current = dragRef.current;
+    if (!current) return;
+    const { px, py } = panelPoint(clientX, clientY);
+    const dCols = Math.round((px - current.px) / pitch.pitchX);
+    const dRows = Math.round((py - current.py) / pitch.pitchY);
+    const area = areaFromDrag(current.start, current.kind, dRows, dCols, grid);
+    setDrag({ ...current, area, started: true });
   };
 
   const endPointer = (e: React.PointerEvent<HTMLElement>, cancelled: boolean) => {
@@ -488,11 +558,18 @@ export function CanvasStage({
       panRef.current = null;
       return;
     }
-    if (drag && drag.pointerId === e.pointerId) {
-      const canvas = canvases.find((c) => c.id === drag.id);
-      if (!cancelled && drag.started && canvas) {
+    autoScrollRef.current = { dx: 0, dy: 0, x: 0, y: 0 };
+    const current = dragRef.current;
+    if (current && current.pointerId === e.pointerId) {
+      const canvas = canvases.find((c) => c.id === current.id);
+      if (!cancelled && current.started && canvas) {
         dragSeq.current += 1;
-        commitArea(canvas, drag.area, movesOrigin(drag.kind), { key: `stage-drag:${dragSeq.current}` });
+        commitArea(canvas, current.area, movesOrigin(current.kind), { key: `stage-drag:${dragSeq.current}` });
+      } else if (!cancelled && !current.started && current.selectOnStart) {
+        // A tap on the active canvas: select it.
+        setDrag(null);
+        select();
+        return;
       }
       setDrag(null);
       return;
@@ -502,10 +579,6 @@ export function CanvasStage({
     if (!press || press.pointerId !== e.pointerId || cancelled) return;
     const travelled = Math.hypot(e.clientX - press.cx, e.clientY - press.cy);
     if (travelled >= (e.pointerType === "mouse" ? MOUSE_THRESHOLD : TOUCH_THRESHOLD)) return;
-    if (press.hit && press.hit === state.activeId && state.activated) {
-      select();
-      return;
-    }
     // Desktop: a click inside another canvas's outline makes it active (touch uses its chip).
     if (press.hit && (!touch || !state.activated)) {
       activate(press.hit);
@@ -633,8 +706,12 @@ export function CanvasStage({
         data-stage-chip={canvas.id}
         aria-pressed={isActive && state.activated}
         aria-label={t("chipLabel", { id: canvas.id })}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => activate(canvas.id)}
+        onClick={() => {
+          // The active canvas's own chip selects it; it never deselects (FABLE-2706 nit 6).
+          if (isActive && state.activated) {
+            if (!state.selected) select();
+          } else activate(canvas.id);
+        }}
         className={cn(
           "pointer-events-auto absolute h-6 rounded-md px-2 font-mono text-[11px] leading-none",
           // A finger's 44 px target around a small chip.
@@ -796,11 +873,16 @@ export function CanvasStage({
           role="application"
           aria-roledescription={t("roleDescription")}
           aria-label={t("label")}
-          aria-describedby={readoutId}
+          aria-describedby={`${readoutId}-hint`}
           onKeyDown={onKeyDown}
           onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
           className="absolute inset-0 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           style={{ touchAction: "none", overscrollBehavior: "contain" }}
+          // On the whole stage, margin included: a tap there deselects, Pan and a pinch start there.
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => endPointer(e, false)}
+          onPointerCancel={(e) => endPointer(e, true)}
         >
           <Box className="flex min-h-full min-w-full" style={{ width: "max-content" }}>
             <Box
@@ -812,10 +894,6 @@ export function CanvasStage({
                 data-slot="canvas-stage-board"
                 className={cn("relative select-none", tool === "pan" ? "cursor-grab" : "cursor-default")}
                 style={{ width: boardW, height: boardH }}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={(e) => endPointer(e, false)}
-                onPointerCancel={(e) => endPointer(e, true)}
               >
                 <Box aria-hidden="true" className="pointer-events-none select-none">
                   {renderBoard(z)}
@@ -920,6 +998,7 @@ export function CanvasStage({
                     <Box
                       role="status"
                       data-slot="canvas-stage-text-hint"
+                      data-stage-hint=""
                       className="pointer-events-auto absolute flex items-center gap-2 rounded-md border bg-background px-2 py-1 shadow-md"
                       style={{ left: Math.min(hint.x, Math.max(0, boardW - 220)), top: hint.y + 8 }}
                       onPointerDown={(e) => e.stopPropagation()}
@@ -946,6 +1025,8 @@ export function CanvasStage({
         {/* Edge tabs pan to a handle with no room on screen (touch). */}
         {handles
           ?.filter((h) => h.placement === "tab")
+          // One tab per spot: three handles off the same side share it.
+          .filter((h, i, tabs) => tabs.findIndex((o) => o.x === h.x && o.y === h.y) === i)
           .map((h) => (
             <Button
               key={`tab-${h.edge}`}
@@ -969,18 +1050,62 @@ export function CanvasStage({
               </Text>
             </Button>
           ))}
-        {overlayStart && (
-          <Box className="pointer-events-none absolute top-2 left-2 flex max-w-[60%] items-center gap-1.5 [&>*]:pointer-events-auto">
+        {/* The empty state sits under the overlays and below the board's text (4.20):
+            Undo / Redo stay reachable and the board stays readable. */}
+        {canvases.length === 0 && emptyState && (
+          <Box className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3 [&>*]:pointer-events-auto">
+            {emptyState}
+          </Box>
+        )}
+        {(overlayStart || (touch && boardName)) && (
+          <Box className="pointer-events-none absolute top-2 left-2 z-10 flex max-w-[65%] items-center gap-1.5 [&>*]:pointer-events-auto">
+            {touch && boardName && (
+              // The board and its zoom, as 4.11 draws the pill; a tap opens zoom in / out / Fit
+              // (a single-pointer way to zoom, WCAG 2.5.1).
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    data-slot="canvas-stage-zoom-pill"
+                    aria-label={t("zoomMenu", { zoom: z })}
+                    className="min-h-11 min-w-0 shrink rounded-full px-3 text-xs shadow-sm"
+                  >
+                    <Text as="span" size="xs" className="min-w-0 truncate">
+                      {t("zoomPill", { name: boardName, zoom: z })}
+                    </Text>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    className="min-h-11"
+                    disabled={z >= MAX_ZOOM}
+                    onClick={() => setZoom(stepZoom(z, 1))}
+                  >
+                    <Plus aria-hidden="true" />
+                    {t("zoomIn")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="min-h-11"
+                    disabled={z <= MIN_ZOOM}
+                    onClick={() => setZoom(stepZoom(z, -1))}
+                  >
+                    <Minus aria-hidden="true" />
+                    {t("zoomOut")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onClick={() => setZoomMode({ kind: "fit" })}>
+                    {t("zoomFit", { zoom: fit })}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             {overlayStart}
           </Box>
         )}
         {overlayEnd && (
-          <Box className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 [&>*]:pointer-events-auto">
+          <Box className="pointer-events-none absolute top-2 right-2 z-10 flex items-center gap-1.5 [&>*]:pointer-events-auto">
             {overlayEnd}
           </Box>
-        )}
-        {canvases.length === 0 && emptyState && (
-          <Box className="absolute inset-0 flex items-center justify-center bg-black/40 p-4">{emptyState}</Box>
         )}
         {readout && (
           <Text
@@ -994,6 +1119,9 @@ export function CanvasStage({
       </Box>
       <Box id={readoutId} aria-live="polite" className="sr-only" data-slot="canvas-stage-announce">
         {announced}
+      </Box>
+      <Box id={`${readoutId}-hint`} hidden>
+        {t("operatingHint")}
       </Box>
     </Box>
   );

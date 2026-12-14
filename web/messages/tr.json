@@ -4766,6 +4766,8 @@
     "activeHint": "Taşımak veya boyutunu değiştirmek için tuvale dokunun.",
     "sourceHint": "Bu tuvali bir değişken çiziyor. Alanını taşımak veya boyutlandırmak için dokunun.",
     "interimLabel": "Tuval düzenleyicileri",
-    "backToStage": "Panoya dön"
+    "backToStage": "Panoya dön",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Ok tuşları tuvaller arasında gezer; Enter birini seçer. Sonra oklar onu bir hücre taşır, Alt ile oklar boyutunu değiştirir. Esc geri gider. Artı, eksi ve 0 yakınlaştırır."
   }
 }

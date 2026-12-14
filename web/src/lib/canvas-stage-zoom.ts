@@ -43,7 +43,9 @@ export function openingZoom({
 }): { zoom: number; on: "board" | "canvas" } {
   const fit = fitZoom(stage, board);
   const minimum = workingMinimum(touch);
-  if (fit >= minimum || !canvas) return { zoom: fit, on: "board" };
+  if (fit >= minimum) return { zoom: fit, on: "board" };
+  // No canvas yet: the board at the working minimum, readable, from its start (4.20).
+  if (!canvas) return { zoom: minimum, on: "board" };
   const w = canvas.w + 2 * pitch.pitchX;
   const h = canvas.h + 2 * pitch.pitchY;
   for (let zoom = MAX_ZOOM; zoom >= minimum; zoom--) {

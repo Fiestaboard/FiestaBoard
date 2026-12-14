@@ -4766,6 +4766,8 @@
     "activeHint": "Dotknij kanwy, aby ją przesunąć lub zmienić rozmiar.",
     "sourceHint": "Tę kanwę rysuje zmienna. Dotknij jej, aby przesunąć lub zmienić jej obszar.",
     "interimLabel": "Edytory kanwy",
-    "backToStage": "Wróć do tablicy"
+    "backToStage": "Wróć do tablicy",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Strzałki przechodzą między kanwami; Enter zaznacza jedną. Potem strzałki przesuwają ją o komórkę, a Alt ze strzałkami zmienia rozmiar. Esc cofa. Plus, minus i 0 zmieniają powiększenie."
   }
 }

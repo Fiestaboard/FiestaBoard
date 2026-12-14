@@ -4766,6 +4766,8 @@
     "activeHint": "Tap the canvas to move or resize it.",
     "sourceHint": "A variable draws this canvas. Tap it to move or resize its area.",
     "interimLabel": "Canvas editors",
-    "backToStage": "Back to the board"
+    "backToStage": "Back to the board",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Arrow keys walk the canvases; Enter selects one. Then arrows move it a cell and Alt with arrows resizes it. Esc steps back. Plus, minus and 0 zoom."
   }
 }

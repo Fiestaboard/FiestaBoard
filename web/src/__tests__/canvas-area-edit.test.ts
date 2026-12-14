@@ -105,6 +105,20 @@ describe("areaEdit: a top or left edge drag keeps the content on the board", () 
     const { canvas: next } = areaEdit(mismatched, { row: 3, col: 3, rows: 8, cols: 20 }, BOARD, "keep-on-board");
     expect(next.content!.size).toEqual([32, 32]);
   });
+
+  // FABLE-2706 must-fix 4: fitted art is in its own units; the stage leaves it alone.
+  it("leaves a size-mismatched canvas's shapes and pixels alone on a top edge drag", () => {
+    const mismatched = canvas({ content: { size: [32, 32], shapes, pixels } });
+    const {
+      canvas: next,
+      shift,
+      cut,
+    } = areaEdit(mismatched, { row: 6, col: 3, rows: 5, cols: 20 }, BOARD, "keep-on-board");
+    expect(shift).toEqual({ dx: 0, dy: 0 });
+    expect(cut).toBe(0);
+    expect(next.content!.shapes).toBe(shapes);
+    expect(next.content!.pixels).toBe(pixels);
+  });
 });
 
 describe("setBleedKeepingContent", () => {

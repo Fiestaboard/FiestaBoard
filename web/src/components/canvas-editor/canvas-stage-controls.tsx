@@ -320,8 +320,12 @@ export function CanvasAreaStepper({
         className="w-full"
       >
         {(["row", "col", "rows", "cols"] as const).map((key) => (
-          <Toggle key={key} value={key} className="min-h-11 flex-1 text-xs">
+          <Toggle key={key} value={key} className="min-h-11 flex-1 flex-col gap-0 text-xs leading-tight">
             {labels[key]}
+            {/* Each chip carries its value (4.17: Row 4 · Col 1 · Rows 9 · Cols 20). */}
+            <Text as="span" size="xs" className="font-mono" data-slot="canvas-area-chip-value">
+              {area[key]}
+            </Text>
           </Toggle>
         ))}
       </ToggleGroup>
@@ -336,8 +340,8 @@ export function CanvasAreaStepper({
           <Minus aria-hidden="true" />
         </Button>
         <Text
+          // Not a live region: the stage's readout announces each step once.
           className={cn("min-w-0 flex-1 text-center font-mono text-base")}
-          aria-live="polite"
           data-slot="canvas-area-stepper-value"
         >
           {t("stepperValue", { field: labels[field], value })}

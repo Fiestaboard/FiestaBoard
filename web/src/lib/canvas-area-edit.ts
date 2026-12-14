@@ -125,7 +125,11 @@ function placeKeeping(
   let dx = 0;
   let dy = 0;
   let inexact = false;
-  if (mode === "keep-on-board" && !canvas.source?.trim()) {
+  // A size-mismatched canvas is read-only on the stage (spec M11): its art is
+  // fitted, in its own units, so its area moves and the art is left alone.
+  const size = content.size;
+  const mismatched = !!size && (size[0] !== before.width || size[1] !== before.height);
+  if (mode === "keep-on-board" && !canvas.source?.trim() && !mismatched) {
     const ox = before.x - after.x;
     const oy = before.y - after.y;
     dx = Math.round(ox / scale);
@@ -133,7 +137,6 @@ function placeKeeping(
     inexact = ox % scale !== 0 || oy % scale !== 0;
   }
   const shifted = shiftContent(content, dx, dy);
-  const size = content.size;
   const followsCanvas = !!size && size[0] === before.width && size[1] === before.height;
   const nextContent = followsCanvas
     ? { ...shifted.content, size: [after.width, after.height] as [number, number] }

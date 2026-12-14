@@ -4766,6 +4766,8 @@
     "activeHint": "Touchez le canevas pour le déplacer ou le redimensionner.",
     "sourceHint": "Une variable dessine ce canevas. Touchez-le pour déplacer ou redimensionner sa zone.",
     "interimLabel": "Éditeurs du canevas",
-    "backToStage": "Retour à l’afficheur"
+    "backToStage": "Retour à l’afficheur",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Les flèches parcourent les canevas ; Entrée en sélectionne un. Les flèches le déplacent alors d’une cellule et Alt avec les flèches le redimensionne. Échap revient en arrière. Plus, moins et 0 zooment."
   }
 }

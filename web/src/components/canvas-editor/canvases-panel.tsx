@@ -643,10 +643,13 @@ function CanvasEditor({
     !!contentSize &&
     !!pixelSize &&
     (contentSize[0] !== pixelSize.width || contentSize[1] !== pixelSize.height);
+  const settingsRef = useRef<HTMLDivElement>(null);
   const matchSize = () => {
     if (!pixelSize) return;
     onChange({ ...canvas, content: { ...(canvas.content ?? {}), size: [pixelSize.width, pixelSize.height] } });
     onMatchPendingChange(false);
+    // The card goes with the mismatch: focus goes to the Canvas section, never <body>.
+    requestAnimationFrame(() => settingsRef.current?.focus());
   };
 
   return (
@@ -691,7 +694,14 @@ function CanvasEditor({
         onShapesChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
       />
 
-      <Stack gap="3" data-slot="canvas-settings" className="border-t pt-3">
+      <Stack
+        ref={settingsRef}
+        tabIndex={-1}
+        gap="3"
+        data-slot="canvas-settings"
+        className="border-t pt-3 outline-none"
+        aria-label={t("canvasSection")}
+      >
         <Heading level={4} className="text-sm font-medium">
           {t("canvasSection")}
         </Heading>
@@ -781,7 +791,8 @@ function CanvasEditor({
           <Text size="xs" tone="muted">
             {t("areaOnStageHint")}
           </Text>
-          <Grid cols="2" sm="4" gap="2">
+          {/* Two per row: − value + needs the room the 22rem panel has for two (FABLE-2706 must-fix 2). */}
+          <Grid cols="2" gap="2" data-slot="canvas-area-fields">
             <AreaField
               label={t("areaRow")}
               value={canvas.area.row}

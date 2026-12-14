@@ -274,10 +274,10 @@ describe("the phone's canvas bar drives the form through the panel's handle (can
     );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Shapes" }));
-    expect(onOpenSheet).toHaveBeenLastCalledWith("shapes");
+    expect(onOpenSheet).toHaveBeenLastCalledWith("shapes", "shapes");
     expect(handle.current.showTab).toHaveBeenCalledWith("shapes");
     await user.click(screen.getByRole("button", { name: "Brush" }));
-    expect(onOpenSheet).toHaveBeenLastCalledWith("draw");
+    expect(onOpenSheet).toHaveBeenLastCalledWith("draw", "brush");
     expect(handle.current.showTab).toHaveBeenCalledWith("draw");
     expect(handle.current.selectTool).toHaveBeenCalledWith("brush");
   });

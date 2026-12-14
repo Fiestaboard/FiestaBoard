@@ -119,7 +119,6 @@ import {
   CanvasAreaStepper,
   CanvasEmptyState,
   CanvasMenuPill,
-  StageBoardPill,
   StageUndoRedo,
 } from "@/components/canvas-editor/canvas-stage-controls";
 import {
@@ -915,6 +914,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const [stageTool, setStageTool] = useState<StageTool>("select");
   const [matchPendingId, setMatchPendingId] = useState<string | null>(null);
   const [interimSheet, setInterimSheet] = useState<InterimSheet | null>(null);
+  // The bar item that opened the interim sheet: focus goes back to it.
+  const interimOpener = useRef<string | null>(null);
   // One history for every canvases change, whatever made it (R1).
   const canvasHistory = useCanvasesHistory();
   // The desktop stage's height follows the window's (3.11).
@@ -4632,7 +4633,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       onActiveIdChange={(id) =>
         setStage((current) => ({
           activeId: id,
-          selected: false,
+          // A canvas just added (not in this render's list yet) opens selected (3.16).
+          selected: !!id && !canvases.some((c) => c.id === id),
           activated: current.activated || id !== current.activeId,
         }))
       }
@@ -4660,7 +4662,44 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const addStageCanvas = () => {
     const id = canvasesPanelRef.current?.add() ?? null;
     if (id) setStage({ activeId: id, selected: true, activated: true });
+    // The control that added it may go (the empty state): focus goes to the stage, never <body>.
+    requestAnimationFrame(() => focusStage());
     return id;
+  };
+  /** Focus the stage itself (one tab stop). */
+  const focusStage = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')?.focus();
+  /** Back from an interim sheet: focus goes to the bar item that opened it (FABLE-2706 must-fix 6). */
+  const openInterim = (sheet: InterimSheet | null, from?: string) => {
+    if (sheet) interimOpener.current = from ?? sheet;
+    setInterimSheet(sheet);
+  };
+  const closeInterim = () => {
+    setInterimSheet(null);
+    const from = interimOpener.current;
+    requestAnimationFrame(() => {
+      const opener =
+        from && document.querySelector<HTMLElement>(`[data-slot="canvas-touch-bar"] [data-bar-item="${from}"]`);
+      (opener || document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]'))?.focus();
+    });
+  };
+  /** Delete a canvas from the stage's menu: focus goes to the menu pill, or Add canvas with none left. */
+  const deleteStageCanvas = (id: string) => {
+    commitCanvases(canvasesRef.current.filter((c) => c.id !== id));
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>('[data-slot="canvas-menu-pill"], [data-slot="canvas-stage-empty"] button')
+        ?.focus(),
+    );
+  };
+  /** The text hint's Edit in Text: the Text surface, with the caret in the template. */
+  const editTextFromStage = () => {
+    setEditingSurface("text");
+    requestAnimationFrame(() =>
+      (
+        document.querySelector<HTMLElement>('[data-slot="charset-editor-host"] [contenteditable="true"]') ??
+        document.querySelector<HTMLElement>('[aria-label="Template editor"]')
+      )?.focus(),
+    );
   };
   const stageNode = (touch: boolean, extra: Partial<CanvasStageProps> = {}) =>
     pixelBoard ? (
@@ -4686,7 +4725,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           </DevicePreview>
         )}
         templateLines={boardLines}
-        onEditText={() => setEditingSurface("text")}
+        onEditText={editTextFromStage}
         touch={touch}
         tool={stageTool}
         onToolChange={setStageTool}
@@ -6192,9 +6231,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           }
           stage={stageNode(true, {
             className: "h-full",
+            boardName: previewBoard?.name ?? tTouch("thisDisplay"),
             overlayStart: (
               <>
-                <StageBoardPill name={previewBoard?.name ?? tTouch("thisDisplay")} cols={dims.cols} rows={dims.rows} />
                 <CanvasMenuPill
                   canvases={canvases}
                   activeId={stage.activeId}
@@ -6204,7 +6243,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                     commitCanvases(canvasesRef.current.map((c) => (c.id === id ? { ...c, id: next } : c)));
                     setStage((current) => ({ ...current, activeId: next }));
                   }}
-                  onDelete={(id) => commitCanvases(canvasesRef.current.filter((c) => c.id !== id))}
+                  onDelete={deleteStageCanvas}
                 />
               </>
             ),
@@ -6246,7 +6285,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               tool={stageTool}
               onToolChange={setStageTool}
               sheet={interimSheet}
-              onOpenSheet={setInterimSheet}
+              onOpenSheet={openInterim}
+              hasCanvas={!!stageCanvas}
               onAddCanvas={addStageCanvas}
               canAddCanvas={canvases.length < MAX_CANVASES}
               onAddText={addTextShape}
@@ -6254,7 +6294,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           }
           interim={canvasesPanelNode}
           interimOpen={!!interimSheet}
-          onCloseInterim={() => setInterimSheet(null)}
+          onCloseInterim={closeInterim}
         />
       )}
     </FormulaIdeContext.Provider>

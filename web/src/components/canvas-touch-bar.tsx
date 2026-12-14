@@ -40,6 +40,7 @@ export function CanvasTouchBar({
   onAddCanvas,
   canAddCanvas,
   onAddText,
+  hasCanvas = true,
 }: {
   /** The canvases panel's handle (`CanvasesPanel`'s ref). */
   controls?: RefObject<CanvasesPanelHandle | null>;
@@ -47,7 +48,10 @@ export function CanvasTouchBar({
   onToolChange: (tool: StageTool) => void;
   /** The interim sheet that is open, if any. */
   sheet: InterimSheet | null;
-  onOpenSheet: (sheet: InterimSheet | null) => void;
+  /** Open (or close, with null) an interim sheet; *from* names the bar item that opened it. */
+  onOpenSheet: (sheet: InterimSheet | null, from?: string) => void;
+  /** With no canvas the canvas tools are inert (4.20): only Add canvas works. */
+  hasCanvas?: boolean;
   onAddCanvas: () => void;
   canAddCanvas: boolean;
   /** Add a text shape to the canvas `id`; false when it has no shapes to add to (a `source` canvas). */
@@ -58,18 +62,26 @@ export function CanvasTouchBar({
   const tCanvas = useTranslations("canvasEditor");
   const handle = () => controls?.current ?? null;
 
-  const open = (next: InterimSheet) => {
-    onOpenSheet(next);
+  const open = (next: InterimSheet, from: string = next) => {
+    onOpenSheet(next, from);
     if (next === "draw" || next === "shapes" || next === "source") handle()?.showTab(next);
   };
   const brush = () => {
-    open("draw");
+    open("draw", "brush");
     handle()?.selectTool("brush");
+    // The pad in view in the sheet (FABLE-2706 must-fix 5), once the sheet has laid out.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document
+          .querySelector('[data-slot="canvas-interim-sheet"] [data-testid="pixel-pad"]')
+          ?.scrollIntoView({ block: "nearest" }),
+      ),
+    );
   };
   const text = () => {
     const id = handle()?.activeId();
     const added = id ? onAddText(id) : false;
-    open("shapes");
+    open("shapes", "text");
     // Its fields, the text first (or the type picker when nothing could be added).
     requestAnimationFrame(() => {
       const editor = document.querySelector<HTMLElement>(
@@ -86,13 +98,22 @@ export function CanvasTouchBar({
     });
   };
 
-  const item = (key: string, icon: ReactNode, label: string, onClick: () => void, pressed?: boolean) => (
+  const item = (
+    key: string,
+    icon: ReactNode,
+    label: string,
+    onClick: () => void,
+    pressed?: boolean,
+    disabled = false,
+  ) => (
     <Button
       key={key}
       type="button"
       variant="ghost"
       aria-pressed={pressed}
       onClick={onClick}
+      disabled={disabled}
+      data-bar-item={key}
       data-slot="canvas-touch-bar-item"
       className={cn(
         "h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium",
@@ -111,7 +132,14 @@ export function CanvasTouchBar({
       data-slot="canvas-touch-bar"
       className="flex h-16 items-stretch gap-1 border-t bg-background px-2 py-1"
     >
-      {item("layers", <Layers aria-hidden="true" />, t("canvasLayers"), () => open("layers"), sheet === "layers")}
+      {item(
+        "layers",
+        <Layers aria-hidden="true" />,
+        t("canvasLayers"),
+        () => open("layers"),
+        sheet === "layers",
+        !hasCanvas,
+      )}
       {item(
         "select",
         <MousePointer2 aria-hidden="true" />,
@@ -122,15 +150,23 @@ export function CanvasTouchBar({
         },
         !sheet && tool === "select",
       )}
-      {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw")}
-      {item("shapes", <Square aria-hidden="true" />, t("canvasShapes"), () => open("shapes"), sheet === "shapes")}
-      {item("text", <Type aria-hidden="true" />, t("canvasText"), text)}
+      {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw", !hasCanvas)}
+      {item(
+        "shapes",
+        <Square aria-hidden="true" />,
+        t("canvasShapes"),
+        () => open("shapes"),
+        sheet === "shapes",
+        !hasCanvas,
+      )}
+      {item("text", <Type aria-hidden="true" />, t("canvasText"), text, undefined, !hasCanvas)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
             data-slot="canvas-touch-bar-item"
+            data-bar-item="more"
             aria-pressed={!sheet && tool === "pan" ? true : undefined}
             className={cn(
               "h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium",
@@ -156,7 +192,7 @@ export function CanvasTouchBar({
             <Plus aria-hidden="true" />
             {tCanvas("add")}
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onClick={() => open("source")}>
+          <DropdownMenuItem className="min-h-11" disabled={!hasCanvas} onClick={() => open("source", "more")}>
             <Code aria-hidden="true" />
             {t("canvasSource")}
           </DropdownMenuItem>

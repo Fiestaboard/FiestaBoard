@@ -4766,6 +4766,8 @@
     "activeHint": "Tippe auf das Canvas, um es zu verschieben oder seine Größe zu ändern.",
     "sourceHint": "Eine Variable zeichnet dieses Canvas. Tippe darauf, um seinen Bereich zu verschieben oder zu ändern.",
     "interimLabel": "Canvas-Editoren",
-    "backToStage": "Zurück zur Anzeige"
+    "backToStage": "Zurück zur Anzeige",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Pfeiltasten wechseln zwischen den Canvas; Eingabe wählt eines aus. Dann verschieben Pfeiltasten es um eine Zelle, Alt mit Pfeiltasten ändert die Größe. Esc geht zurück. Plus, Minus und 0 zoomen."
   }
 }

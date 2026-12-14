@@ -4766,6 +4766,8 @@
     "activeHint": "Toque na tela para movê-la ou redimensioná-la.",
     "sourceHint": "Uma variável desenha esta tela. Toque nela para mover ou redimensionar sua área.",
     "interimLabel": "Editores da tela",
-    "backToStage": "Voltar ao painel"
+    "backToStage": "Voltar ao painel",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "As setas percorrem as telas; Enter seleciona uma. Depois as setas a movem uma célula e Alt com as setas a redimensiona. Esc volta. Mais, menos e 0 ajustam o zoom."
   }
 }

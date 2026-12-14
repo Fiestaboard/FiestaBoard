@@ -4766,6 +4766,8 @@
     "activeHint": "Tryck på ytan för att flytta den eller ändra storlek.",
     "sourceHint": "En variabel ritar den här ytan. Tryck på den för att flytta eller ändra området.",
     "interimLabel": "Ytredigerare",
-    "backToStage": "Tillbaka till tavlan"
+    "backToStage": "Tillbaka till tavlan",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Piltangenterna går mellan ytorna; Retur markerar en. Sedan flyttar pilarna den en cell och Alt med pilar ändrar storlek. Esc backar. Plus, minus och 0 zoomar."
   }
 }

@@ -4766,6 +4766,8 @@
     "activeHint": "轻点画布即可移动或调整大小。",
     "sourceHint": "此画布由变量绘制。轻点即可移动或调整其区域。",
     "interimLabel": "画布编辑器",
-    "backToStage": "返回显示屏"
+    "backToStage": "返回显示屏",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "方向键在画布间切换，回车选中。选中后方向键移动一格，Alt 加方向键调整大小。Esc 返回上一步。加号、减号和 0 用于缩放。"
   }
 }

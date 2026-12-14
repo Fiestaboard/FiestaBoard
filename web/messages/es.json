@@ -4766,6 +4766,8 @@
     "activeHint": "Toca el lienzo para moverlo o cambiar su tamaño.",
     "sourceHint": "Una variable dibuja este lienzo. Tócalo para mover o cambiar su área.",
     "interimLabel": "Editores del lienzo",
-    "backToStage": "Volver al tablero"
+    "backToStage": "Volver al tablero",
+    "zoomPill": "{name} · {zoom}×",
+    "operatingHint": "Las flechas recorren los lienzos; Intro selecciona uno. Luego las flechas lo mueven una celda y Alt con flechas cambia su tamaño. Esc retrocede. Más, menos y 0 hacen zoom."
   }
 }

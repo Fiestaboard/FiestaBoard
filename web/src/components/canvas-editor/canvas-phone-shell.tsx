@@ -94,6 +94,11 @@ export function CanvasPhoneShell({
   const left = useMainContentLeft();
   const { height, safeArea } = useViewport();
   const layout = phoneLayout({ viewport: height, safeArea, sheet: sheetKind });
+  // Opening a sheet moves focus into it, onto its way back.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (interimOpen) closeRef.current?.focus({ preventScroll: true });
+  }, [interimOpen]);
   return (
     <Box
       data-slot="canvas-phone-shell"
@@ -109,11 +114,18 @@ export function CanvasPhoneShell({
         {header}
       </Box>
       <Box className="relative flex min-h-0 flex-1 flex-col">
-        <Box data-slot="canvas-phone-stage" className="flex min-h-0 flex-col" style={{ height: layout.stage }}>
+        <Box
+          data-slot="canvas-phone-stage"
+          className="flex min-h-0 flex-col"
+          style={{ height: layout.stage }}
+          // Under the interim sheet nothing is reachable by Tab or a screen reader.
+          inert={interimOpen || undefined}
+        >
           {stage}
         </Box>
         {layout.sheet > 0 && (
           <Box
+            inert={interimOpen || undefined}
             data-slot="canvas-phone-sheet"
             className="shrink-0 overflow-y-auto border-t bg-background px-3 py-2"
             style={{ height: layout.sheet }}
@@ -127,12 +139,18 @@ export function CanvasPhoneShell({
           data-slot="canvas-interim-sheet"
           hidden={!interimOpen}
           role="dialog"
-          aria-modal="false"
+          aria-modal="true"
           aria-label={t("interimLabel")}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            e.stopPropagation();
+            onCloseInterim();
+          }}
           className={cn("absolute inset-0 z-10 flex flex-col bg-background", !interimOpen && "hidden")}
         >
           <Box className="flex shrink-0 items-center justify-end border-b px-2 py-1">
-            <Button variant="ghost" className="min-h-11 gap-1.5" onClick={onCloseInterim}>
+            <Button ref={closeRef} variant="ghost" className="min-h-11 gap-1.5" onClick={onCloseInterim}>
               <X aria-hidden="true" />
               {t("backToStage")}
             </Button>
