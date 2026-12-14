@@ -37,9 +37,11 @@ const FIXTURES = path.resolve(__dirname, "../../../tests/fixtures/canvas_shape_b
 const CASES = (JSON.parse(readFileSync(FIXTURES, "utf8")) as { cases: BoxCase[] }).cases;
 
 describe("the client paint_bounds port", () => {
-  it("reads the shared fixtures for every kind a handle resizes", () => {
-    expect(new Set(CASES.map((c) => c.type))).toEqual(new Set(["rect", "circle", "ellipse", "line", "gradient"]));
-    expect(CASES).toHaveLength(106);
+  it("reads the shared fixtures for every kind a handle resizes, and text", () => {
+    expect(new Set(CASES.map((c) => c.type))).toEqual(
+      new Set(["rect", "circle", "ellipse", "line", "gradient", "text"]),
+    );
+    expect(CASES).toHaveLength(174);
   });
 
   it.each(CASES.map((c) => [`${c.type} ${JSON.stringify(c.values)}`, c] as const))(
