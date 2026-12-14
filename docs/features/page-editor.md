@@ -53,7 +53,7 @@ selected display filter.
 6. Use the editor to compose your content (dimensions match your target device)
 7. Click **Save**
 
-For a pixel display, switch between **Text** and **Canvases** to focus on one editing surface. Both edit the same page and save together. On **Canvases** the live board becomes the place where canvases are placed and their shapes are edited: select a canvas or a shape on the board and drag it or its handles, draw rectangles, ellipses and lines by dragging, place text and variables where they will show with the Text tool, and use Layers and the inspector beside it (see [Pixel canvases](pixel-canvases.md)). The preview sits below the editor in a vertical layout on desktop and mobile. On a narrow screen, **Show preview and live output** opens the preview controls without placing another full editor below your content.
+For a pixel display, switch between **Text** and **Canvases** to focus on one editing surface. Both edit the same page and save together. On **Canvases** the live board becomes the place where canvases are placed and their shapes are edited: select a canvas or a shape on the board and drag it or its handles, draw rectangles, ellipses and lines by dragging, place text and variables where they will show with the Text tool, paint pixels with Brush, Eraser, Fill and Pick colour, and use Layers and the inspector beside it (see [Pixel canvases](pixel-canvases.md)). The preview sits below the editor in a vertical layout on desktop and mobile. On a narrow screen, **Show preview and live output** opens the preview controls without placing another full editor below your content.
 
 ## Collections
 

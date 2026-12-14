@@ -10,7 +10,6 @@ import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CanvasDrawTab } from "@/components/canvas-editor/canvas-draw-tab";
 import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import { CanvasSourcePicker } from "@/components/canvas-editor/canvas-source-picker";
 import { CanvasesPanel } from "@/components/canvas-editor/canvases-panel";
@@ -73,29 +72,6 @@ function Panel({
   );
 }
 
-/** The pad on the page's one canvases history (canvas stage R1): Ctrl+Z on the pad steps it. */
-function Draw({ spy, initial = null }: { spy: (c: CanvasContent) => void; initial?: CanvasContent | null }) {
-  return (
-    <CanvasesHistoryHost
-      initial={[{ ...makeCanvas("c", { row: 1, col: 1, rows: 1, cols: 1 }), content: initial }]}
-      spy={(next) => spy(next[0].content ?? {})}
-    >
-      {({ canvases, onChange, onUndo, onRedo, canUndo, canRedo }) => (
-        <CanvasDrawTab
-          content={canvases[0].content}
-          width={4}
-          height={2}
-          onContentChange={(c, step) => onChange([{ ...canvases[0], content: c }], step ? { key: step } : undefined)}
-          onUndo={onUndo}
-          onRedo={onRedo}
-          canUndo={canUndo}
-          canRedo={canRedo}
-        />
-      )}
-    </CanvasesHistoryHost>
-  );
-}
-
 function Shapes({
   spy,
   initial,
@@ -143,40 +119,6 @@ describe("L1-6 · nothing vanishes without a way back", () => {
 
     act(() => action.onClick());
     expect(spy.mock.calls.at(-1)![0]).toEqual([sky, sea]);
-  });
-
-  it("strokes the pad and Ctrl+Z on the pad takes back the whole stroke", () => {
-    const spy = vi.fn();
-    render(<Draw spy={spy} />);
-    const pad = screen.getByTestId("pixel-pad");
-    // Zoom 8 (no room measured in jsdom): a drag across pixels 0..2 of row 0.
-    fireEvent.pointerDown(pad, { clientX: 1, clientY: 1, pointerId: 1 });
-    fireEvent.pointerMove(pad, { clientX: 9, clientY: 1, pointerId: 1 });
-    fireEvent.pointerMove(pad, { clientX: 17, clientY: 1, pointerId: 1 });
-    fireEvent.pointerUp(pad, { pointerId: 1 });
-    expect(spy.mock.calls.at(-1)![0].pixels[0]).toMatch(/^[^.]{3}\.$/);
-
-    fireEvent.keyDown(pad, { key: "z", ctrlKey: true });
-    expect(spy.mock.calls.at(-1)![0].pixels ?? []).not.toContainEqual(expect.stringMatching(/[^.]/));
-  });
-
-  it("keeps Ctrl+Z on the pad from reaching the browser's undo of another field", () => {
-    render(<Draw spy={vi.fn()} />);
-    const pad = screen.getByTestId("pixel-pad");
-    fireEvent.keyDown(pad, { key: " " });
-    // `false`: default prevented, so the browser does not undo the last typed field (Columns).
-    expect(fireEvent.keyDown(pad, { key: "z", ctrlKey: true })).toBe(false);
-  });
-
-  it("redoes the stroke with ⌘+Shift+Z on the pad", () => {
-    const spy = vi.fn();
-    render(<Draw spy={spy} />);
-    const pad = screen.getByTestId("pixel-pad");
-    fireEvent.keyDown(pad, { key: " " });
-    const painted = spy.mock.calls.at(-1)![0].pixels;
-    fireEvent.keyDown(pad, { key: "z", metaKey: true });
-    fireEvent.keyDown(pad, { key: "Z", metaKey: true, shiftKey: true });
-    expect(spy.mock.calls.at(-1)![0].pixels).toEqual(painted);
   });
 });
 
@@ -351,50 +293,6 @@ describe("L1-7 · a wrong field says so in a sentence", () => {
       "sky, shape 2: Radius needs a number or one {{…}} value",
     );
     expect(screen.getByTestId("canvas-issues")).not.toHaveTextContent("shapes[1]");
-  });
-});
-
-describe("L1-3 · the pad fits its card", () => {
-  let observed: ResizeObserverCallback | null = null;
-  beforeEach(() => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          observed = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    observed = null;
-  });
-
-  it("zooms the pad down so a wide canvas fits the room it has", () => {
-    function Wide() {
-      const [content, setContent] = useState<CanvasContent | null>(null);
-      return <CanvasDrawTab content={content} width={100} height={10} onContentChange={setContent} />;
-    }
-    render(<Wide />);
-    act(() => observed!([{ contentRect: { width: 300 } } as ResizeObserverEntry], {} as ResizeObserver));
-    const pad = screen.getByTestId("pixel-pad");
-    expect(parseFloat(pad.style.width)).toBeLessThanOrEqual(300);
-  });
-
-  it("zooms a portrait pad down so it fits the phone's height too (FABLE-2700)", () => {
-    vi.stubGlobal("innerHeight", 844);
-    function Portrait() {
-      const [content, setContent] = useState<CanvasContent | null>(null);
-      return <CanvasDrawTab content={content} width={53} height={95} onContentChange={setContent} />;
-    }
-    render(<Portrait />);
-    act(() => observed!([{ contentRect: { width: 360 } } as ResizeObserverEntry], {} as ResizeObserver));
-    // The room between the pinned board and the phone bar: under half the screen.
-    expect(parseFloat(screen.getByTestId("pixel-pad").style.height)).toBeLessThanOrEqual(844 * 0.45);
   });
 });
 

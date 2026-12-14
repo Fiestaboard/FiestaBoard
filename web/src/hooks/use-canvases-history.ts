@@ -1,7 +1,7 @@
 "use client";
 
 // One history for the page's canvases (canvas stage spec "History", R1). It
-// replaces the pixel pad's own history and the host's Flow-around step: every
+// replaced the old pixel pad's own history and the host's Flow-around step: every
 // canvases change, whatever control made it, is recorded at the host's single
 // entry point (page-builder `commitCanvases`). A step snapshots the whole
 // canvases list plus the stage selection, and Undo restores both. Zoom, pan,

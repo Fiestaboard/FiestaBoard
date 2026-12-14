@@ -108,6 +108,7 @@ import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
 import { type BoundPrompt, CanvasBoundPrompt, promptApplies } from "@/components/canvas-editor/canvas-bound-prompt";
 import { CanvasLayersList, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
+import { BOARD_SWATCHES, CanvasPaintPanel } from "@/components/canvas-editor/canvas-paint-panel";
 import { CanvasPhoneShell } from "@/components/canvas-editor/canvas-phone-shell";
 import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
 import { CanvasQuickStarts, CanvasShapesRow } from "@/components/canvas-editor/canvas-quick-starts";
@@ -125,6 +126,7 @@ import {
   CanvasMenuPill,
   StageUndoRedo,
 } from "@/components/canvas-editor/canvas-stage-controls";
+import type { PaintChange, PaintSettings } from "@/components/canvas-editor/canvas-stage-paint";
 import { CanvasTextInput } from "@/components/canvas-editor/canvas-text-input";
 import {
   type CanvasChangeOptions,
@@ -235,6 +237,7 @@ import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { areaEdit, paintedCount } from "@/lib/canvas-area-edit";
 import { canvasMarkers, canvasPixelSize, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
 import { canvasOverflows } from "@/lib/canvas-overflows";
+import { isPaintTool } from "@/lib/canvas-paint";
 import { centredShape, shapesEditable } from "@/lib/canvas-stage-shapes";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
@@ -671,7 +674,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // card never stretches the preview column (UX-8-3). A CSS variable: no render.
   // On a pixel board's Canvases surface the card is hidden and the canvas form
   // is what scrolls: the preview travels as far as it, so it stays beside the
-  // pad (LED walk 1 · L1-3, Figma 496:81282).
+  // form (LED walk 1 · L1-3, Figma 496:81282).
   const [workspaceElement, setWorkspaceElement] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const column = workspaceElement?.querySelector<HTMLElement>('[data-slot="page-editor-template-column"]');
@@ -921,6 +924,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const stageRef = useRef(stage);
   stageRef.current = stage;
   const [stageTool, setStageTool] = useState<StageTool>("select");
+  // Canvas stage C: the brush's colour and size, and the colours used this session (the swatches).
+  // The brush starts in the board's red, the first swatch (FABLE-2712 nit 7).
+  const [paint, setPaint] = useState<PaintSettings>({ color: BOARD_SWATCHES[0], size: 1 });
+  const [paintRecent, setPaintRecent] = useState<string[]>([]);
+  const changePaint = (change: PaintChange) => {
+    setPaint((current) => ({ ...current, ...change }));
+    const color = change.color;
+    if (color) setPaintRecent((recent) => [color, ...recent.filter((c) => c !== color)].slice(0, 8));
+  };
+  const paintSwatches = [...paintRecent, ...BOARD_SWATCHES.filter((c) => !paintRecent.includes(c))].slice(0, 8);
   const [matchPendingId, setMatchPendingId] = useState<string | null>(null);
   const [interimSheet, setInterimSheet] = useState<InterimSheet | null>(null);
   // The bar item that opened the interim sheet: focus goes back to it.
@@ -3477,7 +3490,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const onPanelCanvasesChange = (next: Canvas[], options?: CanvasChangeOptions) => commitCanvases(next, options);
   // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases history, never
   // to the template editor (hidden there, it may still hold focus). A field keeps
-  // its own undo; the pixel pad handles its own (it calls the same history).
+  // its own undo; the stage's own keys reach this same history.
   const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
   const historyKeys = useRef({ undoCanvases, redoCanvases, peek: canvasHistory.peek });
   historyKeys.current = { undoCanvases, redoCanvases, peek: canvasHistory.peek };
@@ -3490,7 +3503,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       if (!undo && !redo) return;
       const target = e.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (target?.closest('[data-testid="pixel-pad"]')) return;
       // On the Text surface the template's own Ctrl+Z stays its own, but right after
       // Flow around (nothing typed since) the first Ctrl+Z is that step's (507:81864).
       const { undo: last, redo: next } = historyKeys.current.peek();
@@ -4740,6 +4752,67 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Canvas stage A1: the canvases panel (the existing Draw / Shapes / Source
   // editors, then the Canvas panel). Desktop: the template column. Phone: the
   // stage's full-height interim sheet (R2).
+  /** Clear a canvas's painted pixels (one step of the canvases history). */
+  const clearPixels = (id: string) =>
+    commitCanvases(
+      canvasesRef.current.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              content: {
+                ...(c.content ?? {}),
+                pixels: (c.content?.pixels ?? []).map((row) => row.replace(/[^.]/g, ".")),
+              },
+            }
+          : c,
+      ),
+    );
+  // Canvas stage C: while a paint tool is armed on a canvas that takes paint, its controls
+  // (desktop: the selection's place in the column; phone: the 120 px palette sheet, 4.15).
+  const paintCanvas = canvases.find((c) => c.id === stage.activeId) ?? null;
+  const paintArmed = !!pixelBoard && !!paintCanvas && isPaintTool(stageTool) && shapesEditable(paintCanvas, pixelBoard);
+  const paintPanelFor = (touchPanel: boolean) =>
+    paintArmed && paintCanvas ? (
+      <CanvasPaintPanel
+        touch={touchPanel}
+        color={paint.color}
+        size={paint.size}
+        swatches={paintSwatches}
+        erasing={stageTool === "eraser"}
+        onColor={(color) => {
+          changePaint({ color });
+          // A colour is for painting: from the eraser or Pick colour, back to the brush.
+          if (stageTool === "eraser" || stageTool === "picker") setStageTool("brush");
+        }}
+        onSize={(size) => changePaint({ size })}
+        onEraser={() => setStageTool("eraser")}
+        painted={paintedCount(paintCanvas.content?.pixels)}
+        onClear={() => {
+          clearPixels(paintCanvas.id);
+          // Clear goes once nothing is painted: focus goes to the stage, never <body>.
+          requestAnimationFrame(() => focusStage());
+        }}
+      />
+    ) : undefined;
+  /**
+   * The phone bar's tool change (C): arming a paint tool closes the other sheets (the
+   * palette is the one under the board); putting it down where the palette had focus
+   * sends focus to Brush, never <body>.
+   */
+  const setBarTool = (next: StageTool) => {
+    const was = isPaintTool(stageTool);
+    setStageTool(next);
+    if (isPaintTool(next)) {
+      setLayersSheet(false);
+      setShapesRow(false);
+    } else if (was) {
+      requestAnimationFrame(() => {
+        const focused = document.activeElement;
+        if (focused && focused !== document.body && focused.isConnected) return;
+        document.querySelector<HTMLElement>('[data-slot="canvas-touch-bar"] [data-bar-item="brush"]')?.focus();
+      });
+    }
+  };
   const canvasesPanelNode = pixelBoard ? (
     <CanvasesPanel
       ref={canvasesPanelRef}
@@ -4786,6 +4859,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       geometry={canvasGeometry?.byId}
       editTextSignal={editTextSignal}
       shapesOnStage={canvasBarShown}
+      paintPanel={canvasBarShown ? undefined : paintPanelFor(false)}
       textEditIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
       onTextCommit={(toStage = true) => commitTextEdit(toStage ? "stage" : "none")}
       onFocusTextDone={() => setEditTextSignal(0)}
@@ -4950,10 +5024,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   /** Quick starts (3.16): arm a tool and put focus on the stage; Variable arms Text and opens the picker once it lands. */
   const quickStart = (start: "rect" | "text" | "variable" | "brush") => {
     if (start === "brush") {
-      const panel = canvasesPanelRef.current;
-      if (canvasBarShown) openInterim("draw", "brush");
-      panel?.showTab("draw");
-      panel?.selectTool("brush");
+      // C: the brush armed on the board (the phone's palette sheet opens under it).
+      setStageTool("brush");
+      requestAnimationFrame(() => focusStage());
       return;
     }
     pickerOnPlace.current = start === "variable";
@@ -5038,6 +5111,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onEditShapeText={editStageText}
         onPlaceText={placeText}
         editingTextIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
+        paint={paint}
+        onPaintChange={changePaint}
         onStagePress={() => {
           if (!textEditRef.current) return;
           if (touch) swallowNextClick();
@@ -6594,7 +6669,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               : boundPrompt
                 ? // The prompt's two 44 px answers and its words need more than the 172 peek at 664.
                   "cap"
-                : shapesRow
+                : shapesRow || paintArmed
                   ? "row"
                   : layersSheet || (stageShape && inspectorExpanded)
                     ? "cap"
@@ -6614,6 +6689,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 onModeChange={(mode) => setTextVariables(mode === "typing" ? "none" : mode)}
                 inputRef={phoneTextRef}
               />
+            ) : paintArmed && !shapesRow ? (
+              // C (4.15): the palette sheet, 120 px, under the board being painted.
+              paintPanelFor(true)
             ) : shapesRow ? (
               <CanvasShapesRow
                 armed={stageTool}
@@ -6723,7 +6801,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             <CanvasTouchBar
               controls={canvasesPanelRef}
               tool={stageTool}
-              onToolChange={setStageTool}
+              onToolChange={setBarTool}
               sheet={interimSheet}
               onOpenSheet={openInterim}
               hasCanvas={!!stageCanvas}
@@ -6732,6 +6810,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               layersOpen={layersSheet}
               onToggleLayers={() => {
                 setShapesRow(false);
+                // Layers while painting: the brush goes down and the list opens (FABLE-2712 must-fix 4).
+                if (isPaintTool(stageTool)) {
+                  setStageTool("select");
+                  setLayersSheet(true);
+                  return;
+                }
                 setLayersSheet((open) => !open);
               }}
               canPlace={!!stageCanvas && shapesEditable(stageCanvas, pixelBoard)}

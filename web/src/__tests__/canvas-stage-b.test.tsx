@@ -372,10 +372,10 @@ describe("the tools from the keyboard", () => {
 });
 
 describe("the toolbar", () => {
-  it("offers Select · Rectangle · Ellipse · Line · Text · Pan in that order", () => {
+  it("offers Select · Rectangle · Ellipse · Line · Text, C's paint tools, then Pan, in that order", () => {
     render(<Stage initial={[canvas([])]} />);
     const tools = [...document.querySelectorAll<HTMLElement>("[data-stage-tool]")].map((el) => el.dataset.stageTool);
-    expect(tools).toEqual(["select", "rect", "ellipse", "line", "text", "pan"]);
+    expect(tools).toEqual(["select", "rect", "ellipse", "line", "text", "brush", "eraser", "fill", "picker", "pan"]);
   });
 
   it("can't arm a draw tool on a canvas a variable draws", () => {

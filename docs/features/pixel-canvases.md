@@ -26,12 +26,12 @@ The canvas tools appear in the page builder when the page is being edited for an
 3. Place it on the board. On the **Canvases** surface the live board is the stage: the canvas you are working on is bright with its name, the rest of the board is dimmed, and the page's other canvases show as dashed outlines. Click the canvas to select it, then drag it to move it, or drag an edge or corner to resize it, in whole character cells. A readout under the board gives the canvas's row, column and size as you drag. Dragging the top or left edge keeps what you have drawn where it is on the board; shrinking from the top or left cuts the painted pixels in the strip that goes, and the readout says how many before you let go. You can also type the first row and column (counted from 1) and how many rows and columns it covers, or step them with − and +; those move the canvas together with its drawing.
    - **Keyboard**: Tab to the board, press ↓ to hear the canvas, Enter to select it, then the arrow keys move it a cell and Alt+arrow keys resize it. Esc steps back: it deselects, then shows the true board. With the board focused, + and − zoom and 0 fits the whole board.
    - **Undo**: one history covers every canvas change — moves, resizes, strokes, shape edits, Source, adding, renaming and deleting canvases. Ctrl/⌘+Z and Shift+Ctrl/⌘+Z step through it on the Canvases surface.
-   - **On a phone** the board fills the top of the screen with Undo and Redo on it, the canvas menu (switch, add, rename, delete) is on the board's name pill, and the row, column and size steppers sit under the board. **Layers** opens the shape list under the board, **Shapes** offers Rectangle, Ellipse and Line to draw, and **Text** arms the Text tool (see [Drawing and text](#drawing-and-text)). Brush and Source open their editors as a sheet over the board; close it to get back to the board.
+   - **On a phone** the board fills the top of the screen with Undo and Redo on it, the canvas menu (switch, add, rename, delete) is on the board's name pill, and the row, column and size steppers sit under the board. **Layers** opens the shape list under the board, **Shapes** offers Rectangle, Ellipse and Line to draw, and **Text** arms the Text tool (see [Drawing and text](#drawing-and-text)), and **Brush** paints on the board with a row of colors under it (see [Painting](#painting)). Source opens as a sheet over the board; close it to get back to the board.
 4. Choose the canvas options:
    - **Bleed**: which sides extend to the panel edge (top, left, right, bottom; all four is stored as `"all"`). A side only bleeds where the area touches that edge of the grid.
    - **Scale**: how many panel pixels each canvas pixel takes, from 1 to 8. A scale of 2 draws chunky, double-size pixels.
    - **Text**: **Hide** blanks the text under the canvas; **Flow** wraps the text around it.
-5. Draw the canvas: paint it in **Draw**, add and arrange shapes on the board (see [Shapes](#shapes)), or let a plugin draw it from **Source**. The server renders the preview for the board, and any problem it finds (a bad color, a variable with no value) is listed in the canvas section.
+5. Draw the canvas: paint it on the board (see [Painting](#painting)), add and arrange shapes on the board (see [Shapes](#shapes)), or let a plugin draw it from **Source**. The server renders the preview for the board, and any problem it finds (a bad color, a variable with no value) is listed in the canvas section.
 
 An existing canvas opens in **Source** when a plugin draws it, and in **Draw** otherwise. Switching tools or canvases keeps your unfinished edits while the page remains open.
 
@@ -54,18 +54,22 @@ the display and **Flow around** moves it around the canvas.
 Use **Preview** to check the final layout, particularly for variable values,
 alignment, and flowing text.
 
-### Draw
+### Painting
 
-The **Draw** tab is a pixel pad at the canvas's real pixel size, with zoom.
-It edits the painted pixel layer. Backgrounds and shapes appear in the page preview, so a shape-only canvas can have an empty drawing pad. For a canvas with a plugin source, drawing changes the fallback pixels used when that source is unavailable.
+Paint a canvas's pixels right on the live board. Choose a paint tool in the Canvases toolbar, or **Brush** on a phone:
 
-- **Brush** paints one pixel; drag to paint a stroke.
-- **Eraser** makes pixels transparent, so the board shows what is under them.
-- **Fill** paints every connected pixel of the same color.
-- **Eyedropper** picks a color from the drawing.
-- **Color** opens a full RGB color picker.
+- **Brush** (B) paints the pixels you drag over, in sizes 1, 2 and 3. A tap or click paints one pixel.
+- **Eraser** (E) makes pixels transparent, so the board shows what is under them.
+- **Fill** (G) paints every connected pixel of the same color.
+- **Pick colour** (I) takes a color from the board: a painted pixel first, else the shape under it. It then goes back to the tool you were using.
 
-The pad keeps the canvas's palette for you: each color you use gets a one-character key, up to 62 colors. From the keyboard, the arrow keys move a cursor across the pad and Space paints the pixel under it with the current tool.
+What you paint shows on the board at once and is replaced by the server's render a moment later. Each stroke, fill or clear is one undo step. Painted pixels are always drawn on top of the canvas's shapes. A canvas drawn by a plugin source, or one whose content is a different size from its area, can't be painted until you edit its source or match its size.
+
+- **On a desktop** the paint panel beside the board has recent colors, a hex field, the brush size and **Clear pixels**. Hover the board to see which pixel you are over and its color. Shift+click paints a straight line from the last pixel you painted, Alt+click picks a color without changing tool, and `[` and `]` change the brush size.
+- **On a phone** **Brush** puts a row of colors under the board, with an eraser swatch, a `#` field and the brush size; the board stays in view. One finger paints and two fingers pan or pinch to zoom; a stroke that turns into a pinch paints nothing. While your finger is down, a loupe above it shows the pixel under it. **More** has Eraser, Fill and Pick colour.
+- **From the keyboard**, with a paint tool chosen and the board focused, the arrow keys show and move a pixel cursor and Space paints there (hold Space and use the arrows to paint a run, as one step). X erases the pixel under the cursor. The cursor's place and color are read out.
+
+A canvas keeps its palette for you: each color you use gets a one-character key, up to 62 colors. A stroke that would need a 63rd color is refused, and the board says why.
 
 ### Shapes
 
@@ -85,7 +89,7 @@ The toolbar over the board has **Select**, **Rectangle**, **Ellipse**, **Line**,
 - **Draw** a rectangle, ellipse or line by dragging on the canvas. It snaps to whole pixels whichever way you drag, and its outline and a readout ("Rectangle · x 4 y 2 · 12 × 6") follow the pointer. Hold Shift for a square or a circle. A click without a drag places a 10 × 6 rectangle or ellipse, or a 10-pixel line, starting at that pixel; with the board focused, Enter places one at the selected shape or the canvas's middle. A new shape takes the color you last used for that kind, is one undo step, and is selected, and the tool goes back to Select. Esc (or a second finger) cancels a drag. A drag can run past the canvas's edge: the shape is clipped there, not cut.
 - **Text**: click where the text starts. Its **Text** field opens with the caret in it, and the board shows the caret after the last letter as you type, in the board's own LED font. Type `{` (or use **ƒ**) to pick a variable: it goes in at the caret, and the inspector shows what it says now and how many characters fit before the canvas's edge. Enter, Esc or clicking elsewhere finishes the text; placing it and typing it is one undo step, and a text left empty is taken away. Double-click a text on the board to type into it again.
 - **On a phone**, typing never hides the board: the board takes the space above the keyboard with one row for the text, a **{ }** button and **Done**. **{ }** puts the variable list where the keyboard was; searching it brings the keyboard back over a smaller board. **Done** finishes the text.
-- **A new canvas** offers quick starts: **Rectangle** and **Text** choose that tool, **Variable** chooses Text and opens the variable picker as soon as the text is placed, and **Brush** opens the drawing pad.
+- **A new canvas** offers quick starts: **Rectangle** and **Text** choose that tool, **Variable** chooses Text and opens the variable picker as soon as the text is placed, and **Brush** chooses the brush.
 - The tools are off on a canvas a plugin draws (its Source) and on one whose art is another size until you match the canvas size.
 
 To edit the shapes as JSON, use the JSON editor in the **Source** tab; the server's validation errors show next to it.

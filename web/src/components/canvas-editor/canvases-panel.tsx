@@ -20,19 +20,24 @@ import {
   SelectTrigger,
   SelectValue,
   Stack,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Text,
   Toggle,
   ToggleGroup,
 } from "@fiestaboard/ui";
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
+import {
+  forwardRef,
+  type ReactNode,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
-import { CanvasDrawTab, type PadTool } from "@/components/canvas-editor/canvas-draw-tab";
 import {
   fieldKindOf,
   refusalEntries,
@@ -57,7 +62,6 @@ import {
   canvasPixelSize,
   makeCanvas,
   MAX_CANVASES,
-  MAX_PIXELS,
   MAX_SCALE,
   nextCanvasId,
   type PixelBoard,
@@ -86,8 +90,11 @@ export function canvasIdFromName(name: string): string {
     .slice(0, 16);
 }
 
-/** The panel's tabs; shapes are edited on the stage, in Layers and the inspector (A2). */
-export type CanvasTab = "draw" | "source";
+/**
+ * The panel's one tab left (C): Source. Painting is on the stage since C and
+ * shapes since A2, so Source is a section that opens, not a tab strip.
+ */
+export type CanvasTab = "source";
 
 type Translate = ReturnType<typeof useTranslations>;
 
@@ -149,10 +156,8 @@ function flaggedFields(
   return flagged;
 }
 
-function initialCanvasTab(canvas: Canvas): CanvasTab {
-  if (canvas.source?.trim()) return "source";
-  return "draw";
-}
+/** A source canvas opens with its Source showing: its art is edited there. */
+const initialSourceOpen = (canvas: Canvas) => !!canvas.source?.trim();
 
 /** How a change joins the page's canvases history (canvas stage R1): changes with one key are one step. */
 export interface CanvasChangeOptions {
@@ -197,6 +202,8 @@ interface CanvasesPanelProps {
   editTextSignal?: number;
   /** Phone: the Layers list and the inspector live in the stage's sheets, not here. */
   shapesOnStage?: boolean;
+  /** C: a paint tool is armed on the stage: its paint controls take the selection's place. */
+  paintPanel?: ReactNode;
   /** B: the text being typed on the active canvas (its shape index): its Text field commits it. */
   textEditIndex?: number | null;
   onTextCommit?: () => void;
@@ -214,10 +221,8 @@ export interface CanvasesPanelHandle {
   activateCanvas: (id: string) => void;
   /** Add a canvas clear of *lines*' text (default: `templateLines`) and select it; its id, or null at the limit. */
   add: (lines?: readonly CanvasBoardLine[]) => string | null;
-  /** Show the selected canvas's Draw, Shapes or Source tab and scroll it into view. */
+  /** Open the selected canvas's Source and scroll it into view. */
   showTab: (tab: CanvasTab) => void;
-  /** Choose the pad's tool (and show Draw). */
-  selectTool: (tool: PadTool) => void;
   /** The page's canvases history (R1). */
   undo: () => void;
   redo: () => void;
@@ -248,6 +253,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     geometry,
     editTextSignal = 0,
     shapesOnStage = false,
+    paintPanel,
     textEditIndex = null,
     onTextCommit,
     textPickerSignal = 0,
@@ -300,13 +306,13 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
   // Where focus goes when the control that had it goes away (FABLE-2702 must-fix 4).
   const [refocus, setRefocus] = useState<{ to: "chip" | "add"; n: number } | null>(null);
   const [activation, setActivation] = useState(0);
-  // Each canvas's tab (by its client identity) and the pad's tool, so the phone bar can set them.
-  const [tabs, setTabs] = useState<ReadonlyMap<number, CanvasTab>>(new Map());
-  const [tool, setTool] = useState<PadTool>("brush");
-  const tabOf = (canvas: Canvas) => tabs.get(identities.get(canvas.id)?.key ?? -1) ?? initialCanvasTab(canvas);
-  const setTab = (canvas: Canvas, tab: CanvasTab) => {
+  // Whether each canvas's Source is open (by its client identity), so the phone bar can open it.
+  const [sourceOpen, setSourceOpenMap] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const sourceOpenOf = (canvas: Canvas) =>
+    sourceOpen.get(identities.get(canvas.id)?.key ?? -1) ?? initialSourceOpen(canvas);
+  const setSourceOpen = (canvas: Canvas, open: boolean) => {
     const key = identities.get(canvas.id)?.key;
-    if (key !== undefined) setTabs((previous) => new Map(previous).set(key, tab));
+    if (key !== undefined) setSourceOpenMap((previous) => new Map(previous).set(key, open));
   };
   // The toast's Undo runs after later edits: it restores into the canvases as they are then.
   const latest = useRef({ canvases, onChange });
@@ -332,12 +338,8 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
       setActivation((previous) => previous + 1);
     },
     add,
-    showTab(tab) {
-      if (active) setTab(active, tab);
-    },
-    selectTool(next) {
-      if (active) setTab(active, "draw");
-      setTool(next);
+    showTab() {
+      if (active) setSourceOpen(active, true);
     },
     undo: () => onUndo?.(),
     redo: () => onRedo?.(),
@@ -537,10 +539,9 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   gridCols={gridCols}
                   board={board}
                   templateLines={templateLines}
-                  tab={tabOf(canvas)}
-                  onTabChange={(tab) => setTab(canvas, tab)}
-                  tool={tool}
-                  onToolChange={setTool}
+                  sourceOpen={sourceOpenOf(canvas)}
+                  onSourceOpenChange={(open) => setSourceOpen(canvas, open)}
+                  paintPanel={isActive ? paintPanel : undefined}
                   onUndo={onUndo}
                   onRedo={onRedo}
                   canUndo={canUndo}
@@ -578,10 +579,9 @@ interface CanvasEditorProps {
   gridCols: number;
   board: PixelBoard;
   templateLines: readonly CanvasBoardLine[] | undefined;
-  tab: CanvasTab;
-  onTabChange: (tab: CanvasTab) => void;
-  tool: PadTool;
-  onToolChange: (tool: PadTool) => void;
+  sourceOpen: boolean;
+  onSourceOpenChange: (open: boolean) => void;
+  paintPanel?: ReactNode;
   onUndo?: () => void;
   onRedo?: () => void;
   canUndo: boolean;
@@ -608,10 +608,9 @@ function CanvasEditor({
   gridCols,
   board,
   templateLines,
-  tab,
-  onTabChange,
-  tool,
-  onToolChange,
+  sourceOpen,
+  onSourceOpenChange,
+  paintPanel,
   onUndo,
   onRedo,
   canUndo,
@@ -702,13 +701,8 @@ function CanvasEditor({
     onChange(setBleedKeepingContent(canvas, next, board).canvas);
   };
 
-  const padSize = (() => {
-    const size = canvas.content?.size;
-    if (size) return { width: size[0], height: size[1] };
-    return canvasPixelSize(canvas, board) ?? { width: 32, height: 32 };
-  })();
-  const padWidth = Math.min(MAX_PIXELS, padSize.width);
-  const padHeight = Math.min(MAX_PIXELS, padSize.height);
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const sourceId = useId();
   // Canvas kinds (spec M11): a source canvas's art comes from a variable; a
   // content size that isn't the canvas's is fitted (letterboxed) and can't be
   // edited 1:1 until it matches.
@@ -731,41 +725,6 @@ function CanvasEditor({
 
   return (
     <Stack gap="3" className="rounded-md border p-3" data-testid={`canvas-editor-${canvas.id}`}>
-      {/* A1 (R2): the existing Draw / Shapes / Source editors first, then the
-          Canvas panel; the area is placed on the stage. */}
-      <Tabs value={tab} onValueChange={(value) => onTabChange(value as CanvasTab)}>
-        <TabsList>
-          <TabsTrigger value="draw">{t("tabDraw")}</TabsTrigger>
-          <TabsTrigger value="source">{t("tabSource")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="draw" className="pt-3" keepMounted>
-          <CanvasDrawTab
-            content={canvas.content}
-            source={canvas.source}
-            width={padWidth}
-            height={padHeight}
-            onContentChange={setContent}
-            tool={tool}
-            onToolChange={onToolChange}
-            onUndo={onUndo}
-            onRedo={onRedo}
-            canUndo={canUndo}
-            canRedo={canRedo}
-          />
-        </TabsContent>
-        <TabsContent value="source" className="pt-3" keepMounted>
-          <Stack gap="3">
-            <CanvasSourcePicker source={canvas.source} onChange={(source) => onChange({ ...canvas, source })} />
-            {!fromSource && (
-              <ShapesJsonEditor
-                shapes={canvas.content?.shapes ?? []}
-                onChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
-                onInvalidChange={() => {}}
-              />
-            )}
-          </Stack>
-        </TabsContent>
-      </Tabs>
       {/* A2: Layers, then the selected shape's inspector (3.11); on the phone they're the stage's sheets. */}
       {!shapesOnStage && (
         <CanvasLayersList
@@ -776,6 +735,7 @@ function CanvasEditor({
           selected={shapeIndex}
           onSelect={onShapeIndexChange}
           editable={!fromSource && !mismatch}
+          blockedReason={fromSource ? "source" : "mismatch"}
           contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
           onChange={(change: LayerChange) => setContent({ ...(canvas.content ?? {}), shapes: change.shapes })}
           onClearPixels={() =>
@@ -789,14 +749,16 @@ function CanvasEditor({
       {/* The selection's place is kept when the shape is deselected (its tallest height so
           far), so the column never shrinks under the stage beside it: shrinking a scrolled
           column moved the sticky stage mid-gesture (FABLE-2708 must-fix 11). */}
-      {!shapesOnStage && (selected || reservedHeight > 0) && (
+      {!shapesOnStage && (selected || reservedHeight > 0 || !!paintPanel) && (
         <Box
           ref={selectionRef}
           className="scroll-mt-4 border-t pt-3"
-          data-slot={selected ? "canvas-selection" : "canvas-selection-empty"}
+          data-slot={paintPanel ? "canvas-paint-slot" : selected ? "canvas-selection" : "canvas-selection-empty"}
           style={{ minHeight: reservedHeight || undefined }}
         >
-          {selectedShape && shapeIndex !== null ? (
+          {paintPanel ? (
+            paintPanel
+          ) : selectedShape && shapeIndex !== null ? (
             <CanvasShapeInspector
               key={shapeIndex}
               shape={selectedShape}
@@ -851,7 +813,10 @@ function CanvasEditor({
               size="sm"
               variant="link"
               className="h-auto p-0 text-xs pointer-coarse:min-h-11"
-              onClick={() => onTabChange("source")}
+              onClick={() => {
+                onSourceOpenChange(true);
+                requestAnimationFrame(() => sourceRef.current?.scrollIntoView?.({ block: "nearest" }));
+              }}
             >
               {t("editInSource")}
             </Button>
@@ -1056,6 +1021,33 @@ function CanvasEditor({
             )}
           </Stack>
         </Flex>
+      </Stack>
+      {/* Source (C): the one editor left of the old tabs, a section that opens; Layers, the
+          selection and the Canvas settings stay first, in view beside the stage. */}
+      <Stack gap="2" ref={sourceRef} data-slot="canvas-source-section" className="scroll-mt-4 border-t pt-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-expanded={sourceOpen}
+          aria-controls={sourceId}
+          onClick={() => onSourceOpenChange(!sourceOpen)}
+          className="justify-start gap-1.5 self-start px-1 pointer-coarse:min-h-11"
+        >
+          {sourceOpen ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+          {t("tabSource")}
+        </Button>
+        {/* Kept mounted while closed: an unfinished JSON draft survives closing it. */}
+        <Stack id={sourceId} gap="3" hidden={!sourceOpen}>
+          <CanvasSourcePicker source={canvas.source} onChange={(source) => onChange({ ...canvas, source })} />
+          {!fromSource && (
+            <ShapesJsonEditor
+              shapes={canvas.content?.shapes ?? []}
+              onChange={(shapes) => setContent({ ...(canvas.content ?? {}), shapes })}
+              onInvalidChange={() => {}}
+            />
+          )}
+        </Stack>
       </Stack>
     </Stack>
   );

@@ -9,18 +9,33 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@fiestaboard/ui";
-import { Brush, Code, Ellipsis, Hand, Layers, MousePointer2, Plus, Square, Type } from "lucide-react";
+import {
+  Brush,
+  Code,
+  Ellipsis,
+  Eraser,
+  Hand,
+  Layers,
+  MousePointer2,
+  PaintBucket,
+  Pipette,
+  Plus,
+  Square,
+  Type,
+} from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
 import type { StageTool } from "@/components/canvas-editor/canvas-stage";
 import type { CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { useTranslations } from "@/i18n/translations";
+import { isPaintTool } from "@/lib/canvas-paint";
 
 /**
- * The old editors' interim homes on the phone (canvas stage R2): a full-height
- * sheet over the stage. Layers and shapes are on the stage itself since A2.
+ * The one interim home left on the phone (canvas stage R2): Source, a
+ * full-height sheet over the stage. Layers and shapes are on the stage since
+ * A2, drawing since B and painting since C.
  */
-export type InterimSheet = "draw" | "source";
+export type InterimSheet = "source";
 
 /**
  * The phone's bottom bar on a pixel board's Canvases surface (canvas stage A1,
@@ -31,9 +46,10 @@ export type InterimSheet = "draw" | "source";
  * Select is the stage's own tool. Layers opens the Layers sheet under the
  * stage (A2, 4.16). Shapes opens the three-item Shapes row (Rectangle ·
  * Ellipse · Line) whose choice arms that tool, and Text arms the Text tool:
- * the next touch on the board draws or places (B). A second tap disarms.
- * Brush and Source still open their editor as a full-height sheet over the
- * stage (R2), driven through the canvases panel's handle.
+ * the next touch on the board draws or places (B). Brush arms the brush on the
+ * board, with the palette sheet under it (C, 4.15); Eraser, Fill and Pick
+ * colour are in More. A second tap disarms. Source still opens as a
+ * full-height sheet over the stage (R2).
  */
 export function CanvasTouchBar({
   controls,
@@ -80,17 +96,12 @@ export function CanvasTouchBar({
     onOpenSheet(next, from);
     handle()?.showTab(next);
   };
+  const painting = isPaintTool(tool);
+  /** Brush: arm it on the board (the palette sheet opens under the stage); a second tap disarms. */
   const brush = () => {
-    open("draw", "brush");
-    handle()?.selectTool("brush");
-    // The pad in view in the sheet (FABLE-2706 must-fix 5), once the sheet has laid out.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        document
-          .querySelector('[data-slot="canvas-interim-sheet"] [data-testid="pixel-pad"]')
-          ?.scrollIntoView({ block: "nearest" }),
-      ),
-    );
+    onOpenSheet(null);
+    if (shapesOpen) onToggleShapes();
+    onToolChange(painting ? "select" : "brush");
   };
   const drawArmed = tool === "rect" || tool === "ellipse" || tool === "line";
 
@@ -149,7 +160,15 @@ export function CanvasTouchBar({
         },
         !sheet && tool === "select",
       )}
-      {item("brush", <Brush aria-hidden="true" />, t("canvasBrush"), brush, sheet === "draw", !hasCanvas)}
+      {item(
+        "brush",
+        <Brush aria-hidden="true" />,
+        t("canvasBrush"),
+        brush,
+        // Pressed for the brush only: Eraser, Fill and Pick colour mark More (FABLE-2712 nit 9).
+        !sheet && tool === "brush",
+        !hasCanvas || !canPlace,
+      )}
       {item(
         "shapes",
         <Square aria-hidden="true" />,
@@ -182,10 +201,10 @@ export function CanvasTouchBar({
             variant="ghost"
             data-slot="canvas-touch-bar-item"
             data-bar-item="more"
-            aria-pressed={!sheet && tool === "pan" ? true : undefined}
+            aria-pressed={!sheet && (tool === "pan" || (painting && tool !== "brush")) ? true : undefined}
             className={cn(
               "h-auto min-h-11 min-w-11 flex-1 flex-col gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium",
-              !sheet && tool === "pan" && "bg-primary/15 text-foreground",
+              !sheet && (tool === "pan" || (painting && tool !== "brush")) && "bg-primary/15 text-foreground",
             )}
           >
             <Ellipsis aria-hidden="true" />
@@ -193,6 +212,28 @@ export function CanvasTouchBar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top">
+          {(
+            [
+              ["eraser", <Eraser key="i" aria-hidden="true" />, tStage("toolEraser")],
+              ["fill", <PaintBucket key="i" aria-hidden="true" />, tStage("toolFill")],
+              ["picker", <Pipette key="i" aria-hidden="true" />, tStage("toolPicker")],
+            ] as const
+          ).map(([paintTool, icon, label]) => (
+            <DropdownMenuItem
+              key={paintTool}
+              className="min-h-11"
+              disabled={!hasCanvas || !canPlace}
+              data-bar-paint={paintTool}
+              onClick={() => {
+                onOpenSheet(null);
+                if (shapesOpen) onToggleShapes();
+                onToolChange(tool === paintTool ? "select" : paintTool);
+              }}
+            >
+              {icon}
+              {label}
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuItem
             className="min-h-11"
             onClick={() => {

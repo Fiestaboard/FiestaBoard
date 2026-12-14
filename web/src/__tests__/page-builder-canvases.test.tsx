@@ -162,6 +162,26 @@ function renderExisting() {
 
 const lastRenderCanvases = () => vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7];
 
+/**
+ * Paint one pixel on the canvas stage from the keyboard (canvas stage C): B arms
+ * the brush, an arrow shows the pixel cursor, Space paints there.
+ */
+async function paintOnStage() {
+  const stage = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]');
+    if (!found) throw new Error("no stage");
+    return found;
+  });
+  stage.focus();
+  fireEvent.keyDown(stage, { key: "b" });
+  await waitFor(() =>
+    expect(document.querySelector('[data-stage-tool="brush"]')).toHaveAttribute("aria-pressed", "true"),
+  );
+  fireEvent.keyDown(stage, { key: "ArrowRight" });
+  fireEvent.keyDown(stage, { key: " " });
+  fireEvent.keyUp(stage, { key: " " });
+}
+
 describe("PageBuilder — pixel canvases", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -209,7 +229,7 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: "Canvases" }));
       expect(screen.queryByRole("textbox", { name: "Template" })).not.toBeInTheDocument();
       fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "draft-sky" } });
-      await user.click(screen.getByRole("tab", { name: "Source" }));
+      await user.click(screen.getByRole("button", { name: "Source" }));
       expect(screen.getByRole("button", { name: "Save page" })).toBeEnabled();
       expect(screen.getByRole("switch", { name: "Mirror to board while editing" })).toBeInTheDocument();
       await user.click(textMode);
@@ -217,7 +237,7 @@ describe("PageBuilder — pixel canvases", () => {
       await user.click(screen.getByRole("button", { name: /^Rich$/ }));
       const retainedEditor = screen.getByRole("textbox", { name: "Template editor" });
       await user.click(screen.getByRole("button", { name: "Canvases" }));
-      expect(screen.getByRole("tab", { name: "Source" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("button", { name: "Source" })).toHaveAttribute("aria-expanded", "true");
       await user.click(textMode);
       expect(screen.getByRole("textbox", { name: "Template editor" })).toBe(retainedEditor);
       expect(retainedEditor).toHaveTextContent("Draft text");
@@ -379,6 +399,34 @@ describe("PageBuilder — pixel canvases", () => {
         await act(() => new Promise((r) => setTimeout(r, 400)));
         // Never adopted: the bound shape has no box, so its row says no position.
         expect(screen.queryByText(/x 5, y 1, 2 by 2/)).toBeNull();
+      });
+
+      // Canvas stage C (M7): a stroke drawn on the stage stays until the hub answers for it.
+      const pending = () =>
+        document.querySelector<HTMLElement>('[data-slot="canvas-stage-paint-overlay"]')?.dataset.pending ?? "0";
+
+      it("a stroke stays drawn while the hub answers an older request (request_seq)", async () => {
+        hubWithGeometry((seq) => seq - 1);
+        withShapes();
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        const calls = vi.mocked(api.renderTemplate).mock.calls.length;
+        await paintOnStage();
+        await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.length).toBeGreaterThan(calls));
+        await act(() => new Promise((r) => setTimeout(r, 400)));
+        expect(pending()).toBe("1");
+      });
+
+      it("the hub's answer for the stroke's request takes its place", async () => {
+        hubWithGeometry();
+        withShapes();
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }));
+        await paintOnStage();
+        await waitFor(() => expect(pending()).toBe("0"), { timeout: 5000 });
+        expect((lastRenderCanvases()?.[0]?.content?.pixels ?? []).join("")).toMatch(/[^.]/);
       });
 
       it("a stage drag is one step on the page's history, and Undo brings back the shape and its selection", async () => {
@@ -1079,7 +1127,7 @@ describe("PageBuilder — pixel canvases", () => {
       const user = userEvent.setup();
       renderExisting();
       await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
-      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await paintOnStage();
       await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
         timeout: 5000,
       });
@@ -1176,7 +1224,7 @@ describe("PageBuilder — pixel canvases", () => {
       renderExisting();
       const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
       await user.click(canvasesButton);
-      fireEvent.keyDown(await screen.findByTestId("pixel-pad"), { key: " " });
+      await paintOnStage();
       await waitFor(() => expect(lastRenderCanvases()?.[0]?.content?.pixels?.length ?? 0).toBeGreaterThan(0), {
         timeout: 5000,
       });
@@ -1201,7 +1249,7 @@ describe("PageBuilder — pixel canvases", () => {
         await user.click(canvasesButton);
         await user.click(await screen.findByRole("button", { name: "Increase Row" }));
         await waitFor(() => expect(lastRenderCanvases()?.[0]?.area.row).toBe(2), { timeout: 5000 });
-        fireEvent.keyDown(screen.getByTestId("pixel-pad"), { key: " " });
+        await paintOnStage();
         await waitFor(() => expect((lastRenderCanvases()?.[0]?.content?.pixels ?? []).join("")).toMatch(/[^.]/), {
           timeout: 5000,
         });
@@ -1258,7 +1306,7 @@ describe("PageBuilder — pixel canvases", () => {
         renderExisting();
         const canvasesButton = await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 });
         await user.click(canvasesButton);
-        await user.click(await screen.findByRole("tab", { name: "Source" }));
+        await user.click(await screen.findByRole("button", { name: "Source" }));
         await user.type(screen.getByLabelText("Source expression"), "{{{{a.b}}");
         await waitFor(() => expect(lastRenderCanvases()?.[0]?.source).toBe("{{a.b}}"), { timeout: 5000 });
 

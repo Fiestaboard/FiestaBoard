@@ -28,7 +28,22 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@fiestaboard/ui";
-import { Circle, Hand, Minus, MousePointer2, Plus, Redo2, Slash, Square, Type, Undo2 } from "lucide-react";
+import {
+  Brush,
+  Circle,
+  Eraser,
+  Hand,
+  Minus,
+  MousePointer2,
+  PaintBucket,
+  Pipette,
+  Plus,
+  Redo2,
+  Slash,
+  Square,
+  Type,
+  Undo2,
+} from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -44,11 +59,34 @@ import {
 import type { BoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
 import { shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canvas-placement";
+import {
+  type PaintChange,
+  PaintLoupe,
+  PaintOverlay,
+  type PaintSettings,
+  pixelRect,
+  useStagePaint,
+} from "@/components/canvas-editor/canvas-stage-paint";
 import { useTranslations } from "@/i18n/translations";
 import type { Canvas, CanvasArea, CanvasGeometry, CanvasShape, StageRect, StageShape } from "@/lib/api";
 import { areaEdit } from "@/lib/canvas-area-edit";
-import { DEFAULT_DRAW_COLORS, defaultDrawnShape, type DrawKind, drawnShape, type Point } from "@/lib/canvas-draw";
-import { canvasPlacement, cellPitch, clampArea, type PixelBoard } from "@/lib/canvas-editing";
+import {
+  DEFAULT_DRAW_COLORS,
+  defaultDrawnShape,
+  type DrawKind,
+  drawnShape,
+  pixelAt,
+  type Point,
+} from "@/lib/canvas-draw";
+import {
+  canvasPlacement,
+  cellPitch,
+  clampArea,
+  MAX_PALETTE_COLORS,
+  MAX_PIXELS,
+  type PixelBoard,
+} from "@/lib/canvas-editing";
+import { isPaintTool, type PaintTool } from "@/lib/canvas-paint";
 import {
   areaFromDrag,
   movesOrigin,
@@ -93,13 +131,28 @@ export interface StageState {
   shapeIndex?: number | null;
 }
 
-export type StageTool = "select" | "pan" | DrawKind | "text";
+export type StageTool = "select" | "pan" | DrawKind | "text" | PaintTool;
 
 /** The tools that put something new on the active canvas (B): they need a canvas whose shapes can be edited. */
 export const PLACING_TOOLS: readonly StageTool[] = ["rect", "ellipse", "line", "text"];
 const isPlacing = (tool: StageTool): tool is DrawKind | "text" => PLACING_TOOLS.includes(tool);
-/** A tool's letter (5.11): V, R, O, L, T, H. */
-const TOOL_KEYS: Record<string, StageTool> = { v: "select", r: "rect", o: "ellipse", l: "line", t: "text", h: "pan" };
+/** A tool's letter (5.11): V, R, O, L, T, B, E, G, I, H. */
+const TOOL_KEYS: Record<string, StageTool> = {
+  v: "select",
+  r: "rect",
+  o: "ellipse",
+  l: "line",
+  t: "text",
+  b: "brush",
+  e: "eraser",
+  g: "fill",
+  i: "picker",
+  h: "pan",
+};
+/** Tools that need a canvas whose own content can be edited (not a source or mismatched one, M11). */
+const needsEditable = (tool: StageTool) => isPlacing(tool) || isPaintTool(tool);
+/** The brush before the host says otherwise (tests; a host without a paint panel). */
+const DEFAULT_PAINT: PaintSettings = { color: "#ff0000", size: 1 };
 
 export interface StageChangeOptions {
   /** Changes with the same key are one undo step (a drag, a burst of arrow keys). */
@@ -265,6 +318,9 @@ export interface CanvasStageProps {
   onStagePress?: () => void;
   /** B (3.16): shown on the active canvas while it is empty (no shapes, no pixels): its quick starts. */
   emptyCanvasStarts?: ReactNode;
+  /** C: the brush's colour and size (the paint panel's or palette sheet's), and how to change them. */
+  paint?: PaintSettings;
+  onPaintChange?: (change: PaintChange) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -329,6 +385,8 @@ export function CanvasStage({
   editingTextIndex = null,
   onStagePress,
   emptyCanvasStarts,
+  paint = DEFAULT_PAINT,
+  onPaintChange,
   className,
   style,
 }: CanvasStageProps) {
@@ -449,7 +507,7 @@ export function CanvasStage({
   };
   // A tool armed on a canvas that can't take shapes (another one made active) goes back to Select.
   useEffect(() => {
-    if (isPlacing(tool) && !canPlace) onToolChange("select");
+    if (needsEditable(tool) && !canPlace) onToolChange("select");
   }, [tool, canPlace, onToolChange]);
   // The last colour used for each kind this session: what the selected shape of that kind wears.
   const lastColors = useRef<Partial<Record<DrawKind | "text", string>>>({});
@@ -466,6 +524,54 @@ export function CanvasStage({
   // Level 1's walk (5.11): null is the canvas itself, a number one of its shapes;
   // undefined before the first arrow (which lands on the canvas).
   const [walk, setWalk] = useState<number | null | undefined>(undefined);
+  // ── Painting (C): Brush, Eraser, Fill, Pick colour on the active canvas ───
+  const frameRef = useRef<HTMLDivElement>(null);
+  const painter = useStagePaint({
+    active,
+    canvases,
+    map,
+    canPaint: canPlace,
+    tool,
+    paint,
+    onPaintChange,
+    onToolChange,
+    onCanvasesChange,
+    geometryFresh,
+    shapes,
+  });
+  // A paint tool armed: the canvas's and the shape's handles go, so a touch near an edge
+  // paints instead of catching a handle (their 44 px targets reach over the canvas).
+  const paintArmed = painter.armed;
+  useEffect(() => {
+    if (!paintArmed || (!state.selected && state.shapeIndex == null)) return;
+    onStateChange({ ...state, selected: false, shapeIndex: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the tool is armed
+  }, [paintArmed]);
+  // Space held on the stage: a drag pans (never paints), and the key never scrolls the page.
+  const spaceRef = useRef(false);
+  // The keyboard pixel cursor stays in view: the stage scrolls to it (never zooms).
+  const cursorPixel = painter.cursor;
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const layer = layerRef.current;
+    if (!cursorPixel || !map || !viewport || !layer) return;
+    const r = pixelRect(map, cursorPixel, zRef.current);
+    const v = viewport.getBoundingClientRect();
+    const l = layer.getBoundingClientRect();
+    const margin = 24;
+    const left = l.left + r.x;
+    const top = l.top + r.y;
+    if (left < v.left + margin) viewport.scrollLeft -= v.left + margin - left;
+    else if (left + r.w > v.right - margin) viewport.scrollLeft += left + r.w - (v.right - margin);
+    if (top < v.top + margin) viewport.scrollTop -= v.top + margin - top;
+    else if (top + r.h > v.bottom - margin) viewport.scrollTop += top + r.h - (v.bottom - margin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the cursor moves
+  }, [cursorPixel?.x, cursorPixel?.y]);
+  /** A client point relative to the stage's frame (where the loupe is placed). */
+  const framePoint = (clientX: number, clientY: number) => {
+    const rect = frameRef.current?.getBoundingClientRect();
+    return { clientX: clientX - (rect?.left ?? 0), clientY: clientY - (rect?.top ?? 0) };
+  };
 
   /** The bound fields of *shape* replaced by their values today (the hub's), so a drag can work from them. */
   const withResolved = (index: number, shape: CanvasShape, fields: readonly string[]): CanvasShape => {
@@ -714,7 +820,11 @@ export function CanvasStage({
     : shapeIndex !== null
       ? (shapes.find((entry) => entry.index === shapeIndex && entry.box)?.box ?? null)
       : null;
+  const paintAt = painter.armed ? painter.readoutAt : null;
+  const paintColor = painter.readoutColor;
   const readout = useMemo(() => {
+    // Painting: "x 105 y 6 · #ef5350" for the pixel under the pointer, finger or cursor (3.13).
+    if (paintAt) return t("paintReadout", { x: paintAt.x, y: paintAt.y, color: paintColor ?? t("paintTransparent") });
     // A draw: "Rectangle · x 4 y 2 · 12 × 6".
     if (drawing && drawingBox)
       return `${tEditor(`shapeTypes.${drawing.type}`)} · ${tShapes("readout", { x: drawingBox.x, y: drawingBox.y, w: drawingBox.w, h: drawingBox.h })}`;
@@ -774,9 +884,28 @@ export function CanvasStage({
     tEditor,
     drawing,
     drawingBox,
+    paintAt,
+    paintColor,
   ]);
 
   const [itemAnnouncement, setItemAnnouncement] = useState<{ text: string; n: number } | null>(null);
+  // The keyboard pixel cursor's place and colour, and a Space run's count, are spoken (5.11).
+  const cursorX = painter.cursor?.x;
+  const cursorY = painter.cursor?.y;
+  useEffect(() => {
+    if (cursorX === undefined || cursorY === undefined) return;
+    const color = painter.grid?.[cursorY]?.[cursorX] ?? null;
+    setItemAnnouncement((p) => ({
+      text: t("paintCursor", { x: cursorX, y: cursorY, color: color ?? t("paintTransparent") }),
+      n: (p?.n ?? 0) + 1,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spoken when the cursor moves
+  }, [cursorX, cursorY]);
+  const runDone = painter.runDone;
+  useEffect(() => {
+    if (!runDone) return;
+    setItemAnnouncement((p) => ({ text: t("paintRun", { count: runDone.count }), n: (p?.n ?? 0) + 1 }));
+  }, [runDone, t]);
   // Whichever changed last is spoken: a walk's item, or the readout after it (an item
   // announced once never masks the readouts that follow, A1 nit 19).
   const spoken = useRef<{ readout: string; item: typeof itemAnnouncement }>({ readout: "", item: null });
@@ -831,19 +960,22 @@ export function CanvasStage({
       pressRef.current = null;
       setDrag(null);
       setShapeDrag(null);
-      // A pinch during a draw cancels it (no shape, no step).
+      // A pinch during a draw cancels it (no shape, no step); a stroke too (no pixels, no step).
       setPlace(null);
+      painter.cancel();
       return;
     }
     // A text being typed is committed before anything else happens on the stage.
     onStagePress?.();
     // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
     const chipHit = (e.target as HTMLElement).closest<HTMLElement>("[data-stage-chip]");
-    const throughChip = !!chipHit && isPlacing(tool) && chipHit.dataset.stageChip === active?.id;
+    // With a tool that draws or paints, the active canvas's own chip doesn't take the press:
+    // it sits over the canvas's top-left pixels (B; C).
+    const throughChip = !!chipHit && needsEditable(tool) && chipHit.dataset.stageChip === active?.id;
     if (!throughChip && (e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const viewport = viewportRef.current;
-    if (tool === "pan" && viewport) {
+    if ((tool === "pan" || spaceRef.current) && viewport) {
       panRef.current = {
         pointerId: e.pointerId,
         cx: e.clientX,
@@ -863,6 +995,18 @@ export function CanvasStage({
       ShapeHandle | undefined;
     const sx = px * z;
     const sy = py * z;
+    // C: with a paint tool armed, a press inside the active canvas paints there (a tap paints
+    // one pixel: no threshold); a press outside it does what it always did.
+    if (painter.armed && map && active && hit === active.id) {
+      if (!state.activated) onStateChange({ ...state, activated: true });
+      const taken = painter.press(e.pointerId, pixelAt(map, px, py), {
+        shift: e.shiftKey,
+        alt: e.altKey,
+        touch: e.pointerType !== "mouse",
+        ...framePoint(e.clientX, e.clientY),
+      });
+      if (taken) return;
+    }
     // B: with a placing tool armed, a press inside the active canvas starts a shape (or
     // places text); a press outside it does what it always did (A1 / A2).
     if (isPlacing(tool) && active && map && canPlace && hit === active.id) {
@@ -962,6 +1106,10 @@ export function CanvasStage({
       viewport.scrollTop = pan.top - (e.clientY - pan.cy);
       return;
     }
+    if (map && (painter.stroking || painter.armed)) {
+      const { px, py } = panelPoint(e.clientX, e.clientY);
+      if (painter.move(e.pointerId, pixelAt(map, px, py), framePoint(e.clientX, e.clientY))) return;
+    }
     const placing = placeRef.current;
     if (placing && placing.pointerId === e.pointerId && map) {
       if (placing.kind === "text") return;
@@ -1038,6 +1186,7 @@ export function CanvasStage({
       return;
     }
     autoScrollRef.current = { dx: 0, dy: 0, x: 0, y: 0 };
+    if (painter.end(e.pointerId, cancelled)) return;
     const placing = placeRef.current;
     if (placing && placing.pointerId === e.pointerId) {
       setPlace(null);
@@ -1136,7 +1285,15 @@ export function CanvasStage({
   // ── Keyboard (5.11, as far as A1 reaches) ─────────────────────────────────
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.ctrlKey || e.metaKey) return; // Ctrl/⌘ + − 0 stay the browser's; Ctrl+Z is the host's.
+    if (e.key === " ") spaceRef.current = true;
+    // A paint tool armed: [ ] size, arrows move the pixel cursor, Space paints, X erases (5.11).
+    if (!e.altKey && painter.keyDown(e)) return;
     const key = e.key;
+    // Space is the stage's (Space+drag pans): the focused stage never pages down.
+    if (key === " ") {
+      e.preventDefault();
+      return;
+    }
     const handled = () => {
       e.preventDefault();
       e.stopPropagation();
@@ -1145,7 +1302,7 @@ export function CanvasStage({
       handled();
       setHint(null);
       if (place) setPlace(null);
-      else if (isPlacing(tool)) onToolChange("select");
+      else if (needsEditable(tool)) onToolChange("select");
       else if (shapeDrag) setShapeDrag(null);
       else if (drag) setDrag(null);
       else if (shapeIndex !== null) {
@@ -1162,7 +1319,7 @@ export function CanvasStage({
     const letter = !e.altKey && key.length === 1 ? TOOL_KEYS[key.toLowerCase()] : undefined;
     if (letter) {
       handled();
-      if (!isPlacing(letter) || canPlace) onToolChange(letter);
+      if (!needsEditable(letter) || canPlace) onToolChange(letter);
       return;
     }
     // A placing tool armed: Enter places at the keyboard cursor, then the shape is selected.
@@ -1560,9 +1717,12 @@ export function CanvasStage({
         }}
         className={cn(
           "absolute h-6 rounded-md px-2 font-mono text-[11px] leading-none",
-          // With a placing tool armed the active canvas's chip lets presses through: a draw or a
-          // text near its top-left corner lands on the canvas, not on the chip (B; FABLE-2708 nit 1).
-          isActive && isPlacing(tool) ? "pointer-events-none" : "pointer-events-auto",
+          // With a placing or paint tool armed the active canvas's chip lets presses through: a draw,
+          // a text or a stroke near its top-left corner lands on the canvas, not on the chip (B; C).
+          isActive && needsEditable(tool) ? "pointer-events-none" : "pointer-events-auto",
+          // C: painting near the top-left of a canvas at the board's top edge, the chip inside it
+          // fades so the pixels under it show.
+          isActive && insideTop && painter.armed && "opacity-40",
           // A finger's 44 px target around a small chip.
           "pointer-coarse:h-11 pointer-coarse:bg-transparent pointer-coarse:px-1 pointer-coarse:shadow-none",
           isActive ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-background/80 text-foreground",
@@ -1649,7 +1809,7 @@ export function CanvasStage({
             onKeyDown={(e) => {
               if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
               const letter = TOOL_KEYS[e.key.toLowerCase()];
-              if (!letter || (isPlacing(letter) && !canPlace)) return;
+              if (!letter || (needsEditable(letter) && !canPlace)) return;
               e.preventDefault();
               onToolChange(letter);
             }}
@@ -1661,10 +1821,14 @@ export function CanvasStage({
                 ["ellipse", <Circle key="i" aria-hidden="true" />, t("toolEllipse"), "O"],
                 ["line", <Slash key="i" aria-hidden="true" />, t("toolLine"), "L"],
                 ["text", <Type key="i" aria-hidden="true" />, t("toolText"), "T"],
+                ["brush", <Brush key="i" aria-hidden="true" />, t("toolBrush"), "B"],
+                ["eraser", <Eraser key="i" aria-hidden="true" />, t("toolEraser"), "E"],
+                ["fill", <PaintBucket key="i" aria-hidden="true" />, t("toolFill"), "G"],
+                ["picker", <Pipette key="i" aria-hidden="true" />, t("toolPicker"), "I"],
                 ["pan", <Hand key="i" aria-hidden="true" />, t("toolPan"), "H"],
               ] as const
             ).map(([value, icon, label, keyName]) => {
-              const blocked = isPlacing(value) && !canPlace;
+              const blocked = needsEditable(value) && !canPlace;
               return (
                 <Tooltip key={value}>
                   <TooltipTrigger asChild>
@@ -1673,7 +1837,11 @@ export function CanvasStage({
                       <Toggle
                         size="sm"
                         pressed={tool === value}
-                        onPressedChange={() => onToolChange(value)}
+                        onPressedChange={() => {
+                          onToolChange(value);
+                          // Armed to paint: the stage takes focus, so its keys (arrows, Space, [ ]) work.
+                          if (isPaintTool(value)) viewportRef.current?.focus();
+                        }}
                         aria-keyshortcuts={keyName}
                         // "Text" is also the Text | Canvases switch: the tool says it's a tool.
                         aria-label={value === "text" ? t("toolTextLabel") : undefined}
@@ -1744,7 +1912,11 @@ export function CanvasStage({
           </Box>
         </TooltipProvider>
       )}
-      <Box className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[#111]">
+      <Box
+        ref={frameRef}
+        data-slot="canvas-stage-frame"
+        className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[#111]"
+      >
         <Box
           ref={viewportRef}
           data-slot="canvas-stage-viewport"
@@ -1754,6 +1926,15 @@ export function CanvasStage({
           aria-label={t("label")}
           aria-describedby={`${readoutId}-hint`}
           onKeyDown={onKeyDown}
+          onKeyUp={(e) => {
+            if (e.key === " ") spaceRef.current = false;
+            painter.keyUp(e);
+          }}
+          onBlur={() => {
+            spaceRef.current = false;
+            painter.blur();
+          }}
+          onPointerLeave={painter.leave}
           onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
           className="absolute inset-0 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           style={{ touchAction: "none", overscrollBehavior: "contain" }}
@@ -1779,6 +1960,31 @@ export function CanvasStage({
                 </Box>
                 {/* Dim, outlines, grid and ghost: clipped to the board. */}
                 <Box aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {/* C (M7): what was painted, drawn at once, until the hub's render takes its place. */}
+                  {map && active && painter.pending.length > 0 && (
+                    <PaintOverlay map={map} zoom={z} pending={painter.pending} board={board} />
+                  )}
+                  {map &&
+                    painter.armed &&
+                    (painter.hover ?? painter.cursor) &&
+                    (() => {
+                      const at = (painter.hover ?? painter.cursor)!;
+                      const r = pixelRect(map, at, z);
+                      return (
+                        <Box
+                          data-slot="canvas-stage-paint-cursor"
+                          data-pixel={`${at.x},${at.y}`}
+                          className="absolute z-10 outline-2 outline-white"
+                          style={{
+                            left: r.x,
+                            top: r.y,
+                            width: r.w,
+                            height: r.h,
+                            boxShadow: "0 0 0 1px rgba(0,0,0,0.8)",
+                          }}
+                        />
+                      );
+                    })()}
                   {showGrid && (
                     <Box
                       data-slot="canvas-stage-cell-grid"
@@ -2023,6 +2229,31 @@ export function CanvasStage({
           <Box className="absolute right-2 bottom-12 z-20" data-slot="canvas-stage-prompt">
             {overlayPrompt}
           </Box>
+        )}
+        {painter.loupe && painter.grid && size && (
+          <PaintLoupe
+            grid={painter.grid}
+            at={painter.loupe.at}
+            x={painter.loupe.clientX}
+            y={painter.loupe.clientY}
+            bounds={viewportSize}
+            label={t("loupeReadout", { x: painter.loupe.at.x, y: painter.loupe.at.y })}
+          />
+        )}
+        {painter.message && (
+          <Text
+            key={painter.message.n}
+            role="alert"
+            size="xs"
+            data-slot="canvas-stage-paint-error"
+            className="pointer-events-none absolute top-14 left-1/2 z-20 max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-md bg-destructive px-2 py-1 text-white shadow-sm"
+          >
+            {painter.message.kind === "tooManyColors"
+              ? tEditor("tooManyColors", { max: MAX_PALETTE_COLORS })
+              : painter.message.kind === "pastLimit"
+                ? t("paintPastLimit", { max: MAX_PIXELS })
+                : t("nothingToPick")}
+          </Text>
         )}
         {readout && (
           <Text

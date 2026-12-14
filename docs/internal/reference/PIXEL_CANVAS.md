@@ -120,10 +120,13 @@ draws bitmap pixels with the same dot look. Core does all canvas rasterisation; 
 
 ## 5. Web editor
 
-Page builder, LED boards only: "Add canvas" creates a canvas over a dragged cell region; canvases show as labelled
-outlines over the template grid; the canvas panel has tabs **Draw** (pixel pad: brush, eraser, fill, picker, any
-colour; writes `content.pixels`/`palette`), **Shapes** (list editor with JSON fallback; fields accept `{{…}}` with
-the variable picker), **Source** (plugin variables with `format: canvas`), plus area/bleed/scale/text-mode controls.
+Page builder, LED boards only: the live board is the canvas stage (canvas stage A1–C). Canvases are placed and sized
+on it in whole cells; shapes are selected, moved, resized and drawn on it, with Layers and an inspector beside it
+(fields accept `{{…}}` through ƒ and the variable picker); text and variables are placed with the Text tool; and
+pixels are painted on it with Brush, Eraser, Fill and Pick colour (writes `content.pixels`/`palette`; only the
+first 128 columns and rows can be painted, so a canvas wider than 128 pixels keeps no `size`). The canvas panel
+keeps a **Source** section (plugin variables with `format: canvas`, and the shapes' JSON) plus
+area/bleed/scale/text-mode controls.
 Raw template view shows `{canvas:<id>}` on the canvas's first row as a read-only marker. Preview via the server batch
 preview (layers). Non-LED boards: canvas UI hidden; a page with canvases shows a notice.
 
@@ -214,8 +217,10 @@ split-flap TVs, free (non-cell) placement.
 
 ## 12. What core PR 4 implements — web editor
 
-- **Where.** `web/src/components/canvas-editor/` (`CanvasesPanel`, `CanvasAreaPicker`, `CanvasDrawTab` +
-  `PixelPad`, `CanvasShapesEditor`, `CanvasSourcePicker`) and `web/src/lib/canvas-editing.ts` (placement mirror of
+- **Where.** `web/src/components/canvas-editor/` (`CanvasesPanel`, `CanvasStage` and its paint layer
+  `canvas-stage-paint`, `CanvasPaintPanel`, `CanvasShapesEditor`, `CanvasSourcePicker`; the area picker, Draw tab
+  and `PixelPad` were replaced by the stage in canvas stage A1–C), `web/src/lib/canvas-paint.ts` (brush, fill,
+  pick, commit) and `web/src/lib/canvas-editing.ts` (placement mirror of
   `canvas_placement`, pixel grid ⇄ `pixels` + `palette`, flood fill, canvas-source variables). The page builder
   shows the panel only when its preview board's model is an LED pixel matrix (`pixelBoardOf`); on any other board
   a page with canvases shows a notice, and the canvases are kept and saved unchanged.
