@@ -510,3 +510,21 @@ test.describe("phone zoom pill under reduced motion", () => {
     });
   }
 });
+
+// #2707 CI: the opening zoom was worked out from the stage's first measured height and
+// never again (height changes are ignored so the phone's sheet can't re-zoom). A stage
+// that settles taller before anyone touches it must still open at Fit.
+for (const motion of ["reduce", "no-preference"] as const) {
+  test(`1440px, ${motion} motion: a stage that grows taller before any touch opens at Fit`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await openStage(page, 1440, 560);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Fit for the stage as it is once the window's new height has settled: at least 4×.
+    const fit = async () => {
+      const v = await box(page, '[data-slot="canvas-stage-viewport"]');
+      return Math.floor(Math.min((v.width - 48) / 192, (v.height - 48) / 108));
+    };
+    await expect.poll(fit).toBeGreaterThanOrEqual(4);
+    await expect(page.locator('[data-slot="canvas-stage"]')).toHaveAttribute("data-zoom", String(await fit()));
+  });
+}
