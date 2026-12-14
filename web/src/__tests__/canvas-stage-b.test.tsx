@@ -368,6 +368,14 @@ describe("an empty canvas's quick starts on the stage (3.16)", () => {
     render(<Stage initial={[canvas([])]} starts={<button type="button">Rectangle</button>} />);
     expect(starts()).not.toBeNull();
   });
+  it("leaves the canvas itself free to click (they sit beside it)", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([])]} onState={onState} starts={<button type="button">Rectangle</button>} />);
+    const el = starts() as HTMLElement;
+    // canvas1's panel rect is y 24–79 (×4: 96–316): the starts begin under it.
+    expect(parseFloat(el.style.top)).toBeGreaterThanOrEqual(316);
+  });
+
   it("hides them once the canvas has a shape", () => {
     render(<Stage initial={[canvas([BAR])]} starts={<button type="button">Rectangle</button>} />);
     expect(starts()).toBeNull();

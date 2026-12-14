@@ -1883,10 +1883,18 @@ export function CanvasStage({
                     activeRect && (
                       <Box
                         data-slot="canvas-stage-empty-starts"
-                        className="pointer-events-auto absolute flex max-w-[90%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-lg bg-background/95 p-2 shadow-md"
+                        // Beside the canvas, not on it: a click on the canvas still selects it. Under it
+                        // when the board has room there, else over its top edge.
+                        className={cn(
+                          "pointer-events-auto absolute flex w-max max-w-[90%] -translate-x-1/2 flex-col items-center gap-1.5 rounded-lg bg-background/95 p-2 shadow-md",
+                          (activeRect.y + activeRect.h) * z + 96 > boardH && "-translate-y-full",
+                        )}
                         style={{
                           left: (activeRect.x + activeRect.w / 2) * z,
-                          top: (activeRect.y + activeRect.h / 2) * z,
+                          top:
+                            (activeRect.y + activeRect.h) * z + 96 > boardH
+                              ? activeRect.y * z - 8
+                              : (activeRect.y + activeRect.h) * z + 8,
                         }}
                         onPointerDown={(e) => e.stopPropagation()}
                       >
