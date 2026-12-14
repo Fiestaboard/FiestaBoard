@@ -244,6 +244,16 @@ describe("drawing by dragging", () => {
     expect(shapesOf(last(spy))[0]).toMatchObject({ type: "rect", x: 1, y: 1 });
   });
 
+  it("Esc during a draw keeps focus on the stage", () => {
+    render(<Stage initial={[canvas([BAR])]} tool="rect" />);
+    act(() => viewport().focus());
+    down(at(4, 2));
+    move(at(15, 7));
+    fireEvent.keyDown(viewport(), { key: "Escape" });
+    up(at(15, 7));
+    expect(document.activeElement).toBe(viewport());
+  });
+
   it("a press outside the active canvas does not draw", () => {
     const spy = vi.fn();
     render(<Stage initial={[canvas([BAR])]} spy={spy} tool="rect" />);
