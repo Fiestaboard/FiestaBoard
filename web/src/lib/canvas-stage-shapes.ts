@@ -186,19 +186,18 @@ function textBounds(v: ShapeValues): StageRect | null {
   let box: StageRect | null = null;
   for (const { left, top, line, width } of textLines(v)) {
     if (!line) continue;
-    const cell = { x: left, y: top, w: width, h: f.glyphHeight };
-    box = box
-      ? (() => {
-          const x = Math.min(box!.x, cell.x);
-          const y = Math.min(box!.y, cell.y);
-          return {
-            x,
-            y,
-            w: Math.max(box!.x + box!.w, cell.x + cell.w) - x,
-            h: Math.max(box!.y + box!.h, cell.y + cell.h) - y,
-          };
-        })()
-      : cell;
+    if (!box) {
+      box = { x: left, y: top, w: width, h: f.glyphHeight };
+      continue;
+    }
+    const x = Math.min(box.x, left);
+    const y = Math.min(box.y, top);
+    box = {
+      x,
+      y,
+      w: Math.max(box.x + box.w, left + width) - x,
+      h: Math.max(box.y + box.h, top + f.glyphHeight) - y,
+    };
   }
   if (box) return box;
   const [{ left, top }] = textLines({ ...v, text: " " });

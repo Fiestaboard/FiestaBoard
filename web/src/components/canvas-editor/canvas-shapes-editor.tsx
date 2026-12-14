@@ -25,7 +25,7 @@ import {
   Textarea,
 } from "@fiestaboard/ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, type Ref, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react";
 
 import { type FieldKind, type FieldProblem, shapeFieldProblem } from "@/components/canvas-editor/canvas-field-checks";
 import { VariableAutocompleteTextarea } from "@/components/variable-autocomplete-textarea";
@@ -200,6 +200,7 @@ export function ShapeField({
   onChange,
   addon,
   inputRef,
+  onKeyDown,
 }: {
   name: string;
   kind: FieldKind;
@@ -212,6 +213,8 @@ export function ShapeField({
   /** Beside the label (the inspector's ƒ). */
   addon?: ReactNode;
   inputRef?: Ref<HTMLTextAreaElement>;
+  /** Keys the field's suggestions didn't take (B: a canvas text's Enter, Esc and `{`). */
+  onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
 }) {
   const t = useTranslations("canvasEditor");
   const id = useId();
@@ -244,6 +247,7 @@ export function ShapeField({
         expressionOnly
         ariaInvalid={!!sentence}
         ariaDescribedBy={sentence ? sentenceId : undefined}
+        onKeyDown={onKeyDown}
         onChange={(next) => {
           const single = next.replace(/\n/g, "");
           setDraft(single);

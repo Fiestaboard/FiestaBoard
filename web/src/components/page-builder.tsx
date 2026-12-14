@@ -968,6 +968,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   } | null>(null);
   const [boundPrompt, setBoundPrompt] = useState<BoundPrompt | null>(null);
   const [editTextSignal, setEditTextSignal] = useState(0);
+  // Canvas stage B: the text being typed (placed by the Text tool, or a double-click on a
+  // text). Placing it and typing up to the commit is one undo step (its key); a text placed
+  // and committed empty is taken away with its step. The picker can open straight after
+  // placing (the Variable quick start).
+  const [textEdit, setTextEdit] = useState<{
+    canvasId: string;
+    index: number;
+    key: string;
+    placed: boolean;
+  } | null>(null);
+  const textEditRef = useRef(textEdit);
+  const textSeq = useRef(0);
+  const [textPickerSignal, setTextPickerSignal] = useState(0);
+  const pickerOnPlace = useRef(false);
+  // Phone (B): the three-item Shapes row, and the variable list that takes the keyboard's place.
+  const [shapesRow, setShapesRow] = useState(false);
+  const [textVariables, setTextVariables] = useState<"none" | "list" | "search">("none");
   // Phone (A2): the Layers sheet, and the inspector's More (every field, at the 40% cap).
   const [layersSheet, setLayersSheet] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
@@ -3382,6 +3399,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     const before = canvasesRef.current;
     if (next === before) return;
     let { key, burstMs } = options;
+    // B: while a text is being typed, everything up to its commit is the one step it began.
+    if (!key && textEditRef.current) {
+      key = textEditRef.current.key;
+      burstMs = undefined;
+    }
     // A field's burst of typing is one step (the 600 ms rule).
     const focused = typeof document === "undefined" ? null : document.activeElement;
     if (!key && focused && isTypingField(focused)) {
@@ -4749,6 +4771,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       geometry={canvasGeometry?.byId}
       editTextSignal={editTextSignal}
       shapesOnStage={canvasBarShown}
+      textEditIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
+      onTextCommit={() => commitTextEdit()}
+      textPickerSignal={textPickerSignal}
+      onQuickStart={(start) => quickStart(start)}
     />
   ) : null;
   const stageCanvas = canvases.find((c) => c.id === stage.activeId) ?? null;
@@ -4797,6 +4823,99 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         document.querySelector<HTMLElement>('[aria-label="Template editor"]')
       )?.focus(),
     );
+  };
+  // ── Canvas stage B: text on the stage ───────────────────────────────────
+  const startTextEdit = (next: { canvasId: string; index: number; key: string; placed: boolean }) => {
+    textEditRef.current = next;
+    setTextEdit(next);
+  };
+  /**
+   * The Text tool's click: an empty text at that pixel, selected, its Text field focused
+   * (desktop) or the phone's input row up. One step with the typing that follows.
+   */
+  const placeText = (canvasId: string, at: { x: number; y: number }, color: string) => {
+    const canvas = canvasesRef.current.find((c) => c.id === canvasId);
+    if (!canvas || canvas.source?.trim()) return;
+    const content = canvas.content ?? {};
+    const index = (content.shapes ?? []).length;
+    const key = `text:${++textSeq.current}`;
+    const shape: CanvasShape = { type: "text", x: at.x, y: at.y, text: "", color };
+    textEditRef.current = null;
+    commitCanvases(
+      canvasesRef.current.map((c) =>
+        c.id === canvasId ? { ...c, content: { ...content, shapes: [...(content.shapes ?? []), shape] } } : c,
+      ),
+      { key },
+    );
+    setStage({ activeId: canvasId, selected: false, activated: true, shapeIndex: index });
+    setStageTool("select");
+    setShapesRow(false);
+    startTextEdit({ canvasId, index, key, placed: true });
+    keepInspectorExpanded.current = true;
+    setEditTextSignal((n) => n + 1);
+    if (pickerOnPlace.current) {
+      pickerOnPlace.current = false;
+      if (canvasBarShown) setTextVariables("list");
+      else requestAnimationFrame(() => setTextPickerSignal((n) => n + 1));
+    }
+  };
+  /** A double-click (or quick second tap) on a text: type into it, one step until the commit. */
+  const editStageText = (index: number) => {
+    const id = stageRef.current.activeId;
+    if (!id) return;
+    setStage((current) => ({ ...current, selected: false, shapeIndex: index }));
+    startTextEdit({ canvasId: id, index, key: `text:${++textSeq.current}`, placed: false });
+    keepInspectorExpanded.current = true;
+    setInspectorExpanded(true);
+    setEditTextSignal((n) => n + 1);
+  };
+  /**
+   * Enter, Done, Esc or a press elsewhere: the text is kept, selected, and focus goes to
+   * the stage. One placed and left empty goes with its step (no shape, no step).
+   */
+  const commitTextEdit = (focus: "stage" | "none" = "stage") => {
+    const session = textEditRef.current;
+    if (!session) return;
+    textEditRef.current = null;
+    setTextEdit(null);
+    setTextVariables("none");
+    const canvas = canvasesRef.current.find((c) => c.id === session.canvasId);
+    const shape = canvas?.content?.shapes?.[session.index];
+    if (shape?.type === "text" && shape.text === "") {
+      const restored = session.placed ? canvasHistory.discard(session.key) : null;
+      if (restored) {
+        canvasesRef.current = restored.canvases;
+        setCanvases(restored.canvases);
+        setStage((current) => ({
+          ...current,
+          selected: restored.selection.selected,
+          shapeIndex: restored.selection.shapeIndex ?? null,
+        }));
+      } else if (canvas?.content?.shapes) {
+        // An existing text emptied: it goes, in the step its editing began.
+        textEditRef.current = session;
+        const shapes = canvas.content.shapes.filter((_, i) => i !== session.index);
+        commitCanvases(
+          canvasesRef.current.map((c) => (c.id === canvas.id ? { ...c, content: { ...c.content, shapes } } : c)),
+        );
+        textEditRef.current = null;
+        setStage((current) => ({ ...current, shapeIndex: null }));
+      }
+    }
+    if (focus === "stage") requestAnimationFrame(() => focusStage());
+  };
+  /** Quick starts (3.16): arm a tool and put focus on the stage; Variable arms Text and opens the picker once it lands. */
+  const quickStart = (start: "rect" | "text" | "variable" | "brush") => {
+    if (start === "brush") {
+      const panel = canvasesPanelRef.current;
+      if (canvasBarShown) openInterim("draw", "brush");
+      panel?.showTab("draw");
+      panel?.selectTool("brush");
+      return;
+    }
+    pickerOnPlace.current = start === "variable";
+    setStageTool(start === "rect" ? "rect" : "text");
+    requestAnimationFrame(() => focusStage());
   };
   /** The Unbind prompt's answers: write the number (one step), or leave the formula. Focus goes back to the stage. */
   const unbindPrompt = () => {
@@ -4867,12 +4986,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         matchGhostId={matchPendingId}
         geometry={canvasGeometry?.byId}
         geometryFresh={!!canvasGeometry && canvasGeometry.canvases === canvases}
-        onEditShapeText={(index) => {
-          setStage((current) => ({ ...current, selected: false, shapeIndex: index }));
-          keepInspectorExpanded.current = true;
-          setInspectorExpanded(true);
-          setEditTextSignal((n) => n + 1);
-        }}
+        onEditShapeText={editStageText}
+        onPlaceText={placeText}
+        editingTextIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
+        onStagePress={() => commitTextEdit("none")}
         // The prompt remembers the canvases it asked about: a change since makes it stale.
         onBoundPrompt={(prompt) => setBoundPrompt({ ...prompt, base: canvasesRef.current })}
         boundPrompt={boundPrompt}

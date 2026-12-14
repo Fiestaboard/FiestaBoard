@@ -7,9 +7,10 @@
 // dashed outlines. A canvas moves and resizes here in whole board cells; a
 // top or left edge drag keeps its content where it is on the board (R4).
 //
-// Shapes, drawing, text and painting are not on the stage yet (A2, B, C):
-// their editors stay where they were, reached from the panel or the phone's
-// full-height sheets (R2).
+// Shapes are selected, moved and resized here (A2); Rectangle, Ellipse and
+// Line draw by dragging and Text places words and variables where they will
+// show (B). Painting is not on the stage yet (C): the pad stays where it was,
+// reached from the panel or the phone's full-height sheet (R2).
 
 import {
   Box,
@@ -27,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@fiestaboard/ui";
-import { Hand, Minus, MousePointer2, Plus, Redo2, Undo2 } from "lucide-react";
+import { Circle, Hand, Minus, MousePointer2, Plus, Redo2, Slash, Square, Type, Undo2 } from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -46,6 +47,7 @@ import { type CanvasBoardLine, textCells } from "@/components/canvas-editor/canv
 import { useTranslations } from "@/i18n/translations";
 import type { Canvas, CanvasArea, CanvasGeometry, CanvasShape, StageRect, StageShape } from "@/lib/api";
 import { areaEdit } from "@/lib/canvas-area-edit";
+import { DEFAULT_DRAW_COLORS, defaultDrawnShape, type DrawKind, drawnShape, type Point } from "@/lib/canvas-draw";
 import { canvasPlacement, cellPitch, clampArea, type PixelBoard } from "@/lib/canvas-editing";
 import {
   areaFromDrag,
@@ -74,6 +76,7 @@ import {
   SLOP_TOUCH,
   stageMap,
   stageShapes,
+  textCaret,
 } from "@/lib/canvas-stage-shapes";
 import { fitZoom, MAX_ZOOM, MIN_ZOOM, openingZoom, stepZoom } from "@/lib/canvas-stage-zoom";
 
@@ -90,7 +93,13 @@ export interface StageState {
   shapeIndex?: number | null;
 }
 
-export type StageTool = "select" | "pan";
+export type StageTool = "select" | "pan" | DrawKind | "text";
+
+/** The tools that put something new on the active canvas (B): they need a canvas whose shapes can be edited. */
+export const PLACING_TOOLS: readonly StageTool[] = ["rect", "ellipse", "line", "text"];
+const isPlacing = (tool: StageTool): tool is DrawKind | "text" => PLACING_TOOLS.includes(tool);
+/** A tool's letter (5.11): V, R, O, L, T, H. */
+const TOOL_KEYS: Record<string, StageTool> = { v: "select", r: "rect", o: "ellipse", l: "line", t: "text", h: "pan" };
 
 export interface StageChangeOptions {
   /** Changes with the same key are one undo step (a drag, a burst of arrow keys). */
@@ -181,6 +190,21 @@ interface ShapeDragState {
   alt: boolean;
 }
 
+/** A press with Rectangle, Ellipse, Line or Text armed, inside the active canvas (B). */
+interface PlaceState {
+  pointerId: number;
+  kind: DrawKind | "text";
+  /** Content pixels (fractional) where it was pressed, and where the pointer is now. */
+  from: Point;
+  to: Point;
+  cx: number;
+  cy: number;
+  started: boolean;
+  shift: boolean;
+  /** The colour it will be drawn in (the kind's last this session). */
+  color: string;
+}
+
 interface PanState {
   pointerId: number;
   cx: number;
@@ -233,6 +257,12 @@ export interface CanvasStageProps {
   boundPrompt?: BoundPrompt | null;
   /** Desktop: the Unbind prompt, shown on the stage beside the selection. */
   overlayPrompt?: ReactNode;
+  /** Text armed: a click places an empty text there; the host focuses its Text field (B). */
+  onPlaceText?: (canvasId: string, at: Point, color: string) => void;
+  /** The text shape being typed (its index on the active canvas): the stage shows its caret and keeps it in view. */
+  editingTextIndex?: number | null;
+  /** A pointer went down on the stage (the host commits a text being typed first). */
+  onStagePress?: () => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -293,6 +323,9 @@ export function CanvasStage({
   onBoundPrompt,
   boundPrompt = null,
   overlayPrompt,
+  onPlaceText,
+  editingTextIndex = null,
+  onStagePress,
   className,
   style,
 }: CanvasStageProps) {
@@ -395,6 +428,38 @@ export function CanvasStage({
     setShapeDragState(next);
   };
   const lastTapRef = useRef<{ sx: number; sy: number; at: number; index: number } | null>(null);
+  // ── Placing (B): Rectangle, Ellipse, Line drag; Text places ──────────────
+  // Not on a source canvas or a mismatched size (M11): the tools are disabled with the reason.
+  const canPlace = !!active && shapesEditable(active, board);
+  const placeBlocked: "none" | "source" | "mismatch" | null = !active
+    ? "none"
+    : canPlace
+      ? null
+      : active.source?.trim()
+        ? "source"
+        : "mismatch";
+  const [place, setPlaceState] = useState<PlaceState | null>(null);
+  const placeRef = useRef<PlaceState | null>(null);
+  const setPlace = (next: PlaceState | null) => {
+    placeRef.current = next;
+    setPlaceState(next);
+  };
+  // A tool armed on a canvas that can't take shapes (another one made active) goes back to Select.
+  useEffect(() => {
+    if (isPlacing(tool) && !canPlace) onToolChange("select");
+  }, [tool, canPlace, onToolChange]);
+  // The last colour used for each kind this session: what the selected shape of that kind wears.
+  const lastColors = useRef<Partial<Record<DrawKind | "text", string>>>({});
+  const selectedForColor = state.shapeIndex != null ? storedShapes[state.shapeIndex] : undefined;
+  useEffect(() => {
+    const shape = selectedForColor as unknown as Record<string, unknown> | undefined;
+    if (!shape) return;
+    const kind = shape.type === "circle" ? "ellipse" : (shape.type as string);
+    const color = kind === "line" ? shape.stroke : kind === "text" ? shape.color : shape.fill;
+    if ((kind === "rect" || kind === "ellipse" || kind === "line" || kind === "text") && typeof color === "string")
+      if (!color.includes("{{")) lastColors.current[kind] = color;
+  }, [selectedForColor]);
+  const colorFor = (kind: DrawKind | "text") => lastColors.current[kind] ?? DEFAULT_DRAW_COLORS[kind];
   // Level 1's walk (5.11): null is the canvas itself, a number one of its shapes;
   // undefined before the first arrow (which lands on the canvas).
   const [walk, setWalk] = useState<number | null | undefined>(undefined);
@@ -449,6 +514,49 @@ export function CanvasStage({
     if (index !== null) setWalk(index);
     onStateChange({ activeId: active.id, selected: false, activated: true, shapeIndex: index });
   };
+  const kindLabel = (type: CanvasShape["type"]) => tEditor(`shapeTypes.${type}`);
+  /**
+   * Put *shape* on top of the active canvas's shapes as one step, select it and
+   * go back to Select (spec "Tools and modes"); the stage says where it landed.
+   */
+  const addPlaced = (shape: CanvasShape) => {
+    if (!active) return;
+    const content = active.content ?? {};
+    const index = (content.shapes ?? []).length;
+    dragSeq.current += 1;
+    onCanvasesChange(
+      canvases.map((c) =>
+        c.id === active.id ? { ...c, content: { ...content, shapes: [...(content.shapes ?? []), shape] } } : c,
+      ),
+      { key: `stage-draw:${dragSeq.current}` },
+    );
+    selectShape(index);
+    onToolChange("select");
+    const box = map ? shapeBox(shape.type, shape as unknown as Record<string, number | string>, map.content) : null;
+    if (box)
+      setItemAnnouncement((p) => ({
+        text: t("added", { kind: kindLabel(shape.type), x: box.x, y: box.y, w: box.w, h: box.h }),
+        n: (p?.n ?? 0) + 1,
+      }));
+    viewportRef.current?.focus({ preventScroll: true });
+  };
+  /** Place what the armed tool places at content pixel *at* (a click, or Enter at the keyboard cursor). */
+  const placeAt = (kind: DrawKind | "text", at: Point) => {
+    if (!active) return;
+    if (kind === "text") {
+      onPlaceText?.(active.id, at, colorFor("text"));
+      return;
+    }
+    addPlaced(defaultDrawnShape(kind, at, colorFor(kind)));
+  };
+  /** The keyboard cursor: the selected shape's top-left, else the canvas's middle (content pixels). */
+  const keyboardCursor = (): Point => {
+    const box = shapeIndex !== null ? shapes.find((e) => e.index === shapeIndex && e.box)?.box : null;
+    if (box) return { x: box.x, y: box.y };
+    const content = map?.content ?? [0, 0];
+    return { x: Math.floor(content[0] / 2), y: Math.floor(content[1] / 2) };
+  };
+
   /** Finish a shape change: commit it, or ask first when it writes a bound value. */
   const finishShape = (
     index: number,
@@ -590,6 +698,13 @@ export function CanvasStage({
   };
 
   // ── Readout ───────────────────────────────────────────────────────────────
+  // The shape a draw would place, drawn at pointer rate on the client (M7).
+  const drawing =
+    place?.started && place.kind !== "text"
+      ? drawnShape(place.kind, place.from, place.to, { shift: place.shift }, place.color)
+      : null;
+  const drawingBox =
+    drawing && map ? shapeBox(drawing.type, drawing as unknown as Record<string, number | string>, map.content) : null;
   const shown = drag?.started ? drag : null;
   const shapeShown = shapeDrag?.started ? shapeDrag : null;
   const shapeBoxNow = shapeShown
@@ -598,6 +713,9 @@ export function CanvasStage({
       ? (shapes.find((entry) => entry.index === shapeIndex && entry.box)?.box ?? null)
       : null;
   const readout = useMemo(() => {
+    // A draw: "Rectangle · x 4 y 2 · 12 × 6".
+    if (drawing && drawingBox)
+      return `${tEditor(`shapeTypes.${drawing.type}`)} · ${tShapes("readout", { x: drawingBox.x, y: drawingBox.y, w: drawingBox.w, h: drawingBox.h })}`;
     // A shape: "x 2 y 44 · 100 × 8 (was 116 × 8)".
     if (shapeBoxNow) {
       let text = tShapes("readout", { x: shapeBoxNow.x, y: shapeBoxNow.y, w: shapeBoxNow.w, h: shapeBoxNow.h });
@@ -639,7 +757,22 @@ export function CanvasStage({
     }
     if ((canvas.scale ?? 1) > 1) parts.push(t("scaleNote", { scale: canvas.scale ?? 1 }));
     return parts.join(" · ");
-  }, [shown, canvases, state.selected, active, grid.rows, grid.cols, board, t, shapeBoxNow, shapeShown, tShapes]);
+  }, [
+    shown,
+    canvases,
+    state.selected,
+    active,
+    grid.rows,
+    grid.cols,
+    board,
+    t,
+    shapeBoxNow,
+    shapeShown,
+    tShapes,
+    tEditor,
+    drawing,
+    drawingBox,
+  ]);
 
   const [itemAnnouncement, setItemAnnouncement] = useState<{ text: string; n: number } | null>(null);
   // Whichever changed last is spoken: a walk's item, or the readout after it (an item
@@ -696,8 +829,12 @@ export function CanvasStage({
       pressRef.current = null;
       setDrag(null);
       setShapeDrag(null);
+      // A pinch during a draw cancels it (no shape, no step).
+      setPlace(null);
       return;
     }
+    // A text being typed is committed before anything else happens on the stage.
+    onStagePress?.();
     // A chip is its own button: its click switches canvas. Its pointer still counts for a pinch.
     if ((e.target as HTMLElement).closest("[data-stage-chip], [data-stage-hint]")) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -722,6 +859,24 @@ export function CanvasStage({
       ShapeHandle | undefined;
     const sx = px * z;
     const sy = py * z;
+    // B: with a placing tool armed, a press inside the active canvas starts a shape (or
+    // places text); a press outside it does what it always did (A1 / A2).
+    if (isPlacing(tool) && active && map && canPlace && hit === active.id) {
+      if (!state.activated) onStateChange({ ...state, activated: true });
+      const at = panelToContent(map, px, py);
+      setPlace({
+        pointerId: e.pointerId,
+        kind: tool,
+        from: at,
+        to: at,
+        cx: e.clientX,
+        cy: e.clientY,
+        started: false,
+        shift: e.shiftKey,
+        color: colorFor(tool),
+      });
+      return;
+    }
     if (active && map && editableShapes && !(state.selected && (handle || hit === active.id))) {
       const touchPointer = e.pointerType !== "mouse";
       const hits = shapeHandle ? [] : hitShapes(shapes, map, sx, sy, { zoom: z, touch: touchPointer });
@@ -803,6 +958,15 @@ export function CanvasStage({
       viewport.scrollTop = pan.top - (e.clientY - pan.cy);
       return;
     }
+    const placing = placeRef.current;
+    if (placing && placing.pointerId === e.pointerId && map) {
+      if (placing.kind === "text") return;
+      const moved = Math.hypot(e.clientX - placing.cx, e.clientY - placing.cy);
+      if (!placing.started && moved < (e.pointerType === "mouse" ? MOUSE_THRESHOLD : TOUCH_THRESHOLD)) return;
+      const { px, py } = panelPoint(e.clientX, e.clientY);
+      setPlace({ ...placing, started: true, to: panelToContent(map, px, py), shift: e.shiftKey });
+      return;
+    }
     const shapeCurrent = shapeDragRef.current;
     if (shapeCurrent && shapeCurrent.pointerId === e.pointerId && map) {
       const moved = Math.hypot(e.clientX - shapeCurrent.cx, e.clientY - shapeCurrent.cy);
@@ -870,6 +1034,17 @@ export function CanvasStage({
       return;
     }
     autoScrollRef.current = { dx: 0, dy: 0, x: 0, y: 0 };
+    const placing = placeRef.current;
+    if (placing && placing.pointerId === e.pointerId) {
+      setPlace(null);
+      if (cancelled || !active) return;
+      if (placing.kind === "text" || !placing.started) {
+        placeAt(placing.kind, { x: Math.floor(placing.from.x), y: Math.floor(placing.from.y) });
+        return;
+      }
+      addPlaced(drawnShape(placing.kind, placing.from, placing.to, { shift: placing.shift }, placing.color));
+      return;
+    }
     const shapeCurrent = shapeDragRef.current;
     if (shapeCurrent && shapeCurrent.pointerId === e.pointerId) {
       setShapeDrag(null);
@@ -965,7 +1140,9 @@ export function CanvasStage({
     if (key === "Escape") {
       handled();
       setHint(null);
-      if (shapeDrag) setShapeDrag(null);
+      if (place) setPlace(null);
+      else if (isPlacing(tool)) onToolChange("select");
+      else if (shapeDrag) setShapeDrag(null);
       else if (drag) setDrag(null);
       else if (shapeIndex !== null) {
         // Back to level 1, the walk on the shape that was selected.
@@ -978,8 +1155,18 @@ export function CanvasStage({
     if (key === "+" || key === "=") return (handled(), setZoom(stepZoom(z, 1)));
     if (key === "-" || key === "_") return (handled(), setZoom(stepZoom(z, -1)));
     if (key === "0") return (handled(), setZoomMode({ kind: "fit" }));
-    if (!e.altKey && (key === "v" || key === "V")) return (handled(), onToolChange("select"));
-    if (!e.altKey && (key === "h" || key === "H")) return (handled(), onToolChange("pan"));
+    const letter = !e.altKey && key.length === 1 ? TOOL_KEYS[key.toLowerCase()] : undefined;
+    if (letter) {
+      handled();
+      if (!isPlacing(letter) || canPlace) onToolChange(letter);
+      return;
+    }
+    // A placing tool armed: Enter places at the keyboard cursor, then the shape is selected.
+    if (key === "Enter" && isPlacing(tool) && canPlace) {
+      handled();
+      placeAt(tool, keyboardCursor());
+      return;
+    }
     const arrows: Record<string, [number, number]> = {
       ArrowUp: [-1, 0],
       ArrowDown: [1, 0],
@@ -1093,6 +1280,7 @@ export function CanvasStage({
 
   // ── Shapes: the selection's outlines, ghost and handles (A2) ──────────────
   const shapeScreen = (box: StageRect): Rect => scaled(contentRectToPanel(map!, box));
+  const contentPitchOnScreen = map ? map.scale * (map.fit.width / map.content[0]) * z : z;
   const pointScreen = (x: number, y: number) => ({
     x: (map!.x0 + (map!.fit.x + (Math.floor(x) + 0.5) * (map!.fit.width / map!.content[0])) * map!.scale) * z,
     y: (map!.y0 + (map!.fit.y + (Math.floor(y) + 0.5) * (map!.fit.height / map!.content[1])) * map!.scale) * z,
@@ -1171,12 +1359,101 @@ export function CanvasStage({
       bound: badge(selectedFields[edge]),
     }));
   })();
+  // B: the caret of the text being typed, after its last glyph (the resolved text when it has
+  // variables: until the hub answers a keystroke, the board keeps its last render).
+  const caretBox = (() => {
+    if (editingTextIndex === null || !map || !active) return null;
+    const stored = storedShapes[editingTextIndex];
+    if (!stored || stored.type !== "text") return null;
+    const values = literalValues(stored);
+    if (values) return textCaret(values);
+    const resolved = shapes.find((entry) => entry.index === editingTextIndex && entry.values)?.values;
+    if (!resolved || typeof stored.x !== "number" || typeof stored.y !== "number") return null;
+    return textCaret({
+      x: stored.x,
+      y: stored.y,
+      font: stored.font,
+      align: stored.align,
+      text: typeof resolved.text === "string" ? resolved.text : "",
+    } as Record<string, number | string | undefined>);
+  })();
+  const caretScreen = caretBox && map ? shapeScreen(caretBox) : null;
+  // Typing keeps the caret's line in view: the stage scrolls, its zoom stays (lesson 2).
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!caretScreen || !viewport || !size) return;
+    const margin = 12;
+    const x = boardOffset.x + caretScreen.x;
+    const y = boardOffset.y + caretScreen.y;
+    let dx = 0;
+    let dy = 0;
+    if (x < margin) dx = x - margin;
+    else if (x + caretScreen.w > size.width - margin) dx = x + caretScreen.w - (size.width - margin);
+    if (y < margin) dy = y - margin;
+    else if (y + caretScreen.h > size.height - margin) dy = y + caretScreen.h - (size.height - margin);
+    if (dx === 0 && dy === 0) return;
+    viewport.scrollLeft += dx;
+    viewport.scrollTop += dy;
+    setScroll({ left: viewport.scrollLeft, top: viewport.scrollTop });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the caret or the room moves
+  }, [caretScreen?.x, caretScreen?.y, size?.width, size?.height, boardOffset.x, boardOffset.y]);
   const walkBox =
     shapeIndex === null && walk != null && editableShapes && map
       ? (shapes.find((e) => e.index === walk && e.box)?.box ?? null)
       : null;
+  const drawGhost =
+    drawing && drawingBox && map ? (
+      drawing.type === "line" ? (
+        (() => {
+          const a = pointScreen(Number(drawing.x1), Number(drawing.y1));
+          const b = pointScreen(Number(drawing.x2), Number(drawing.y2));
+          return (
+            <svg
+              aria-hidden="true"
+              data-slot="canvas-stage-draw-ghost"
+              data-kind="line"
+              className="absolute top-0 left-0 overflow-visible"
+              width={1}
+              height={1}
+            >
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                className="stroke-primary"
+                strokeWidth={Math.max(2, contentPitchOnScreen)}
+                strokeLinecap="square"
+              />
+            </svg>
+          );
+        })()
+      ) : (
+        <Box
+          aria-hidden="true"
+          data-slot="canvas-stage-draw-ghost"
+          data-kind={drawing.type}
+          className={cn("absolute border-2 border-primary bg-primary/25", drawing.type !== "rect" && "rounded-[50%]")}
+          style={(({ x, y, w, h }) => ({ left: x, top: y, width: w, height: h }))(shapeScreen(drawingBox))}
+        />
+      )
+    ) : null;
   const shapeOverlay = map ? (
     <>
+      {drawGhost}
+      {caretScreen && (
+        <Box
+          aria-hidden="true"
+          data-slot="canvas-stage-caret"
+          className="absolute bg-primary"
+          style={{
+            left: caretScreen.x,
+            top: caretScreen.y,
+            width: Math.max(2, Math.round(caretScreen.w / 2)),
+            height: caretScreen.h,
+          }}
+        />
+      )}
       {walkBox && (
         <Box
           aria-hidden="true"
@@ -1359,31 +1636,57 @@ export function CanvasStage({
             aria-label={t("toolbarLabel")}
             data-slot="canvas-stage-toolbar"
             className="flex flex-wrap items-center gap-1 pb-2"
+            // Tool letters work with focus on the toolbar too (5.11), never in a field.
+            onKeyDown={(e) => {
+              if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+              const letter = TOOL_KEYS[e.key.toLowerCase()];
+              if (!letter || (isPlacing(letter) && !canPlace)) return;
+              e.preventDefault();
+              onToolChange(letter);
+            }}
           >
             {(
               [
                 ["select", <MousePointer2 key="i" aria-hidden="true" />, t("toolSelect"), "V"],
+                ["rect", <Square key="i" aria-hidden="true" />, t("toolRect"), "R"],
+                ["ellipse", <Circle key="i" aria-hidden="true" />, t("toolEllipse"), "O"],
+                ["line", <Slash key="i" aria-hidden="true" />, t("toolLine"), "L"],
+                ["text", <Type key="i" aria-hidden="true" />, t("toolText"), "T"],
                 ["pan", <Hand key="i" aria-hidden="true" />, t("toolPan"), "H"],
               ] as const
-            ).map(([value, icon, label, keyName]) => (
-              <Tooltip key={value}>
-                <TooltipTrigger asChild>
-                  <Toggle
-                    size="sm"
-                    pressed={tool === value}
-                    onPressedChange={() => onToolChange(value)}
-                    aria-keyshortcuts={keyName}
-                    className="gap-1.5"
-                  >
-                    {icon}
-                    {label}
-                  </Toggle>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <Text>{t("toolTip", { tool: label, key: keyName })}</Text>
-                </TooltipContent>
-              </Tooltip>
-            ))}
+            ).map(([value, icon, label, keyName]) => {
+              const blocked = isPlacing(value) && !canPlace;
+              return (
+                <Tooltip key={value}>
+                  <TooltipTrigger asChild>
+                    {/* A disabled button takes no pointer: its tooltip (the reason) hangs on a wrapper. */}
+                    <Text as="span" className="inline-flex" tabIndex={blocked ? 0 : undefined}>
+                      <Toggle
+                        size="sm"
+                        pressed={tool === value}
+                        onPressedChange={() => onToolChange(value)}
+                        aria-keyshortcuts={keyName}
+                        // "Text" is also the Text | Canvases switch: the tool says it's a tool.
+                        aria-label={value === "text" ? t("toolTextLabel") : undefined}
+                        disabled={blocked}
+                        data-stage-tool={value}
+                        className="gap-1.5"
+                      >
+                        {icon}
+                        {label}
+                      </Toggle>
+                    </Text>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <Text>
+                      {blocked && placeBlocked
+                        ? t(`drawBlocked.${placeBlocked}`)
+                        : t("toolTip", { tool: label, key: keyName })}
+                    </Text>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
             <Box aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
             <Button size="sm" variant="ghost" onClick={onUndo} disabled={!canUndo} className="gap-1.5">
               <Undo2 aria-hidden="true" />

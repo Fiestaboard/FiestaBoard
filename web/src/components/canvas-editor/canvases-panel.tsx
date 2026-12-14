@@ -41,6 +41,7 @@ import {
 } from "@/components/canvas-editor/canvas-field-checks";
 import { CanvasLayersList, type LayerChange, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
+import { type QuickStart } from "@/components/canvas-editor/canvas-quick-starts";
 import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import {
   fieldProblemSentence,
@@ -197,6 +198,13 @@ interface CanvasesPanelProps {
   editTextSignal?: number;
   /** Phone: the Layers list and the inspector live in the stage's sheets, not here. */
   shapesOnStage?: boolean;
+  /** B: the text being typed on the active canvas (its shape index): its Text field commits it. */
+  textEditIndex?: number | null;
+  onTextCommit?: () => void;
+  /** B: open the Text field's variable picker (the Variable quick start). */
+  textPickerSignal?: number;
+  /** B: an empty canvas's quick starts (3.16). */
+  onQuickStart?: (start: QuickStart) => void;
 }
 
 export interface CanvasesPanelHandle {
@@ -241,6 +249,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     geometry,
     editTextSignal = 0,
     shapesOnStage = false,
+    textEditIndex = null,
+    onTextCommit,
+    textPickerSignal = 0,
+    onQuickStart,
   },
   ref,
 ) {
@@ -540,6 +552,10 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   geometry={geometry?.[canvas.id]}
                   editTextSignal={editTextSignal}
                   shapesOnStage={shapesOnStage}
+                  textEditIndex={isActive ? textEditIndex : null}
+                  onTextCommit={onTextCommit}
+                  textPickerSignal={textPickerSignal}
+                  onQuickStart={onQuickStart}
                   onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next, options) => {
@@ -580,6 +596,10 @@ interface CanvasEditorProps {
   geometry?: CanvasGeometry;
   editTextSignal: number;
   shapesOnStage: boolean;
+  textEditIndex: number | null;
+  onTextCommit?: () => void;
+  textPickerSignal: number;
+  onQuickStart?: (start: QuickStart) => void;
 }
 
 function CanvasEditor({
@@ -606,6 +626,10 @@ function CanvasEditor({
   geometry,
   editTextSignal,
   shapesOnStage,
+  textEditIndex,
+  onTextCommit,
+  textPickerSignal,
+  onQuickStart,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const tShapes = useTranslations("canvasShapes");
@@ -761,6 +785,7 @@ function CanvasEditor({
               pixels: (canvas.content?.pixels ?? []).map((row) => row.replace(/[^.]/g, ".")),
             })
           }
+          onQuickStart={onQuickStart}
         />
       )}
       {/* The selection's place is kept when the shape is deselected (its tallest height so
@@ -781,6 +806,10 @@ function CanvasEditor({
               geometry={geometry?.shapes.filter((entry) => entry.index === shapeIndex)}
               fieldProblems={fieldProblems}
               focusTextSignal={editTextSignal}
+              textEditing={textEditIndex === shapeIndex}
+              onTextCommit={onTextCommit}
+              textPickerSignal={textEditIndex === shapeIndex ? textPickerSignal : 0}
+              contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
               title={
                 <Text size="sm" weight="medium">
                   {shapeLabel(canvas.content?.shapes ?? [], shapeIndex, tShapes, t)}
