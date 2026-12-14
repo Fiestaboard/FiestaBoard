@@ -240,10 +240,10 @@ for (const [width, height] of [
   });
 }
 
-// FABLE-2700 must-fixes 1 and 2, on the canvas stage (A1, R2): the document
-// itself never scrolls; Layers and Brush open the existing editors as a sheet
-// over the stage, above the bar, and the sheet's close goes back to the stage.
-test("390px: Layers and Brush open the editors over the stage, above the bar, and close back to it", async ({
+// FABLE-2700 must-fixes 1 and 2, on the canvas stage (A1, R2; A2): the document
+// itself never scrolls; Layers is a sheet under the stage (A2), Brush still opens
+// the pad as a sheet over the stage, above the bar, and its close goes back.
+test("390px: Layers opens under the stage; Brush opens the pad over it, above the bar, and closes back to it", async ({
   page,
 }) => {
   await openLed(page, "landscape", 390, 844);
@@ -256,10 +256,9 @@ test("390px: Layers and Brush open the editors over the stage, above the bar, an
   const sheet = page.locator('[data-slot="canvas-interim-sheet"]');
 
   await bar.getByRole("button", { name: "Layers" }).click();
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByTestId("canvases-panel")).toBeVisible();
-  await sheet.getByRole("button", { name: "Back to the board" }).click();
   await expect(sheet).toBeHidden();
+  await expect(page.locator('[data-slot="canvas-phone-sheet"] [data-slot="canvas-layers-list"]')).toBeInViewport();
+  await bar.getByRole("button", { name: "Layers" }).click();
 
   await bar.getByRole("button", { name: "Brush" }).click();
   await expect(sheet).toBeVisible();
