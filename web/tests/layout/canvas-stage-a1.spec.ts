@@ -146,11 +146,12 @@ test("1440px: Fit shows all 32 columns (at least 4×), the stage beside the canv
   // The panel is beside it, not under it.
   const panel = await box(page, '[data-testid="canvases-panel"]');
   expect(panel.x + panel.width).toBeLessThanOrEqual(viewport.x);
-  // Only what works on the stage: Select, B's Rectangle, Ellipse, Line and Text, Pan, Undo, Redo, zoom.
+  // Only what works on the stage: Select, B's Rectangle, Ellipse, Line and Text, C's Brush,
+  // Eraser, Fill and Pick colour, Pan, Undo, Redo, zoom.
   const toolbar = page.getByRole("toolbar", { name: "Canvas stage tools" });
   await expect(toolbar.getByRole("button", { name: "Select" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Pan" })).toBeVisible();
-  await expect(toolbar.getByRole("button")).toHaveCount(11);
+  await expect(toolbar.getByRole("button")).toHaveCount(15);
 });
 
 for (const [width, height] of [
