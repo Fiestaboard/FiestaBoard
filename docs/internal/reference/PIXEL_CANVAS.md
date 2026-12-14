@@ -257,7 +257,7 @@ Spec: `program/status/editor-ux/CANVAS-STAGE-SPEC.md` (rev 2) and the Fable desi
 - **`box`** is the bounds of the pixels the raster paints for that instance, half-open, in content pixels, before
   clipping to the content; null when it paints nothing. It is computed by drawing the shape onto a bounds-only
   surface through the raster's own code (`paint_bounds`), so it cannot drift from what the board shows;
-  `tests/canvas/test_stage_geometry.py` rasterises each shape alone and compares.
+  `tests/canvas/test_stage_geometry.py` draws each shape alone and compares.
 - **`filled` / `stroked`** come from the resolved colours (a fill that resolves to `none` is not filled): filled
   shapes hit-test on their interior, the rest on their stroke.
 - **Source canvases** get the mapping and no shapes: what a `source` yields is not the stored content, so its
