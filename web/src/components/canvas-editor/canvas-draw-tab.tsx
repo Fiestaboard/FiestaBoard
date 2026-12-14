@@ -19,9 +19,8 @@ import {
   useKbdPlatform,
 } from "@fiestaboard/ui";
 import { Trash2, ZoomIn, ZoomOut } from "lucide-react";
-import { type Ref, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { useCanvasHistory } from "@/components/complex-editing/use-canvas-history";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasContent } from "@/lib/api";
@@ -69,18 +68,23 @@ interface CanvasDrawTabProps {
   /** The pad's pixel size: the content's own `size`, else the canvas's pixel size on the board. */
   width: number;
   height: number;
-  onContentChange: (content: CanvasContent) => void;
+  /**
+   * A change to the content. Changes with the same `step` are one undo step in
+   * the page's canvases history (canvas stage R1): one stroke, fill or clear.
+   */
+  onContentChange: (content: CanvasContent, step?: string) => void;
   /** The pad's tool, when the host holds it (the canvases panel, for the phone bar); else the tab's own. */
   tool?: PadTool;
   onToolChange?: (tool: PadTool) => void;
-  /** The pad's history, for the host's Undo and Redo (the phone bar's More). */
-  historyRef?: Ref<DrawHistoryHandle>;
+  /** The page's one canvases history (R1): the rail's Undo and Redo and the pad's Ctrl+Z are its. */
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }
 
-export interface DrawHistoryHandle {
-  undo: () => void;
-  redo: () => void;
-}
+/** Each pad step's key in the page's history; strokes share theirs (a stroke is one step). */
+let padSteps = 0;
 
 /**
  * The rail is one row above a full-width pad at every width (496:81282), so
@@ -112,19 +116,20 @@ export function CanvasDrawTab({
   onContentChange,
   tool: hostTool,
   onToolChange,
-  historyRef,
+  onUndo,
+  onRedo,
+  canUndo = false,
+  canRedo = false,
 }: CanvasDrawTabProps) {
   const t = useTranslations("canvasEditor");
   const tRail = useTranslations("complexEditing");
   const coarse = useMediaQuery("(pointer: coarse)");
-  const history = useCanvasHistory(content, onContentChange);
   const [ownTool, setOwnTool] = useState<PadTool>("brush");
   const tool = hostTool ?? ownTool;
   const setTool = (next: PadTool) => {
     setOwnTool(next);
     onToolChange?.(next);
   };
-  useImperativeHandle(historyRef, () => ({ undo: history.undo, redo: history.redo }), [history.undo, history.redo]);
   const platform = useKbdPlatform();
   const [color, setColor] = useState("#ff0000");
   const [hexDraft, setHexDraft] = useState("#ff0000");
@@ -135,6 +140,8 @@ export function CanvasDrawTab({
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const gridSwitchId = useId();
+  // Stroke numbers are this pad's own: the key names the pad too.
+  const padId = useId();
   const hexId = useId();
   const colorId = useId();
 
@@ -156,9 +163,8 @@ export function CanvasDrawTab({
   const zoomOut = ZOOMS.filter((z) => z < zoom).at(-1);
   const zoomIn = ZOOMS.find((z) => z > zoom);
 
-  // One stroke (a drag, a fill, a Space press) is one Undo step: its first
-  // change is recorded, the rest of the stroke rides on it.
-  const recordedStrokeRef = useRef<number | null>(null);
+  // One stroke (a drag, a fill, a Space press) is one Undo step: its changes
+  // share a key, so the page's history merges them (R1).
   const commit = useCallback(
     (next: PixelGrid, stroke?: number) => {
       if (next === grid) return;
@@ -169,17 +175,12 @@ export function CanvasDrawTab({
         const { palette, pixels } = encodePixels(next, content?.palette ?? {}, references);
         setError(null);
         const nextContent = { ...(content ?? {}), size: content?.size ?? [width, height], palette, pixels };
-        if (stroke !== undefined && recordedStrokeRef.current === stroke) {
-          onContentChange(nextContent);
-          return;
-        }
-        recordedStrokeRef.current = stroke ?? null;
-        history.commit(nextContent);
+        onContentChange(nextContent, stroke !== undefined ? `pad-stroke:${padId}:${stroke}` : `pad:${++padSteps}`);
       } catch {
         setError(t("tooManyColors", { max: MAX_PALETTE_COLORS }));
       }
     },
-    [content, grid, height, history, onContentChange, t, width],
+    [content, grid, height, onContentChange, padId, t, width],
   );
 
   const chooseColor = (value: string) => {
@@ -265,10 +266,10 @@ export function CanvasDrawTab({
             tools={RAIL_TOOLS}
             selected={toRail(tool)}
             onSelectedChange={(next) => setTool(fromRail(next))}
-            onUndo={history.undo}
-            onRedo={history.redo}
-            canUndo={history.canUndo}
-            canRedo={history.canRedo}
+            onUndo={() => onUndo?.()}
+            onRedo={() => onRedo?.()}
+            canUndo={canUndo}
+            canRedo={canRedo}
             labels={{
               rail: tRail("railLabel"),
               tools: t("toolsLabel"),
@@ -299,8 +300,8 @@ export function CanvasDrawTab({
             zoom={zoom}
             showGrid={showGrid}
             onChange={commit}
-            onUndo={history.undo}
-            onRedo={history.redo}
+            onUndo={() => onUndo?.()}
+            onRedo={() => onRedo?.()}
             onPick={(picked) => {
               if (picked) {
                 setColor(picked);

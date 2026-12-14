@@ -18,6 +18,8 @@ import type { Canvas, CanvasContent, CanvasIssue, CanvasShape, TemplateVariables
 import { api } from "@/lib/api";
 import { makeCanvas } from "@/lib/canvas-editing";
 
+import { CanvasesHistoryHost } from "./helpers/canvases-history-host";
+
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 
 vi.mock("@/lib/api", async () => {
@@ -71,18 +73,26 @@ function Panel({
   );
 }
 
+/** The pad on the page's one canvases history (canvas stage R1): Ctrl+Z on the pad steps it. */
 function Draw({ spy, initial = null }: { spy: (c: CanvasContent) => void; initial?: CanvasContent | null }) {
-  const [content, setContent] = useState<CanvasContent | null>(initial);
   return (
-    <CanvasDrawTab
-      content={content}
-      width={4}
-      height={2}
-      onContentChange={(c) => {
-        spy(c);
-        setContent(c);
-      }}
-    />
+    <CanvasesHistoryHost
+      initial={[{ ...makeCanvas("c", { row: 1, col: 1, rows: 1, cols: 1 }), content: initial }]}
+      spy={(next) => spy(next[0].content ?? {})}
+    >
+      {({ canvases, onChange, onUndo, onRedo, canUndo, canRedo }) => (
+        <CanvasDrawTab
+          content={canvases[0].content}
+          width={4}
+          height={2}
+          onContentChange={(c, step) => onChange([{ ...canvases[0], content: c }], step ? { key: step } : undefined)}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          canUndo={canUndo}
+          canRedo={canRedo}
+        />
+      )}
+    </CanvasesHistoryHost>
   );
 }
 

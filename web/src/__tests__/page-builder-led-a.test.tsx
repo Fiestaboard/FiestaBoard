@@ -253,7 +253,8 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       within(bar)
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+      // Canvas stage A1 (4.11): Select is the stage's tool; Pan moved into More.
+    ).toEqual(["Layers", "Select", "Brush", "Shapes", "Text", "More"]);
     expect(screen.queryByRole("region", { name: "Editor tools" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Variables" })).not.toBeInTheDocument();
   });
@@ -264,7 +265,9 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
     await user.click(screen.getByRole("button", { name: "Canvases" }));
     await screen.findByRole("toolbar", { name: "Canvas tools" });
-    const surfaces = screen.getByRole("group", { name: "Page content" });
+    // The stage's merged header has the switch (4.11); the editor under it is inert.
+    const shell = document.querySelector<HTMLElement>('[data-slot="canvas-phone-shell"]')!;
+    const surfaces = within(shell).getByRole("group", { name: "Page content" });
     await user.click(within(surfaces).getByRole("button", { name: "Text" }));
 
     expect(await screen.findByRole("region", { name: "Editor tools" })).toBeInTheDocument();
@@ -284,23 +287,26 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
         expect.objectContaining({ type: "text" }),
       ]),
     );
-    expect(within(bar).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+    // The text shape's fields: the Shapes editor, as a full-height sheet over the stage (R2).
+    expect(within(bar).getByRole("button", { name: "Shapes" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).not.toHaveAttribute("hidden");
   });
 
-  it("Pan stops the pad from painting until it is turned off", async () => {
+  it("Pan, in More, makes the stage pan until Select is chosen", async () => {
     const user = userEvent.setup();
     renderEditor();
     await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
     await user.click(screen.getByRole("button", { name: "Canvases" }));
     const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
-    const panel = document.querySelector('[data-slot="page-editor-canvases-panel"]');
+    const board = () => document.querySelector('[data-slot="canvas-stage-board"]');
 
-    await user.click(within(bar).getByRole("button", { name: "Pan" }));
-    expect(within(bar).getByRole("button", { name: "Pan" })).toHaveAttribute("aria-pressed", "true");
-    expect(panel).toHaveAttribute("data-pan");
+    await user.click(within(bar).getByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Pan" }));
+    expect(board()).toHaveClass("cursor-grab");
+    expect(within(bar).getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(within(bar).getByRole("button", { name: "Brush" }));
-    expect(panel).not.toHaveAttribute("data-pan");
+    await user.click(within(bar).getByRole("button", { name: "Select" }));
+    expect(board()).not.toHaveClass("cursor-grab");
   });
 });
 

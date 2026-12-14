@@ -1,0 +1,148 @@
+"use client";
+
+// The phone's Canvases surface (canvas stage A1, spec "Phone: layout by rule"
+// M1; Figma 4.11, 4.17, 4.19, 4.20): a merged 52 px header, the stage, a short
+// sheet that never covers it, and the 64 px canvas bar above the safe area.
+// The stage takes what is left, at least 240; the sheet (120 one row, 172 the
+// peek, at most 40%) gives way first. Until the stage has their replacements,
+// the old editors open as a full-height sheet over the stage (R2).
+
+import { Box, Button, cn } from "@fiestaboard/ui";
+import { X } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { useMainContentLeft } from "@/hooks/use-main-content-left";
+import { useTranslations } from "@/i18n/translations";
+
+export const PHONE_HEADER = 52;
+export const PHONE_BAR = 64;
+export const MIN_STAGE = 240;
+export const SHEET_ROW = 120;
+export const SHEET_PEEK = 172;
+/** The sheet's cap, as a share of the viewport. */
+export const SHEET_CAP = 0.4;
+
+export type PhoneSheet = "none" | "row" | "peek";
+
+/** The stage's and sheet's heights at *viewport* (the visual viewport) above a *safeArea* inset. */
+export function phoneLayout({ viewport, safeArea, sheet }: { viewport: number; safeArea: number; sheet: PhoneSheet }): {
+  stage: number;
+  sheet: number;
+} {
+  const room = viewport - PHONE_HEADER - PHONE_BAR - safeArea;
+  let height = sheet === "peek" ? SHEET_PEEK : sheet === "row" ? SHEET_ROW : 0;
+  height = Math.min(height, Math.floor(viewport * SHEET_CAP));
+  // The sheet gives way first: one row before the stage drops below 240.
+  if (height > SHEET_ROW && room - height < MIN_STAGE) height = SHEET_ROW;
+  return { stage: room - height, sheet: height };
+}
+
+/** The visual viewport's height (the keyboard and browser bars excluded), and the safe area under it. */
+function useViewport(): { height: number; safeArea: number } {
+  const probe = useRef<HTMLDivElement | null>(null);
+  const [state, setState] = useState(() => ({
+    height: typeof window === "undefined" ? 844 : (window.visualViewport?.height ?? window.innerHeight),
+    safeArea: 0,
+  }));
+  useEffect(() => {
+    const element = document.createElement("div");
+    element.style.cssText =
+      "position:fixed;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom)";
+    document.body.appendChild(element);
+    probe.current = element;
+    const read = () =>
+      setState({
+        height: Math.round(window.visualViewport?.height ?? window.innerHeight),
+        safeArea: Math.round(parseFloat(getComputedStyle(element).paddingBottom) || 0),
+      });
+    read();
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", read);
+    window.addEventListener("resize", read);
+    return () => {
+      viewport?.removeEventListener("resize", read);
+      window.removeEventListener("resize", read);
+      element.remove();
+    };
+  }, []);
+  return state;
+}
+
+export function CanvasPhoneShell({
+  header,
+  stage,
+  sheet,
+  sheetKind,
+  bar,
+  interim,
+  interimOpen,
+  onCloseInterim,
+}: {
+  /** The merged header row: ←, Text | Canvases, Save, Show now. */
+  header: ReactNode;
+  stage: ReactNode;
+  /** The short sheet under the stage. */
+  sheet: ReactNode;
+  sheetKind: PhoneSheet;
+  bar: ReactNode;
+  /** The existing editors (the canvases panel), shown as a full-height sheet over the stage while one is open. */
+  interim: ReactNode;
+  interimOpen: boolean;
+  onCloseInterim: () => void;
+}) {
+  const t = useTranslations("canvasStage");
+  const left = useMainContentLeft();
+  const { height, safeArea } = useViewport();
+  const layout = phoneLayout({ viewport: height, safeArea, sheet: sheetKind });
+  return (
+    <Box
+      data-slot="canvas-phone-shell"
+      data-stage-height={layout.stage}
+      className="fixed top-0 right-0 z-[var(--z-mobile-menu)] flex flex-col overflow-hidden bg-background"
+      style={{ left, height }}
+    >
+      <Box
+        data-slot="canvas-phone-header"
+        className="flex shrink-0 items-center gap-1.5 border-b px-2"
+        style={{ height: PHONE_HEADER }}
+      >
+        {header}
+      </Box>
+      <Box className="relative flex min-h-0 flex-1 flex-col">
+        <Box data-slot="canvas-phone-stage" className="flex min-h-0 flex-col" style={{ height: layout.stage }}>
+          {stage}
+        </Box>
+        {layout.sheet > 0 && (
+          <Box
+            data-slot="canvas-phone-sheet"
+            className="shrink-0 overflow-y-auto border-t bg-background px-3 py-2"
+            style={{ height: layout.sheet }}
+          >
+            {sheet}
+          </Box>
+        )}
+        {/* R2: the old editors, full height over the stage, with a way back to it. Kept
+            mounted while closed, so the panel keeps its tabs and drafts. */}
+        <Box
+          data-slot="canvas-interim-sheet"
+          hidden={!interimOpen}
+          role="dialog"
+          aria-modal="false"
+          aria-label={t("interimLabel")}
+          className={cn("absolute inset-0 z-10 flex flex-col bg-background", !interimOpen && "hidden")}
+        >
+          <Box className="flex shrink-0 items-center justify-end border-b px-2 py-1">
+            <Button variant="ghost" className="min-h-11 gap-1.5" onClick={onCloseInterim}>
+              <X aria-hidden="true" />
+              {t("backToStage")}
+            </Button>
+          </Box>
+          <Box className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{interim}</Box>
+        </Box>
+      </Box>
+      <Box className="shrink-0" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        {bar}
+      </Box>
+    </Box>
+  );
+}

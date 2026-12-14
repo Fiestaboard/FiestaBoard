@@ -106,10 +106,29 @@ import { toast } from "sonner";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { useFitShrinks } from "@/components/board-viewport";
+import { CanvasPhoneShell } from "@/components/canvas-editor/canvas-phone-shell";
 import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
 import { defaultShape } from "@/components/canvas-editor/canvas-shapes-editor";
-import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
-import { CanvasTouchBar } from "@/components/canvas-touch-bar";
+import {
+  CanvasStage,
+  type CanvasStageProps,
+  type StageState,
+  type StageTool,
+} from "@/components/canvas-editor/canvas-stage";
+import {
+  CanvasAreaStepper,
+  CanvasEmptyState,
+  CanvasMenuPill,
+  StageBoardPill,
+  StageUndoRedo,
+} from "@/components/canvas-editor/canvas-stage-controls";
+import {
+  type CanvasChangeOptions,
+  CanvasesPanel,
+  type CanvasesPanelHandle,
+  typesText as isTypingField,
+} from "@/components/canvas-editor/canvases-panel";
+import { CanvasTouchBar, type InterimSheet } from "@/components/canvas-touch-bar";
 import { LineOverflowWarnings } from "@/components/complex-editing/line-overflow-warnings";
 import { PreviewCutMarkers } from "@/components/complex-editing/preview-cut-markers";
 import { useComplexEditing } from "@/components/complex-editing/use-complex-editing";
@@ -166,6 +185,7 @@ import {
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useBoardViewportScroll } from "@/hooks/use-board-viewport-scroll";
 import { useBoardVisibleRows } from "@/hooks/use-board-visible-rows";
+import { TYPING_BURST_MS, useCanvasesHistory } from "@/hooks/use-canvases-history";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEditorScrollMargin } from "@/hooks/use-editor-scroll-margin";
@@ -206,7 +226,8 @@ import type { RenderDiagnostics } from "@/lib/api/formula-debug";
 import type { PageContent } from "@/lib/api/page-history";
 import { appUrl } from "@/lib/base-path";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
-import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
+import { areaEdit } from "@/lib/canvas-area-edit";
+import { canvasMarkers, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
 import { canvasOverflows } from "@/lib/canvas-overflows";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
@@ -745,6 +766,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const tNav = useTranslations("navigation");
   const tCanvas = useTranslations("canvasEditor");
   const tLed = useTranslations("ledEditor");
+  const tStage = useTranslations("canvasStage");
   const tDisplaySettings = useTranslations("displaySettings");
   const tPanels = useTranslations("fiestaPanels");
   // Shared with the global transition settings card so both surfaces label the
@@ -885,9 +907,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   }
   const [editorMode, setEditorMode] = useState<"rich" | "plain">(getStoredEditorMode);
   const [editingSurface, setEditingSurface] = useState<"text" | "canvases">("text");
-  // The canvas form, which the phone's canvas bar drives (L1-4), and its Pan.
-  const [canvasesPanelElement, setCanvasesPanelElement] = useState<HTMLElement | null>(null);
-  const [canvasPan, setCanvasPan] = useState(false);
+  // The canvas stage (canvas stage A1): which canvas is active / selected, its
+  // tool, a pending Match the canvas size, and the phone's interim editor sheet (R2).
+  const [stage, setStage] = useState<StageState>({ activeId: null, selected: false, activated: true });
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  const [stageTool, setStageTool] = useState<StageTool>("select");
+  const [matchPendingId, setMatchPendingId] = useState<string | null>(null);
+  const [interimSheet, setInterimSheet] = useState<InterimSheet | null>(null);
+  // One history for every canvases change, whatever made it (R1).
+  const canvasHistory = useCanvasesHistory();
+  // The desktop stage's height follows the window's (3.11).
+  const [windowHeight, setWindowHeight] = useState(() => (typeof window === "undefined" ? 900 : window.innerHeight));
+  useEffect(() => {
+    const onResize = () => setWindowHeight(window.innerHeight);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // Per-page transition override. `null` means "inherit the display's transition"
   // — the backend clears a stored override only when it is sent an explicit
@@ -1280,10 +1316,12 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       if (content.canvases !== undefined) {
         setCanvases(content.canvases ?? []);
         setDebouncedCanvases(content.canvases ?? []);
+        // Another draft's canvases: this one's history doesn't apply to them (R1).
+        canvasHistory.clear();
       }
       if (content.duration_seconds) applyDuration(content.duration_seconds);
     },
-    [applySnapshot, applyDuration],
+    [applySnapshot, applyDuration, canvasHistory.clear],
   );
 
   // Read by the Creator IDE (Testing state; the page's display); kept current where the state is declared.
@@ -1532,8 +1570,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const addTextShape = (id: string) => {
     const canvas = canvases.find((c) => c.id === id);
     if (!canvas?.content) return false;
-    setCanvases((previous) =>
-      previous.map((c) =>
+    commitCanvases(
+      canvasesRef.current.map((c) =>
         c.id === id && c.content
           ? { ...c, content: { ...c.content, shapes: [...(c.content.shapes ?? []), defaultShape("text")] } }
           : c,
@@ -1541,7 +1579,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     );
     return true;
   };
-  if (canvasPan && !canvasBarShown) setCanvasPan(false);
   // Cells of the last render that board's character set draws differently
   // (POST /templates/render with board_id); [] when none or no board.
   const [charsetIssues, setCharsetIssues] = useState<CharsetIssue[]>([]);
@@ -1933,6 +1970,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       const savedCanvases = existingPage.canvases ?? [];
       setCanvases(savedCanvases);
       setDebouncedCanvases(savedCanvases);
+      canvasHistory.clear();
       setSavedSnapshot({
         name: pageName,
         deviceType: existingPage.device_type ?? "flagship",
@@ -1981,6 +2019,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               setDebouncedLineWrapEnabled(draft.lineWrapEnabled || [false, false, false, false, false, false]);
               setCanvases(draft.canvases ?? []);
               setDebouncedCanvases(draft.canvases ?? []);
+              canvasHistory.clear();
               // F7-2: what came back, so a reload before any edit asks nothing and
               // the first edit ends the notice.
               restoredDraftRef.current = {
@@ -3257,51 +3296,83 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     return () => window.removeEventListener("keydown", onKey);
   }, [drawMode]);
 
-  // FABLE-2702: Flow around from the Text surface is one canvas undo step. The
-  // panel's history holds strokes only, so the host keeps this one change: Ctrl/⌘+Z
-  // right after it puts Hide back, Shift+Z (or Y) flows again. Any later canvas
-  // change ends it (the snapshot no longer matches).
+  // One history for the page's canvases (canvas stage R1): every canvases change,
+  // whatever control made it, is recorded here — stage drags and fields, the
+  // interim pad's strokes, a shape row's typing (600 ms bursts), Source JSON,
+  // add / rename / delete, Flow around. Zoom, pan, tool and selection are not steps.
   const canvasesRef = useRef(canvases);
   canvasesRef.current = canvases;
-  // The step holds while nothing else changed: neither the canvases nor the template
-  // (typing after it makes Ctrl+Z the template's again).
+  // The template lines as of each render: Flow around from Text is one canvas step
+  // only while nothing has been typed since (FABLE-2702, 507:81864).
   const flowLinesRef = useRef(templateLines);
   flowLinesRef.current = templateLines;
-  const flowStepRef = useRef<{ before: Canvas[]; after: Canvas[]; lines: string[]; undone: boolean } | null>(null);
-  const flowAround = (id: string) => {
+  const typingKeys = useRef({ ids: new WeakMap<Element, number>(), next: 0 });
+  const commitCanvases = (next: Canvas[], options: CanvasChangeOptions & { kind?: "flow" } = {}) => {
     const before = canvasesRef.current;
-    const after = before.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item));
-    flowStepRef.current = { before, after, lines: flowLinesRef.current, undone: false };
-    setCanvases(after);
+    if (next === before) return;
+    let { key, burstMs } = options;
+    // A field's burst of typing is one step (the 600 ms rule).
+    const focused = typeof document === "undefined" ? null : document.activeElement;
+    if (!key && focused && isTypingField(focused)) {
+      let id = typingKeys.current.ids.get(focused);
+      if (id === undefined) {
+        id = ++typingKeys.current.next;
+        typingKeys.current.ids.set(focused, id);
+      }
+      key = `type:${id}`;
+      burstMs = TYPING_BURST_MS;
+    }
+    const { activeId, selected } = stageRef.current;
+    canvasHistory.record({
+      before,
+      selection: { activeId, selected },
+      after: next,
+      key,
+      burstMs,
+      kind: options.kind,
+      lines: options.kind ? flowLinesRef.current : undefined,
+    });
+    canvasesRef.current = next;
+    setCanvases(next);
+  };
+  const restoreCanvases = (
+    restore: { canvases: Canvas[]; selection: { activeId: string | null; selected: boolean } } | null,
+  ) => {
+    if (!restore) return;
+    canvasesRef.current = restore.canvases;
+    setCanvases(restore.canvases);
+    setStage((current) => ({
+      activeId: restore.selection.activeId ?? current.activeId,
+      selected: restore.selection.selected,
+      activated: true,
+    }));
+  };
+  const undoCanvases = () => {
+    const { activeId, selected } = stageRef.current;
+    restoreCanvases(canvasHistory.undo(canvasesRef.current, { activeId, selected }));
+  };
+  const redoCanvases = () => {
+    const { activeId, selected } = stageRef.current;
+    restoreCanvases(canvasHistory.redo(canvasesRef.current, { activeId, selected }));
+  };
+  const flowAround = (id: string) => {
+    commitCanvases(
+      canvasesRef.current.map((item) => (item.id === id ? { ...item, text: "flow" as const } : item)),
+      { kind: "flow" },
+    );
     // FABLE-2703: the link goes with the line; the caret goes back to the template
     // (the LED editor's, on the Text surface the link is on).
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('[data-slot="charset-editor-host"] [contenteditable="true"]')?.focus(),
     );
   };
-  // FABLE-2703: the form's own Flow around (the panel's onChange) is the same one
-  // step: a change that only turns one canvas's Hide into Flow is recorded here.
-  const onPanelCanvasesChange = (next: Canvas[]) => {
-    const before = canvasesRef.current;
-    const changed = next.filter((item, index) => item !== before[index]);
-    const flowOnly =
-      next.length === before.length &&
-      changed.length === 1 &&
-      (() => {
-        const index = next.indexOf(changed[0]);
-        const { text: was, ...rest } = before[index];
-        const { text: now, ...nextRest } = changed[0];
-        return was !== "flow" && now === "flow" && JSON.stringify(rest) === JSON.stringify(nextRest);
-      })();
-    flowStepRef.current = flowOnly
-      ? { before, after: next, lines: flowLinesRef.current, undone: false }
-      : flowStepRef.current;
-    setCanvases(next);
-  };
-  // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases panel's
-  // history, never to the template editor (hidden there, it may still hold
-  // focus). A field keeps its own undo; the pad and the form handle theirs first.
+  const onPanelCanvasesChange = (next: Canvas[], options?: CanvasChangeOptions) => commitCanvases(next, options);
+  // On the Canvases surface Ctrl/⌘+Z and Shift+Z go to the canvases history, never
+  // to the template editor (hidden there, it may still hold focus). A field keeps
+  // its own undo; the pixel pad handles its own (it calls the same history).
   const canvasesSurface = !!pixelBoard && editingSurface === "canvases";
+  const historyKeys = useRef({ undoCanvases, redoCanvases, peek: canvasHistory.peek });
+  historyKeys.current = { undoCanvases, redoCanvases, peek: canvasHistory.peek };
   useEffect(() => {
     if (!pixelBoard) return;
     const onKey = (e: KeyboardEvent) => {
@@ -3312,26 +3383,28 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       const target = e.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       if (target?.closest('[data-testid="pixel-pad"]')) return;
-      const step = flowStepRef.current;
-      const current = canvasesRef.current;
-      const flowStep =
-        step &&
-        flowLinesRef.current === step.lines &&
-        (redo ? step.undone && current === step.before : !step.undone && current === step.after);
       // On the Text surface the template's own Ctrl+Z stays its own, but right after
       // Flow around (nothing typed since) the first Ctrl+Z is that step's (507:81864).
+      const { undo: last, redo: next } = historyKeys.current.peek();
+      const step = redo ? next : last;
+      const flowStep =
+        step?.kind === "flow" && step.lines === flowLinesRef.current && step.after === canvasesRef.current;
       if (!canvasesSurface && !flowStep) return;
       e.preventDefault();
       e.stopPropagation();
-      if (flowStep) {
-        step.undone = !redo;
-        setCanvases(redo ? step.after : step.before);
-      } else if (redo) canvasesPanelRef.current?.redo();
-      else canvasesPanelRef.current?.undo();
+      if (redo) historyKeys.current.redoCanvases();
+      else historyKeys.current.undoCanvases();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [pixelBoard, canvasesSurface]);
+  // The stage's active canvas is one of the page's (or none).
+  useEffect(() => {
+    if (stage.activeId && canvases.some((c) => c.id === stage.activeId)) return;
+    const first = canvases[0]?.id ?? null;
+    if (first !== stage.activeId) setStage((current) => ({ ...current, activeId: first, selected: false }));
+  }, [canvases, stage.activeId]);
+  if (matchPendingId && !canvases.some((c) => c.id === matchPendingId)) setMatchPendingId(null);
   // FABLE-2702: the lines as the board draws them (alignment applied), for where a
   // new canvas goes and what a Hide canvas covers. Not the hub's render: it blanks
   // the cells a Hide canvas covers.
@@ -4547,10 +4620,92 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     );
   }
 
+  // Canvas stage A1: the canvases panel (the existing Draw / Shapes / Source
+  // editors, then the Canvas panel). Desktop: the template column. Phone: the
+  // stage's full-height interim sheet (R2).
+  const canvasesPanelNode = pixelBoard ? (
+    <CanvasesPanel
+      ref={canvasesPanelRef}
+      canvases={canvases}
+      onChange={onPanelCanvasesChange}
+      activeId={stage.activeId}
+      onActiveIdChange={(id) =>
+        setStage((current) => ({
+          activeId: id,
+          selected: false,
+          activated: current.activated || id !== current.activeId,
+        }))
+      }
+      onUndo={undoCanvases}
+      onRedo={redoCanvases}
+      canUndo={canvasHistory.canUndo}
+      canRedo={canvasHistory.canRedo}
+      matchPendingId={matchPendingId}
+      onMatchPendingChange={setMatchPendingId}
+      gridRows={dims.rows}
+      gridCols={dims.cols}
+      board={pixelBoard}
+      issues={canvasIssues}
+      error={canvasError}
+      // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
+      // canvas says what it covers: the lines as the board draws them.
+      templateLines={boardLines}
+    />
+  ) : null;
+  const stageCanvas = canvases.find((c) => c.id === stage.activeId) ?? null;
+  // Desktop's stage takes the preview's place on the Canvases surface (3.11).
+  const desktopStage = canvasesSurface && !canvasBarShown && !baselineDisplay && !drawMode;
+  const desktopStageHeight = Math.max(320, Math.min(640, windowHeight - 260));
+  /** Add a canvas clear of the text and open it selected at the zoom rule (one undo step). */
+  const addStageCanvas = () => {
+    const id = canvasesPanelRef.current?.add() ?? null;
+    if (id) setStage({ activeId: id, selected: true, activated: true });
+    return id;
+  };
+  const stageNode = (touch: boolean, extra: Partial<CanvasStageProps> = {}) =>
+    pixelBoard ? (
+      <CanvasStage
+        board={pixelBoard}
+        canvases={canvases}
+        state={stage}
+        onStateChange={setStage}
+        onCanvasesChange={(next, options) => commitCanvases(next, options)}
+        renderBoard={(zoom) => (
+          <DevicePreview
+            model={previewModel}
+            ledLayout={previewBoard?.led_layout}
+            layers={previewReplay.layers}
+            message={previewReplay.message}
+            size={zoom}
+            bezel={false}
+            // D7 on the stage too: edits snap, only Replay plays the display's transition.
+            animate={previewReplay.animate}
+            transition={previewBoard?.transition}
+          >
+            {null}
+          </DevicePreview>
+        )}
+        templateLines={boardLines}
+        onEditText={() => setEditingSurface("text")}
+        touch={touch}
+        tool={stageTool}
+        onToolChange={setStageTool}
+        onUndo={undoCanvases}
+        onRedo={redoCanvases}
+        canUndo={canvasHistory.canUndo}
+        canRedo={canvasHistory.canRedo}
+        matchGhostId={matchPendingId}
+        {...extra}
+      />
+    ) : null;
+
   return (
     <FormulaIdeContext.Provider value={formulaIde.bridge}>
       <Box
         ref={editorContentRef}
+        // The phone's canvas stage covers the editor: what's under it can't be
+        // reached by Tab or a screen reader (canvas stage A1).
+        inert={canvasBarShown && !!pixelBoard ? true : undefined}
         className="min-w-0 w-full max-w-full overflow-x-clip transition-none"
         style={
           {
@@ -5010,10 +5165,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       : // A board wider than 22 columns keeps 26rem for the template, which
                         // holds its numbers, a band rail and the columns at the 10 px floor
                         // (FABLE-2685 M3, 445:72720 draws 34 × 10 px fitting at 1024).
-                        dims.cols > 22
-                        ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
-                        : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
-                    : "lg:grid-cols-2",
+                        // Canvas stage A1 (3.11): on Canvases the stage takes two thirds,
+                        // so a 32-column board fits at 4×; the panel keeps 22rem.
+                        canvasesSurface
+                        ? "lg:grid-cols-[minmax(22rem,1fr)_minmax(0,2fr)]"
+                        : dims.cols > 22
+                          ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
+                          : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+                    : canvasesSurface
+                      ? "lg:grid-cols-[minmax(22rem,1fr)_minmax(0,2fr)]"
+                      : "lg:grid-cols-2",
                 )}
               >
                 {workspaceSlots && (
@@ -5107,6 +5268,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   setTextCanvasId(id);
                                   if (how === "open") setEditingSurface("canvases");
                                   canvasesPanelRef.current?.activateCanvas(id);
+                                  setStage({ activeId: id, selected: false, activated: true });
                                   // FABLE-2703: the region goes with the Text surface; focus goes
                                   // to the canvas's chip, never <body>.
                                   if (how === "open")
@@ -5120,8 +5282,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                         !active.closest('[data-slot="charset-editor-host"]')
                                       )
                                         return;
-                                      canvasesPanelElement
-                                        ?.querySelector<HTMLElement>('[data-slot="canvas-chips"] [aria-pressed="true"]')
+                                      document
+                                        .querySelector<HTMLElement>(
+                                          '[data-slot="page-editor-canvases-panel"] [data-slot="canvas-chips"] [aria-pressed="true"]',
+                                        )
                                         ?.focus();
                                     });
                                 }}
@@ -5429,36 +5593,16 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       board a page that has them says why their areas are blank. */}
                   {pixelBoard ? (
                     <Box
-                      ref={setCanvasesPanelElement}
-                      hidden={editingSurface !== "canvases"}
+                      hidden={editingSurface !== "canvases" || canvasBarShown}
                       data-slot="page-editor-canvases-panel"
-                      data-pan={canvasPan ? "" : undefined}
                       className={cn(
                         // Positioned, so the form's sr-only labels are laid out in the editor's
                         // scroller and never make the document itself scroll (FABLE-2700 must-fix 1).
                         "relative order-1 min-w-0 lg:order-none",
-                        // Pan (the phone's canvas bar): a finger scrolls the pad, never paints.
-                        "data-pan:[&_[data-testid=pixel-pad]]:pointer-events-none",
-                        // The pad ends above the phone's canvas bar (L1-4, 497:81282).
-                        canvasBarShown && "pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
-                        // A scroll to the pad (the bar's Brush) stops above the bar (must-fix 2).
-                        canvasBarShown &&
-                          "[&_[data-testid=pixel-pad]]:scroll-mb-[calc(4rem+env(safe-area-inset-bottom))]",
                       )}
                     >
-                      <CanvasesPanel
-                        ref={canvasesPanelRef}
-                        canvases={canvases}
-                        onChange={onPanelCanvasesChange}
-                        gridRows={dims.rows}
-                        gridCols={dims.cols}
-                        board={pixelBoard}
-                        issues={canvasIssues}
-                        error={canvasError}
-                        // L8-2 (LED-B2): new canvases start clear of the text, and a Hide
-                        // canvas says what it covers: the lines as the board draws them.
-                        templateLines={boardLines}
-                      />
+                      {/* On the phone the panel lives in the stage's interim sheet (R2). */}
+                      {!canvasBarShown && canvasesPanelNode}
                     </Box>
                   ) : (
                     canvases.length > 0 && (
@@ -5708,7 +5852,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           >
                             {formulaIde.boardOverlay}
                             {/* H4: where the board cuts a line (BB-E-10, 307:41698). */}
-                            {!drawMode && !baselineDisplay && (
+                            {!drawMode && !baselineDisplay && !desktopStage && (
                               <PreviewCutMarkers
                                 stage={previewStage}
                                 overflows={lineOverflows}
@@ -5734,6 +5878,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                   </Stack>
                                 </AlertDescription>
                               </Alert>
+                            ) : desktopStage ? (
+                              // Canvas stage A1: the board is where a canvas is placed.
+                              stageNode(false, { className: "w-full", style: { height: desktopStageHeight } })
                             ) : (
                               <DrawableBoardPreview
                                 active={drawMode}
@@ -5741,7 +5888,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 onStrokeCommit={handleStrokeCommit}
                               >
                                 {/* An LED target board previews as its LED matrix; draw
-                            mode hit-tests flap tiles, so it stays on the flaps. */}
+                              mode hit-tests flap tiles, so it stays on the flaps. */}
                                 <LedPreviewCap
                                   board={ledCapped ? pixelBoard : null}
                                   height={ledCap.height}
@@ -5987,14 +6134,127 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onReplace={replaceFromBoard}
       />
       {formulaIde.overlays}
-      {canvasBarShown && (
-        <CanvasTouchBar
-          panel={canvasesPanelElement}
-          // LED-B2: the bar drives the form through its handle, not the DOM.
-          controls={canvasesPanelRef}
-          pan={canvasPan}
-          onPanChange={setCanvasPan}
-          onAddText={addTextShape}
+      {canvasBarShown && pixelBoard && (
+        // Canvas stage A1 on a phone (4.11, 4.17, 4.19, 4.20): header, stage, sheet, bar.
+        <CanvasPhoneShell
+          header={
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 shrink-0"
+                onClick={onClose}
+                aria-label={t("backToPages")}
+              >
+                <ArrowLeft className="size-4" />
+              </Button>
+              <Flex role="group" aria-label={t("editingSurfaceLabel")} className="rounded-lg border p-0.5" gap="0.5">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11 px-2"
+                  aria-pressed={false}
+                  onClick={() => setEditingSurface("text")}
+                >
+                  {t("textMode")}
+                </Button>
+                <Button size="sm" variant="secondary" className="min-h-11 px-2" aria-pressed>
+                  {t("canvasesMode")}
+                </Button>
+              </Flex>
+              <Box className="flex-1" />
+              <Button
+                variant="secondary"
+                size="icon"
+                className="size-11 shrink-0"
+                hidden={phoneDraftInMore || undefined}
+                onClick={requestSaveDraft ?? requestSave}
+                disabled={
+                  saveMutation.isPending ||
+                  stagingActive ||
+                  !!draftState?.savingDraft ||
+                  (!!draftState?.saveDraft && !!draftState.draftSavedAt)
+                }
+                aria-label={draftState?.saveDraft ? tIde("saveDraft") : t("savePageAriaLabel")}
+              >
+                <Save className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="brand"
+                className="min-h-11 shrink-0 gap-1.5 px-3 text-sm"
+                disabled={saveMutation.isPending || stagingActive || (!draftState?.saveDraft && !selectedBoardId)}
+                onClick={draftState?.saveDraft ? requestSave : () => requestShowNowRef.current()}
+              >
+                <Send className="size-4" aria-hidden="true" />
+                {draftState?.saveDraft ? tIde("saveAndUpdate") : tTouch("showNow")}
+              </Button>
+            </>
+          }
+          stage={stageNode(true, {
+            className: "h-full",
+            overlayStart: (
+              <>
+                <StageBoardPill name={previewBoard?.name ?? tTouch("thisDisplay")} cols={dims.cols} rows={dims.rows} />
+                <CanvasMenuPill
+                  canvases={canvases}
+                  activeId={stage.activeId}
+                  onActivate={(id) => setStage({ activeId: id, selected: false, activated: true })}
+                  onAdd={addStageCanvas}
+                  onRename={(id, next) => {
+                    commitCanvases(canvasesRef.current.map((c) => (c.id === id ? { ...c, id: next } : c)));
+                    setStage((current) => ({ ...current, activeId: next }));
+                  }}
+                  onDelete={(id) => commitCanvases(canvasesRef.current.filter((c) => c.id !== id))}
+                />
+              </>
+            ),
+            overlayEnd: (
+              <StageUndoRedo
+                onUndo={undoCanvases}
+                onRedo={redoCanvases}
+                canUndo={canvasHistory.canUndo}
+                canRedo={canvasHistory.canRedo}
+              />
+            ),
+            emptyState: <CanvasEmptyState onAdd={addStageCanvas} />,
+          })}
+          sheetKind={!stageCanvas ? "none" : stage.selected ? "peek" : "row"}
+          sheet={
+            stageCanvas &&
+            (stage.selected ? (
+              <CanvasAreaStepper
+                area={stageCanvas.area}
+                grid={{ rows: dims.rows, cols: dims.cols }}
+                onAreaChange={(area, burst) =>
+                  commitCanvases(
+                    canvasesRef.current.map((c) =>
+                      c.id === stageCanvas.id ? areaEdit(c, area, pixelBoard, "move-with-canvas").canvas : c,
+                    ),
+                    { key: `${burst}:${stageCanvas.id}`, burstMs: TYPING_BURST_MS },
+                  )
+                }
+              />
+            ) : (
+              <Text size="sm" tone="muted" data-slot="canvas-phone-hint">
+                {stageCanvas.source?.trim() ? tStage("sourceHint") : tStage("activeHint")}
+              </Text>
+            ))
+          }
+          bar={
+            <CanvasTouchBar
+              controls={canvasesPanelRef}
+              tool={stageTool}
+              onToolChange={setStageTool}
+              sheet={interimSheet}
+              onOpenSheet={setInterimSheet}
+              onAddCanvas={addStageCanvas}
+              canAddCanvas={canvases.length < MAX_CANVASES}
+              onAddText={addTextShape}
+            />
+          }
+          interim={canvasesPanelNode}
+          interimOpen={!!interimSheet}
+          onCloseInterim={() => setInterimSheet(null)}
         />
       )}
     </FormulaIdeContext.Provider>

@@ -11,13 +11,14 @@ import userEvent from "@testing-library/user-event";
 import { createRef, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CanvasAreaPicker } from "@/components/canvas-editor/canvas-area-picker";
 import { type CanvasBoardLine, coveredText, placeNewCanvas } from "@/components/canvas-editor/canvas-placement";
 import { CanvasesPanel, type CanvasesPanelHandle } from "@/components/canvas-editor/canvases-panel";
 import { CanvasTouchBar } from "@/components/canvas-touch-bar";
 import type { Canvas, TemplateVariables } from "@/lib/api";
 import { api } from "@/lib/api";
 import { makeCanvas } from "@/lib/canvas-editing";
+
+import { CanvasesHistoryHost } from "./helpers/canvases-history-host";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 
@@ -53,25 +54,25 @@ function Panel({
   lines?: CanvasBoardLine[];
   handle?: React.Ref<CanvasesPanelHandle>;
 }) {
-  const [canvases, setCanvases] = useState<Canvas[]>(initial);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
     <QueryClientProvider client={client}>
       <input aria-label="Template editor" />
-      <CanvasesPanel
-        ref={handle}
-        canvases={canvases}
-        onChange={(next) => {
-          spy(next);
-          setCanvases(next);
-        }}
-        templateLines={lines}
-        gridRows={10}
-        gridCols={16}
-        board={PIXOO}
-        issues={[]}
-        error={null}
-      />
+      {/* The page's one canvases history (canvas stage R1), as PageBuilder holds it. */}
+      <CanvasesHistoryHost initial={initial} spy={spy}>
+        {(hosted) => (
+          <CanvasesPanel
+            ref={handle}
+            {...hosted}
+            templateLines={lines}
+            gridRows={10}
+            gridCols={16}
+            board={PIXOO}
+            issues={[]}
+            error={null}
+          />
+        )}
+      </CanvasesHistoryHost>
     </QueryClientProvider>
   );
 }
@@ -243,130 +244,64 @@ describe("FOLLOWUPS-WAVE2 · the panel's handle drives tabs and tools", () => {
   });
 });
 
-describe("L8-4 · the canvas bar starts right of the nav rail", () => {
-  let main: HTMLElement;
-  beforeEach(() => {
-    main = document.createElement("main");
-    main.id = "main-content";
-    main.getBoundingClientRect = () => ({ left: 72, top: 0, right: 900, bottom: 1180 }) as DOMRect;
-    document.body.appendChild(main);
-  });
-  afterEach(() => main.remove());
-
-  it("takes the text bar's box: the content column's left edge and its layer", () => {
-    render(<CanvasTouchBar panel={null} pan={false} onPanChange={vi.fn()} onAddText={() => false} />);
-    const bar = screen.getByRole("toolbar", { name: "Canvas tools" });
-    expect(bar.style.left).toBe("72px");
-    expect(bar.className).toContain("z-[var(--z-mobile-menu)]");
-    expect(bar.className).not.toContain("inset-x-0");
+describe("the phone's canvas bar drives the form through the panel's handle (canvas stage A1)", () => {
+  const controls = () => ({
+    current: {
+      activateCanvas: vi.fn(),
+      add: vi.fn(),
+      showTab: vi.fn(),
+      selectTool: vi.fn(),
+      undo: vi.fn(),
+      redo: vi.fn(),
+      activeId: () => "sky",
+    },
   });
 
-  it("drives the form through the panel's handle when it has one", async () => {
-    const controls = {
-      current: {
-        activateCanvas: vi.fn(),
-        add: vi.fn(),
-        showTab: vi.fn(),
-        selectTool: vi.fn(),
-        undo: vi.fn(),
-        redo: vi.fn(),
-        activeId: () => "sky",
-      },
-    };
+  it("Shapes and Brush open the interim sheet on their tab; Brush picks the brush", async () => {
+    const handle = controls();
+    const onOpenSheet = vi.fn();
     render(
-      <CanvasTouchBar panel={null} controls={controls} pan={false} onPanChange={vi.fn()} onAddText={() => false} />,
+      <CanvasTouchBar
+        controls={handle}
+        tool="select"
+        onToolChange={vi.fn()}
+        sheet={null}
+        onOpenSheet={onOpenSheet}
+        onAddCanvas={vi.fn()}
+        canAddCanvas
+        onAddText={() => false}
+      />,
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Shapes" }));
-    expect(controls.current.showTab).toHaveBeenCalledWith("shapes");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Brush" }));
-    expect(controls.current.showTab).toHaveBeenCalledWith("draw");
-    expect(controls.current.selectTool).toHaveBeenCalledWith("brush");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Shapes" }));
+    expect(onOpenSheet).toHaveBeenLastCalledWith("shapes");
+    expect(handle.current.showTab).toHaveBeenCalledWith("shapes");
+    await user.click(screen.getByRole("button", { name: "Brush" }));
+    expect(onOpenSheet).toHaveBeenLastCalledWith("draw");
+    expect(handle.current.showTab).toHaveBeenCalledWith("draw");
+    expect(handle.current.selectTool).toHaveBeenCalledWith("brush");
   });
-});
 
-describe("L8-7 · the area picker draws the selection in the brand colour", () => {
-  it("strokes and fills the selected canvas with --primary, not blue-violet", () => {
-    document.documentElement.style.setProperty("--primary", "#f5a623");
-    const strokes: string[] = [];
-    const fills: string[] = [];
-    const ctx = {
-      fillRect: vi.fn(),
-      strokeRect: vi.fn(),
-      fillText: vi.fn(),
-      set strokeStyle(value: string) {
-        strokes.push(value);
-      },
-      set fillStyle(value: string) {
-        fills.push(value);
-      },
-      globalAlpha: 1,
-      lineWidth: 1,
-      font: "",
-    };
-    const getContext = vi
-      .spyOn(HTMLCanvasElement.prototype, "getContext")
-      .mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
-    try {
-      render(
-        <CanvasAreaPicker
-          rows={4}
-          cols={4}
-          canvases={[makeCanvas("sky", { row: 1, col: 1, rows: 2, cols: 2 })]}
-          activeId="sky"
-          onAreaChange={vi.fn()}
-        />,
-      );
-      expect(strokes).toContain("#f5a623");
-      expect(fills).toContain("#f5a623");
-      expect([...strokes, ...fills].join(" ")).not.toMatch(/818cf8|99,102,241/);
-    } finally {
-      getContext.mockRestore();
-      document.documentElement.style.removeProperty("--primary");
-    }
-  });
-});
-
-describe("L8-2 · the area picker shows where the text is", () => {
-  it("draws the page's text cells grey, so the empty room is visible before a drag", () => {
-    const rects: [string, number, number][] = [];
-    let fill = "";
-    const ctx = {
-      fillRect: (x: number, y: number) => rects.push([fill, x, y]),
-      strokeRect: vi.fn(),
-      fillText: vi.fn(),
-      set fillStyle(value: string) {
-        fill = value;
-      },
-      strokeStyle: "",
-      globalAlpha: 1,
-      lineWidth: 1,
-      font: "",
-    };
-    const getContext = vi
-      .spyOn(HTMLCanvasElement.prototype, "getContext")
-      .mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
-    try {
-      render(
-        <CanvasAreaPicker
-          rows={2}
-          cols={4}
-          canvases={[]}
-          activeId=""
-          onAreaChange={vi.fn()}
-          templateLines={["AB", "   C"]}
-        />,
-      );
-      const grey = rects
-        .filter(([color]) => color === "#6b6b6b")
-        .map(([, x, y]) => [Math.floor(x / 18), Math.floor(y / 18)]);
-      expect(grey).toEqual([
-        [0, 0],
-        [1, 0],
-        [3, 1],
-      ]);
-    } finally {
-      getContext.mockRestore();
-    }
+  it("Select is the stage's tool: it closes a sheet and marks itself pressed", async () => {
+    const onOpenSheet = vi.fn();
+    const onToolChange = vi.fn();
+    render(
+      <CanvasTouchBar
+        controls={controls()}
+        tool="select"
+        onToolChange={onToolChange}
+        sheet={null}
+        onOpenSheet={onOpenSheet}
+        onAddCanvas={vi.fn()}
+        canAddCanvas
+        onAddText={() => false}
+      />,
+    );
+    const select = screen.getByRole("button", { name: "Select" });
+    expect(select).toHaveAttribute("aria-pressed", "true");
+    await userEvent.setup().click(select);
+    expect(onOpenSheet).toHaveBeenLastCalledWith(null);
+    expect(onToolChange).toHaveBeenLastCalledWith("select");
   });
 });
 

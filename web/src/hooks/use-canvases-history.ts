@@ -112,10 +112,10 @@ export function redoStep(history: CanvasesHistory, current: Canvas[], selection:
 /** The history as a hook: synchronous reads (a ref) and a re-render when it changes. */
 export function useCanvasesHistory() {
   const ref = useRef<CanvasesHistory>(emptyHistory);
-  const [, setVersion] = useState(0);
+  const [depth, setDepth] = useState({ past: 0, future: 0 });
   const set = useCallback((next: CanvasesHistory) => {
     ref.current = next;
-    setVersion((v) => v + 1);
+    setDepth({ past: next.past.length, future: next.future.length });
   }, []);
   const record = useCallback(
     (input: Omit<RecordInput, "now">) => set(recordStep(ref.current, { ...input, now: Date.now() })),
@@ -143,10 +143,9 @@ export function useCanvasesHistory() {
     if (ref.current.past.length || ref.current.future.length) set(emptyHistory);
   }, [set]);
   const peek = useCallback(() => ({ undo: ref.current.past.at(-1), redo: ref.current.future[0] }), []);
-  const { past, future } = ref.current;
   return useMemo(
-    () => ({ record, undo, redo, clear, peek, canUndo: past.length > 0, canRedo: future.length > 0 }),
-    [record, undo, redo, clear, peek, past.length, future.length],
+    () => ({ record, undo, redo, clear, peek, canUndo: depth.past > 0, canRedo: depth.future > 0 }),
+    [record, undo, redo, clear, peek, depth.past, depth.future],
   );
 }
 
