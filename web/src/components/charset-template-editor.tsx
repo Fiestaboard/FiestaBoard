@@ -188,6 +188,7 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
       () => ({
         lineCount: (used, max) => t("lineCount", { used, max }),
         overLineLimit: (max) => t("overLineLimit", { max }),
+        lastRow: (row) => t("lastRow", { row }),
         currentLine: (line) => t("currentLine", { line }),
         alignment: t("alignment"),
         alignLeft: t("alignLeft"),
@@ -225,6 +226,8 @@ export const CharsetTemplateEditor = forwardRef<TemplateEditorHandle, CharsetTem
         insertDegreeTooltip: t("insertDegreeTooltip"),
         textColors: t("textColors"),
         textColorOptionLabel: (name) => t("textColorOptionLabel", { color: name }),
+        textColorHintSelection: t("textColorHintSelection"),
+        textColorHintNext: t("textColorHintNext"),
         unlitTextColor: t("unlitTextColor"),
         blockColors: t("blockColors"),
         blockColorOptionLabel: (name) => t("blockColorOptionLabel", { color: name }),

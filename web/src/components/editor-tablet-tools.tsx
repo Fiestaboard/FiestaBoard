@@ -4,7 +4,6 @@ import {
   AVAILABLE_COLORS,
   Box,
   Button,
-  COLOR_SPAN_MARK,
   ColorPickerContent,
   DEFAULT_TEMPLATE_EDITOR_TOOLBAR_LABELS,
   DrawCharPickerContent,
@@ -44,6 +43,7 @@ import { createPortal } from "react-dom";
 
 import { useMainContentLeft } from "@/hooks/use-main-content-left";
 import { useVisualViewportBottom } from "@/hooks/use-visual-viewport-bottom";
+import { applyColorSpan, readActiveBlockColor, readActiveTextColor } from "@/lib/led-color-span";
 import { cn } from "@/lib/utils";
 
 /** Labelled editor tool with the kit's collision and nested-portal handling. */
@@ -144,10 +144,15 @@ export function EditorTabletTools(props: TemplateEditorToolbarProps) {
             insert(value);
             close();
           }}
+          // Read when the picker opens: a colour waiting for the next typed
+          // text re-renders nothing, so it is drawn pressed from here (#456).
+          activeTextColor={set?.colorSpans ? readActiveTextColor(editor) : null}
+          activeBlockColor={set?.blockSpans ? readActiveBlockColor(editor) : null}
+          hasSelection={editor ? !editor.state.selection.empty : false}
           onInsertTextColor={
             set?.colorSpans
               ? (color) => {
-                  editor?.chain().focus().toggleMark(COLOR_SPAN_MARK, { color, background: null }).run();
+                  if (editor) applyColorSpan(editor, { color, background: null });
                   close();
                 }
               : undefined
@@ -155,7 +160,7 @@ export function EditorTabletTools(props: TemplateEditorToolbarProps) {
           onInsertBlockColor={
             set?.blockSpans
               ? ({ color, background }) => {
-                  editor?.chain().focus().toggleMark(COLOR_SPAN_MARK, { color, background }).run();
+                  if (editor) applyColorSpan(editor, { color, background });
                   close();
                 }
               : undefined

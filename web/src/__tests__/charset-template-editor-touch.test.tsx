@@ -97,7 +97,7 @@ describe("CharsetTemplateEditor exact LED picker boundary", () => {
     expect(region.parentElement).toBe(document.body);
     expect(within(region).getByRole("button", { name: "More" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Text color" }));
-    expect(screen.getByRole("group", { name: "Text colour" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Text color" })).toBeVisible();
     expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "More" }));
