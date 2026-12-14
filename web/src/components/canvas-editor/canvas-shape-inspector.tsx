@@ -233,8 +233,11 @@ export function CanvasShapeInspector({
   // B: `{` in the Text field opens its picker; the pick lands at the caret that was there.
   const [textPicker, setTextPicker] = useState(0);
   const textCaretAt = useRef<number | null>(null);
+  // The picker opening takes focus from the field: that blur is not a commit.
+  const textPickerOpen = useRef(false);
   const openTextPicker = () => {
     textCaretAt.current = textRef.current?.selectionStart ?? null;
+    textPickerOpen.current = true;
     setTextPicker((n) => n + 1);
   };
   const seenPickerSignal = useRef(textPickerSignal);
@@ -320,6 +323,7 @@ export function CanvasShapeInspector({
               openSignal={field.name === "text" ? textPicker : undefined}
               onOpenChange={(open) => {
                 if (field.name !== "text") return;
+                textPickerOpen.current = open;
                 if (open && textCaretAt.current === null) textCaretAt.current = textRef.current?.selectionStart ?? null;
                 // Closed without a pick: the caret goes back to the Text field.
                 if (!open) requestAnimationFrame(() => textRef.current?.focus());
@@ -470,7 +474,7 @@ export function CanvasShapeInspector({
                 data-field={field.name}
                 // B: leaving the field (for anything but its picker) commits the text being typed.
                 onBlur={(e) => {
-                  if (!textEditing) return;
+                  if (!textEditing || textPickerOpen.current) return;
                   const to = e.relatedTarget as HTMLElement | null;
                   if (to && (e.currentTarget.contains(to) || to.closest('[data-slot="canvas-bind-picker"]'))) return;
                   if (document.querySelector('[data-slot="canvas-bind-picker"]')) return;

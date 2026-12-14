@@ -44,13 +44,46 @@ export function phoneLayout({ viewport, safeArea, sheet }: { viewport: number; s
   return { stage: room - height, sheet: height };
 }
 
+/** B (4.13, 4.14): the input row while text is typed, the keyboard's place the variable list takes, the stage over a search. */
+export const INPUT_ROW = 56;
+export const KEYBOARD_PLACE = 336;
+export const SEARCH_STAGE = 160;
+
+/** Text being typed on the phone: `typing` (the input row), `list` (variables in the keyboard's place), `search` (the keyboard back, over the list). */
+export type PhoneTextMode = "typing" | "list" | "search";
+
+/**
+ * The stage's and sheet's heights while text is typed: no header, switch or
+ * bar; *viewport* is the visual viewport (the keyboard, when up, already out
+ * of it). The stage keeps its zoom whatever its height (lesson 2).
+ */
+export function phoneTextLayout({
+  viewport,
+  safeArea,
+  mode,
+  keyboard,
+}: {
+  viewport: number;
+  safeArea: number;
+  mode: PhoneTextMode;
+  keyboard: boolean;
+}): { stage: number; sheet: number } {
+  const room = viewport - (keyboard ? 0 : safeArea);
+  if (mode === "search") return { stage: SEARCH_STAGE, sheet: room - SEARCH_STAGE };
+  if (mode === "list") {
+    const list = Math.min(KEYBOARD_PLACE, Math.floor(room * 0.6));
+    return { stage: room - INPUT_ROW - list, sheet: INPUT_ROW + list };
+  }
+  return { stage: room - INPUT_ROW, sheet: INPUT_ROW };
+}
+
 /** The visual viewport's height (the keyboard and browser bars excluded), and the safe area under it. */
-function useViewport(): { height: number; safeArea: number } {
+function useViewport(): { height: number; safeArea: number; tallest: number } {
   const probe = useRef<HTMLDivElement | null>(null);
-  const [state, setState] = useState(() => ({
-    height: typeof window === "undefined" ? 844 : (window.visualViewport?.height ?? window.innerHeight),
-    safeArea: 0,
-  }));
+  const [state, setState] = useState(() => {
+    const height = typeof window === "undefined" ? 844 : (window.visualViewport?.height ?? window.innerHeight);
+    return { height, safeArea: 0, tallest: height };
+  });
   useEffect(() => {
     const element = document.createElement("div");
     element.style.cssText =
@@ -58,9 +91,14 @@ function useViewport(): { height: number; safeArea: number } {
     document.body.appendChild(element);
     probe.current = element;
     const read = () =>
-      setState({
-        height: Math.round(window.visualViewport?.height ?? window.innerHeight),
-        safeArea: Math.round(parseFloat(getComputedStyle(element).paddingBottom) || 0),
+      setState((current) => {
+        const height = Math.round(window.visualViewport?.height ?? window.innerHeight);
+        return {
+          height,
+          safeArea: Math.round(parseFloat(getComputedStyle(element).paddingBottom) || 0),
+          // The tallest it has been: the keyboard takes it well under that.
+          tallest: Math.max(current.tallest, height),
+        };
       });
     read();
     const viewport = window.visualViewport;
@@ -84,6 +122,7 @@ export function CanvasPhoneShell({
   interim,
   interimOpen,
   onCloseInterim,
+  textMode = null,
 }: {
   /** The merged header row: ←, Text | Canvases, Save, Show now. */
   header: ReactNode;
@@ -96,11 +135,17 @@ export function CanvasPhoneShell({
   interim: ReactNode;
   interimOpen: boolean;
   onCloseInterim: () => void;
+  /** B: text is being typed: the header, switch and bar go, and `sheet` is the input row (and the variable list). */
+  textMode?: PhoneTextMode | null;
 }) {
   const t = useTranslations("canvasStage");
   const left = useMainContentLeft();
-  const { height, safeArea } = useViewport();
-  const layout = phoneLayout({ viewport: height, safeArea, sheet: sheetKind });
+  const { height, safeArea, tallest } = useViewport();
+  // The keyboard is up when the visual viewport has dropped well under the tallest it has been.
+  const keyboard = height < tallest - 100;
+  const layout = textMode
+    ? phoneTextLayout({ viewport: height, safeArea, mode: textMode, keyboard })
+    : phoneLayout({ viewport: height, safeArea, sheet: sheetKind });
   // Opening a sheet moves focus into it, onto its way back.
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -110,6 +155,7 @@ export function CanvasPhoneShell({
     <Box
       data-slot="canvas-phone-shell"
       data-stage-height={layout.stage}
+      data-text-mode={textMode ?? undefined}
       className="fixed top-0 right-0 z-[var(--z-mobile-menu)] flex flex-col overflow-hidden bg-background"
       style={{ left, height }}
     >
@@ -117,6 +163,7 @@ export function CanvasPhoneShell({
         data-slot="canvas-phone-header"
         className="flex shrink-0 items-center gap-1.5 border-b px-2"
         style={{ height: PHONE_HEADER }}
+        hidden={!!textMode || undefined}
       >
         {header}
       </Box>
@@ -134,7 +181,7 @@ export function CanvasPhoneShell({
           <Box
             inert={interimOpen || undefined}
             data-slot="canvas-phone-sheet"
-            className="shrink-0 overflow-y-auto border-t bg-background px-3 py-2"
+            className={cn("shrink-0 overflow-y-auto border-t bg-background", textMode ? "p-0" : "px-3 py-2")}
             style={{ height: layout.sheet }}
           >
             {sheet}
@@ -165,7 +212,11 @@ export function CanvasPhoneShell({
           <Box className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{interim}</Box>
         </Box>
       </Box>
-      <Box className="shrink-0" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <Box
+        className="shrink-0"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        hidden={!!textMode || undefined}
+      >
         {bar}
       </Box>
     </Box>

@@ -4786,7 +4786,13 @@
     "quickText": "Text",
     "quickVariable": "Variable",
     "quickBrush": "Brush",
-    "quickStartItem": "{name}, quick start"
+    "quickStartItem": "{name}, quick start",
+    "shapesRowLabel": "Draw a shape",
+    "textField": "Text",
+    "textPlaceholder": "Type the text, or add a variable",
+    "insertVariable": "Insert a variable",
+    "done": "Done",
+    "variablesTitle": "Variables"
   },
   "canvasShapes": {
     "layersTitle": "Layers",

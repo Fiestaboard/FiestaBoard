@@ -110,6 +110,7 @@ import { type BoundPrompt, CanvasBoundPrompt, promptApplies } from "@/components
 import { CanvasLayersList, shapeLabel } from "@/components/canvas-editor/canvas-layers-list";
 import { CanvasPhoneShell } from "@/components/canvas-editor/canvas-phone-shell";
 import { type CanvasBoardLine, coveredText } from "@/components/canvas-editor/canvas-placement";
+import { CanvasQuickStarts, CanvasShapesRow } from "@/components/canvas-editor/canvas-quick-starts";
 import { CanvasShapeInspector } from "@/components/canvas-editor/canvas-shape-inspector";
 import { defaultShape, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import {
@@ -124,6 +125,7 @@ import {
   CanvasMenuPill,
   StageUndoRedo,
 } from "@/components/canvas-editor/canvas-stage-controls";
+import { CanvasTextInput } from "@/components/canvas-editor/canvas-text-input";
 import {
   type CanvasChangeOptions,
   CanvasesPanel,
@@ -233,7 +235,7 @@ import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { areaEdit, paintedCount } from "@/lib/canvas-area-edit";
 import { canvasMarkers, canvasPixelSize, MAX_CANVASES, pixelBoardOf } from "@/lib/canvas-editing";
 import { canvasOverflows } from "@/lib/canvas-overflows";
-import { centredShape } from "@/lib/canvas-stage-shapes";
+import { centredShape, shapesEditable } from "@/lib/canvas-stage-shapes";
 import { charsetTokenText, drawnDifferently } from "@/lib/charset-issues";
 import {
   isBigBoard,
@@ -985,6 +987,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Phone (B): the three-item Shapes row, and the variable list that takes the keyboard's place.
   const [shapesRow, setShapesRow] = useState(false);
   const [textVariables, setTextVariables] = useState<"none" | "list" | "search">("none");
+  const phoneTextRef = useRef<HTMLInputElement>(null);
+  // The phone's input row takes focus as soon as a text starts (the keyboard comes up, 4.13).
+  const textEditKey = textEdit?.key;
+  useEffect(() => {
+    if (!textEditKey || !useTouchToolbar) return;
+    const frame = requestAnimationFrame(() => phoneTextRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [textEditKey, useTouchToolbar]);
   // Phone (A2): the Layers sheet, and the inspector's More (every field, at the 40% cap).
   const [layersSheet, setLayersSheet] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
@@ -1635,14 +1645,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')?.focus({ preventScroll: true }),
     );
     return index;
-  };
-  /** Text from the phone's bar: a text shape, selected, its Text field ready (until B types on the stage). */
-  const addTextShape = (id: string) => {
-    if (addShapeTo(id, "text") === null) return false;
-    keepInspectorExpanded.current = true;
-    setInspectorExpanded(true);
-    requestAnimationFrame(() => setEditTextSignal((n) => n + 1));
-    return true;
   };
   // Cells of the last render that board's character set draws differently
   // (POST /templates/render with board_id); [] when none or no board.
@@ -6526,21 +6528,50 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
             ),
             emptyState: <CanvasEmptyState onAdd={addStageCanvas} />,
           })}
+          textMode={
+            canvasBarShown && textEdit && stageShape?.type === "text"
+              ? textVariables === "none"
+                ? "typing"
+                : textVariables
+              : null
+          }
           sheetKind={
             !stageCanvas
               ? "none"
               : boundPrompt
                 ? // The prompt's two 44 px answers and its words need more than the 172 peek at 664.
                   "cap"
-                : layersSheet || (stageShape && inspectorExpanded)
-                  ? "cap"
-                  : stageShape || stage.selected
-                    ? "peek"
-                    : "row"
+                : shapesRow
+                  ? "row"
+                  : layersSheet || (stageShape && inspectorExpanded)
+                    ? "cap"
+                    : stageShape || stage.selected
+                      ? "peek"
+                      : "row"
           }
           sheet={
             stageCanvas &&
-            (boundPrompt ? (
+            (textEdit && stageShape?.type === "text" ? (
+              // B (4.13, 4.14): the input row, and the variable list in the keyboard's place.
+              <CanvasTextInput
+                value={stageShape.text}
+                onChange={(text) => changeStageShape({ ...stageShape, text })}
+                onDone={() => commitTextEdit()}
+                mode={textVariables === "none" ? "typing" : textVariables}
+                onModeChange={(mode) => setTextVariables(mode === "typing" ? "none" : mode)}
+                inputRef={phoneTextRef}
+              />
+            ) : shapesRow ? (
+              <CanvasShapesRow
+                armed={stageTool}
+                onPick={(kind) => {
+                  setStageTool(kind);
+                  setShapesRow(false);
+                  // Armed: the next touch on the board draws (focus on the stage, never <body>).
+                  requestAnimationFrame(() => focusStage());
+                }}
+              />
+            ) : boundPrompt ? (
               // 4.18: the prompt takes the sheet's place.
               <CanvasBoundPrompt
                 touch
@@ -6621,6 +6652,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   )
                 }
               />
+            ) : !stageCanvas.source?.trim() &&
+              !(stageCanvas.content?.shapes ?? []).length &&
+              paintedCount(stageCanvas.content?.pixels) === 0 ? (
+              // B (3.16): an empty canvas's quick starts in the row sheet.
+              <CanvasQuickStarts touch onStart={quickStart} />
             ) : (
               <Text size="sm" tone="muted" data-slot="canvas-phone-hint">
                 {stageCanvas.source?.trim() ? tStage("sourceHint") : tStage("activeHint")}
@@ -6637,10 +6673,17 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
               hasCanvas={!!stageCanvas}
               onAddCanvas={addStageCanvas}
               canAddCanvas={canvases.length < MAX_CANVASES}
-              onAddText={addTextShape}
-              onAddShape={(type) => stageCanvas && addShapeTo(stageCanvas.id, type)}
               layersOpen={layersSheet}
-              onToggleLayers={() => setLayersSheet((open) => !open)}
+              onToggleLayers={() => {
+                setShapesRow(false);
+                setLayersSheet((open) => !open);
+              }}
+              canPlace={!!stageCanvas && shapesEditable(stageCanvas, pixelBoard)}
+              shapesOpen={shapesRow}
+              onToggleShapes={() => {
+                setLayersSheet(false);
+                setShapesRow((open) => !open);
+              }}
             />
           }
           interim={canvasesPanelNode}

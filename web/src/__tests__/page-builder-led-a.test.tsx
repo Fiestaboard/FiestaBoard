@@ -274,22 +274,51 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
     expect(screen.queryByRole("toolbar", { name: "Canvas tools" })).not.toBeInTheDocument();
   });
 
-  it("Text adds a text shape to the canvas", async () => {
+  // Canvas stage B replaces A2's "Text adds a centred text": Text arms the Text tool, and the
+  // next tap on the canvas places the text there, with the phone's input row ready (4.13).
+  it("Text arms the Text tool without adding a text", async () => {
     const user = userEvent.setup();
     renderEditor();
     await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
     await user.click(screen.getByRole("button", { name: "Canvases" }));
     const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    const calls = vi.mocked(api.renderTemplate).mock.calls.length;
 
     await user.click(within(bar).getByRole("button", { name: "Text" }));
+    expect(within(bar).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+    expect(
+      vi
+        .mocked(api.renderTemplate)
+        .mock.calls.slice(calls)
+        .map((c) => c[7]?.[0]?.content?.shapes),
+    ).not.toContainEqual([expect.objectContaining({ type: "text" })]);
+  });
+
+  it("a tap on the canvas with Text armed places a text there, its input row focused", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    const bar = await screen.findByRole("toolbar", { name: "Canvas tools" });
+    await user.click(within(bar).getByRole("button", { name: "Text" }));
+
+    const outline = document.querySelector<HTMLElement>('[data-stage-outline="logo"]')!;
+    const point = {
+      clientX: parseFloat(outline.style.left) + 2,
+      clientY: parseFloat(outline.style.top) + 2,
+      pointerId: 1,
+      pointerType: "touch",
+      button: 0,
+    };
+    const viewport = document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+    fireEvent.pointerDown(viewport, point);
+    fireEvent.pointerUp(viewport, point);
     await waitFor(() =>
       expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[7]?.[0]?.content?.shapes).toEqual([
-        expect.objectContaining({ type: "text" }),
+        expect.objectContaining({ type: "text", text: "" }),
       ]),
     );
-    // A2: the new text shape is selected and its inspector, under the stage, has the Text field ready.
-    const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-phone-sheet"]')!;
-    await waitFor(() => expect(within(sheet).getByLabelText("Text *")).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
     expect(document.querySelector('[data-slot="canvas-interim-sheet"]')).toHaveAttribute("hidden");
   });
 

@@ -37,8 +37,8 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { defaultShape, SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import { CanvasQuickStarts, type QuickStart } from "@/components/canvas-editor/canvas-quick-starts";
+import { defaultShape, SHAPE_TYPES, type ShapeType } from "@/components/canvas-editor/canvas-shapes-editor";
 import { useTranslations } from "@/i18n/translations";
 import type { CanvasShape, StageShape } from "@/lib/api";
 import {

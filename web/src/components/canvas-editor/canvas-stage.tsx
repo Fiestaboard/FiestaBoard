@@ -647,7 +647,7 @@ export function CanvasStage({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setZoom only sets state
+     
   }, []);
 
   // Auto-scroll while a drag is held at the stage's edge.

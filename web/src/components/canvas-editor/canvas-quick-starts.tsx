@@ -6,11 +6,49 @@
 // the picker once the text lands, Brush opens the pad (until C).
 
 import { Button, cn, Flex, Text } from "@fiestaboard/ui";
-import { Brush, Square, Type } from "lucide-react";
+import { Brush, Circle, Slash, Square, Type } from "lucide-react";
 
 import { useTranslations } from "@/i18n/translations";
 
 export type QuickStart = "rect" | "text" | "variable" | "brush";
+
+/**
+ * The phone's three-item Shapes row (B; the 120 px row sheet, styled like
+ * 4.15's palette): Rectangle · Ellipse · Line, 44 px each. A choice arms that
+ * tool; the next touch drag on the board draws it, a tap places its default.
+ */
+export function CanvasShapesRow({
+  armed,
+  onPick,
+}: {
+  armed: string;
+  onPick: (kind: "rect" | "ellipse" | "line") => void;
+}) {
+  const t = useTranslations("canvasStage");
+  const kinds = [
+    ["rect", <Square key="i" aria-hidden="true" />, t("toolRect")],
+    ["ellipse", <Circle key="i" aria-hidden="true" />, t("toolEllipse")],
+    ["line", <Slash key="i" aria-hidden="true" />, t("toolLine")],
+  ] as const;
+  return (
+    <Flex role="group" aria-label={t("shapesRowLabel")} data-slot="canvas-shapes-row" gap="1.5">
+      {kinds.map(([kind, icon, label]) => (
+        <Button
+          key={kind}
+          type="button"
+          variant="outline"
+          data-draw-kind={kind}
+          aria-pressed={armed === kind}
+          className="min-h-11 flex-1 flex-col gap-0.5 px-1 text-[11px]"
+          onClick={() => onPick(kind)}
+        >
+          {icon}
+          {label}
+        </Button>
+      ))}
+    </Flex>
+  );
+}
 
 export function CanvasQuickStarts({
   onStart,
