@@ -7,7 +7,7 @@ keywords: [FiestaBoard displays, supported displays, Vestaboard, split-flap disp
 # Supported Displays
 
 :::note Version availability
-These instructions describe FiestaBoard v10 (`next` / beta). The output-plugin setup and Divoom Pixoo 64 support are not available in stable v9. Native Apple TV and Android TV apps are coming soon; use a browser for TV viewing.
+Stable FiestaBoard 10.3.3 bundles the Divoom Pixoo 64 output plugin. You do not need the beta channel to set up a Pixoo 64. For TV viewing, open FiestaPanel in a browser.
 :::
 
 FiestaBoard shows your pages on three kinds of display: split-flap boards, LED matrices, and TVs. You design a page once, and FiestaBoard draws it the way each display needs. Split-flap boards get flaps, LED matrices get pixels, and a TV gets a life-size board on screen.
