@@ -808,6 +808,25 @@ describe("PageBuilder — pixel canvases", () => {
       });
     });
 
+    // FABLE-2706 re-review: typing a new name is a rename, not an add — the stage stays as it was.
+    it("renaming a canvas in the Name field neither selects nor re-activates it on the stage", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+      const stage = await screen.findByRole("application", { name: "Canvas stage" });
+      const root = () => document.querySelector('[data-slot="canvas-stage"]')!;
+      fireEvent.keyDown(stage, { key: "Escape" });
+      expect(root()).not.toHaveAttribute("data-activated");
+      const name = screen.getByRole("textbox", { name: "Name" });
+      await user.clear(name);
+      await user.type(name, "sun");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Make sun the active canvas" })).toBeInTheDocument(),
+      );
+      expect(root()).not.toHaveAttribute("data-activated");
+      expect(root()).not.toHaveAttribute("data-selected");
+    });
+
     // 3.16 (FABLE-2706 nit 8): the panel's Add canvas opens the new canvas selected on the stage.
     it("opens a canvas added from the panel selected on the stage", async () => {
       vi.mocked(api.getPage).mockResolvedValue(PIXOO_PAGE);

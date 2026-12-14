@@ -4631,12 +4631,22 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       onChange={onPanelCanvasesChange}
       activeId={stage.activeId}
       onActiveIdChange={(id) =>
-        setStage((current) => ({
-          activeId: id,
-          // A canvas just added (not in this render's list yet) opens selected (3.16).
-          selected: !!id && !canvases.some((c) => c.id === id),
-          activated: current.activated || id !== current.activeId,
-        }))
+        setStage((current) => {
+          const now = canvasesRef.current;
+          // A rename: the active canvas's id changed; the stage keeps its selection.
+          const renamed =
+            now.length === canvases.length &&
+            !!current.activeId &&
+            !now.some((c) => c.id === current.activeId) &&
+            now.some((c) => c.id === id);
+          if (renamed) return { ...current, activeId: id };
+          return {
+            activeId: id,
+            // A canvas just added opens selected (3.16).
+            selected: !!id && now.length > canvases.length,
+            activated: current.activated || id !== current.activeId,
+          };
+        })
       }
       onUndo={undoCanvases}
       onRedo={redoCanvases}

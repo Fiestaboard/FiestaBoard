@@ -268,8 +268,11 @@ export function CanvasStage({
       size
         ? openingZoom({ stage: size, board, canvas: active ? canvasRect(active, board) : null, pitch, touch })
         : { zoom: fit, on: "board" as const },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the active canvas's id, not its area
-    [size, board, pitch.pitchX, pitch.pitchY, touch, active?.id, canvases.length],
+    // Not on the stage's height either: the phone's sheet going from 172 to 120 must not
+    // re-run the rule (FABLE-2706 re-review). Its width changes with the layout settling
+    // or a rotation, which is when the opening zoom is still to be found.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the canvas's id and the stage's width only
+    [size?.width, !!size, board, pitch.pitchX, pitch.pitchY, touch, active?.id, canvases.length],
   );
   const z = zoomMode.kind === "fixed" ? zoomMode.zoom : zoomMode.kind === "fit" ? fit : ruleZoom.zoom;
   const zRef = useRef(z);

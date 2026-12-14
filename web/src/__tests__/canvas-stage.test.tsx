@@ -4,10 +4,10 @@
 // edge drag keeps the content where it is on the board, cuts the painted strip
 // a shrink removes, and is one undo step in the page's one history.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasStage, type StageState, type StageTool } from "@/components/canvas-editor/canvas-stage";
 import { CanvasEmptyState, CanvasMenuPill } from "@/components/canvas-editor/canvas-stage-controls";
@@ -279,6 +279,45 @@ describe("the canvas stage: one gesture, the whole stage (FABLE-2706)", () => {
     move([53, 20], 7, "touch", 5);
     up([53, 20], 7, "touch", 5);
     expect(last(spy)[0].area.cols).toBe(8);
+    expect(root()).toHaveAttribute("data-zoom", "5");
+  });
+});
+
+describe("the zoom holds while the stage's height changes (FABLE-2706 re-review)", () => {
+  /** A ResizeObserver jsdom lacks, so a test can change the stage's room. */
+  const observers: ResizeObserverCallback[] = [];
+  beforeEach(() => {
+    observers.length = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const resizeStage = (width: number, height: number) =>
+    act(() => {
+      for (const callback of observers)
+        callback([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
+    });
+
+  it("after a resize, the phone sheet going from 172 to 120 doesn't re-run the zoom rule", () => {
+    const small = canvas({ area: { row: 2, col: 2, rows: 4, cols: 10 }, content: {} });
+    const spy = vi.fn();
+    render(<Stage initial={[small]} spy={spy} touch size={{ width: 390, height: 376 }} />);
+    expect(root()).toHaveAttribute("data-zoom", "5");
+    fireEvent.pointerDown(handle("e"), { clientX: 65 * 5, clientY: 20 * 5, pointerId: 7, pointerType: "touch" });
+    move([53, 20], 7, "touch", 5);
+    up([53, 20], 7, "touch", 5);
+    expect(last(spy)[0].area.cols).toBe(8);
+    // Deselecting shrinks the sheet: the stage grows 52 px taller.
+    resizeStage(390, 428);
     expect(root()).toHaveAttribute("data-zoom", "5");
   });
 });
