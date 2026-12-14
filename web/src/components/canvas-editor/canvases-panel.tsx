@@ -202,6 +202,8 @@ interface CanvasesPanelProps {
   onTextCommit?: () => void;
   /** B: open the Text field's variable picker (the Variable quick start). */
   textPickerSignal?: number;
+  /** The Text field took focus as asked: the request is cleared. */
+  onFocusTextDone?: () => void;
 }
 
 export interface CanvasesPanelHandle {
@@ -249,6 +251,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
     textEditIndex = null,
     onTextCommit,
     textPickerSignal = 0,
+    onFocusTextDone,
   },
   ref,
 ) {
@@ -551,6 +554,7 @@ export const CanvasesPanel = forwardRef<CanvasesPanelHandle, CanvasesPanelProps>
                   textEditIndex={isActive ? textEditIndex : null}
                   onTextCommit={onTextCommit}
                   textPickerSignal={textPickerSignal}
+                  onFocusTextDone={onFocusTextDone}
                   onMatchPendingChange={(pending) => onMatchPendingChange?.(pending ? canvas.id : null)}
                   fieldProblems={isActive ? flaggedFields(t, canvas, index, issues, error) : undefined}
                   onChange={(next, options) => {
@@ -594,6 +598,7 @@ interface CanvasEditorProps {
   textEditIndex: number | null;
   onTextCommit?: () => void;
   textPickerSignal: number;
+  onFocusTextDone?: () => void;
 }
 
 function CanvasEditor({
@@ -623,6 +628,7 @@ function CanvasEditor({
   textEditIndex,
   onTextCommit,
   textPickerSignal,
+  onFocusTextDone,
 }: CanvasEditorProps) {
   const t = useTranslations("canvasEditor");
   const tShapes = useTranslations("canvasShapes");
@@ -800,7 +806,9 @@ function CanvasEditor({
               focusTextSignal={editTextSignal}
               textEditing={textEditIndex === shapeIndex}
               onTextCommit={onTextCommit}
-              textPickerSignal={textEditIndex === shapeIndex ? textPickerSignal : 0}
+              // The inspector opens its picker on a *change* of this, never on mount (FABLE-2711 must-fix 6).
+              textPickerSignal={textPickerSignal}
+              onFocusTextDone={onFocusTextDone}
               contentSize={contentSize ?? (pixelSize ? [pixelSize.width, pixelSize.height] : undefined)}
               title={
                 <Text size="sm" weight="medium">

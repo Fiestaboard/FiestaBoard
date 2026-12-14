@@ -6,7 +6,7 @@
 // brings the keyboard back over a 160 px stage. A pick lands at the caret.
 
 import { Box, Button, Flex, Input, Text } from "@fiestaboard/ui";
-import { lazy, type RefObject, Suspense, useRef } from "react";
+import { lazy, type RefObject, Suspense, useEffect, useRef } from "react";
 
 import type { PhoneTextMode } from "@/components/canvas-editor/canvas-phone-shell";
 import { useTranslations } from "@/i18n/translations";
@@ -48,6 +48,12 @@ export function CanvasTextInput({
     inputRef.current?.blur();
     onModeChange("list");
   };
+  // In the list, focus is on the list (never <body>); it raises no keyboard (FABLE-2711 must-fix 8).
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode === "list" && !listRef.current?.contains(document.activeElement))
+      listRef.current?.focus({ preventScroll: true });
+  }, [mode]);
   const backToTyping = () => {
     onModeChange("typing");
     requestAnimationFrame(() => {
@@ -85,7 +91,8 @@ export function CanvasTextInput({
           autoCorrect="off"
           className="h-11 min-w-0 flex-1 font-mono"
           onChange={(e) => setLine(e.target.value)}
-          onFocus={() => mode !== "typing" && onModeChange("typing")}
+          // A tap on the field while the list is open goes back to typing (a focus from code doesn't).
+          onPointerDown={() => mode !== "typing" && onModeChange("typing")}
           onKeyDown={(e) => {
             if (e.key === "{") {
               e.preventDefault();
@@ -116,8 +123,19 @@ export function CanvasTextInput({
       </Flex>
       {mode !== "typing" && (
         <Box
+          ref={listRef}
+          tabIndex={-1}
+          aria-label={t("variablesTitle")}
+          role="region"
           data-slot="canvas-text-variable-list"
-          className="min-h-0 flex-1 overflow-hidden border-t [&_[role=option]]:min-h-14"
+          className="min-h-0 flex-1 overflow-hidden border-t outline-none [&_[role=option]]:min-h-14"
+          // Esc, in the list or its search, goes back to typing.
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            e.stopPropagation();
+            backToTyping();
+          }}
           // Its search brings the keyboard back over a 160 px stage (4.14).
           onFocus={(e) => {
             if ((e.target as HTMLElement).matches("input")) onModeChange("search");
@@ -126,7 +144,8 @@ export function CanvasTextInput({
             if ((e.target as HTMLElement).matches("input") && mode === "search") onModeChange("list");
           }}
         >
-          <Flex align="center" justify="between" className="h-11 px-2" hidden={mode === "search" || undefined}>
+          {/* Cancel stays in reach while searching too (4.14). */}
+          <Flex align="center" justify="between" className="h-11 px-2">
             <Text size="xs" tone="muted">
               {t("variablesTitle")}
             </Text>

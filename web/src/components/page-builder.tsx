@@ -988,10 +988,23 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const [shapesRow, setShapesRow] = useState(false);
   const [textVariables, setTextVariables] = useState<"none" | "list" | "search">("none");
   const phoneTextRef = useRef<HTMLInputElement>(null);
+  // A click being swallowed (FABLE-2711 must-fix 1): its listeners go with the editor.
+  const swallowDone = useRef<(() => void) | null>(null);
+  useEffect(() => () => swallowDone.current?.(), []);
+  // The selection leaving the text being typed (a chip, a Layers row, another shape) ends its typing.
+  const commitTextEditRef = useRef<((focus: "stage" | "none") => void) | null>(null);
+  useEffect(() => {
+    const session = textEditRef.current;
+    if (!session) return;
+    if (stage.activeId !== session.canvasId || stage.shapeIndex !== session.index) commitTextEditRef.current?.("none");
+  }, [stage.activeId, stage.shapeIndex]);
+  // Read when a text starts: the Variable quick start wants the list, not the keyboard (FABLE-2711 must-fix 7).
+  const textVariablesRef = useRef(textVariables);
+  textVariablesRef.current = textVariables;
   // The phone's input row takes focus as soon as a text starts (the keyboard comes up, 4.13).
   const textEditKey = textEdit?.key;
   useEffect(() => {
-    if (!textEditKey || !useTouchToolbar) return;
+    if (!textEditKey || !useTouchToolbar || textVariablesRef.current !== "none") return;
     const frame = requestAnimationFrame(() => phoneTextRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [textEditKey, useTouchToolbar]);
@@ -4774,7 +4787,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       editTextSignal={editTextSignal}
       shapesOnStage={canvasBarShown}
       textEditIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
-      onTextCommit={() => commitTextEdit()}
+      onTextCommit={(toStage = true) => commitTextEdit(toStage ? "stage" : "none")}
+      onFocusTextDone={() => setEditTextSignal(0)}
       textPickerSignal={textPickerSignal}
     />
   ) : null;
@@ -4826,6 +4840,32 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     );
   };
   // ── Canvas stage B: text on the stage ───────────────────────────────────
+  /**
+   * The phone's layout changes between a tap's press and its click when typing starts or
+   * ends (the header, sheet and bar come and go): that click is swallowed, so it never
+   * lands on whatever moved under the finger (FABLE-2711 must-fix 1).
+   */
+  const swallowNextClick = () => {
+    if (typeof window === "undefined") return;
+    swallowDone.current?.();
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      done();
+    };
+    // A new gesture means that click never came: nothing more is swallowed.
+    const next = () => done();
+    const timer = window.setTimeout(() => done(), 700);
+    const done = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("click", stop, true);
+      window.removeEventListener("pointerdown", next, true);
+      swallowDone.current = null;
+    };
+    window.addEventListener("click", stop, true);
+    window.addEventListener("pointerdown", next, true);
+    swallowDone.current = done;
+  };
   const startTextEdit = (next: { canvasId: string; index: number; key: string; placed: boolean }) => {
     textEditRef.current = next;
     setTextEdit(next);
@@ -4852,6 +4892,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     setStageTool("select");
     setShapesRow(false);
     startTextEdit({ canvasId, index, key, placed: true });
+    if (canvasBarShown) swallowNextClick();
     keepInspectorExpanded.current = true;
     setEditTextSignal((n) => n + 1);
     if (pickerOnPlace.current) {
@@ -4882,7 +4923,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     setTextVariables("none");
     const canvas = canvasesRef.current.find((c) => c.id === session.canvasId);
     const shape = canvas?.content?.shapes?.[session.index];
-    if (shape?.type === "text" && shape.text === "") {
+    if (shape?.type === "text" && !shape.text) {
       const restored = session.placed ? canvasHistory.discard(session.key) : null;
       if (restored) {
         canvasesRef.current = restored.canvases;
@@ -4905,6 +4946,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     }
     if (focus === "stage") requestAnimationFrame(() => focusStage());
   };
+  commitTextEditRef.current = commitTextEdit;
   /** Quick starts (3.16): arm a tool and put focus on the stage; Variable arms Text and opens the picker once it lands. */
   const quickStart = (start: "rect" | "text" | "variable" | "brush") => {
     if (start === "brush") {
@@ -4996,7 +5038,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         onEditShapeText={editStageText}
         onPlaceText={placeText}
         editingTextIndex={textEdit && textEdit.canvasId === stage.activeId ? textEdit.index : null}
-        onStagePress={() => commitTextEdit("none")}
+        onStagePress={() => {
+          if (!textEditRef.current) return;
+          if (touch) swallowNextClick();
+          commitTextEdit("stage");
+        }}
         // Desktop (3.16): an empty canvas's quick starts on the canvas itself, in view (the phone has them in its row).
         emptyCanvasStarts={touch ? undefined : <CanvasQuickStarts onStart={quickStart} />}
         // The prompt remembers the canvases it asked about: a change since makes it stale.
@@ -6639,6 +6685,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 index={stage.shapeIndex}
                 geometry={canvasGeometry?.byId[stageCanvas.id]?.shapes.filter((e) => e.index === stage.shapeIndex)}
                 focusTextSignal={editTextSignal}
+                onFocusTextDone={() => setEditTextSignal(0)}
                 title={
                   <Text size="sm" weight="medium" className="truncate">
                     {shapeLabel(stageCanvas.content?.shapes ?? [], stage.shapeIndex, tShapes, tCanvas)}

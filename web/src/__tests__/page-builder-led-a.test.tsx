@@ -357,6 +357,78 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
       return opened;
     }
 
+    // FABLE-2711 must-fix 1: the layout changes between the tap's press and its click.
+    it("a tap on the board that ends typing clicks nothing the layout brings back", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "C");
+      const calls = vi.mocked(api.updatePage).mock.calls.length;
+      fireEvent.pointerDown(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      fireEvent.pointerUp(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      // The click lands on what is now under the finger: the header's Save.
+      const header = document.querySelector<HTMLElement>('[data-slot="canvas-phone-header"]')!;
+      fireEvent.click(within(header).getByRole("button", { name: "Save page" }));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(vi.mocked(api.updatePage).mock.calls.length).toBe(calls);
+    });
+
+    it("a tap on the board that ends typing puts focus on the stage", async () => {
+      const { user } = await placeText();
+      await user.type(screen.getByRole("textbox", { name: "Text" }), "C");
+      fireEvent.pointerDown(viewport(), { clientX: 2, clientY: 2, pointerId: 7, pointerType: "touch", button: 0 });
+      await waitFor(() => expect(viewport()).toHaveFocus());
+    });
+
+    it("a tap that places text clicks nothing the layout moves under it", async () => {
+      const opened = await openCanvases();
+      await opened.user.click(within(opened.bar).getByRole("button", { name: "Text" }));
+      tapLogo();
+      // The click lands on the canvas's chip, now under the finger.
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus());
+    });
+
+    it("selecting the canvas while typing ends the typing", async () => {
+      await placeText();
+      await act(() => new Promise((r) => setTimeout(r, 800)));
+      fireEvent.click(document.querySelector<HTMLElement>('[data-stage-chip="logo"]')!);
+      await waitFor(() => expect(shell()).not.toHaveAttribute("data-text-mode"));
+    });
+
+    // FABLE-2711 must-fix 7.
+    it("the Variable quick start opens the variable list once the text lands", async () => {
+      const { user } = await openCanvases();
+      await user.click(await screen.findByRole("button", { name: "Variable, quick start" }));
+      tapLogo();
+      await waitFor(() => expect(shell()).toHaveAttribute("data-text-mode", "list"));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(shell()).toHaveAttribute("data-text-mode", "list");
+    });
+
+    // FABLE-2711 must-fix 8.
+    it("in the variable list focus is on the list", async () => {
+      const { user } = await placeText();
+      await user.click(screen.getByRole("button", { name: "Insert a variable" }));
+      await waitFor(() => expect(document.querySelector('[data-slot="canvas-text-variable-list"]')).toHaveFocus());
+    });
+
+    it("Esc in the variable list goes back to typing", async () => {
+      const { user } = await placeText();
+      await user.click(screen.getByRole("button", { name: "Insert a variable" }));
+      fireEvent.keyDown(document.querySelector<HTMLElement>('[data-slot="canvas-text-variable-list"]')!, {
+        key: "Escape",
+      });
+      await waitFor(() => expect(shell()).toHaveAttribute("data-text-mode", "typing"));
+    });
+
+    it("closing the Shapes row without a choice keeps focus on Shapes", async () => {
+      const { user, bar } = await openCanvases();
+      const shapes = within(bar).getByRole("button", { name: "Shapes" });
+      await user.click(shapes);
+      await user.click(shapes);
+      expect(screen.queryByRole("group", { name: "Draw a shape" })).toBeNull();
+      expect(shapes).toHaveFocus();
+    });
+
     it("Shapes opens the three-item row", async () => {
       const { user, bar } = await openCanvases();
       await user.click(within(bar).getByRole("button", { name: "Shapes" }));

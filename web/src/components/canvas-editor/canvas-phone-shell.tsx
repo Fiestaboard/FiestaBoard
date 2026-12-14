@@ -69,6 +69,9 @@ export function phoneTextLayout({
   keyboard: boolean;
 }): { stage: number; sheet: number } {
   const room = viewport - (keyboard ? 0 : safeArea);
+  // The list while the keyboard is still leaving: the typing layout until it has gone, so the
+  // stage never drops to a sliver in between (FABLE-2711 must-fix 2).
+  if (mode === "list" && keyboard) return { stage: room - INPUT_ROW, sheet: INPUT_ROW };
   if (mode === "search") return { stage: SEARCH_STAGE, sheet: room - SEARCH_STAGE };
   if (mode === "list") {
     const list = Math.min(KEYBOARD_PLACE, Math.floor(room * 0.6));

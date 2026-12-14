@@ -175,13 +175,16 @@ export interface CanvasShapeInspectorProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Fields the last render named: `"<index>.<field>"` → the sentence. */
   fieldProblems?: ReadonlyMap<string, string>;
-  /** Asked to focus the Text field (a second click on text on the stage). */
+  /** Asked to focus the Text field (text placed, or a second click on text on the stage). */
   focusTextSignal?: number;
+  /** The focus request was carried out: the host clears it, so selecting this text later leaves focus where it is (FABLE-2711 must-fix 3). */
+  onFocusTextDone?: () => void;
   /** Heading slot (the shape's name). */
   title?: ReactNode;
   /** B: this text is being typed: Enter, Esc or leaving the field commits it. */
   textEditing?: boolean;
-  onTextCommit?: () => void;
+  /** *toStage*: focus goes to the stage (Enter, Esc, a click on nothing); false when it went to another control. */
+  onTextCommit?: (toStage?: boolean) => void;
   /** B: open the Text field's variable picker (the Variable quick start). */
   textPickerSignal?: number;
   /** The content's size: how many characters fit before its edge. */
@@ -198,6 +201,7 @@ export function CanvasShapeInspector({
   onExpandedChange,
   fieldProblems,
   focusTextSignal = 0,
+  onFocusTextDone,
   title,
   textEditing = false,
   onTextCommit,
@@ -211,10 +215,12 @@ export function CanvasShapeInspector({
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (focusTextSignal <= 0) return;
-    textRef.current?.focus();
+    if (focusTextSignal <= 0 || !textRef.current) return;
+    textRef.current.focus();
     // Typing replaces the starter text rather than landing before it.
-    textRef.current?.select();
+    textRef.current.select();
+    onFocusTextDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a request only
   }, [focusTextSignal]);
   // Where focus goes after an action removes the control that had it (FABLE-2708 must-fix 8):
   // the field itself, or a bound field's Edit formula. Never <body>.
@@ -266,7 +272,7 @@ export function CanvasShapeInspector({
 
   const set = (field: string, value: unknown, options?: { key?: string; burstMs?: number }) => {
     const next = { ...record };
-    if (value === undefined || value === "") delete next[field];
+    if (value === undefined || (value === "" && field !== "text")) delete next[field];
     else next[field] = value;
     onChange(next as unknown as CanvasShape, options);
   };
@@ -306,7 +312,8 @@ export function CanvasShapeInspector({
         name={field.name}
         kind={field.kind}
         label={label(field.name)}
-        required={field.required}
+        // A text being typed may be emptied: committed empty, it goes (canvas stage B).
+        required={field.required && !(field.name === "text" && textEditing)}
         flagged={fieldProblems?.get(`${index}.${field.name}`)}
         value={fieldText(value)}
         inputRef={field.name === "text" ? textRef : undefined}
@@ -314,6 +321,8 @@ export function CanvasShapeInspector({
         onChange={(raw) => {
           if (!editing.has(field.name)) setEditing((current) => new Set(current).add(field.name));
           const numeric = field.kind === "num" && /^-?\d+(\.\d+)?$/.test(raw.trim());
+          // A text keeps an empty string (the board shows nothing; an empty commit removes it).
+          if (field.name === "text") return set(field.name, raw);
           set(field.name, numeric ? Number(raw.trim()) : raw.trim() === "" ? undefined : raw);
         }}
         addon={
@@ -478,7 +487,8 @@ export function CanvasShapeInspector({
                   const to = e.relatedTarget as HTMLElement | null;
                   if (to && (e.currentTarget.contains(to) || to.closest('[data-slot="canvas-bind-picker"]'))) return;
                   if (document.querySelector('[data-slot="canvas-bind-picker"]')) return;
-                  onTextCommit?.();
+                  // To another control (X, Colour, Font, Align, a Tab): it keeps focus (FABLE-2711 must-fix 5).
+                  onTextCommit?.(!to);
                 }}
               >
                 {fieldInput(field)}

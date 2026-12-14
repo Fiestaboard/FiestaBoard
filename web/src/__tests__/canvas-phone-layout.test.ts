@@ -60,4 +60,11 @@ describe("the phone's layout while text is typed", () => {
       sheet: 56,
     });
   });
+
+  it("while the keyboard is still leaving for the list, the stage keeps the typing layout", () => {
+    expect(phoneTextLayout({ viewport: 328, safeArea: 0, mode: "list", keyboard: true })).toEqual({
+      stage: 272,
+      sheet: 56,
+    });
+  });
 });

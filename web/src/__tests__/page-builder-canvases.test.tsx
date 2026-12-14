@@ -417,6 +417,8 @@ describe("PageBuilder — pixel canvases", () => {
     describe("canvas stage B on the page's history", () => {
       const PLAIN = { type: "rect" as const, x: 4, y: 4, w: 6, h: 4, fill: "#00ff00", name: "Green block" };
       const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+      /** The inspector's Text field ("Text *", or "Text" while it is typed and may be emptied). */
+      const TEXT_FIELD = /^Text( \*)?$/;
       const stageTools = () => screen.getByRole("toolbar", { name: "Canvas stage tools" });
       const lastShapes = () =>
         (lastRenderCanvases()?.[0]?.content?.shapes ?? []) as unknown as Record<string, unknown>[];
@@ -492,7 +494,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        await waitFor(() => expect(screen.getByLabelText("Text *")).toHaveFocus());
+        await waitFor(() => expect(screen.getByRole("textbox", { name: TEXT_FIELD })).toHaveFocus());
       });
 
       it("placing and typing up to Enter is one step", async () => {
@@ -500,7 +502,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         await user.type(field, "HI");
         await waitFor(() => expect(lastShapes()[0]).toMatchObject({ text: "HI" }));
@@ -514,7 +516,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         await user.type(field, "HI");
         await user.keyboard("{Enter}");
@@ -526,7 +528,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         await user.keyboard("{Escape}");
         await waitFor(() => expect(lastShapes()).toEqual([]));
@@ -537,7 +539,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         await user.keyboard("{Escape}");
         await waitFor(() => expect(within(stageTools()).getByRole("button", { name: "Undo" })).toBeDisabled());
@@ -548,7 +550,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         await user.keyboard("{Escape}");
         await waitFor(() => expect(viewport()).toHaveFocus());
@@ -559,7 +561,7 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
         tap(2, 1);
-        const field = await screen.findByLabelText("Text *");
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
         await waitFor(() => expect(field).toHaveFocus());
         fireEvent.keyDown(field, { key: "{" });
         await waitFor(() => expect(document.querySelector('[data-slot="canvas-bind-picker"]')).not.toBeNull());
@@ -588,6 +590,111 @@ describe("PageBuilder — pixel canvases", () => {
         await openCanvases(user);
         await user.click(screen.getByRole("button", { name: "Text, quick start" }));
         await waitFor(() => expect(viewport()).toHaveFocus());
+      });
+
+      // FABLE-2711 must-fix 3: only a placement or a double-click focuses the Text field.
+      it("selecting a text after the Text tool was used leaves focus on the stage", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
+        await waitFor(() => expect(field).toHaveFocus());
+        await user.type(field, "ON");
+        await user.keyboard("{Enter}");
+        await waitFor(() => expect(viewport()).toHaveFocus());
+        // Deselect, then select the text again by a click on it.
+        fireEvent.keyDown(viewport(), { key: "Escape" });
+        await waitFor(() => expect(document.querySelector('[data-slot="canvas-shape-inspector"]')).toBeNull());
+        await act(() => new Promise((r) => setTimeout(r, 350)));
+        tap(3, 3);
+        await waitFor(() =>
+          expect(document.querySelector('[data-slot="canvas-shape-inspector"]')).toHaveAttribute("data-index", "0"),
+        );
+        expect(viewport()).toHaveFocus();
+      });
+
+      // FABLE-2711 must-fix 4.
+      it("a text typed and erased, then committed, leaves no shape", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
+        await waitFor(() => expect(field).toHaveFocus());
+        await user.type(field, "AB");
+        await waitFor(() => expect(lastShapes()[0]).toMatchObject({ text: "AB" }));
+        await user.keyboard("{Backspace}{Backspace}{Enter}");
+        await waitFor(() => expect(lastShapes()).toEqual([]));
+      });
+
+      it("a text being typed says nothing is missing", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        await waitFor(() => expect(screen.getByRole("textbox", { name: TEXT_FIELD })).toHaveFocus());
+        expect(screen.queryByText("Text is required")).toBeNull();
+      });
+
+      // FABLE-2711 must-fix 5.
+      it("clicking X while a text is typed puts focus in X", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
+        await waitFor(() => expect(field).toHaveFocus());
+        await user.type(field, "XF");
+        await user.click(screen.getByLabelText("X *"));
+        await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+        expect(screen.getByLabelText("X *")).toHaveFocus();
+      });
+
+      it("Tab from a text being typed moves to the next field", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
+        await waitFor(() => expect(field).toHaveFocus());
+        await user.type(field, "XF");
+        await user.tab();
+        await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+        expect(viewport()).not.toHaveFocus();
+      });
+
+      // FABLE-2711 must-fix 6: the Variable quick start's picker is one-shot.
+      it("after the Variable quick start, a double-click on another text opens no picker", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(screen.getByRole("button", { name: "Variable, quick start" }));
+        await waitFor(() => expect(viewport()).toHaveFocus());
+        tap(2, 1);
+        await waitFor(() => expect(document.querySelector('[data-slot="canvas-bind-picker"]')).not.toBeNull());
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(document.querySelector('[data-slot="canvas-bind-picker"]')).toBeNull());
+        const field = screen.getByRole("textbox", { name: TEXT_FIELD });
+        await user.type(field, "MID");
+        await user.keyboard("{Enter}");
+        await waitFor(() => expect(viewport()).toHaveFocus());
+        tap(3, 2);
+        tap(3, 2);
+        await waitFor(() => expect(document.querySelector('[data-slot="canvas-stage-caret"]')).not.toBeNull());
+        expect(document.querySelector('[data-slot="canvas-bind-picker"]')).toBeNull();
+      });
+
+      it("closing the picker without a pick puts the caret back in the Text field", async () => {
+        const user = userEvent.setup();
+        await openCanvases(user);
+        await user.click(within(stageTools()).getByRole("button", { name: "Text tool" }));
+        tap(2, 1);
+        const field = await screen.findByRole("textbox", { name: TEXT_FIELD });
+        await waitFor(() => expect(field).toHaveFocus());
+        fireEvent.keyDown(field, { key: "{" });
+        await waitFor(() => expect(document.querySelector('[data-slot="canvas-bind-picker"]')).not.toBeNull());
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(screen.getByRole("textbox", { name: TEXT_FIELD })).toHaveFocus());
       });
 
       it("a quick second click on a text shape puts the caret in it on the stage", async () => {

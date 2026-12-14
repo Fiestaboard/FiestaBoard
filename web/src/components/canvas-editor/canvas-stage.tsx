@@ -1387,20 +1387,22 @@ export function CanvasStage({
     const viewport = viewportRef.current;
     if (!caretScreen || !viewport || !size) return;
     const margin = 12;
+    // The phone stage's pills (zoom, canvas, Undo, Redo) cover its top: the line stays under them (FABLE-2711 must-fix 2).
+    const top = touchTopInset + margin;
     const x = boardOffset.x + caretScreen.x;
     const y = boardOffset.y + caretScreen.y;
     let dx = 0;
     let dy = 0;
     if (x < margin) dx = x - margin;
     else if (x + caretScreen.w > size.width - margin) dx = x + caretScreen.w - (size.width - margin);
-    if (y < margin) dy = y - margin;
+    if (y < top) dy = y - top;
     else if (y + caretScreen.h > size.height - margin) dy = y + caretScreen.h - (size.height - margin);
     if (dx === 0 && dy === 0) return;
     viewport.scrollLeft += dx;
     viewport.scrollTop += dy;
     setScroll({ left: viewport.scrollLeft, top: viewport.scrollTop });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when the caret or the room moves
-  }, [caretScreen?.x, caretScreen?.y, size?.width, size?.height, boardOffset.x, boardOffset.y]);
+  }, [caretScreen?.x, caretScreen?.y, size?.width, size?.height, boardOffset.x, boardOffset.y, touchTopInset]);
   const walkBox =
     shapeIndex === null && walk != null && editableShapes && map
       ? (shapes.find((e) => e.index === walk && e.box)?.box ?? null)
