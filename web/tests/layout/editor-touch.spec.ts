@@ -591,8 +591,10 @@ test.describe("1280px template field (BB-E-8, BB-E-16)", () => {
     await page.locator('[data-slot="template-card"]').evaluate((el) => {
       (el as HTMLElement).style.width = "300px";
     });
-    expect(await within(caret, '[data-testid="template-card-meta"]')).toBe(true);
-    expect(await within(lines, '[data-slot="chip-readout"]')).toBe(true);
+    // The header gives up Names / Values on its ResizeObserver's next render; until
+    // then the meta row has 0 px, so read the card once the squeeze has settled.
+    await expect.poll(() => within(caret, '[data-testid="template-card-meta"]')).toBe(true);
+    await expect.poll(() => within(lines, '[data-slot="chip-readout"]')).toBe(true);
     // Dropped, not ellipsised.
     expect(await meta.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe("ellipsis");
   });
