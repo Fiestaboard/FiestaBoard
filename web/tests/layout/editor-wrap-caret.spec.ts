@@ -34,9 +34,21 @@ async function openWrappedPage(page: Page, template = [WRAPPED, "", "", "LUNCH A
 
 const meta = (page: Page) => page.getByTestId("template-card-meta");
 
+// ProseMirror's focus handler checks the DOM selection 20 ms after focus and
+// puts its own back if they differ. A key pressed inside that window is lost
+// under load: the browser moves the caret down, then the timer moves it back
+// to where Ctrl+Home left it ("Ln 1, Col 1"). A timer set after focus with the
+// same delay fires after ProseMirror's, so once it has run the editor is settled.
+async function focusTemplate(page: Page) {
+  const template = page.locator(".ProseMirror").first();
+  await template.focus();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  return template;
+}
+
 test("Down from a wrapped line's last row goes to the next numbered line", async ({ page }) => {
   await openWrappedPage(page);
-  await page.locator(".ProseMirror").first().focus();
+  await focusTemplate(page);
   await page.keyboard.press("ControlOrMeta+Home");
   await expect(meta(page)).toContainText("Ln 1, Col 1");
   // Each Down lands on a drawn row: the wrapped line's second and third, then line 4 (464:75980).
@@ -48,8 +60,7 @@ test("Down from a wrapped line's last row goes to the next numbered line", async
 
 test("Alt+F10 goes to the toolbar and Esc comes back", async ({ page }) => {
   await openWrappedPage(page);
-  const template = page.locator(".ProseMirror").first();
-  await template.focus();
+  const template = await focusTemplate(page);
   await page.keyboard.press("Alt+F10");
   await expect(page.getByRole("toolbar").getByRole("button", { name: "Paste" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -59,7 +70,7 @@ test("Alt+F10 goes to the toolbar and Esc comes back", async ({ page }) => {
 // FABLE-2687 M2: Up from the line under the numbered line does not skip it.
 test("Up from below the line under a wrap lands on that line", async ({ page }) => {
   await openWrappedPage(page, [WRAPPED, "", "", "LUNCH AT NOON", "LAST", ""]);
-  await page.locator(".ProseMirror").first().focus();
+  await focusTemplate(page);
   await page.keyboard.press("ControlOrMeta+Home");
   for (const at of ["Ln 1, Col 17", "Ln 1, Col 40", "Ln 4, Col 1", "Ln 5, Col 1"]) {
     await page.keyboard.press("ArrowDown");
