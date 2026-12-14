@@ -332,6 +332,14 @@ for (const [width, height] of [
       await expect(page.locator('[data-swatch="none"]')).toHaveAttribute("aria-pressed", "true");
     });
 
+    test(`${width} × ${height}: the palette row fits the screen, # included`, async ({ page }) => {
+      await openStage(page, width, height);
+      await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Brush" }).tap();
+      const hex = page.locator('[data-slot="canvas-paint-palette"]').getByRole("button", { name: "Hex colour" });
+      await expect(hex).toBeInViewport({ ratio: 1 });
+      await expectUncovered(hex);
+    });
+
     test(`${width} × ${height}: one finger paints the board`, async ({ page }) => {
       await openStage(page, width, height);
       const bar = page.getByRole("toolbar", { name: "Canvas tools" });

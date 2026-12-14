@@ -1684,9 +1684,12 @@ export function CanvasStage({
         }}
         className={cn(
           "absolute h-6 rounded-md px-2 font-mono text-[11px] leading-none",
-          // With a placing tool armed the active canvas's chip lets presses through: a draw or a
-          // text near its top-left corner lands on the canvas, not on the chip (B; FABLE-2708 nit 1).
-          isActive && isPlacing(tool) ? "pointer-events-none" : "pointer-events-auto",
+          // With a placing or paint tool armed the active canvas's chip lets presses through: a draw,
+          // a text or a stroke near its top-left corner lands on the canvas, not on the chip (B; C).
+          isActive && needsEditable(tool) ? "pointer-events-none" : "pointer-events-auto",
+          // C: painting near the top-left of a canvas at the board's top edge, the chip inside it
+          // fades so the pixels under it show.
+          isActive && insideTop && painter.armed && "opacity-40",
           // A finger's 44 px target around a small chip.
           "pointer-coarse:h-11 pointer-coarse:bg-transparent pointer-coarse:px-1 pointer-coarse:shadow-none",
           isActive ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-background/80 text-foreground",

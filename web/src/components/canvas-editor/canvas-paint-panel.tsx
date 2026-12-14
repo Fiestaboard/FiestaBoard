@@ -60,7 +60,8 @@ export function CanvasPaintPanel({
     if (hex) onColor(hex);
   };
   const swatchSize = touch ? "size-11" : "size-8";
-  const offered = swatches.slice(0, touch ? 6 : 8);
+  // The phone's row fits five colours, the eraser and "#" at 44 px in a 358 px sheet.
+  const offered = swatches.slice(0, touch ? 5 : 8);
 
   const swatchRow = (
     <Flex
