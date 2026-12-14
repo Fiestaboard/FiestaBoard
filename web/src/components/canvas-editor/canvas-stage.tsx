@@ -76,6 +76,8 @@ const MOUSE_THRESHOLD = 3;
 /** Room around the board the stage can pan into, so a handle at the edge is reachable. */
 const OVERPAN_TOUCH = 48;
 const OVERPAN_DESKTOP = 24;
+/** The phone stage's top overlays (the pills, Undo / Redo): touch handles keep clear of them. */
+const TOUCH_OVERLAY_INSET = 52;
 /** Readouts are announced once they settle. */
 const ANNOUNCE_MS = 400;
 /** A burst of arrow keys is one undo step. */
@@ -221,7 +223,12 @@ export function CanvasStage({
   const layerRef = useRef<HTMLDivElement>(null);
   const readoutId = useId();
   const [size, setSize] = useState<{ width: number; height: number } | null>(initialSize ?? null);
-  const [zoom, setZoom] = useState<number | null>(null);
+  // The zoom follows the rule (Fit, or the canvas below the working minimum) as
+  // the stage's room changes, until the person zooms: then it stays where they put it.
+  const [zoomMode, setZoomMode] = useState<{ kind: "rule" } | { kind: "fit" } | { kind: "fixed"; zoom: number }>({
+    kind: "rule",
+  });
+  const setZoom = (zoom: number) => setZoomMode({ kind: "fixed", zoom });
   const [scroll, setScroll] = useState({ left: 0, top: 0 });
   const [drag, setDrag] = useState<DragState | null>(null);
   const pressRef = useRef<PressState | null>(null);
@@ -235,8 +242,16 @@ export function CanvasStage({
 
   const active = canvases.find((c) => c.id === state.activeId) ?? null;
   const overpan = touch ? OVERPAN_TOUCH : OVERPAN_DESKTOP;
+  const touchTopInset = overlayStart || overlayEnd ? TOUCH_OVERLAY_INSET : 0;
   const fit = size ? fitZoom(size, board) : 4;
-  const z = zoom ?? fit;
+  const ruleZoom = size
+    ? openingZoom({ stage: size, board, canvas: active ? canvasRect(active, board) : null, pitch, touch })
+    : { zoom: fit, on: "board" as const };
+  const z = zoomMode.kind === "fixed" ? zoomMode.zoom : zoomMode.kind === "fit" ? fit : ruleZoom.zoom;
+  const zRef = useRef(z);
+  useEffect(() => {
+    zRef.current = z;
+  });
 
   // The stage's room: the viewport's box.
   useEffect(() => {
@@ -252,23 +267,17 @@ export function CanvasStage({
     return () => observer.disconnect();
   }, []);
 
-  // The opening zoom: Fit, or the canvas when Fit is under the working minimum.
-  const openOn = useCallback(
-    (canvas: Canvas | null) => {
-      if (!size) return;
-      const rect = canvas ? canvasRect(canvas, board) : null;
-      const opening = openingZoom({ stage: size, board, canvas: rect, pitch, touch });
-      setZoom(opening.zoom);
-      if (canvas && opening.on === "canvas") setCenterOn((p) => ({ id: canvas.id, n: (p?.n ?? 0) + 1 }));
-    },
-    [size, board, pitch, touch],
-  );
+  // The opening zoom: the rule, centred on the canvas when the rule zooms to it.
+  const openOn = useCallback((canvas: Canvas | null) => {
+    setZoomMode({ kind: "rule" });
+    if (canvas) setCenterOn((p) => ({ id: canvas.id, n: (p?.n ?? 0) + 1 }));
+  }, []);
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current || !size) return;
     opened.current = true;
-    openOn(active);
-  }, [size, active, openOn]);
+    if (ruleZoom.on === "canvas") openOn(active);
+  }, [size, active, openOn, ruleZoom.on]);
   // A canvas just added opens selected at the zoom rule.
   const count = useRef(canvases.length);
   useEffect(() => {
@@ -297,18 +306,21 @@ export function CanvasStage({
     const onWheel = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      setZoom((current) => stepZoom(current ?? fit, e.deltaY < 0 ? 1 : -1));
+      setZoom(stepZoom(zRef.current, e.deltaY < 0 ? 1 : -1));
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [fit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setZoom only sets state
+  }, []);
 
   const setState = (patch: Partial<StageState>) => onStateChange({ ...state, ...patch });
   const activate = (id: string) => onStateChange({ activeId: id, selected: false, activated: true });
   const select = () => {
     if (!active) return;
     onStateChange({ activeId: active.id, selected: true, activated: true });
-    setZoom(zoomOnSelect(z, fit));
+    // Selecting returns to Fit only when Fit is at least 2×; otherwise the stage stays put.
+    if (zoomOnSelect(z, fit) === fit) setZoomMode({ kind: "fit" });
+    else setZoom(z);
   };
 
   const commitArea = (canvas: Canvas, area: CanvasArea, keepOnBoard: boolean, options: StageChangeOptions) => {
@@ -525,7 +537,7 @@ export function CanvasStage({
     }
     if (key === "+" || key === "=") return (handled(), setZoom(stepZoom(z, 1)));
     if (key === "-" || key === "_") return (handled(), setZoom(stepZoom(z, -1)));
-    if (key === "0") return (handled(), setZoom(fit));
+    if (key === "0") return (handled(), setZoomMode({ kind: "fit" }));
     if (!e.altKey && (key === "v" || key === "V")) return (handled(), onToolChange("select"));
     if (!e.altKey && (key === "h" || key === "H")) return (handled(), onToolChange("pan"));
     const arrows: Record<string, [number, number]> = {
@@ -577,18 +589,34 @@ export function CanvasStage({
   const showGrid = !!active && state.activated && (state.selected || !!drag?.started);
   const ghost = drag?.started && active ? canvasRect(active, board) : null;
   const viewportSize = size ?? { width: boardW, height: boardH };
+  // Where the board's top-left sits in the viewport (centred when it is smaller
+  // than the stage, over-panned by `overpan` when it is bigger), after scrolling.
+  const [boardOffset, setBoardOffset] = useState({ x: overpan, y: overpan });
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current?.getBoundingClientRect();
+    const board = layerRef.current?.getBoundingClientRect();
+    if (!viewport || !board || viewport.width === 0) return;
+    const next = { x: Math.round(board.left - viewport.left), y: Math.round(board.top - viewport.top) };
+    setBoardOffset((current) => (current.x === next.x && current.y === next.y ? current : next));
+  }, [z, scroll, size, boardW, boardH]);
 
   const handles =
     active && state.selected && state.activated && activeRect
       ? touch
         ? touchHandles(
             {
-              x: activeRect.x * z + overpan - scroll.left,
-              y: activeRect.y * z + overpan - scroll.top,
+              x: activeRect.x * z + boardOffset.x,
+              y: activeRect.y * z + boardOffset.y,
               w: activeRect.w * z,
               h: activeRect.h * z,
             },
-            { left: 0, top: 0, width: viewportSize.width, height: viewportSize.height },
+            // The stage's top overlays (pills, Undo / Redo) are an edge too.
+            {
+              left: 0,
+              top: touchTopInset,
+              width: viewportSize.width,
+              height: viewportSize.height - touchTopInset,
+            },
           )
         : null
       : null;
@@ -738,7 +766,9 @@ export function CanvasStage({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => setZoom(fit)}>{t("zoomFit", { zoom: fit })}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setZoomMode({ kind: "fit" })}>
+                  {t("zoomFit", { zoom: fit })}
+                </DropdownMenuItem>
                 {Array.from({ length: MAX_ZOOM }, (_, i) => i + 1).map((n) => (
                   <DropdownMenuItem key={n} onClick={() => setZoom(n)}>
                     {t("zoomLevel", { zoom: n })}
@@ -772,138 +802,143 @@ export function CanvasStage({
           className="absolute inset-0 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           style={{ touchAction: "none", overscrollBehavior: "contain" }}
         >
-          <Box style={{ width: boardW + 2 * overpan, height: boardH + 2 * overpan, padding: overpan }}>
+          <Box className="flex min-h-full min-w-full" style={{ width: "max-content" }}>
             <Box
-              ref={layerRef}
-              data-slot="canvas-stage-board"
-              className={cn("relative", tool === "pan" ? "cursor-grab" : "cursor-default")}
-              style={{ width: boardW, height: boardH }}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={(e) => endPointer(e, false)}
-              onPointerCancel={(e) => endPointer(e, true)}
+              className="m-auto shrink-0"
+              style={{ width: boardW + 2 * overpan, height: boardH + 2 * overpan, padding: overpan }}
             >
-              <Box aria-hidden="true" className="pointer-events-none select-none">
-                {renderBoard(z)}
-              </Box>
-              {/* Dim, outlines, grid and ghost: clipped to the board. */}
-              <Box aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-                {showGrid && (
-                  <Box
-                    data-slot="canvas-stage-cell-grid"
-                    className="absolute inset-0"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)",
-                      backgroundSize: `${pitch.pitchX * z}px ${pitch.pitchY * z}px`,
-                      backgroundPosition: `${grid.originX * z}px ${grid.originY * z}px`,
-                    }}
-                  />
-                )}
-                {canvases.map((canvas) => {
-                  if (canvas.id === active?.id && state.activated) return null;
-                  const rect = canvasRect(canvas, board);
-                  if (!rect) return null;
-                  const r = scaled(rect);
-                  return (
+              <Box
+                ref={layerRef}
+                data-slot="canvas-stage-board"
+                className={cn("relative select-none", tool === "pan" ? "cursor-grab" : "cursor-default")}
+                style={{ width: boardW, height: boardH }}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={(e) => endPointer(e, false)}
+                onPointerCancel={(e) => endPointer(e, true)}
+              >
+                <Box aria-hidden="true" className="pointer-events-none select-none">
+                  {renderBoard(z)}
+                </Box>
+                {/* Dim, outlines, grid and ghost: clipped to the board. */}
+                <Box aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {showGrid && (
                     <Box
-                      key={canvas.id}
-                      data-stage-outline={canvas.id}
-                      className={cn(
-                        "absolute border border-dashed",
-                        state.activated ? "border-white/50" : "border-white/70",
-                      )}
-                      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+                      data-slot="canvas-stage-cell-grid"
+                      className="absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)",
+                        backgroundSize: `${pitch.pitchX * z}px ${pitch.pitchY * z}px`,
+                        backgroundPosition: `${grid.originX * z}px ${grid.originY * z}px`,
+                      }}
                     />
-                  );
-                })}
-                {dimmed && activeRect && (
-                  <Box
-                    data-slot="canvas-stage-active"
-                    data-stage-outline={active!.id}
-                    className="absolute border-2 border-primary"
-                    style={{
-                      left: activeRect.x * z,
-                      top: activeRect.y * z,
-                      width: activeRect.w * z,
-                      height: activeRect.h * z,
-                      boxShadow: `0 0 0 ${Math.max(boardW, boardH) * 2}px ${DIM}`,
-                    }}
-                  />
-                )}
-                {ghost && (
-                  <Box
-                    data-slot="canvas-stage-ghost"
-                    className="absolute border border-dashed border-white/60"
-                    style={{ left: ghost.x * z, top: ghost.y * z, width: ghost.w * z, height: ghost.h * z }}
-                  />
-                )}
-                {canvases.map((canvas) => {
-                  const rect = canvasRect(canvas, board);
-                  return rect ? <Box key={`m-${canvas.id}`}>{mismatch(canvas, rect)}</Box> : null;
-                })}
-              </Box>
-              {/* Chips and handles: not clipped, they take pointers. */}
-              <Box className="pointer-events-none absolute inset-0">
-                {canvases.map((canvas) => {
-                  const rect = canvas.id === active?.id && activeRect ? activeRect : canvasRect(canvas, board);
-                  return rect ? chip(canvas, rect, canvas.id === active?.id) : null;
-                })}
-                {!touch &&
-                  active &&
-                  state.selected &&
-                  state.activated &&
-                  activeRect &&
-                  DESKTOP_HANDLES.map((edge) => {
-                    const r = scaled(activeRect);
-                    const x = edge.includes("w") ? r.x : edge.includes("e") ? r.x + r.w : r.x + r.w / 2;
-                    const y = edge.includes("n") ? r.y : edge.includes("s") ? r.y + r.h : r.y + r.h / 2;
+                  )}
+                  {canvases.map((canvas) => {
+                    if (canvas.id === active?.id && state.activated) return null;
+                    const rect = canvasRect(canvas, board);
+                    if (!rect) return null;
+                    const r = scaled(rect);
                     return (
                       <Box
-                        key={edge}
-                        data-stage-handle={edge}
-                        aria-hidden="true"
-                        className="pointer-events-auto absolute size-2.5 -translate-x-1/2 -translate-y-1/2 border border-primary bg-background before:absolute before:-inset-1 before:content-['']"
-                        style={{ left: x, top: y, cursor: `${edge}-resize` }}
+                        key={canvas.id}
+                        data-stage-outline={canvas.id}
+                        className={cn(
+                          "absolute border border-dashed",
+                          state.activated ? "border-white/50" : "border-white/70",
+                        )}
+                        style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                       />
                     );
                   })}
-                {handles
-                  ?.filter((h) => h.placement !== "tab")
-                  .map((h) => (
+                  {dimmed && activeRect && (
                     <Box
-                      key={h.edge}
-                      data-stage-handle={h.edge}
-                      data-placement={h.placement}
-                      aria-hidden="true"
-                      className="pointer-events-auto absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-                      style={{ left: h.x + scroll.left - overpan, top: h.y + scroll.top - overpan }}
-                    >
-                      <Box className="size-4 rounded-full border-2 border-primary bg-background" />
-                    </Box>
-                  ))}
-                {hint && (
-                  <Box
-                    role="status"
-                    data-slot="canvas-stage-text-hint"
-                    className="pointer-events-auto absolute flex items-center gap-2 rounded-md border bg-background px-2 py-1 shadow-md"
-                    style={{ left: Math.min(hint.x, Math.max(0, boardW - 220)), top: hint.y + 8 }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                  >
-                    <Text size="xs">{t("textHint")}</Text>
-                    <Button
-                      size="sm"
-                      variant="link"
-                      className="h-auto p-0 text-xs pointer-coarse:min-h-11"
-                      onClick={() => {
-                        setHint(null);
-                        onEditText();
+                      data-slot="canvas-stage-active"
+                      data-stage-outline={active!.id}
+                      className="absolute border-2 border-primary"
+                      style={{
+                        left: activeRect.x * z,
+                        top: activeRect.y * z,
+                        width: activeRect.w * z,
+                        height: activeRect.h * z,
+                        boxShadow: `0 0 0 ${Math.max(boardW, boardH) * 2}px ${DIM}`,
                       }}
+                    />
+                  )}
+                  {ghost && (
+                    <Box
+                      data-slot="canvas-stage-ghost"
+                      className="absolute border border-dashed border-white/60"
+                      style={{ left: ghost.x * z, top: ghost.y * z, width: ghost.w * z, height: ghost.h * z }}
+                    />
+                  )}
+                  {canvases.map((canvas) => {
+                    const rect = canvasRect(canvas, board);
+                    return rect ? <Box key={`m-${canvas.id}`}>{mismatch(canvas, rect)}</Box> : null;
+                  })}
+                </Box>
+                {/* Chips and handles: not clipped, they take pointers. */}
+                <Box className="pointer-events-none absolute inset-0">
+                  {canvases.map((canvas) => {
+                    const rect = canvas.id === active?.id && activeRect ? activeRect : canvasRect(canvas, board);
+                    return rect ? chip(canvas, rect, canvas.id === active?.id) : null;
+                  })}
+                  {!touch &&
+                    active &&
+                    state.selected &&
+                    state.activated &&
+                    activeRect &&
+                    DESKTOP_HANDLES.map((edge) => {
+                      const r = scaled(activeRect);
+                      const x = edge.includes("w") ? r.x : edge.includes("e") ? r.x + r.w : r.x + r.w / 2;
+                      const y = edge.includes("n") ? r.y : edge.includes("s") ? r.y + r.h : r.y + r.h / 2;
+                      return (
+                        <Box
+                          key={edge}
+                          data-stage-handle={edge}
+                          aria-hidden="true"
+                          className="pointer-events-auto absolute size-2.5 -translate-x-1/2 -translate-y-1/2 border border-primary bg-background before:absolute before:-inset-1 before:content-['']"
+                          style={{ left: x, top: y, cursor: `${edge}-resize` }}
+                        />
+                      );
+                    })}
+                  {handles
+                    ?.filter((h) => h.placement !== "tab")
+                    .map((h) => (
+                      <Box
+                        key={h.edge}
+                        data-stage-handle={h.edge}
+                        data-placement={h.placement}
+                        aria-hidden="true"
+                        className="pointer-events-auto absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                        style={{ left: h.x - boardOffset.x, top: h.y - boardOffset.y }}
+                      >
+                        <Box className="size-4 rounded-full border-2 border-primary bg-background" />
+                      </Box>
+                    ))}
+                  {hint && (
+                    <Box
+                      role="status"
+                      data-slot="canvas-stage-text-hint"
+                      className="pointer-events-auto absolute flex items-center gap-2 rounded-md border bg-background px-2 py-1 shadow-md"
+                      style={{ left: Math.min(hint.x, Math.max(0, boardW - 220)), top: hint.y + 8 }}
+                      onPointerDown={(e) => e.stopPropagation()}
                     >
-                      {t("editInText")}
-                    </Button>
-                  </Box>
-                )}
+                      <Text size="xs">{t("textHint")}</Text>
+                      <Button
+                        size="sm"
+                        variant="link"
+                        className="h-auto p-0 text-xs pointer-coarse:min-h-11"
+                        onClick={() => {
+                          setHint(null);
+                          onEditText();
+                        }}
+                      >
+                        {t("editInText")}
+                      </Button>
+                    </Box>
+                  )}
+                </Box>
               </Box>
             </Box>
           </Box>

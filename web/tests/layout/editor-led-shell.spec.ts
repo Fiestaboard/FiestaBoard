@@ -135,6 +135,8 @@ async function openLed(
 
 const ledBoardRect = (page: Page) =>
   page.locator('#page-editor-preview [data-slot="led-matrix-display"]').first().boundingBox();
+/** Canvas stage A1: on Canvases the board is the stage; what is on screen is its viewport. */
+const stageRect = (page: Page) => page.locator('[data-slot="canvas-stage-viewport"]').first().boundingBox();
 /** The editor's own scroller: the window never scrolls. */
 const scrollEditor = (page: Page, to: "bottom" | number) =>
   page.evaluate((to) => {
@@ -147,22 +149,23 @@ for (const [width, height] of [
   [1024, 768],
   [900, 1100],
 ]) {
-  test(`${width}px: the board stays in view beside the pad while the canvas form scrolls (L1-3)`, async ({ page }) => {
+  test(`${width}px: the stage stays in view beside the pad while the canvas form scrolls (L1-3)`, async ({ page }) => {
     await openLed(page, "landscape", width, height);
     await page.getByRole("button", { name: "Canvases" }).click();
     const pad = page.getByTestId("pixel-pad");
     await pad.scrollIntoViewIfNeeded();
     await expect(pad).toBeInViewport();
-    // The form really scrolled: its top is above the window.
-    const form = await page.getByTestId("canvases-panel").boundingBox();
-    expect(form!.y).toBeLessThan(0);
 
     // The end of the canvas form, not of the page: past it the Inspector comes
     // into view and the preview gives way to it (BB-E-7), as on every page.
     for (const where of ["pad", "form end"] as const) {
-      if (where === "form end")
+      if (where === "form end") {
         await page.getByTestId("canvases-panel").evaluate((form) => form.scrollIntoView({ block: "end" }));
-      const board = await ledBoardRect(page);
+        // The form really scrolled when it is taller than the window: its top is above it.
+        const form = await page.getByTestId("canvases-panel").boundingBox();
+        if (form!.height > height) expect(form!.y).toBeLessThan(0);
+      }
+      const board = await stageRect(page);
       expect(board, where).not.toBeNull();
       expect(board!.y, where).toBeGreaterThanOrEqual(0);
       expect(board!.y + board!.height, where).toBeLessThanOrEqual(height);
@@ -194,22 +197,21 @@ test("390px: a portrait panel's pinned preview is at most 40% of the screen, wit
   expect(caret.bottom).toBeLessThanOrEqual(tools!.y);
 });
 
-test("390px: Canvases swaps the phone bar for the canvas tools and the pad ends above it (L1-4)", async ({ page }) => {
+// Canvas stage A1 (4.11): Select is the stage's tool, Pan moved into More.
+test("390px: Canvases swaps the phone bar for the canvas tools, above the stage (L1-4)", async ({ page }) => {
   await openLed(page, "landscape", 390, 844);
   await page.getByRole("button", { name: "Canvases" }).click();
   const bar = page.getByRole("toolbar", { name: "Canvas tools" });
-  await expect(bar.getByRole("button")).toHaveText(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+  await expect(bar.getByRole("button")).toHaveText(["Layers", "Select", "Brush", "Shapes", "Text", "More"]);
   await expect(page.getByRole("region", { name: "Editor tools" })).toHaveCount(0);
   for (const item of await bar.getByRole("button").all()) {
     const box = await item.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     expect(box!.width).toBeGreaterThanOrEqual(44);
   }
-
-  await scrollEditor(page, "bottom");
-  const pad = await page.getByTestId("pixel-pad").boundingBox();
+  const stage = await stageRect(page);
   const barBox = await bar.boundingBox();
-  expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
+  expect(stage!.y + stage!.height).toBeLessThanOrEqual(barBox!.y);
 });
 
 // FABLE-2700 must-fix 3: a portrait panel's board at full column width is
@@ -230,7 +232,7 @@ for (const [width, height] of [
     await expect(kept).toBeVisible();
     await page.getByTestId("pixel-pad").locator("visible=true").scrollIntoViewIfNeeded();
 
-    const board = await ledBoardRect(page);
+    const board = await stageRect(page);
     expect(board!.y).toBeGreaterThanOrEqual(0);
     expect(board!.y + board!.height).toBeLessThanOrEqual(height);
     const line = await kept.boundingBox();
@@ -238,10 +240,12 @@ for (const [width, height] of [
   });
 }
 
-// FABLE-2700 must-fixes 1 and 2: on a phone the document itself never
-// scrolls (only the editor does), so the bar's Layers and Brush keep the
-// pinned board on screen; Brush brings the pad above the bar, not under it.
-test("390px: Layers and Brush on the canvas bar keep the board pinned and the pad above the bar", async ({ page }) => {
+// FABLE-2700 must-fixes 1 and 2, on the canvas stage (A1, R2): the document
+// itself never scrolls; Layers and Brush open the existing editors as a sheet
+// over the stage, above the bar, and the sheet's close goes back to the stage.
+test("390px: Layers and Brush open the editors over the stage, above the bar, and close back to it", async ({
+  page,
+}) => {
   await openLed(page, "landscape", 390, 844);
   await page.getByRole("button", { name: "Canvases" }).click();
   const bar = page.getByRole("toolbar", { name: "Canvas tools" });
@@ -249,17 +253,21 @@ test("390px: Layers and Brush on the canvas bar keep the board pinned and the pa
   const documentScrolls = () =>
     page.evaluate(() => document.scrollingElement!.scrollHeight > document.scrollingElement!.clientHeight);
   expect(await documentScrolls()).toBe(false);
+  const sheet = page.locator('[data-slot="canvas-interim-sheet"]');
 
   await bar.getByRole("button", { name: "Layers" }).click();
-  await page.waitForTimeout(600);
-  expect((await ledBoardRect(page))!.y).toBeGreaterThanOrEqual(0);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("canvases-panel")).toBeVisible();
+  await sheet.getByRole("button", { name: "Back to the board" }).click();
+  await expect(sheet).toBeHidden();
 
   await bar.getByRole("button", { name: "Brush" }).click();
-  await page.waitForTimeout(600);
-  expect((await ledBoardRect(page))!.y).toBeGreaterThanOrEqual(0);
-  const pad = await page.getByTestId("pixel-pad").boundingBox();
+  await expect(sheet).toBeVisible();
+  const pad = sheet.getByTestId("pixel-pad");
+  await pad.scrollIntoViewIfNeeded();
+  const padBox = await pad.boundingBox();
   const barBox = await bar.boundingBox();
-  expect(pad!.y + pad!.height).toBeLessThanOrEqual(barBox!.y);
+  expect(padBox!.y + padBox!.height).toBeLessThanOrEqual(barBox!.y);
   expect(await documentScrolls()).toBe(false);
 });
 
@@ -275,7 +283,7 @@ test.describe("coarse 900", () => {
     await openLed(page, "landscape", 900, 1180);
     await page.getByRole("button", { name: "Canvases" }).click();
     const bar = page.getByRole("toolbar", { name: "Canvas tools" });
-    await expect(bar.getByRole("button")).toHaveText(["Layers", "Pan", "Brush", "Shapes", "Text", "More"]);
+    await expect(bar.getByRole("button")).toHaveText(["Layers", "Select", "Brush", "Shapes", "Text", "More"]);
     for (const item of await bar.getByRole("button").all()) {
       const box = (await item.boundingBox())!;
       const hitsItself = await item.evaluate(
@@ -287,14 +295,16 @@ test.describe("coarse 900", () => {
   });
 });
 
-// L8-7 (496:81282): the pad's tools carry their words, and the shortcut line says what Ctrl+Z undoes.
-test("1440px: the pad's tool rail names its tools in words (L8-7)", async ({ page }) => {
+// L8-7 (496:81282): the pad's tools carry their words where the row has room
+// for them (400 px). Canvas stage A1 (R2) puts the interim pad in the 22rem
+// panel beside the stage, under that: at 1440 the rail is icons named by
+// their labels and tooltips until C moves painting onto the stage.
+test("1440px: the pad's tool rail beside the stage names its tools and says what Ctrl+Z undoes", async ({ page }) => {
   await openLed(page, "landscape", 1440, 900);
   await page.getByRole("button", { name: "Canvases" }).click();
-  const brush = page.getByTestId("canvas-tool-rail").getByRole("button", { name: "Brush" });
-  await expect(brush).toBeVisible();
-  expect(await brush.evaluate((el) => getComputedStyle(el, "::after").content)).toBe('"Brush"');
-  expect((await brush.boundingBox())!.width).toBeGreaterThan(60);
+  const rail = page.getByTestId("canvas-tool-rail").locator("visible=true");
+  await expect(rail.getByRole("button", { name: "Brush" })).toBeVisible();
+  await expect(rail).not.toHaveAttribute("data-labelled", "");
   await expect(page.getByText(/(Ctrl\+Z|⌘Z) undoes the last stroke/)).toBeVisible();
 });
 
@@ -324,17 +334,24 @@ test.describe("390 touch", () => {
   test("390px: Undo and Redo are inside the pad's tool rail", async ({ page }) => {
     await openLed(page, "landscape", 390, 844);
     await page.getByRole("button", { name: "Canvases" }).click();
+    // The pad is in the Brush sheet over the stage (canvas stage A1, R2).
+    await page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("button", { name: "Brush" }).click();
     await page.getByTestId("canvas-tool-rail").locator("visible=true").scrollIntoViewIfNeeded();
     await railButtonsInside(page);
   });
 });
 
-test("1440px: the worded rail costs the pad no zoom (as wide as with icons, 380 px)", async ({ page }) => {
+// The rail is its own row, so its words cost the pad no zoom: the pad takes
+// the largest zoom that fits its room (the next zoom up, at most 2× this one,
+// would not fit). Canvas stage A1 narrowed the panel to 22rem beside the stage,
+// so the old fixed 380 px no longer applies.
+test("1440px: the rail costs the pad no zoom: it fills its room at the largest zoom that fits", async ({ page }) => {
   await openLed(page, "landscape", 1440, 900);
   await page.getByRole("button", { name: "Canvases" }).click();
-  await expect(page.getByTestId("canvas-tool-rail").locator("visible=true")).toHaveAttribute("data-labelled", "");
   await railButtonsInside(page);
-  expect((await page.getByTestId("pixel-pad").locator("visible=true").boundingBox())!.width).toBeGreaterThanOrEqual(
-    380,
-  );
+  const pad = page.getByTestId("pixel-pad").locator("visible=true");
+  const padBox = (await pad.boundingBox())!;
+  const room = (await pad.evaluate((el) => el.parentElement!.getBoundingClientRect().width)) - 10;
+  expect(padBox.width).toBeLessThanOrEqual(room + 0.5);
+  expect(padBox.width * 2).toBeGreaterThan(room);
 });

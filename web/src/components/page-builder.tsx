@@ -5165,15 +5165,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       : // A board wider than 22 columns keeps 26rem for the template, which
                         // holds its numbers, a band rail and the columns at the 10 px floor
                         // (FABLE-2685 M3, 445:72720 draws 34 × 10 px fitting at 1024).
-                        // Canvas stage A1 (3.11): on Canvases the stage takes two thirds,
-                        // so a 32-column board fits at 4×; the panel keeps 22rem.
+                        // Canvas stage A1 (3.11): on Canvases the panel is 22rem and the
+                        // stage takes the rest, so a 32-column board fits at 4× at 1440.
                         canvasesSurface
-                        ? "lg:grid-cols-[minmax(22rem,1fr)_minmax(0,2fr)]"
+                        ? "lg:grid-cols-[22rem_minmax(0,1fr)]"
                         : dims.cols > 22
                           ? "lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]"
                           : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                     : canvasesSurface
-                      ? "lg:grid-cols-[minmax(22rem,1fr)_minmax(0,2fr)]"
+                      ? "lg:grid-cols-[22rem_minmax(0,1fr)]"
                       : "lg:grid-cols-2",
                 )}
               >
@@ -6152,13 +6152,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="min-h-11 px-2"
+                  className="min-h-11 min-w-11 px-2"
                   aria-pressed={false}
                   onClick={() => setEditingSurface("text")}
                 >
                   {t("textMode")}
                 </Button>
-                <Button size="sm" variant="secondary" className="min-h-11 px-2" aria-pressed>
+                <Button size="sm" variant="secondary" className="min-h-11 min-w-11 px-2" aria-pressed>
                   {t("canvasesMode")}
                 </Button>
               </Flex>
