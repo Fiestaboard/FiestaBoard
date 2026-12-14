@@ -971,6 +971,8 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   // Phone (A2): the Layers sheet, and the inspector's More (every field, at the 40% cap).
   const [layersSheet, setLayersSheet] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
+  // A newly selected shape opens in the peek, unless its Text field was asked for.
+  const keepInspectorExpanded = useRef(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
 
   // Pencil draw-mode state — see handleStrokeCommit / drawPreviewMessage
@@ -1620,6 +1622,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   /** Text from the phone's bar: a text shape, selected, its Text field ready (until B types on the stage). */
   const addTextShape = (id: string) => {
     if (addShapeTo(id, "text") === null) return false;
+    keepInspectorExpanded.current = true;
     setInspectorExpanded(true);
     requestAnimationFrame(() => setEditTextSignal((n) => n + 1));
     return true;
@@ -3466,6 +3469,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [pixelBoard, canvasesSurface]);
+  useEffect(() => {
+    if (keepInspectorExpanded.current) keepInspectorExpanded.current = false;
+    else setInspectorExpanded(false);
+  }, [stage.shapeIndex, stage.activeId]);
   // The stage's active canvas is one of the page's (or none).
   useEffect(() => {
     if (stage.activeId && canvases.some((c) => c.id === stage.activeId)) return;
@@ -4856,6 +4863,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
         geometryFresh={!!canvasGeometry && canvasGeometry.canvases === canvases}
         onEditShapeText={(index) => {
           setStage((current) => ({ ...current, selected: false, shapeIndex: index }));
+          keepInspectorExpanded.current = true;
           setInspectorExpanded(true);
           setEditTextSignal((n) => n + 1);
         }}
