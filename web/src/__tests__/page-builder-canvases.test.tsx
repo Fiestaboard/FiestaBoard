@@ -229,6 +229,45 @@ describe("PageBuilder — pixel canvases", () => {
       });
     });
 
+    // Canvas stage A2: shape changes go through the page's one history, which puts the
+    // selected shape back with the step.
+    it("Undo of an inspector edit puts back the shape that was selected", async () => {
+      const shapes = [
+        { type: "rect" as const, x: 1, y: 1, w: 2, h: 2, fill: "#ff0000" },
+        { type: "rect" as const, x: 5, y: 1, w: 2, h: 2, fill: "#00ff00", name: "Green" },
+      ];
+      vi.mocked(api.getPage).mockResolvedValue({
+        ...PIXOO_PAGE,
+        canvases: [{ ...SKY, content: { ...SKY.content, shapes } }],
+      });
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }));
+      await user.click(await screen.findByText("Rectangle 1"));
+      fireEvent.change(screen.getByLabelText("X *"), { target: { value: "3" } });
+      await user.click(screen.getByText("Green"));
+      expect(document.querySelector('[data-slot="canvas-shape-inspector"]')).toHaveAttribute("data-index", "1");
+      // Wait out the typing burst, then the stage's Undo.
+      await act(() => new Promise((r) => setTimeout(r, 650)));
+      await user.click(
+        within(screen.getByRole("toolbar", { name: "Canvas stage tools" })).getByRole("button", { name: "Undo" }),
+      );
+      expect(document.querySelector('[data-slot="canvas-shape-inspector"]')).toHaveAttribute("data-index", "0");
+      expect(screen.getByLabelText("X *")).toHaveValue("1");
+    });
+
+    it("asks the preview for the stage's geometry on the Canvases surface, tagged with a sequence", async () => {
+      const user = userEvent.setup();
+      renderExisting();
+      await user.click(await screen.findByRole("button", { name: "Canvases" }));
+      await waitFor(() =>
+        expect(vi.mocked(api.renderTemplate).mock.calls.at(-1)?.[8]).toMatchObject({
+          includeGeometry: true,
+          requestSeq: expect.any(Number),
+        }),
+      );
+    });
+
     // L8-3 (498:81611): a click in Text selects in place; Enter, Space and a
     // double-click open it. (Contract change: a single click used to open it.)
     it("selects a canvas in place with a click: Text stays, the caret stays, the region is marked", async () => {

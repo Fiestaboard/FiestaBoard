@@ -1,0 +1,446 @@
+// Canvas stage A2 (spec rev 3 "Hit-testing", "Touch rules", "Bound values";
+// Figma 3.11, 3.15, 4.11, 4.12, 5.11): shapes are selected, moved and resized
+// on the live board, in whole content pixels, one undo step a gesture; a drag
+// that would change a value a formula gives asks first.
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { BoundPrompt } from "@/components/canvas-editor/canvas-bound-prompt";
+import { CanvasStage, type StageState } from "@/components/canvas-editor/canvas-stage";
+import type { Canvas, CanvasGeometry, CanvasShape, StageShape } from "@/lib/api";
+
+import { CanvasesHistoryHost } from "./helpers/canvases-history-host";
+
+/** LED Demo: 32 × 13 cells of 5×7. Fit is 4× on a 916 × 560 stage. */
+const BOARD = { width: 192, height: 104, font: "5x7" as const };
+const Z = 4;
+/** canvas1 at Row 4, Column 3: content pixel (x, y) is panel (12 + x, 24 + y). */
+const at = (x: number, y: number): [number, number] => [12 + x, 24 + y];
+
+const BAR: CanvasShape = { type: "rect", x: 2, y: 44, w: 100, h: 8, fill: "#ffffff" };
+const LABEL: CanvasShape = { type: "text", x: 4, y: 4, text: "HI", color: "#ffffff" };
+const BOUND: CanvasShape = { type: "rect", x: 2, y: 30, w: "{{progress.width}}", h: 4, fill: "#00ff00" };
+
+function canvas(shapes: CanvasShape[]): Canvas {
+  return { id: "canvas1", area: { row: 4, col: 3, rows: 7, cols: 20 }, bleed: [], scale: 1, text: "hide", content: { shapes } };
+}
+const entry = (index: number, box: StageShape["box"], patch: Partial<StageShape> = {}): StageShape => ({
+  index,
+  instance: null,
+  type: "rect",
+  values: {},
+  box,
+  clipped: false,
+  filled: true,
+  stroked: false,
+  skipped: null,
+  ...patch,
+});
+function geometry(shapes: StageShape[]): Record<string, CanvasGeometry> {
+  return {
+    canvas1: {
+      canvas_id: "canvas1",
+      bleed: [],
+      placement: { x: 12, y: 24, width: 119, height: 55, scale: 1 },
+      content_from: "content",
+      content_size: [119, 55],
+      fit: { x: 0, y: 0, width: 119, height: 55 },
+      factor: { x: 1, y: 1 },
+      shapes,
+    },
+  };
+}
+
+const LEVEL1: StageState = { activeId: "canvas1", selected: false, activated: true };
+
+function Stage({
+  initial,
+  spy,
+  state: start = LEVEL1,
+  touch = false,
+  geo,
+  onBoundPrompt = vi.fn(),
+  onEditShapeText = vi.fn(),
+  onState,
+}: {
+  initial: Canvas[];
+  spy?: (c: Canvas[]) => void;
+  state?: StageState;
+  touch?: boolean;
+  geo?: Record<string, CanvasGeometry>;
+  onBoundPrompt?: (p: BoundPrompt) => void;
+  onEditShapeText?: (index: number) => void;
+  onState?: (s: StageState) => void;
+}) {
+  const [state, setState] = useState<StageState>(start);
+  return (
+    <CanvasesHistoryHost initial={initial} spy={spy}>
+      {(hosted) => (
+        <>
+          <CanvasStage
+            board={BOARD}
+            canvases={hosted.canvases}
+            state={state}
+            onStateChange={(next) => {
+              onState?.(next);
+              setState(next);
+            }}
+            onCanvasesChange={hosted.onChange}
+            renderBoard={(zoom) => <div data-testid="board" data-zoom={zoom} />}
+            templateLines={[]}
+            onEditText={vi.fn()}
+            touch={touch}
+            tool="select"
+            onToolChange={vi.fn()}
+            onUndo={hosted.onUndo}
+            onRedo={hosted.onRedo}
+            canUndo={hosted.canUndo}
+            canRedo={hosted.canRedo}
+            initialSize={{ width: 916, height: 560 }}
+            geometry={geo}
+            geometryFresh={!!geo}
+            onBoundPrompt={onBoundPrompt}
+            onEditShapeText={onEditShapeText}
+          />
+          <button type="button" data-testid="host-undo" onClick={hosted.onUndo}>
+            Host undo
+          </button>
+        </>
+      )}
+    </CanvasesHistoryHost>
+  );
+}
+
+const root = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!;
+const viewport = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]')!;
+const shapeHandle = (h: string) => document.querySelector<HTMLElement>(`[data-shape-handle="${h}"]`);
+const outlines = () => document.querySelectorAll('[data-slot="canvas-stage-shape-outline"]');
+const last = (spy: ReturnType<typeof vi.fn>) => spy.mock.calls.at(-1)![0] as Canvas[];
+type Pointer = "mouse" | "touch";
+const down = (target: HTMLElement, p: [number, number], pointerType: Pointer = "mouse", id = 1) =>
+  fireEvent.pointerDown(target, { clientX: p[0] * Z, clientY: p[1] * Z, pointerId: id, pointerType, button: 0 });
+const move = (p: [number, number], pointerType: Pointer = "mouse", id = 1) =>
+  fireEvent.pointerMove(viewport(), { clientX: p[0] * Z, clientY: p[1] * Z, pointerId: id, pointerType });
+const up = (p: [number, number], pointerType: Pointer = "mouse", id = 1) =>
+  fireEvent.pointerUp(viewport(), { clientX: p[0] * Z, clientY: p[1] * Z, pointerId: id, pointerType });
+const click = (p: [number, number], pointerType: Pointer = "mouse") => {
+  down(viewport(), p, pointerType);
+  up(p, pointerType);
+};
+const drag = (from: [number, number], to: [number, number], target: HTMLElement = viewport(), pointerType: Pointer = "mouse") => {
+  down(target, from, pointerType);
+  move(to, pointerType);
+  up(to, pointerType);
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("selecting a shape on the stage", () => {
+  it("a click on a shape selects it", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} onState={onState} />);
+    click(at(50, 48));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0, selected: false }));
+  });
+
+  it("outlines the selected shape", () => {
+    render(<Stage initial={[canvas([BAR])]} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(outlines()).toHaveLength(1);
+  });
+
+  it("a click on the canvas away from any shape selects the canvas (A1)", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} onState={onState} />);
+    click(at(60, 10));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ selected: true, shapeIndex: null }));
+  });
+
+  it("a repeat click on the same spot after 300 ms selects the shape below", () => {
+    const top: CanvasShape = { type: "rect", x: 40, y: 40, w: 20, h: 10, fill: "#ff0000" };
+    const onState = vi.fn();
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    render(<Stage initial={[canvas([BAR, top])]} onState={onState} />);
+    click(at(50, 48));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 1 }));
+    now.mockReturnValue(1_400);
+    click(at(50, 48));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+
+  it("a second click on selected text within 300 ms edits its text", () => {
+    const onEditShapeText = vi.fn();
+    vi.spyOn(Date, "now").mockReturnValue(5_000);
+    render(
+      <Stage
+        initial={[canvas([LABEL])]}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        geo={geometry([entry(0, { x: 4, y: 4, w: 11, h: 7 }, { type: "text" })])}
+        onEditShapeText={onEditShapeText}
+      />,
+    );
+    click(at(8, 7));
+    click(at(8, 7));
+    expect(onEditShapeText).toHaveBeenCalledWith(0);
+  });
+
+  it("selects the stored shape for any foreach copy, and outlines every copy", () => {
+    const repeated: CanvasShape = { type: "rect", x: "{{i * 10}}", y: 0, w: 6, h: 6, fill: "#fff", foreach: "{{items}}" };
+    render(
+      <Stage
+        initial={[canvas([repeated])]}
+        geo={geometry([
+          entry(0, { x: 0, y: 0, w: 6, h: 6 }, { instance: 0 }),
+          entry(0, { x: 10, y: 0, w: 6, h: 6 }, { instance: 1 }),
+        ])}
+      />,
+    );
+    click(at(12, 2));
+    expect(outlines()).toHaveLength(2);
+  });
+});
+
+describe("moving and resizing a shape", () => {
+  it("a body drag moves it by whole content pixels", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(50, 48), at(56.4, 51));
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 8, y: 47, w: 100, h: 8 });
+  });
+
+  it("a body drag is one undo step", () => {
+    const spy = vi.fn();
+    const { getByTestId } = render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    down(viewport(), at(50, 48));
+    move(at(53, 48));
+    move(at(56, 48));
+    up(at(56, 48));
+    expect(spy).toHaveBeenCalledTimes(1);
+    fireEvent.click(getByTestId("host-undo"));
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 2, y: 44 });
+  });
+
+  it("a press and drag on an unselected shape selects and moves it in one gesture", () => {
+    const spy = vi.fn();
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} onState={onState} />);
+    drag(at(50, 48), at(60, 48));
+    expect(onState).toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 12 });
+  });
+
+  it("the right handle edits only the width", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(102, 48), at(92, 48), shapeHandle("e")!);
+    expect(last(spy)[0].content!.shapes![0]).toEqual({ ...BAR, w: 90 });
+  });
+
+  it("the top-left handle edits x, y, w and h", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(2, 44), at(4, 42), shapeHandle("nw")!);
+    expect(last(spy)[0].content!.shapes![0]).toEqual({ ...BAR, x: 4, y: 42, w: 98, h: 10 });
+  });
+
+  it("Esc during a drag puts the shape back", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    down(viewport(), at(50, 48));
+    move(at(60, 48));
+    fireEvent.keyDown(viewport(), { key: "Escape" });
+    up(at(60, 48));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("text has no handles", () => {
+    render(
+      <Stage
+        initial={[canvas([LABEL])]}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+        geo={geometry([entry(0, { x: 4, y: 4, w: 11, h: 7 }, { type: "text" })])}
+      />,
+    );
+    expect(document.querySelectorAll("[data-shape-handle]")).toHaveLength(0);
+  });
+
+  it("the readout says where the shape is", async () => {
+    render(<Stage initial={[canvas([BAR])]} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(document.querySelector('[data-slot="canvas-stage-readout"]')).toHaveTextContent("x 2 y 44 · 100 × 8");
+  });
+
+  it("the readout says the old size while a handle is held", () => {
+    render(<Stage initial={[canvas([BAR])]} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    down(shapeHandle("e")!, at(102, 48));
+    move(at(92, 48));
+    expect(document.querySelector('[data-slot="canvas-stage-readout"]')).toHaveTextContent(
+      "x 2 y 44 · 90 × 8 (was 100 × 8)",
+    );
+  });
+});
+
+describe("touch", () => {
+  it("the body wins on a thin bar: a drag at its edge moves it", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(50, 44.5), at(50, 40.5), viewport(), "touch");
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ y: 40, h: 8 });
+  });
+
+  it("a touch under 8 px of travel is a tap, not a drag", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    drag(at(50, 48), at(51, 48), viewport(), "touch");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("a second finger cancels a shape drag", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} touch state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    down(viewport(), at(50, 48), "touch", 1);
+    move(at(60, 48), "touch", 1);
+    down(viewport(), at(80, 10), "touch", 2);
+    up(at(60, 48), "touch", 1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("zoom stability", () => {
+  it("selecting and resizing a shape never changes the zoom", () => {
+    render(<Stage initial={[canvas([BAR])]} />);
+    const before = root().dataset.zoom;
+    click(at(50, 48));
+    drag(at(102, 48), at(80, 48), shapeHandle("e")!);
+    expect(root().dataset.zoom).toBe(before);
+  });
+});
+
+describe("bound values", () => {
+  const geo = geometry([entry(0, { x: 2, y: 30, w: 62, h: 4 }, { values: { x: 2, y: 30, w: 62, h: 4 } })]);
+
+  it("marks the handle whose field is bound with ƒ", () => {
+    render(<Stage initial={[canvas([BOUND])]} geo={geo} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    expect(shapeHandle("e")).toHaveAttribute("data-bound");
+    expect(shapeHandle("s")).not.toHaveAttribute("data-bound");
+  });
+
+  it("dragging a bound handle asks first and changes nothing", () => {
+    const spy = vi.fn();
+    const onBoundPrompt = vi.fn();
+    render(
+      <Stage initial={[canvas([BOUND])]} geo={geo} spy={spy} onBoundPrompt={onBoundPrompt} state={{ ...LEVEL1, shapeIndex: 0 }} />,
+    );
+    drag(at(64, 32), at(54, 32), shapeHandle("e")!);
+    expect(spy).not.toHaveBeenCalled();
+    expect(onBoundPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        index: 0,
+        fields: ["w"],
+        next: expect.objectContaining({ w: 52 }),
+        formulas: { w: { expression: "{{progress.width}}", now: 62 } },
+      }),
+    );
+  });
+
+  it("a body drag along the unbound axis doesn't ask", () => {
+    const spy = vi.fn();
+    const onBoundPrompt = vi.fn();
+    render(
+      <Stage initial={[canvas([BOUND])]} geo={geo} spy={spy} onBoundPrompt={onBoundPrompt} state={{ ...LEVEL1, shapeIndex: 0 }} />,
+    );
+    drag(at(20, 32), at(26, 32));
+    expect(onBoundPrompt).not.toHaveBeenCalled();
+    expect(last(spy)[0].content!.shapes![0]).toEqual({ ...BOUND, x: 8 });
+  });
+
+  it("an arrow on a bound axis asks first", () => {
+    const onBoundPrompt = vi.fn();
+    const y: CanvasShape = { type: "rect", x: 2, y: "{{row}}", w: 4, h: 4, fill: "#fff" };
+    render(
+      <Stage
+        initial={[canvas([y])]}
+        geo={geometry([entry(0, { x: 2, y: 10, w: 4, h: 4 }, { values: { x: 2, y: 10, w: 4, h: 4 } })])}
+        onBoundPrompt={onBoundPrompt}
+        state={{ ...LEVEL1, shapeIndex: 0 }}
+      />,
+    );
+    fireEvent.keyDown(viewport(), { key: "ArrowDown" });
+    expect(onBoundPrompt).toHaveBeenCalledWith(expect.objectContaining({ fields: ["y"], next: expect.objectContaining({ y: 11 }) }));
+  });
+});
+
+describe("the keyboard (5.11)", () => {
+  const announce = () => document.querySelector('[data-slot="canvas-stage-announce"]');
+
+  it("↓ walks the canvas first, then its shapes top first", async () => {
+    render(<Stage initial={[canvas([BAR, { ...BAR, y: 10, name: "Sun" }])]} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowDown" });
+    await waitFor(() => expect(announce()).toHaveTextContent(/^canvas1, canvas/));
+    fireEvent.keyDown(viewport(), { key: "ArrowDown" });
+    await waitFor(() => expect(announce()).toHaveTextContent("Sun, rectangle, x 2, y 10, 100 by 8, 1 of 2"));
+  });
+
+  it("Enter on a walked shape selects it", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} onState={onState} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowDown" });
+    fireEvent.keyDown(viewport(), { key: "ArrowDown" });
+    fireEvent.keyDown(viewport(), { key: "Enter" });
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+
+  it("arrows move a selected shape a content pixel", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowRight" });
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 3, y: 44 });
+  });
+
+  it("Shift with an arrow moves it 10", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowUp", shiftKey: true });
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 2, y: 34 });
+  });
+
+  it("Alt with an arrow resizes it from the bottom-right", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowRight", altKey: true });
+    expect(last(spy)[0].content!.shapes![0]).toEqual({ ...BAR, w: 101 });
+  });
+
+  it("a burst of arrow keys is one undo step", () => {
+    const spy = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} spy={spy} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    fireEvent.keyDown(viewport(), { key: "ArrowRight" });
+    fireEvent.keyDown(viewport(), { key: "ArrowRight" });
+    act(() => document.querySelector<HTMLButtonElement>('[data-testid="host-undo"]')!.click());
+    expect(last(spy)[0].content!.shapes![0]).toMatchObject({ x: 2 });
+  });
+
+  it("Esc from a selected shape goes back to the canvas, still active", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[canvas([BAR])]} onState={onState} state={{ ...LEVEL1, shapeIndex: 0 }} />);
+    fireEvent.keyDown(viewport(), { key: "Escape" });
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ shapeIndex: null, activated: true, selected: false }));
+  });
+});
+
+describe("canvas kinds (M11)", () => {
+  it("a source canvas's shapes can't be selected", () => {
+    const onState = vi.fn();
+    render(<Stage initial={[{ ...canvas([BAR]), source: "{{art.canvas}}" }]} onState={onState} />);
+    click(at(50, 48));
+    expect(onState).not.toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+
+  it("a mismatched size's shapes can't be selected", () => {
+    const onState = vi.fn();
+    const mismatched = canvas([BAR]);
+    mismatched.content = { ...mismatched.content, size: [60, 30] };
+    render(<Stage initial={[mismatched]} onState={onState} />);
+    click(at(50, 48));
+    expect(onState).not.toHaveBeenCalledWith(expect.objectContaining({ shapeIndex: 0 }));
+  });
+});
