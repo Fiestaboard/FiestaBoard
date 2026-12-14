@@ -733,6 +733,43 @@ describe("PageBuilder — pixel canvases", () => {
         await waitFor(() => expect(lastRenderCanvases()?.[0]?.area.row).toBe(1), { timeout: 5000 });
       });
 
+      // FABLE-2706: the page-level wiring (restoreCanvases), not just the pure history.
+      it("Undo puts back the stage selection that went with the step", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+        const stage = await screen.findByRole("application", { name: "Canvas stage" });
+        const root = () => document.querySelector('[data-slot="canvas-stage"]')!;
+        stage.focus();
+        fireEvent.keyDown(stage, { key: "Enter" });
+        fireEvent.keyDown(stage, { key: "ArrowDown" });
+        await waitFor(() => expect(screen.getByLabelText("Row")).toHaveValue(2));
+        fireEvent.keyDown(stage, { key: "Escape" });
+        fireEvent.keyDown(stage, { key: "Escape" });
+        expect(root()).not.toHaveAttribute("data-selected");
+        fireEvent.keyDown(stage, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(screen.getByLabelText("Row")).toHaveValue(1));
+        expect(root()).toHaveAttribute("data-selected");
+        expect(root()).toHaveAttribute("data-activated");
+      });
+
+      it("a drag of a canvas's edge on the stage is one undo step", async () => {
+        const user = userEvent.setup();
+        renderExisting();
+        await user.click(await screen.findByRole("button", { name: "Canvases" }, { timeout: 5000 }));
+        const stage = await screen.findByRole("application", { name: "Canvas stage" });
+        fireEvent.keyDown(stage, { key: "Enter" });
+        const zoom = Number(document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!.dataset.zoom);
+        // sky's bottom edge is at panel y 13 on the Pixoo's 3x5 grid (row pitch 6).
+        const edge = document.querySelector<HTMLElement>('[data-stage-handle="s"]')!;
+        fireEvent.pointerDown(edge, { clientX: 8 * zoom, clientY: 13 * zoom, pointerId: 1, pointerType: "mouse" });
+        fireEvent.pointerMove(stage, { clientX: 8 * zoom, clientY: 25 * zoom, pointerId: 1, pointerType: "mouse" });
+        fireEvent.pointerUp(stage, { clientX: 8 * zoom, clientY: 25 * zoom, pointerId: 1, pointerType: "mouse" });
+        await waitFor(() => expect(screen.getByLabelText("Rows")).toHaveValue(4));
+        fireEvent.keyDown(stage, { key: "z", ctrlKey: true });
+        await waitFor(() => expect(screen.getByLabelText("Rows")).toHaveValue(2));
+      });
+
       it("a burst of typing in the Source expression is one step", async () => {
         const user = userEvent.setup();
         renderExisting();

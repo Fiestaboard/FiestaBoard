@@ -5,7 +5,7 @@
  * skips) drives the overflow card the hub's text-only width check misses.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -307,6 +307,77 @@ describe("PageBuilder's phone bar on an LED page (LED-A · L1-4)", () => {
 
     await user.click(within(bar).getByRole("button", { name: "Select" }));
     expect(board()).not.toHaveClass("cursor-grab");
+  });
+});
+
+// FABLE-2706 must-fix 6: on the phone's canvas stage, focus never drops to <body>.
+describe("PageBuilder's phone canvas stage keeps focus (FABLE-2706)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shown.length = 0;
+    localStorage.clear();
+    server.use(http.get("/api/panels", () => HttpResponse.json({ panels: [], total: 0 })));
+    vi.mocked(api.getTemplateVariables).mockResolvedValue({
+      variables: {},
+      max_lengths: {},
+      colors: { red: 63 },
+      symbols: [],
+      filters: [],
+      formatting: {},
+      syntax_examples: {},
+    });
+    vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
+    vi.mocked(api.getPage).mockResolvedValue(PAGE);
+    vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+    phone();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const openCanvases = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderEditor();
+    await screen.findByRole("region", { name: "Editor tools" }, { timeout: 5000 });
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    return screen.findByRole("toolbar", { name: "Canvas tools" });
+  };
+  const stage = () => document.querySelector<HTMLElement>('[data-slot="canvas-stage-viewport"]');
+
+  it("Add canvas in the empty state hands focus to the stage", async () => {
+    vi.mocked(api.getPage).mockResolvedValue({ ...PAGE, canvases: [] });
+    const user = userEvent.setup();
+    await openCanvases(user);
+    const empty = document.querySelector<HTMLElement>('[data-slot="canvas-stage-empty"]')!;
+    await user.click(within(empty).getByRole("button", { name: "Add canvas" }));
+    await waitFor(() => expect(document.activeElement).toBe(stage()));
+  });
+
+  it("Back to the board hands focus to the bar item that opened the sheet", async () => {
+    const user = userEvent.setup();
+    const bar = await openCanvases(user);
+    await user.click(within(bar).getByRole("button", { name: "Brush" }));
+    const sheet = document.querySelector<HTMLElement>('[data-slot="canvas-interim-sheet"]')!;
+    await user.click(within(sheet).getByRole("button", { name: "Back to the board" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(bar).getByRole("button", { name: "Brush" })));
+  });
+
+  it("Delete canvas from the canvas menu hands focus to Add canvas when none is left", async () => {
+    const user = userEvent.setup();
+    await openCanvases(user);
+    await user.click(screen.getByRole("button", { name: /^Canvas logo/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete canvas" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector('[data-slot="canvas-stage-empty"] button')),
+    );
+  });
+
+  it("Edit in Text, from a tap on the page's text, puts focus in the template", async () => {
+    const user = userEvent.setup();
+    await openCanvases(user);
+    const zoom = Number(document.querySelector<HTMLElement>('[data-slot="canvas-stage"]')!.dataset.zoom);
+    // "Hours" starts in row 1's first cell: panel (1, 3) on the Pixoo's 3x5 grid.
+    fireEvent.pointerDown(stage()!, { clientX: 1 * zoom, clientY: 3 * zoom, pointerId: 9, pointerType: "touch" });
+    fireEvent.pointerUp(stage()!, { clientX: 1 * zoom, clientY: 3 * zoom, pointerId: 9, pointerType: "touch" });
+    await user.click(within(screen.getByRole("status")).getByRole("button", { name: "Edit in Text" }));
+    await waitFor(() => expect(document.activeElement?.closest('[data-slot="charset-editor-host"]')).not.toBeNull());
   });
 });
 
