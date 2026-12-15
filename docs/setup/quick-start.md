@@ -55,6 +55,15 @@ curl -O https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-co
 docker compose -f docker-compose.hub.yml up -d
 ```
 
+On **Windows (PowerShell)**, use these instead (`&&` and `curl -O` don't work there):
+
+```powershell
+mkdir ~\fiestaboard
+cd ~\fiestaboard
+Invoke-WebRequest https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-compose.hub.yml -OutFile docker-compose.hub.yml
+docker compose -f docker-compose.hub.yml up -d
+```
+
 Open **http://localhost:4420** in your browser. You'll see the FiestaBoard dashboard.
 
 :::caution Run all `docker compose` commands from this same folder
@@ -81,7 +90,7 @@ cd FiestaBoard
 ./scripts/install.sh
 
 # Windows (PowerShell)
-.\scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 The script checks prerequisites, starts FiestaBoard and opens the setup wizard, which asks what display you want to connect.
