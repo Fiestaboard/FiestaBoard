@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Şimdi göster’i seçtiğinizde panoda gösterilir. Ondan önce panoya hiçbir şey ulaşmaz.",
     "showOn": "Gösterilecek yer",
     "toastSentNoBoard": "Şu an panoda",
+    "lineTooLong": "{line}. satır bu panodan ({width} kare) daha geniş, bu yüzden sonu kesilir.",
+    "previewFailed": "Önizleme oluşturulamadı, bu nedenle Şimdi göster mesajın sığıp sığmadığını denetleyemez. Yeniden deneyin.",
+    "discardTitle": "Bu mesaj atılsın mı?",
+    "discardDescription": "Henüz gösterilmedi veya kaydedilmedi.",
+    "keepEditing": "Düzenlemeye devam et",
+    "discard": "At",
     "notSentYet": "Henüz gönderilmedi",
     "notSentYetOn": "Henüz gönderilmedi · {board}"
   },

@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Se muestra en el tablero cuando pulses Mostrar ahora. Nada llega al tablero antes.",
     "showOn": "Mostrar en",
     "toastSentNoBoard": "Ahora en el tablero",
+    "lineTooLong": "La línea {line} es más ancha que este tablero ({width} casillas), así que se cortaría el final.",
+    "previewFailed": "No se pudo generar la vista previa, así que Mostrar ahora no puede comprobar que el mensaje cabe. Inténtalo de nuevo.",
+    "discardTitle": "¿Descartar este mensaje?",
+    "discardDescription": "No se ha mostrado ni guardado.",
+    "keepEditing": "Seguir editando",
+    "discard": "Descartar",
     "notSentYet": "Aún no enviado",
     "notSentYetOn": "Aún no enviado · {board}"
   },

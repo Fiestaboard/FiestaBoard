@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "选择“立即显示”后将显示在看板上。在此之前不会有任何内容送达看板。",
     "showOn": "显示位置",
     "toastSentNoBoard": "现在显示在看板上",
+    "lineTooLong": "第 {line} 行比此面板（{width} 格）宽，末尾会被截断。",
+    "previewFailed": "无法生成预览，因此“立即显示”无法检查消息是否放得下。请重试。",
+    "discardTitle": "放弃这条消息？",
+    "discardDescription": "它尚未显示或保存。",
+    "keepEditing": "继续编辑",
+    "discard": "放弃",
     "notSentYet": "尚未发送",
     "notSentYetOn": "尚未发送 · {board}"
   },

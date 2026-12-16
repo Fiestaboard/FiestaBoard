@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Badge,
   Box,
   Button,
@@ -30,7 +37,7 @@ import {
 } from "@fiestaboard/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Save } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DevicePreview } from "@/components/device-preview";
@@ -141,7 +148,9 @@ export function ComposePageDialog({
   const t = useTranslations("composeDialog");
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Back closes the sheet and stays on the screen (BB-A-12).
-  useCloseOnBack(open, () => onOpenChange(false));
+  // Through the same guard as the close button (see requestOpenChange).
+  const backRef = useRef<(open: boolean) => void>(onOpenChange);
+  useCloseOnBack(open, () => backRef.current(false));
   const tb = useTranslations("home.banners");
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
@@ -210,11 +219,22 @@ export function ComposePageDialog({
 
   const previewLines = useMemo(() => (debouncedText === "" ? [] : debouncedText.split("\n")), [debouncedText]);
 
-  const { data: preview } = useQuery({
+  // The display the message goes to: its capabilities and display-dependent
+  // variables shape the render, so it is part of the preview's identity.
+  const previewBoardId = sendBoardId ?? targetBoardId ?? null;
+  const {
+    data: preview,
+    isFetching: previewFetching,
+    isError: previewFailed,
+    isPlaceholderData: previewIsPlaceholder,
+  } = useQuery({
     // The note-array geometry is part of the key and the request: without it
     // the server previews every array as one 3x15 Note (issue #2032).
-    queryKey: ["composePreview", previewLines, deviceType, notesWide, notesTall, gridRows, gridCols],
-    queryFn: () => api.renderTemplate(previewLines, undefined, deviceType, notesWide, notesTall, panelGrid),
+    queryKey: ["composePreview", previewLines, deviceType, notesWide, notesTall, gridRows, gridCols, previewBoardId],
+    queryFn: () =>
+      api.renderTemplate(previewLines, undefined, deviceType, notesWide, notesTall, panelGrid, previewBoardId, undefined, {
+        diagnostics: true,
+      }),
     enabled: open && previewLines.length > 0,
     staleTime: 10_000,
     // Hold the last preview while the next renders (BB-A-2): dropping to blank
@@ -223,6 +243,20 @@ export function ComposePageDialog({
   });
   // A cleared message disables the query; the held placeholder must not outlive it.
   const previewMessage = previewLines.length > 0 ? (preview?.rendered ?? "") : "";
+  // Show now sends what is typed; it waits until the preview shows exactly
+  // that, for this display (a held placeholder or a debounce in flight is not it).
+  const previewFresh =
+    !isEmpty &&
+    text === debouncedText &&
+    preview != null &&
+    !previewIsPlaceholder &&
+    !previewFetching &&
+    !previewFailed;
+  // The hub's own word on width, in drawn tiles ({red} is one tile): the rows
+  // it would cut. Said before Show now, which waits (review 2026-12).
+  const cutLine = previewFresh ? preview?.diagnostics?.lines?.find((line) => line.cut)?.line : undefined;
+  const fits = previewFresh && cutLine === undefined;
+  const sendReady = canSend && fits;
 
   const sendMutation = useMutation({
     mutationFn: ({ request }: { request: SetTemporaryOverrideRequest; boardLabel: string }) => {
@@ -277,7 +311,7 @@ export function ComposePageDialog({
   });
 
   const handleSend = useCallback(() => {
-    if (!canSend || sendsDisabled) return;
+    if (!sendReady || sendsDisabled) return;
     // The shared duration step: a timed chip holds it that long, "Until I
     // cancel" sends no duration_minutes, so it stays until it is cancelled.
     const minutes = durationMinutes(effectiveChoice, nextChange, new Date());
@@ -292,7 +326,7 @@ export function ComposePageDialog({
       },
     });
   }, [
-    canSend,
+    sendReady,
     sendsDisabled,
     lines,
     deviceType,
@@ -305,9 +339,9 @@ export function ComposePageDialog({
   ]);
 
   const handleHold = useCallback(() => {
-    if (!canSend || sendsDisabled) return;
+    if (!sendReady || sendsDisabled) return;
     holdMutation.mutate(lines);
-  }, [canSend, sendsDisabled, lines, holdMutation]);
+  }, [sendReady, sendsDisabled, lines, holdMutation]);
 
   const handleSave = useCallback(() => {
     if (isEmpty || pageName.trim() === "") return;
@@ -319,6 +353,26 @@ export function ComposePageDialog({
       ...geometryFields,
     });
   }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation]);
+
+  // While a send or hold is in flight the message and target are locked, so
+  // its late success can only close the message it sent (review 2026-12).
+  const submitting = sendMutation.isPending || holdMutation.isPending;
+  // A typed message is not dropped by accident: Escape, X, outside, Cancel
+  // and Back ask first; a clean composer closes at once. Successes close
+  // through onOpenChange directly.
+  const dirty = text.trim() !== "" || pageName.trim() !== "";
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const requestOpenChange = (next: boolean) => {
+    if (!next && dirty && !submitting) {
+      setConfirmDiscard(true);
+      return;
+    }
+    if (!next && submitting) return;
+    onOpenChange(next);
+  };
+  useEffect(() => {
+    backRef.current = requestOpenChange;
+  });
 
   // 07a `310:25531`: on a phone Compose is a bottom sheet that scrolls as
   // one, so the duration choice is part of the flow, not below an inner
@@ -341,7 +395,11 @@ export function ComposePageDialog({
       {showOn && !isPhone && (
         <Stack gap="2">
           <Label htmlFor={showOnId}>{t("showOn")}</Label>
-          <Select value={showOn.value} onValueChange={(v) => showOn.onValueChange(String(v))}>
+          <Select
+            value={showOn.value}
+            disabled={submitting}
+            onValueChange={(v) => showOn.onValueChange(String(v))}
+          >
             <SelectTrigger id={showOnId}>
               <SelectValue />
             </SelectTrigger>
@@ -386,6 +444,7 @@ export function ComposePageDialog({
         <Textarea
           id={messageId}
           value={text}
+          readOnly={submitting}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("messagePlaceholder")}
           rows={3}
@@ -411,6 +470,17 @@ export function ComposePageDialog({
         {isOverLimit && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("tooManyLines", { max: dims.rows })}
+          </Text>
+        )}
+        {/* Shown in the phone sheet too, which draws no counter. */}
+        {!isOverLimit && cutLine !== undefined && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("lineTooLong", { line: cutLine, width: dims.cols })}
+          </Text>
+        )}
+        {!isEmpty && previewFailed && text === debouncedText && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("previewFailed")}
           </Text>
         )}
       </Stack>
@@ -480,8 +550,8 @@ export function ComposePageDialog({
     <Button
       variant="ghost"
       size={buttonSize}
-      onClick={() => onOpenChange(false)}
-      disabled={sendMutation.isPending || holdMutation.isPending}
+      onClick={() => requestOpenChange(false)}
+      disabled={submitting}
     >
       {t("cancel")}
     </Button>
@@ -499,7 +569,7 @@ export function ComposePageDialog({
       variant={silence?.holds ? "outline" : "default"}
       size={buttonSize}
       onClick={handleSend}
-      disabled={sendsDisabled || !canSend || sendMutation.isPending || holdMutation.isPending}
+      disabled={sendsDisabled || !sendReady || submitting}
       data-testid={silence ? "compose-send-anyway" : undefined}
     >
       {sendMutation.isPending ? t("sending") : t("send")}
@@ -509,7 +579,7 @@ export function ComposePageDialog({
     <Button
       size={buttonSize}
       onClick={handleHold}
-      disabled={sendsDisabled || !canSend || holdMutation.isPending || sendMutation.isPending}
+      disabled={sendsDisabled || !sendReady || submitting}
       data-testid="compose-hold"
     >
       <Clock className="mr-1.5 h-4 w-4" />
@@ -517,9 +587,32 @@ export function ComposePageDialog({
     </Button>
   );
 
+  const discardConfirm = (
+    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("discardTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("discardDescription")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setConfirmDiscard(false);
+              onOpenChange(false);
+            }}
+          >
+            {t("discard")}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   if (isPhone) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open} onOpenChange={requestOpenChange}>
         <SheetContent side="bottom" grabber className="max-h-[92dvh]" initialFocus={focusMessage}>
           <SheetHeader className="pe-12 text-start">
             <SheetTitle>{header.title}</SheetTitle>
@@ -541,13 +634,14 @@ export function ComposePageDialog({
             {sendButton}
             {saveButton}
           </Stack>
+          {discardConfirm}
         </SheetContent>
       </Sheet>
     );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={requestOpenChange}>
       {/* 07a `311:72982`: the 560 px Dialog shell, 20 px title and 40 px close
           (BB-FH-1, BB-FH-4). */}
       <DialogContent variant="wide" className="max-h-[90vh] flex flex-col overflow-hidden" initialFocus={focusMessage}>
@@ -571,6 +665,7 @@ export function ComposePageDialog({
           {sendButton}
           {holdButton}
         </DialogFooter>
+        {discardConfirm}
       </DialogContent>
     </Dialog>
   );

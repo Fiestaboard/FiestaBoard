@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Verschijnt op het bord als je Nu tonen kiest. Daarvoor komt er niets op het bord.",
     "showOn": "Tonen op",
     "toastSentNoBoard": "Nu op het bord",
+    "lineTooLong": "Regel {line} is breder dan dit bord ({width} vakjes), dus het einde wordt afgesneden.",
+    "previewFailed": "De voorvertoning kon niet worden gemaakt, dus Nu tonen kan niet controleren of het bericht past. Probeer het opnieuw.",
+    "discardTitle": "Dit bericht weggooien?",
+    "discardDescription": "Het is nog niet getoond of opgeslagen.",
+    "keepEditing": "Verder bewerken",
+    "discard": "Weggooien",
     "notSentYet": "Nog niet verzonden",
     "notSentYetOn": "Nog niet verzonden · {board}"
   },

@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Visas på tavlan när du väljer Visa nu. Inget når tavlan före dess.",
     "showOn": "Visa på",
     "toastSentNoBoard": "Nu på tavlan",
+    "lineTooLong": "Rad {line} är bredare än den här tavlan ({width} rutor), så slutet skulle klippas av.",
+    "previewFailed": "Förhandsvisningen kunde inte skapas, så Visa nu kan inte kontrollera att meddelandet får plats. Försök igen.",
+    "discardTitle": "Kassera det här meddelandet?",
+    "discardDescription": "Det har inte visats eller sparats.",
+    "keepEditing": "Fortsätt redigera",
+    "discard": "Kassera",
     "notSentYet": "Inte skickat än",
     "notSentYetOn": "Inte skickat än · {board}"
   },

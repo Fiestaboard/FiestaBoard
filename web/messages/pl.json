@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Pojawi się na tablicy po wybraniu Pokaż teraz. Wcześniej nic nie trafi na tablicę.",
     "showOn": "Pokaż na",
     "toastSentNoBoard": "Teraz na tablicy",
+    "lineTooLong": "Wiersz {line} jest szerszy niż ta tablica ({width} pól), więc jego koniec zostałby ucięty.",
+    "previewFailed": "Nie udało się utworzyć podglądu, więc Pokaż teraz nie może sprawdzić, czy wiadomość się zmieści. Spróbuj ponownie.",
+    "discardTitle": "Odrzucić tę wiadomość?",
+    "discardDescription": "Nie została pokazana ani zapisana.",
+    "keepEditing": "Edytuj dalej",
+    "discard": "Odrzuć",
     "notSentYet": "Jeszcze nie wysłano",
     "notSentYetOn": "Jeszcze nie wysłano · {board}"
   },

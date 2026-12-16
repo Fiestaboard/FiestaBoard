@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "S’affiche sur le tableau quand vous choisissez Afficher maintenant. Rien n’atteint le tableau avant.",
     "showOn": "Afficher sur",
     "toastSentNoBoard": "Sur le tableau maintenant",
+    "lineTooLong": "La ligne {line} est plus large que ce tableau ({width} cases) : sa fin serait coupée.",
+    "previewFailed": "L’aperçu n’a pas pu être généré, Afficher maintenant ne peut donc pas vérifier que le message tient. Réessayez.",
+    "discardTitle": "Abandonner ce message ?",
+    "discardDescription": "Il n’a été ni affiché ni enregistré.",
+    "keepEditing": "Continuer à modifier",
+    "discard": "Abandonner",
     "notSentYet": "Pas encore envoyé",
     "notSentYetOn": "Pas encore envoyé · {board}"
   },

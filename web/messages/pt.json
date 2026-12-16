@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Aparece no quadro quando você escolher Mostrar agora. Nada chega ao quadro antes disso.",
     "showOn": "Mostrar em",
     "toastSentNoBoard": "Agora no quadro",
+    "lineTooLong": "A linha {line} é mais larga do que este quadro ({width} casas), por isso o final seria cortado.",
+    "previewFailed": "Não foi possível gerar a pré-visualização, por isso Mostrar agora não pode verificar se a mensagem cabe. Tente novamente.",
+    "discardTitle": "Descartar esta mensagem?",
+    "discardDescription": "Ainda não foi mostrada nem guardada.",
+    "keepEditing": "Continuar a editar",
+    "discard": "Descartar",
     "notSentYet": "Ainda não enviado",
     "notSentYetOn": "Ainda não enviado · {board}"
   },

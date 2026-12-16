@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Compare sul tabellone quando scegli Mostra ora. Prima di allora nulla arriva al tabellone.",
     "showOn": "Mostra su",
     "toastSentNoBoard": "Ora sul tabellone",
+    "lineTooLong": "La riga {line} è più larga di questa bacheca ({width} caselle), quindi la fine verrebbe tagliata.",
+    "previewFailed": "Impossibile creare l’anteprima, quindi Mostra ora non può verificare che il messaggio ci stia. Riprova.",
+    "discardTitle": "Scartare questo messaggio?",
+    "discardDescription": "Non è stato mostrato né salvato.",
+    "keepEditing": "Continua a modificare",
+    "discard": "Scarta",
     "notSentYet": "Non ancora inviato",
     "notSentYetOn": "Non ancora inviato · {board}"
   },

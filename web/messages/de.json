@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "Erscheint auf der Tafel, sobald du „Jetzt anzeigen“ wählst. Vorher erreicht nichts die Tafel.",
     "showOn": "Anzeigen auf",
     "toastSentNoBoard": "Jetzt auf der Tafel",
+    "lineTooLong": "Zeile {line} ist breiter als diese Tafel ({width} Felder), ihr Ende würde abgeschnitten.",
+    "previewFailed": "Die Vorschau konnte nicht erstellt werden, daher kann „Jetzt zeigen“ nicht prüfen, ob die Nachricht passt. Versuche es erneut.",
+    "discardTitle": "Diese Nachricht verwerfen?",
+    "discardDescription": "Sie wurde weder gezeigt noch gespeichert.",
+    "keepEditing": "Weiter bearbeiten",
+    "discard": "Verwerfen",
     "notSentYet": "Noch nicht gesendet",
     "notSentYetOn": "Noch nicht gesendet · {board}"
   },

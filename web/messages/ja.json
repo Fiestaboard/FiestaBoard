@@ -1658,6 +1658,12 @@
     "descriptionNoBoard": "今すぐ表示を選ぶとボードに表示されます。それまでボードには何も届きません。",
     "showOn": "表示先",
     "toastSentNoBoard": "ボードに表示中",
+    "lineTooLong": "{line} 行目はこのボード（{width} マス）より長いため、末尾が切れます。",
+    "previewFailed": "プレビューを表示できないため、「今すぐ表示」でメッセージが収まるか確認できません。もう一度お試しください。",
+    "discardTitle": "このメッセージを破棄しますか？",
+    "discardDescription": "まだ表示も保存もされていません。",
+    "keepEditing": "編集を続ける",
+    "discard": "破棄",
     "notSentYet": "未送信",
     "notSentYetOn": "未送信 · {board}"
   },

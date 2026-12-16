@@ -120,6 +120,8 @@ describe("Compose a message on a multi-display install (H1)", () => {
     const bodies = captureOverride();
     const user = await openComposeOnTheNoteBoard();
     await user.type(screen.getByRole("textbox", { name: /^Message$/i }), "HI");
+    // Show now waits for the preview of what is typed (review 2026-12).
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Show now$/i })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: /^Show now$/i }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -145,6 +147,7 @@ describe("Compose a message on a multi-display install (H1)", () => {
     await user.click(await screen.findByRole("option", { name: /Living Room/ }));
     await screen.findByText("Shows on Living Room when you choose Show now. Nothing reaches the board before that.");
     await user.type(screen.getByRole("textbox", { name: /^Message$/i }), "ONE{Enter}TWO{Enter}THREE{Enter}FOUR");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Show now$/i })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: /^Show now$/i }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ board_id: "board-1", device_type: "flagship" });
