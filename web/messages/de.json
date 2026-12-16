@@ -603,6 +603,8 @@
     "toastUpdated": "Zeitplan aktualisiert",
     "toastSavedWithOverlap": "Gespeichert, überschneidet sich aber mit einem anderen Eintrag",
     "toastUpdateFailed": "Zeitplan konnte nicht aktualisiert werden",
+    "entryOtherDisplay": "Dieser Eintrag wurde auf {display} geöffnet. Wechsle zurück zu {display}, um ihn zu speichern oder zu löschen.",
+    "entryBeingDeleted": "Dieser Eintrag wird gerade gelöscht.",
     "discardDraftTitle": "Änderungen an diesem Eintrag verwerfen?",
     "discardDraftDescription": "Deine Änderungen an diesem Eintrag wurden nicht gespeichert. Verwerfen lässt sich nicht rückgängig machen.",
     "discardDraft": "Änderungen verwerfen",

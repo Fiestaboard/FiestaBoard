@@ -603,6 +603,8 @@
     "toastUpdated": "스케줄이 업데이트되었습니다",
     "toastSavedWithOverlap": "저장했지만 다른 항목과 겹칩니다",
     "toastUpdateFailed": "스케줄 업데이트에 실패했습니다",
+    "entryOtherDisplay": "이 항목은 {display}에서 열렸습니다. 저장하거나 삭제하려면 {display}(으)로 다시 전환하세요.",
+    "entryBeingDeleted": "이 항목을 삭제하는 중입니다.",
     "discardDraftTitle": "이 항목의 변경 사항을 버릴까요?",
     "discardDraftDescription": "이 항목의 변경 사항이 저장되지 않았습니다. 버리면 되돌릴 수 없습니다.",
     "discardDraft": "변경 사항 버리기",

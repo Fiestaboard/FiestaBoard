@@ -603,6 +603,8 @@
     "toastUpdated": "スケジュールを更新しました",
     "toastSavedWithOverlap": "保存しましたが、別のエントリと重なっています",
     "toastUpdateFailed": "スケジュールの更新に失敗しました",
+    "entryOtherDisplay": "このエントリは {display} で開かれました。保存または削除するには {display} に戻してください。",
+    "entryBeingDeleted": "このエントリは削除中です。",
     "discardDraftTitle": "このエントリーの変更を破棄しますか？",
     "discardDraftDescription": "このエントリーへの変更は保存されていません。破棄すると元に戻せません。",
     "discardDraft": "変更を破棄",

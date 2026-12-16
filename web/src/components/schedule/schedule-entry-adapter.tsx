@@ -38,6 +38,8 @@ type Props = ComponentPropsWithoutRef<typeof LegacyScheduleEntryForm> & {
   onDirtyChange?: (dirty: boolean) => void;
   /** Read-only while something else is writing this entry (its delete). */
   locked?: boolean;
+  /** The user changed a field themselves (not the walkthrough or a repair). */
+  onUserChange?: () => void;
 };
 const DAYS: ScheduleDay[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 function canonicalDays(values: string[] | null | undefined): ScheduleDay[] | null {
@@ -75,6 +77,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     layout = "default",
     onDirtyChange,
     locked = false,
+    onUserChange,
   },
   ref,
 ) {
@@ -114,6 +117,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
   const saving = useRef(false);
   const changeValue = (next: ScheduleEntryValue) => {
     if (saving.current || locked) return;
+    onUserChange?.();
     setValue((previous) =>
       // Weekdays → Custom checks Mon–Fri: the days that were showing, not a
       // stale list from an earlier custom rule and not an empty row.
@@ -124,10 +128,18 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
   };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The lock as of this render, for the imperative path below.
+  const lockedNow = useRef(locked);
+  useEffect(() => {
+    lockedNow.current = locked;
+  }, [locked]);
   useImperativeHandle(
     ref,
     () => ({
       setField: (field, next) => {
+        // The overlap repair and the walkthrough write here: never while this
+        // entry's save or delete is in flight (f6ce325a review).
+        if (saving.current || lockedNow.current) return;
         if (field === "custom_days" && Array.isArray(next))
           setValue((previous) => ({ ...previous, custom_days: canonicalDays(next.map(String)) }));
         else if (field === "enabled") setValue((previous) => ({ ...previous, enabled: Boolean(next) }));

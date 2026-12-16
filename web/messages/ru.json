@@ -603,6 +603,8 @@
     "toastUpdated": "Расписание обновлено",
     "toastSavedWithOverlap": "Сохранено, но пересекается с другой записью",
     "toastUpdateFailed": "Не удалось обновить расписание",
+    "entryOtherDisplay": "Эта запись открыта на {display}. Вернитесь к {display}, чтобы сохранить или удалить её.",
+    "entryBeingDeleted": "Эта запись удаляется.",
     "discardDraftTitle": "Отменить изменения этой записи?",
     "discardDraftDescription": "Изменения этой записи не сохранены. Отмену нельзя будет вернуть.",
     "discardDraft": "Отменить изменения",

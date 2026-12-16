@@ -15,12 +15,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { type ComponentType, useEffect } from "react";
+import { type ComponentType, createRef, useEffect } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ScheduleEditorBridgeProvider, useScheduleEditorBridge } from "@/components/schedule-editor-bridge-context";
+import { ScheduleEntryAdapter } from "@/components/schedule/schedule-entry-adapter";
+import {
+  ScheduleEditorBridgeProvider,
+  type ScheduleFormHandle,
+  useScheduleEditorBridge,
+} from "@/components/schedule-editor-bridge-context";
 import type { ScheduleStaging } from "@/lib/ai-choreography/types";
+import type { ScheduleEntry } from "@/lib/api";
 import type { CalendarEvent } from "@/lib/schedule-calendar";
 
 import SchedulePage from "../../app/routes/schedule";
@@ -633,5 +639,140 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
     } finally {
       Object.assign(board, saved);
     }
+  });
+});
+
+// Independent review of f6ce325a (2026-12-16).
+describe("Schedule f6ce325a review: display switches, ownership, pending writes", () => {
+  function twoDisplays() {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    // Each display answers its own list: Den has none of Kitchen's entries.
+    server.use(
+      http.get("/api/v1/schedules", ({ request }) =>
+        HttpResponse.json({
+          schedules: new URL(request.url).searchParams.get("board_id") === "board-2" ? [] : schedules,
+          enabled: true,
+          default_page_id: null,
+        }),
+      ),
+    );
+    return () => Object.assign(board, saved);
+  }
+  async function switchTo(router: ReturnType<typeof renderSchedule>, id: "board-1" | "board-2") {
+    board.currentBoardId = id;
+    board.currentBoard = board.boards.find((entry) => entry.id === id)!;
+    await act(async () => {
+      await router.navigate(`/schedule?to=${id}`);
+    });
+  }
+
+  it("keeps the open sheet and its draft through a cold display switch, and refuses to save it under the new display", async () => {
+    const restore = twoDisplays();
+    let releaseDen!: () => void;
+    const denGate = new Promise<void>((resolve) => (releaseDen = resolve));
+    server.use(
+      http.get("/api/v1/schedules", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("board_id") === "board-2") {
+          await denGate;
+          return HttpResponse.json({ schedules: [], enabled: true, default_page_id: null });
+        }
+        return HttpResponse.json({ schedules, enabled: true, default_page_id: null });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      await openEntry(/Afternoon page/);
+      fireEvent.click(pattern("Sat–Sun"));
+      await switchTo(router, "board-2");
+      expect(sheet()).toBeInTheDocument();
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+      await act(async () => releaseDen());
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses to delete an entry opened under another display", async () => {
+    const restore = twoDisplays();
+    try {
+      const router = renderSchedule();
+      await openEntry(/Afternoon page/);
+      await switchTo(router, "board-2");
+      // Queried again: the sheet must still be the same open editor.
+      const dialog = await screen.findByRole("dialog", { name: "Edit Schedule" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+      fireEvent.click(
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      );
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not let the walkthrough open another display's entry", async () => {
+    const restore = twoDisplays();
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      await switchTo(router, "board-2");
+      act(() => bridge.staging!.openEntry("wkd"));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(sheet()).not.toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it("makes a walkthrough-opened form the user's once they change it", async () => {
+    renderSchedule();
+    await screen.findAllByRole("button", { name: /Afternoon page/ });
+    act(() => bridge.staging!.openEntry("wkd"));
+    await screen.findByRole("dialog", { name: "Edit Schedule" });
+    fireEvent.click(pattern("Sat–Sun")); // the user's own change
+    // The walkthrough's close now leaves the user's draft alone (no silent close).
+    act(() => bridge.staging!.close());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    act(() => bridge.staging!.setField("day_pattern", "all"));
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("ignores programmatic field changes (the overlap repair, the walkthrough) while the entry's save is in flight", async () => {
+    const handle = createRef<ScheduleFormHandle>();
+    let finish!: () => void;
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    render(
+      <ScheduleEntryAdapter
+        ref={handle}
+        schedule={weekdays as unknown as ScheduleEntry}
+        pages={[{ id: "page-b", name: "Afternoon page", device_type: "flagship" } as never]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    // What the repair button does (formRef.setField), mid-save.
+    act(() => handle.current!.setField("day_pattern", "all"));
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    expect(pattern("All")).toHaveAttribute("aria-checked", "false");
+    await act(async () => finish());
   });
 });

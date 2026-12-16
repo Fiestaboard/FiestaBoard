@@ -603,6 +603,8 @@
     "toastUpdated": "Schema uppdaterat",
     "toastSavedWithOverlap": "Sparat, men överlappar en annan post",
     "toastUpdateFailed": "Kunde inte uppdatera schema",
+    "entryOtherDisplay": "Posten öppnades på {display}. Byt tillbaka till {display} för att spara eller ta bort den.",
+    "entryBeingDeleted": "Posten håller på att tas bort.",
     "discardDraftTitle": "Förkasta ändringarna i den här posten?",
     "discardDraftDescription": "Dina ändringar i den här posten har inte sparats. Det går inte att ångra att förkasta dem.",
     "discardDraft": "Förkasta ändringar",

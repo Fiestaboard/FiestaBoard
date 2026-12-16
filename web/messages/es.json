@@ -603,6 +603,8 @@
     "toastUpdated": "Horario actualizado",
     "toastSavedWithOverlap": "Guardado, pero se superpone con otra entrada",
     "toastUpdateFailed": "Error al actualizar el horario",
+    "entryOtherDisplay": "Esta entrada se abrió en {display}. Vuelve a {display} para guardarla o eliminarla.",
+    "entryBeingDeleted": "Esta entrada se está eliminando.",
     "discardDraftTitle": "¿Descartar los cambios de esta entrada?",
     "discardDraftDescription": "Tus cambios en esta entrada no se han guardado. Descartarlos no se puede deshacer.",
     "discardDraft": "Descartar cambios",

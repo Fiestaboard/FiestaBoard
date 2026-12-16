@@ -603,6 +603,8 @@
     "toastUpdated": "Programmazione aggiornata",
     "toastSavedWithOverlap": "Salvato, ma si sovrappone a un'altra voce",
     "toastUpdateFailed": "Impossibile aggiornare la programmazione",
+    "entryOtherDisplay": "Questa voce è stata aperta su {display}. Torna a {display} per salvarla o eliminarla.",
+    "entryBeingDeleted": "Questa voce è in fase di eliminazione.",
     "discardDraftTitle": "Scartare le modifiche a questa voce?",
     "discardDraftDescription": "Le modifiche a questa voce non sono state salvate. Scartarle è definitivo.",
     "discardDraft": "Scarta modifiche",
