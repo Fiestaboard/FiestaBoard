@@ -1,8 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 
+import { isVirtualBoard } from "@/components/settings/output-boards";
 import { useBoardSettings, useStatus } from "@/hooks/use-board";
 import { api } from "@/lib/api";
-import { isDisplayOffline } from "@/lib/status-banners";
+import { displayConnection } from "@/lib/display-connection";
 
 /**
  * Whether any display is showing a Collection right now, so its dry-run panel
@@ -67,17 +68,28 @@ export function useCollectionLiveState(collectionId: string | undefined): Collec
       return;
     }
     const temporary = active.temporary_override;
-    const selects = temporary?.active ? temporary.page_id === collectionId : active.page_id === collectionId;
+    // A Show now past its end is over even before the next answer says so.
+    const overrideLive =
+      !!temporary?.active && !(temporary.expires_at && Date.parse(temporary.expires_at) <= Date.now());
+    const selects = overrideLive ? temporary!.page_id === collectionId : active.page_id === collectionId;
     if (!selects) return;
     // Selected is not shown: a paused display keeps what it had, a silenced one
     // shows its quiet-hours state, and an unreachable (or unknown) one cannot
     // confirm. Checked before Show now too (independent review 2026-12-16).
-    const health = statusFailed ? undefined : status?.boards?.[board.id]?.health;
-    if (board.paused || active.silenced || statusFailed || isDisplayOffline(health)) {
+    // The Displays rule: only a display that is Online can confirm output
+    // (missing health, not configured, paused or unreachable cannot).
+    const connection = statusFailed
+      ? "unknown"
+      : displayConnection({
+          status: status?.boards?.[board.id],
+          paused: board.paused === true,
+          virtual: isVirtualBoard(board),
+        });
+    if (active.silenced || connection !== "online") {
       unverified = true;
       return;
     }
-    if (temporary?.active) {
+    if (overrideLive) {
       override.push(board.name);
       return;
     }

@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Cerca plugin installati...",
     "unsavedChanges": "Modifiche non salvate",
     "unsavedBadge": "Non salvato",
+    "signInChangedWhileSaving": "Le impostazioni sono cambiate durante il salvataggio. Salvale, poi accedi di nuovo.",
     "searchAvailablePlaceholder": "Cerca plugin disponibili...",
     "cardViewAriaLabel": "Vista a schede",
     "listViewAriaLabel": "Vista a elenco",

@@ -940,6 +940,7 @@
     "searchInstalledPlaceholder": "Search installed plugins...",
     "unsavedChanges": "Unsaved changes",
     "unsavedBadge": "Unsaved",
+    "signInChangedWhileSaving": "The settings changed while they were saving. Save them, then sign in again.",
     "searchAvailablePlaceholder": "Search available plugins...",
     "cardViewAriaLabel": "Card view",
     "listViewAriaLabel": "List view",

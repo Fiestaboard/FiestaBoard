@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "搜索已安装的插件...",
     "unsavedChanges": "未保存的更改",
     "unsavedBadge": "未保存",
+    "signInChangedWhileSaving": "保存期间设置已更改。请先保存，然后重新登录。",
     "searchAvailablePlaceholder": "搜索可用的插件...",
     "cardViewAriaLabel": "卡片视图",
     "listViewAriaLabel": "列表视图",

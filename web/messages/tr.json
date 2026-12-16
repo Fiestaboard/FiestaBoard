@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Kurulu eklentileri ara...",
     "unsavedChanges": "Kaydedilmemiş değişiklikler",
     "unsavedBadge": "Kaydedilmedi",
+    "signInChangedWhileSaving": "Ayarlar kaydedilirken değişti. Kaydedin, ardından yeniden oturum açın.",
     "searchAvailablePlaceholder": "Mevcut eklentileri ara...",
     "cardViewAriaLabel": "Kart görünümü",
     "listViewAriaLabel": "Liste görünümü",

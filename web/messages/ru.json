@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Искать установленные плагины...",
     "unsavedChanges": "Несохранённые изменения",
     "unsavedBadge": "Не сохранено",
+    "signInChangedWhileSaving": "Настройки изменились во время сохранения. Сохраните их и войдите снова.",
     "searchAvailablePlaceholder": "Искать доступные плагины...",
     "cardViewAriaLabel": "Вид карточками",
     "listViewAriaLabel": "Вид списком",

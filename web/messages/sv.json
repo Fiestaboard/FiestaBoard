@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Sök installerade plugins...",
     "unsavedChanges": "Osparade ändringar",
     "unsavedBadge": "Osparat",
+    "signInChangedWhileSaving": "Inställningarna ändrades medan de sparades. Spara dem och logga sedan in igen.",
     "searchAvailablePlaceholder": "Sök tillgängliga plugins...",
     "cardViewAriaLabel": "Kortvy",
     "listViewAriaLabel": "Listvy",

@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Geïnstalleerde plugins zoeken...",
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "unsavedBadge": "Niet opgeslagen",
+    "signInChangedWhileSaving": "De instellingen zijn tijdens het opslaan gewijzigd. Sla ze op en meld je opnieuw aan.",
     "searchAvailablePlaceholder": "Beschikbare plugins zoeken...",
     "cardViewAriaLabel": "Kaartweergave",
     "listViewAriaLabel": "Lijstweergave",

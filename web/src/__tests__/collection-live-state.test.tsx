@@ -237,3 +237,45 @@ describe("useCollectionLiveState checks a display before counting Show now or th
     expect(result.current).toEqual({ kind: "unknown", displays: [] });
   });
 });
+
+// Independent checkpoint review 2026-12-16 (P2): only an Online display confirms output.
+describe("useCollectionLiveState uses the Displays rule before counting a display", () => {
+  it("does not count a physical display with no health report", async () => {
+    active({ kitchen: { page_id: "collection:morning" }, den: { page_id: "page-1" } });
+    hubStatus({ kitchen: { configured: true, paused: false, active_page_id: null } as never, den: reached(true) });
+    const { result, client } = hook();
+    await settled(client);
+    await waitFor(() => expect(client.getQueryState(["status"])?.status).toBe("success"));
+    expect(result.current).toEqual({ kind: "unknown", displays: [] });
+  });
+
+  it("does not count a physical display the hub has not reached yet (reachable null)", async () => {
+    active({ kitchen: { page_id: "collection:morning" }, den: { page_id: "page-1" } });
+    hubStatus({ kitchen: reached(null), den: reached(true) });
+    const { result, client } = hook();
+    await settled(client);
+    await waitFor(() => expect(client.getQueryState(["status"])?.status).toBe("success"));
+    expect(result.current).toEqual({ kind: "unknown", displays: [] });
+  });
+
+  it("does not count a display the hub reports paused", async () => {
+    active({ kitchen: { page_id: "collection:morning" }, den: { page_id: "page-1" } });
+    hubStatus({ kitchen: { ...reached(true), paused: true }, den: reached(true) });
+    const { result, client } = hook();
+    await settled(client);
+    await waitFor(() => expect(client.getQueryState(["status"])?.status).toBe("success"));
+    expect(result.current).toEqual({ kind: "unknown", displays: [] });
+  });
+
+  it("does not name a Show now whose end has passed", async () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    active({
+      kitchen: { page_id: "page-1", temporary_override: { ...idle, active: true, page_id: "collection:morning", expires_at: past } },
+      den: { page_id: "page-1" },
+    });
+    const { result, client } = hook();
+    await settled(client);
+    await waitFor(() => expect(client.getQueryState(["status"])?.status).toBe("success"));
+    expect(result.current).toEqual({ kind: "inactive", displays: [] });
+  });
+});

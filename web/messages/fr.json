@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Rechercher des plugins installés...",
     "unsavedChanges": "Modifications non enregistrées",
     "unsavedBadge": "Non enregistré",
+    "signInChangedWhileSaving": "Les réglages ont changé pendant l’enregistrement. Enregistrez-les, puis reconnectez-vous.",
     "searchAvailablePlaceholder": "Rechercher des plugins disponibles...",
     "cardViewAriaLabel": "Vue carte",
     "listViewAriaLabel": "Vue liste",

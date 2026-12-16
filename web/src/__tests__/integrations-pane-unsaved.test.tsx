@@ -481,7 +481,10 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
     return event.defaultPrevented;
   };
 
-  it("keeps a newer draft typed in a remounted row when an older save of the same plugin completes while hidden", async () => {
+  // Contract since the checkpoint review: a remounted row is read-only while an
+  // earlier save of the same plugin is in flight (no overlapping saves); a draft
+  // typed once it is answered is kept and guarded while hidden.
+  it("keeps a draft typed in a remounted row after an older save of the same plugin is answered", async () => {
     const patch = holdPatch("countdown", countdown);
     const user = userEvent.setup();
     const router = renderList();
@@ -494,14 +497,15 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
     await user.clear(search);
     await user.click(await screen.findByRole("button", { name: /Countdown/ }));
     const field = await screen.findByRole("textbox", { name: "Event Name" });
-    await waitFor(() => expect(field).toBeEnabled());
-    await user.type(field, " two"); // v2, in the remounted row
-    await user.type(search, "Date"); // hide it again
-    await waitFor(() => expect(installed().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    expect(field).toBeDisabled();
     patch.release(); // the older v1 save completes
     const { toast } = await import("sonner");
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect(patch.sent[0]).toEqual({ config: { event_name: "Draft test" } });
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    await user.type(screen.getByRole("textbox", { name: "Event Name" }), " two"); // v2
+    await user.type(search, "Date"); // hide it again
+    await waitFor(() => expect(installed().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    expect(patch.sent).toEqual([{ config: { event_name: "Draft test" } }]);
     expect(unloadPrevented()).toBe(true);
     await leaveForHome(router);
     expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
@@ -565,6 +569,7 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
       source: { source_type: "registry" },
     };
     const patch = holdPatch("music", music);
+    let authorizeCalls = 0;
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign });
     server.use(
@@ -574,9 +579,10 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
       http.get("/api/v1/plugins/music", () =>
         detail(music as typeof countdown, {}, { client_id: { type: "string", title: "Client ID" } }),
       ),
-      http.post("/api/oauth/connections/music/authorize", () =>
-        HttpResponse.json({ flow: "relay", authorization_url: "https://accounts.example.com/a", device: null }),
-      ),
+      http.post("/api/oauth/connections/music/authorize", () => {
+        authorizeCalls += 1;
+        return HttpResponse.json({ flow: "relay", authorization_url: "https://accounts.example.com/a", device: null });
+      }),
       http.get("/api/oauth/connections", () =>
         HttpResponse.json({
           connections: [
@@ -620,9 +626,58 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
     await waitFor(() => expect(screen.getByLabelText("Client ID")).toHaveValue("app-B"));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(patch.sent[0]).toEqual({ config: { client_id: "app-A" } });
+    // The sign-in with the superseded app-A stops and says why (review 2026-12-16).
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed while they were saving")));
+    expect(authorizeCalls).toBe(0);
+    expect(assign).not.toHaveBeenCalled();
     expect(unloadPrevented()).toBe(true);
     await leaveForHome(router);
     expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+  });
+
+  it("keeps a remounted row read-only while an earlier save of the same plugin is in flight", async () => {
+    const patch = holdPatch("countdown", countdown);
+    const user = userEvent.setup();
+    renderList();
+    await editEventName(user);
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patch.sent).toHaveLength(1));
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    await user.type(search, "Date");
+    await waitFor(() => expect(installed().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    const field = await screen.findByRole("textbox", { name: "Event Name" });
+    // No second, overlapping save can start until the first is answered.
+    expect(field).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Changes" })).toBeDisabled();
+    patch.release();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    expect(patch.sent).toHaveLength(1);
+  });
+
+  it("leaves the full page once the overflow menu's uninstall works", async () => {
+    const external = { ...countdown, source: { source_type: "git" } };
+    server.use(
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [external, datetime], total: 2, enabled_count: 2, plugin_system_enabled: true }),
+      ),
+      http.get("/api/v1/plugins/countdown", () =>
+        detail(external as typeof countdown, { event_name: "Launch" }, { event_name: { type: "string", title: "Event Name" } }),
+      ),
+      http.delete("/api/plugins/countdown/uninstall", () => HttpResponse.json({ status: "success" })),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/countdown");
+    });
+    await screen.findByRole("textbox", { name: "Event Name" });
+    await user.click(screen.getAllByRole("button", { name: "More options" })[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/integrations"));
   });
 });
 

@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Buscar plugins instalados...",
     "unsavedChanges": "Cambios sin guardar",
     "unsavedBadge": "Sin guardar",
+    "signInChangedWhileSaving": "La configuración cambió mientras se guardaba. Guárdala y vuelve a iniciar sesión.",
     "searchAvailablePlaceholder": "Buscar plugins disponibles...",
     "cardViewAriaLabel": "Vista de tarjetas",
     "listViewAriaLabel": "Vista de lista",

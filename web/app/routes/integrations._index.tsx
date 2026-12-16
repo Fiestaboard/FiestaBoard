@@ -1122,6 +1122,9 @@ const PaneDrafts = createContext<{
   settle: (pluginId: string, submitted: Record<string, unknown>) => void;
   /** The plugin was removed: drop its draft and ignore it until the list catches up. */
   forget: (pluginId: string) => void;
+  /** Plugins with a save in flight: their form stays read-only, even in a remounted row. */
+  saving: ReadonlySet<string>;
+  setSaving: (pluginId: string, saving: boolean) => void;
 } | null>(null);
 
 /** The desktop pane's stand-in for Tabs: 07d draws the pane without tabs (BB-FC-9). */
@@ -1194,6 +1197,10 @@ export function InstalledPluginRow({
   // wave through another plugin's draft (independent review 2026-12, P1).
   const leaving = useRef(false);
   const pane = !fullPage ? paneDrafts : null;
+  // A save for this plugin started in an earlier mount of the row still counts:
+  // two overlapping saves could land out of order (independent review 2026-12-16).
+  const savingElsewhere = !isSaving && !!pane?.saving.has(plugin.id);
+  const formLocked = isSaving || savingElsewhere;
   const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [showDemoConfirm, setShowDemoConfirm] = useState(false);
   const [showAddInstance, setShowAddInstance] = useState(false);
@@ -1330,7 +1337,12 @@ export function InstalledPluginRow({
     // stays a draft, so leaving asks first (independent review 2026-12).
     setSavedValues(submitted);
     pane?.settle(plugin.id, submitted);
-    if (JSON.stringify(latestValues.current) === JSON.stringify(submitted)) leaving.current = true;
+    // Changed while saving: signing in now would use settings the reader has
+    // since replaced, so the sign-in stops and says why (review 2026-12-16).
+    if (JSON.stringify(latestValues.current) !== JSON.stringify(submitted)) {
+      throw new Error(t("signInChangedWhileSaving"));
+    }
+    leaving.current = true;
     onConfigUpdate();
     queryClient.invalidateQueries({ queryKey: ["plugin", plugin.id] });
     queryClient.invalidateQueries({ queryKey: OAUTH_CONNECTIONS_QUERY_KEY });
@@ -1343,6 +1355,7 @@ export function InstalledPluginRow({
   const handleSaveConfig = async () => {
     const submitted = configValues;
     setIsSaving(true);
+    pane?.setSaving(plugin.id, true);
     setFieldErrors({});
     setSaveError(null);
     try {
@@ -1389,6 +1402,7 @@ export function InstalledPluginRow({
       }
     } finally {
       setIsSaving(false);
+      pane?.setSaving(plugin.id, false);
     }
   };
 
@@ -1695,7 +1709,7 @@ export function InstalledPluginRow({
                       values={configValues}
                       onChange={updateConfigValues}
                       errors={fieldErrors}
-                      disabled={isSaving}
+                      disabled={formLocked}
                       // Lets `remote-options` fields ask this plugin — and only
                       // this plugin — for their catalogs.
                       pluginId={plugin.id}
@@ -1893,7 +1907,7 @@ export function InstalledPluginRow({
             >
               {tCommon("cancel")}
             </Button>
-            <Button onClick={handleSaveConfig} disabled={isSaving || isLoadingDetails}>
+            <Button onClick={handleSaveConfig} disabled={formLocked || isLoadingDetails}>
               {isSaving ? tCommon("saving") : t("saveChanges")}
             </Button>
           </Flex>
@@ -2200,9 +2214,13 @@ export function InstalledPluginRow({
             onClick={
               isInstance
                 ? handleDeleteInstance
-                : () => {
+                : async () => {
                     setShowDeleteConfirm(false);
-                    onUninstall?.(plugin.id);
+                    // As the footer: only a confirmed uninstall leaves the page.
+                    const removed = await onUninstall?.(plugin.id);
+                    if (removed === false) return;
+                    leaving.current = true;
+                    if (fullPage && stillOpen.current) setIsConfigOpen(false);
                   }
             }
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -2485,6 +2503,16 @@ export default function IntegrationsPage() {
   // Pane drafts by plugin id (see PaneDrafts).
   // globalThis: this module imports lucide's `Map` icon.
   const paneDraftMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
+  const [savingPlugins, setSavingPlugins] = useState<ReadonlySet<string>>(() => new globalThis.Set());
+  const setPaneSaving = useCallback((pluginId: string, saving: boolean) => {
+    setSavingPlugins((current) => {
+      if (current.has(pluginId) === saving) return current;
+      const next = new globalThis.Set(current);
+      if (saving) next.add(pluginId);
+      else next.delete(pluginId);
+      return next;
+    });
+  }, []);
   const [dirtyPlugins, setDirtyPlugins] = useState<ReadonlySet<string>>(() => new Set());
   // Plugins confirmed removed, until the list stops listing them: a row still
   // on screen meanwhile must not re-register its draft for a plugin that is
@@ -2523,8 +2551,10 @@ export default function IntegrationsPage() {
       report: reportPaneDraft,
       settle: settlePaneDraft,
       forget: forgetPaneDraft,
+      saving: savingPlugins,
+      setSaving: setPaneSaving,
     }),
-    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft],
+    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft, savingPlugins, setPaneSaving],
   );
   const paneDirty = useCallback(() => paneDraftMap.current.size > 0, []);
   // A plugin that is gone leaves no draft behind to hold the guard; one whose

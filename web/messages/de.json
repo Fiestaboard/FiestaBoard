@@ -984,6 +984,7 @@
     "searchInstalledPlaceholder": "Installierte Plugins suchen...",
     "unsavedChanges": "Nicht gespeicherte Änderungen",
     "unsavedBadge": "Nicht gespeichert",
+    "signInChangedWhileSaving": "Die Einstellungen haben sich beim Speichern geändert. Speichere sie und melde dich dann erneut an.",
     "searchAvailablePlaceholder": "Verfügbare Plugins suchen...",
     "cardViewAriaLabel": "Kartenansicht",
     "listViewAriaLabel": "Listenansicht",
