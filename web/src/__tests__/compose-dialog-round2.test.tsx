@@ -590,3 +590,93 @@ describe("Compose aba2406 review: final Save, empty display list, pending Settin
     expect(showNow()).toBeDisabled();
   });
 });
+
+// Compose aca7222c review (2026-12-16).
+describe("Compose aca7222c review: pending page save, malformed reports, stale preview", () => {
+  it("keeps the composer open through Escape while a page save is pending, then saves it", async () => {
+    let releaseCreate!: () => void;
+    const createGate = new Promise<void>((resolve) => (releaseCreate = resolve));
+    const creates: Array<{ name: string }> = [];
+    server.use(
+      http.post("/api/v1/pages", async ({ request }) => {
+        creates.push((await request.json()) as { name: string });
+        await createGate;
+        return HttpResponse.json({ id: "p1", name: "A" });
+      }),
+    );
+    const { onOpenChange } = draw();
+    typeRaw("PRIVATE");
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save as Page" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save as Page" }));
+    await user.type(screen.getByLabelText("Page name"), "A");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(creates).toHaveLength(1));
+    await user.keyboard("{Escape}");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    await act(async () => releaseCreate());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument());
+    expect(creates).toEqual([expect.objectContaining({ name: "A", template: ["PRIVATE"] })]);
+  });
+
+  it("treats a null fit row as unchecked, without crashing", async () => {
+    diagnosticsFor = () => [null as never];
+    draw();
+    typeRaw("HELLO");
+    expect(await screen.findByText(/did not say whether this fits/i)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
+  });
+
+  it("treats impossible row counts as unchecked", async () => {
+    diagnosticsFor = () => [
+      { line: 1, first_row: 1, rows_wanted: -1, rows_shown: 0, clip: null, clip_line: null, widest: 5, cut: false, hidden: [] },
+    ];
+    draw();
+    typeRaw("HELLO");
+    expect(await screen.findByText(/did not say whether this fits/i)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
+  });
+
+  it("does not excuse a blank line 'covered' by a later line", async () => {
+    diagnosticsFor = () => [
+      { line: 1, first_row: 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 5, cut: false, hidden: [] },
+      { line: 2, first_row: null, rows_wanted: 1, rows_shown: 0, clip: "covered", clip_line: 3, widest: 0, cut: false, hidden: [] },
+      { line: 3, first_row: 2, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 3, cut: false, hidden: [] },
+    ];
+    draw();
+    typeRaw("SHORT\n\nEND");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(showNow()).toBeDisabled();
+  });
+
+  // Guard only: the review's predicted stale preview does not reproduce here
+  // (it also passes at aca7222c: the disabled query holds no earlier frame).
+  it("stops showing the previous display's preview once that display is gone", async () => {
+    server.use(
+      http.post("/api/templates/render", () =>
+        HttpResponse.json({
+          rendered: "DENPREVIEW",
+          lines: ["DENPREVIEW"],
+          line_count: 1,
+          diagnostics: { formulas: [], lines: diagnosticsFor(["DENPREVIEW"]) },
+        }),
+      ),
+    );
+    const qc = client();
+    const ui = (extra: Partial<React.ComponentProps<typeof ComposePageDialog>>) => (
+      <QueryClientProvider client={qc}>
+        <Dialog open onOpenChange={vi.fn()} {...extra} />
+      </QueryClientProvider>
+    );
+    const view = render(ui({}));
+    typeRaw("HELLO");
+    await waitFor(() => expect(document.body.textContent).toContain("DENPREVIEW"));
+    view.rerender(ui({ targetMissing: true }));
+    // The message changes after the display went (the review's sequence).
+    typeRaw("HELLO AGAIN");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(document.body.textContent).not.toContain("DENPREVIEW");
+  });
+});

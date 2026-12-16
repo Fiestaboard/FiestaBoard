@@ -307,19 +307,22 @@ export function ComposePageDialog({
   const lineReport =
     Array.isArray(rawReport) &&
     rawReport.length === lines.length &&
-    new Set(rawReport.map((line) => line.line)).size === lines.length &&
+    // Each row checked before anything reads it (a null row is no evidence).
     rawReport.every(
       (line) =>
         !!line &&
+        typeof line === "object" &&
         Number.isInteger(line.line) &&
         line.line >= 1 &&
         line.line <= lines.length &&
         Number.isInteger(line.rows_wanted) &&
         Number.isInteger(line.rows_shown) &&
+        line.rows_wanted >= 0 &&
         line.rows_shown >= 0 &&
         typeof line.cut === "boolean" &&
         (line.clip === null || typeof line.clip === "string"),
-    )
+    ) &&
+    new Set(rawReport.map((line) => line.line)).size === lines.length
       ? rawReport
       : null;
   // A fresh render that carries no fit report cannot say the message fits.
@@ -338,7 +341,14 @@ export function ComposePageDialog({
       ? lineReport?.find(
           (line) =>
             (line.clip != null || line.rows_shown < line.rows_wanted) &&
-            !(line.clip === "covered" && (lines[line.line - 1] ?? "").trim() === "" && shownInFull(line.clip_line)),
+            !(
+              line.clip === "covered" &&
+              (lines[line.line - 1] ?? "").trim() === "" &&
+              // The owner is an earlier line whose wrap ran into this one.
+              typeof line.clip_line === "number" &&
+              line.clip_line < line.line &&
+              shownInFull(line.clip_line)
+            ),
         )?.line
       : undefined;
   const fits = previewFresh && !fitUnchecked && cutLine === undefined && clippedLine === undefined;
@@ -493,7 +503,8 @@ export function ComposePageDialog({
   const requestOpenChange = (next: boolean, fromBack = false) => {
     // Every vetoed Back re-arms the guard, including one during a pending
     // Show or Hold (round-2 review 2026-12-16).
-    if (!next && submitting) {
+    // A pending page save vetoes too: Discard could not take it back (aca7222c review).
+    if (!next && (submitting || saveMutation.isPending)) {
       if (fromBack) rearm();
       return;
     }
