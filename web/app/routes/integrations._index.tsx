@@ -1428,13 +1428,37 @@ export function InstalledPluginRow({
   const handleSaveConfig = async () => {
     // Never a blind replacement: Save needs the plugin's settings as stored.
     if (!pluginDetails) return;
-    const submitted = configValues;
+    let submitted = configValues;
     let saveOk = false;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     setFieldErrors({});
     setSaveError(null);
     try {
+      // Read what is stored now and rebase on it (P1 reviews of 3bdbb62c and
+      // later): a field this form did not touch takes the stored value, so a
+      // change made elsewhere since this form's read (a hidden draft, another
+      // client) is not overwritten; a field changed both here and there stops
+      // the save and says so — the next Save is an informed choice. Residual:
+      // a write landing between this read and the PATCH is still unseen (the
+      // hub has no config revision to check).
+      const fresh = loadedConfig(await api.getPlugin(plugin.id));
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const keys = new globalThis.Set([...Object.keys(fresh), ...Object.keys(savedValues), ...Object.keys(submitted)]);
+      const rebased: Record<string, unknown> = { ...submitted };
+      const conflicts: string[] = [];
+      for (const key of keys) {
+        if (same(submitted[key], savedValues[key])) rebased[key] = fresh[key];
+        else if (!same(fresh[key], savedValues[key]) && !same(fresh[key], submitted[key])) conflicts.push(key);
+      }
+      if (conflicts.length > 0) {
+        setConfigValues(rebased);
+        setSavedValues(fresh);
+        setRemoteConflicts(conflicts);
+        return;
+      }
+      if (!same(rebased, submitted)) setConfigValues(rebased);
+      submitted = rebased;
       const stored = await api.updatePluginConfig(plugin.id, submitted);
       saveOk = true;
       // Saved what was sent. An edit made while it was in flight (a colour

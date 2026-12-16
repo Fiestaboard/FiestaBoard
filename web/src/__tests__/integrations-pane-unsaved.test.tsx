@@ -1424,3 +1424,57 @@ describe("Integrations: a late location answer never reverts newer edits", () =>
     expect(patches).toEqual([{ config: { event_name: "Draft test" } }]);
   });
 });
+
+// 3bdbb62c / a64004fd / 993ffc8f reviews (P1): Save re-reads what is stored
+// first, so a change made elsewhere since this form's read is not overwritten.
+describe("Integrations: Save never overwrites a change made elsewhere since the form's read", () => {
+  const twoFields = {
+    event_name: { type: "string", title: "Event Name" },
+    units: { type: "string", title: "Units" },
+  };
+  function serveTwoFields() {
+    countdownStored = { event_name: "Launch", units: "days" };
+    const patches: Array<{ config: Record<string, unknown> }> = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, twoFields)),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        countdownStored = { ...body.config };
+        return detail(countdown, countdownStored, twoFields);
+      }),
+    );
+    return patches;
+  }
+
+  it("keeps another client's change to a field this form did not touch", async () => {
+    const patches = serveTwoFields();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    countdownStored = { ...countdownStored, units: "weeks" }; // changed elsewhere, unseen here
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toEqual({ config: { event_name: "Draft test", units: "weeks" } });
+    expect(countdownStored).toEqual({ event_name: "Draft test", units: "weeks" });
+  });
+
+  it("stops and says so when another client changed the same field, then saves on a second, informed Save", async () => {
+    const patches = serveTwoFields();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    countdownStored = { ...countdownStored, event_name: "Remote" }; // same field, elsewhere
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(patches).toHaveLength(0);
+    expect(await screen.findByText(/changed elsewhere|Event Name/, { selector: "[role=alert] *, [role=alert]" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    // Informed: Save again keeps the user's value.
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toEqual({ config: { event_name: "Draft test", units: "days" } });
+  });
+});
