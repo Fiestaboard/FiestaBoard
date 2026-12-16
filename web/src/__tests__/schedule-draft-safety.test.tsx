@@ -1141,3 +1141,51 @@ describe("Schedule 0f7871cb review: an early existing entry keeps its own displa
     }
   });
 });
+
+// Review of 0f7871cb: Schedule Mode and the gap default wait for the displays
+// (before then they would PATCH /v1/boards/primary, whatever is remembered).
+describe("Schedule 0f7871cb review: board-level settings wait for the displays", () => {
+  it("keeps Schedule Mode and the gap default unavailable until a display is known, then writes to the selected one", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [];
+    board.currentBoardId = "";
+    board.currentBoard = undefined as never;
+    const patches: string[] = [];
+    server.use(
+      http.patch("/api/v1/boards/:board", ({ params }) => {
+        patches.push(String(params.board));
+        return HttpResponse.json({ id: String(params.board) });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      const mode = screen.getByTestId("schedule-enabled-toggle");
+      // The write itself first: nothing reaches /v1/boards/primary.
+      fireEvent.click(mode);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(patches).toEqual([]);
+      // And why: the controls are unavailable until then.
+      expect(mode).toBeDisabled();
+      expect(screen.getByTestId("gap-default-select")).toBeDisabled();
+      // Recovery: the displays arrive with Den (a secondary) selected.
+      board.boards = [
+        { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+        { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+      ];
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?resolved=den");
+      });
+      await waitFor(() => expect(screen.getByTestId("schedule-enabled-toggle")).toBeEnabled());
+      expect(screen.getByTestId("gap-default-select")).toBeEnabled();
+      fireEvent.click(screen.getByTestId("schedule-enabled-toggle"));
+      await waitFor(() => expect(patches).toEqual(["board-2"]));
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

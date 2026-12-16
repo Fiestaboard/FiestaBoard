@@ -837,7 +837,9 @@ export default function SchedulePage() {
       id="schedule-mode"
       data-testid="schedule-enabled-toggle"
       checked={scheduleEnabled}
-      disabled={toggleSchedule.isPending}
+      // A board-level setting: unavailable until the displays are known (an
+      // unscoped write would go to the primary, whatever is selected).
+      disabled={toggleSchedule.isPending || boards.length === 0}
       onCheckedChange={(enabled) => toggleSchedule.mutate(enabled)}
       aria-label={scheduleEnabled ? t("disableScheduleMode") : t("enableScheduleMode")}
       {...anchorProps("schedule.mode")}
@@ -888,6 +890,7 @@ export default function SchedulePage() {
         {/* Default page for gaps */}
         <Select
           value={defaultPageId || NO_DEFAULT_PAGE}
+          disabled={boards.length === 0}
           onValueChange={(value) => setDefaultPage.mutate(value === NO_DEFAULT_PAGE ? null : value)}
         >
           <Tooltip>
