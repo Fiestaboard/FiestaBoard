@@ -1332,3 +1332,72 @@ describe("Integrations: a delayed success never replaces a newer draft in a remo
     expect(unload.defaultPrevented).toBe(false);
   });
 });
+
+// 28aaaf2 / 3bdbb62c reviews: a location answer that arrives late is applied to
+// the form as it is then, never to the snapshot from when it was asked for.
+describe("Integrations: a late location answer never reverts newer edits", () => {
+  const locSchema = {
+    event_name: { type: "string", title: "Event Name" },
+    latitude: { type: "number", title: "Latitude" },
+    longitude: { type: "number", title: "Longitude" },
+  };
+  function deferredGeolocation() {
+    const pending: Array<(position: GeolocationPosition) => void> = [];
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: (position: GeolocationPosition) => void) => pending.push(ok),
+      },
+    });
+    return () =>
+      act(() => pending.shift()!({ coords: { latitude: 40.7128, longitude: -74.006 } } as GeolocationPosition));
+  }
+  function serveLocation(patchGate?: Promise<void>, failPatch = false) {
+    const patches: unknown[] = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, locSchema)),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        if (patchGate) await patchGate;
+        if (failPatch) return HttpResponse.json({ detail: "disk full" }, { status: 500 });
+        countdownStored = { ...countdownStored, ...body.config };
+        return detail(countdown, countdownStored, locSchema);
+      }),
+    );
+    return patches;
+  }
+
+  it("keeps an edit made while the location was being found", async () => {
+    const resolveLocation = deferredGeolocation();
+    serveLocation();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await user.click((await screen.findAllByTitle("Use my current location"))[0]);
+    await editEventName(user); // a newer edit, after asking
+    resolveLocation();
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(screen.getByRole("spinbutton", { name: "Latitude" })).toHaveValue(40.7128);
+  });
+
+  it("does not let a location answer change the form while its save is pending, and keeps the draft after a failure", async () => {
+    const resolveLocation = deferredGeolocation();
+    let releasePatch!: () => void;
+    const gate = new Promise<void>((resolve) => (releasePatch = resolve));
+    const patches = serveLocation(gate, true);
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await user.click((await screen.findAllByTitle("Use my current location"))[0]);
+    await editEventName(user);
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    resolveLocation(); // arrives while the save is out
+    expect(screen.getByRole("spinbutton", { name: "Latitude" })).not.toHaveValue(40.7128);
+    await act(async () => releasePatch());
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(patches).toEqual([{ config: { event_name: "Draft test" } }]);
+  });
+});

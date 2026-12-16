@@ -1176,16 +1176,22 @@ export function SchemaForm({
   const hasLongitude = schema.properties?.longitude !== undefined;
   const hasLocationFields = hasLatitude && hasLongitude;
 
-  const handleLocationRequest = useCallback(
-    (lat: number, lon: number) => {
-      onChange({
-        ...values,
-        latitude: lat,
-        longitude: lon,
-      });
-    },
-    [values, onChange],
-  );
+  // The answer arrives later: apply it to the form as it is then (never the
+  // values from when it was asked for), and not at all while the form is
+  // locked (a save in flight) — Integrations reviews 28aaaf2/3bdbb62c.
+  const latest = useRef({ values, onChange, disabled });
+  useEffect(() => {
+    latest.current = { values, onChange, disabled };
+  });
+  const handleLocationRequest = useCallback((lat: number, lon: number) => {
+    const now = latest.current;
+    if (now.disabled) return;
+    now.onChange({
+      ...now.values,
+      latitude: lat,
+      longitude: lon,
+    });
+  }, []);
 
   if (!schema.properties) {
     return <Text tone="muted">{t("noSchemaProperties")}</Text>;
