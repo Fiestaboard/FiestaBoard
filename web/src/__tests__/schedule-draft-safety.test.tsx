@@ -1016,3 +1016,48 @@ describe("Schedule e5792830 review: a prefilled form belongs to the display it o
     }
   });
 });
+
+// Full review of e5792830: an owner recorded before the displays resolved is
+// pinned to the first primary, not reinterpreted against a later one.
+describe("Schedule e5792830 review: an early form's owner does not drift to a new primary", () => {
+  it("refuses to save a form opened before displays loaded once its primary is replaced", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [];
+    board.currentBoardId = "";
+    board.currentBoard = undefined as never;
+    const posts: unknown[] = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push(await request.json());
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun"));
+      // Kitchen resolves as the primary…
+      board.boards = [{ id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" }];
+      board.currentBoardId = "board-1";
+      board.currentBoard = board.boards[0];
+      await act(async () => {
+        await router.navigate("/schedule?resolved=1");
+      });
+      // …then Den replaces it as the sole display.
+      board.boards = [{ id: "board-9", name: "Den", device_type: "flagship", board_color: "black" }];
+      board.currentBoardId = "board-9";
+      board.currentBoard = board.boards[0];
+      await act(async () => {
+        await router.navigate("/schedule?replaced=1");
+      });
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(posts).toHaveLength(0);
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

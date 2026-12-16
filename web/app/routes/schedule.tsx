@@ -257,6 +257,14 @@ export default function SchedulePage() {
     if (openedOnBoard.current.id === UNBOUND_OWNER && boards.length > 0) {
       openedOnBoard.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
     }
+    // "The primary" recorded before the displays resolved is pinned to the
+    // first primary seen, never reinterpreted against a later one (review of
+    // e5792830: a replaced primary must not inherit the draft or a delete).
+    if (boards.length > 0) {
+      for (const owner of [openedOnBoard, deleteFrom]) {
+        if (owner.current.id === PRIMARY_OWNER) owner.current = { id: boards[0].id, name: boards[0].name };
+      }
+    }
     currentBoardNameRef.current = currentBoard?.name;
     pendingDeletesRef.current = pendingDeletes;
     tRef.current = t;
