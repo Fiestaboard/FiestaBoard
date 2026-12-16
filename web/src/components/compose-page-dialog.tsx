@@ -105,6 +105,8 @@ interface ComposePageDialogProps {
    * omitted when the board is not silenced — the dialog is then unchanged.
    */
   silence?: { until: string | null; holds: boolean } | null;
+  /** The display chosen in Show on has gone: Show now and Hold wait for a new choice. */
+  targetMissing?: boolean;
 }
 
 /**
@@ -123,6 +125,24 @@ interface ComposePageDialogProps {
  * Saving is genuinely optional — Send never creates a page, and Save as Page
  * never sends.
  */
+/**
+ * Colour markers the literal Hold path draws itself (src/text_to_board.py
+ * COLOR_MARKER_PATTERN): {63}–{71}, {red}…{filled}, {/red}, {/}.
+ */
+const LITERAL_COLOR_MARKER = /\{(?:6[3-9]|7[01]|red|orange|yellow|green|blue|violet|purple|white|black|filled|\/(?:red|orange|yellow|green|blue|violet|purple|white|black|filled)?)\}/gi;
+
+/**
+ * Whether Hold would put something other than the preview on the board.
+ * The preview and Show now go through the template engine; Hold queues the
+ * lines as typed and draws them literally, interpreting only colour markers.
+ * Any other brace (a variable, formula or formatting such as a centre or wrap
+ * directive, an extended span) or an escape would show as written. Kept
+ * conservative: plain text and colour markers are the safe cases.
+ */
+export function holdDiffersFromPreview(text: string): boolean {
+  return /[{}\\]/.test(text.replace(LITERAL_COLOR_MARKER, ""));
+}
+
 export function ComposePageDialog({
   open,
   onOpenChange,
@@ -144,13 +164,18 @@ export function ComposePageDialog({
   ledLayout = null,
   targetBoardId,
   silence = null,
+  targetMissing = false,
 }: ComposePageDialogProps) {
   const t = useTranslations("composeDialog");
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Back closes the sheet and stays on the screen (BB-A-12).
-  // Through the same guard as the close button (see requestOpenChange).
+  // Through the same guard as the close button (see requestOpenChange). A
+  // vetoed Back has already used up the guard's history entry, so it is
+  // re-armed (the hook pushes a fresh one when it sees open again) and a
+  // second Back asks again instead of leaving (review 2026-12-16).
   const backRef = useRef<(open: boolean) => void>(onOpenChange);
-  useCloseOnBack(open, () => backRef.current(false));
+  const [rearmBack, setRearmBack] = useState(false);
+  useCloseOnBack(open && !rearmBack, () => backRef.current(false));
   const tb = useTranslations("home.banners");
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
@@ -236,7 +261,9 @@ export function ComposePageDialog({
         diagnostics: true,
       }),
     enabled: open && previewLines.length > 0,
-    staleTime: 10_000,
+    // Never reuse a cached render: A→B→A must render A again before Show now
+    // (dynamic content may have changed; review 2026-12-16).
+    staleTime: 0,
     // Hold the last preview while the next renders (BB-A-2): dropping to blank
     // between keystrokes would replay the flap cascade from blank each time.
     placeholderData: keepPreviousData,
@@ -255,14 +282,22 @@ export function ComposePageDialog({
   // The hub's own word on width, in drawn tiles ({red} is one tile): the rows
   // it would cut. Said before Show now, which waits (review 2026-12).
   const cutLine = previewFresh ? preview?.diagnostics?.lines?.find((line) => line.cut)?.line : undefined;
-  const fits = previewFresh && cutLine === undefined;
-  const sendReady = canSend && fits;
+  // A wrap or multi-row line that runs out of board shows only part of itself.
+  const clippedLine =
+    previewFresh && cutLine === undefined
+      ? preview?.diagnostics?.lines?.find((line) => line.clip != null || line.rows_shown < line.rows_wanted)?.line
+      : undefined;
+  const fits = previewFresh && cutLine === undefined && clippedLine === undefined;
+  // A display chosen in Show on that has since gone: never send elsewhere.
+  const sendReady = canSend && fits && !targetMissing;
 
   const sendMutation = useMutation({
     mutationFn: ({ request }: { request: SetTemporaryOverrideRequest; boardLabel: string }) => {
       dismissOverrideUndo(request.board_id);
       return api.setTemporaryOverride(request);
     },
+    // Not retried: a second POST can reapply a timed override (review 2026-12-16).
+    retry: false,
     onSuccess: (_result, { request, boardLabel: submittedLabel }) => {
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"] });
       queryClient.invalidateQueries({ queryKey: ["temporaryOverride"] });
@@ -270,7 +305,9 @@ export function ComposePageDialog({
       // Completion belongs to the submitted display even if Show on changes
       // while the request is in flight (review R1).
       nudgeDisplay(request.board_id);
-      toast.success(submittedLabel ? t("toastSent", { board: submittedLabel }) : t("toastSentNoBoard"));
+      // The hub accepted it; the display updates after. Not "on the board now",
+      // which nothing here has confirmed (review 2026-12-16).
+      toast.success(submittedLabel ? t("toastAccepted", { board: submittedLabel }) : t("toastAcceptedNoBoard"));
       onOpenChange(false);
     },
     onError: (error: Error) => {
@@ -283,13 +320,19 @@ export function ComposePageDialog({
   // this never wakes the board.
   const holdMutation = useMutation({
     mutationFn: (holdLines: string[]) => api.sendBoardMessage(targetBoardId, { lines: holdLines }),
+    // Not retried: a retry could cross the end of silence and send instead.
+    retry: false,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.silenceStatus() });
       if (result.held) {
         toast.success(silence?.until ? t("toastHeld", { time: silence.until }) : t("toastHeldNoTime"));
+      } else if (result.sent === false) {
+        // Neither held nor sent: say so and keep the message (review 2026-12-16).
+        toast.error(t("toastHoldError"));
+        return;
       } else {
         // Silence ended between opening the dialog and pressing Hold.
-        toast.success(boardLabel ? t("toastSent", { board: boardLabel }) : t("toastSentNoBoard"));
+        toast.success(boardLabel ? t("toastAccepted", { board: boardLabel }) : t("toastAcceptedNoBoard"));
       }
       onOpenChange(false);
     },
@@ -300,6 +343,8 @@ export function ComposePageDialog({
 
   const saveMutation = useMutation({
     mutationFn: (page: PageCreate) => api.createPage(page),
+    // Not retried: a retried create can make a second page.
+    retry: false,
     onSuccess: (_result, page) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pages });
       toast.success(t("toastSaved", { pageName: page.name }));
@@ -339,7 +384,7 @@ export function ComposePageDialog({
   ]);
 
   const handleHold = useCallback(() => {
-    if (!sendReady || sendsDisabled) return;
+    if (!sendReady || sendsDisabled || holdDiffersFromPreview(lines.join("\n"))) return;
     holdMutation.mutate(lines);
   }, [sendReady, sendsDisabled, lines, holdMutation]);
 
@@ -357,21 +402,31 @@ export function ComposePageDialog({
   // While a send or hold is in flight the message and target are locked, so
   // its late success can only close the message it sent (review 2026-12).
   const submitting = sendMutation.isPending || holdMutation.isPending;
+  // Hold queues the lines as typed and shows them literally when silence ends
+  // (src/silence_queue.py HeldSend.lines, src/main.py held "lines"); only the
+  // template path behind the preview and Show now interprets braces.
+  const holdsLiterally = holdDiffersFromPreview(text);
+  // Save and Show/Hold never overlap: either one locks the other.
+  const saving = saveMutation.isPending;
   // A typed message is not dropped by accident: Escape, X, outside, Cancel
   // and Back ask first; a clean composer closes at once. Successes close
   // through onOpenChange directly.
   const dirty = text.trim() !== "" || pageName.trim() !== "";
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const requestOpenChange = (next: boolean) => {
+  const requestOpenChange = (next: boolean, fromBack = false) => {
     if (!next && dirty && !submitting) {
       setConfirmDiscard(true);
+      if (fromBack) {
+        setRearmBack(true);
+        setTimeout(() => setRearmBack(false), 0);
+      }
       return;
     }
     if (!next && submitting) return;
     onOpenChange(next);
   };
   useEffect(() => {
-    backRef.current = requestOpenChange;
+    backRef.current = (next: boolean) => requestOpenChange(next, true);
   });
 
   // 07a `310:25531`: on a phone Compose is a bottom sheet that scrolls as
@@ -444,7 +499,7 @@ export function ComposePageDialog({
         <Textarea
           id={messageId}
           value={text}
-          readOnly={submitting}
+          readOnly={submitting || saving}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("messagePlaceholder")}
           rows={3}
@@ -476,6 +531,21 @@ export function ComposePageDialog({
         {!isOverLimit && cutLine !== undefined && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("lineTooLong", { line: cutLine, width: dims.cols })}
+          </Text>
+        )}
+        {!isOverLimit && clippedLine !== undefined && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("lineDoesNotFit", { line: clippedLine })}
+          </Text>
+        )}
+        {silence?.holds && holdsLiterally && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("holdLiteralTemplate")}
+          </Text>
+        )}
+        {targetMissing && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("targetMissing")}
           </Text>
         )}
         {!isEmpty && previewFailed && text === debouncedText && (
@@ -537,7 +607,7 @@ export function ComposePageDialog({
             <Button
               variant="outline"
               onClick={handleSave}
-              disabled={isEmpty || pageName.trim() === "" || saveMutation.isPending}
+              disabled={isEmpty || pageName.trim() === "" || saveMutation.isPending || submitting}
             >
               {saveMutation.isPending ? t("saving") : t("save")}
             </Button>
@@ -557,7 +627,12 @@ export function ComposePageDialog({
     </Button>
   );
   const saveButton = !showSaveForm && (
-    <Button variant="outline" size={buttonSize} onClick={() => setShowSaveForm(true)} disabled={isEmpty}>
+    <Button
+      variant="outline"
+      size={buttonSize}
+      onClick={() => setShowSaveForm(true)}
+      disabled={isEmpty || submitting}
+    >
       <Save className="mr-1.5 h-4 w-4" />
       {t("saveAsPage")}
     </Button>
@@ -569,7 +644,7 @@ export function ComposePageDialog({
       variant={silence?.holds ? "outline" : "default"}
       size={buttonSize}
       onClick={handleSend}
-      disabled={sendsDisabled || !sendReady || submitting}
+      disabled={sendsDisabled || !sendReady || submitting || saving}
       data-testid={silence ? "compose-send-anyway" : undefined}
     >
       {sendMutation.isPending ? t("sending") : t("send")}
@@ -579,7 +654,7 @@ export function ComposePageDialog({
     <Button
       size={buttonSize}
       onClick={handleHold}
-      disabled={sendsDisabled || !sendReady || submitting}
+      disabled={sendsDisabled || !sendReady || submitting || saving || holdsLiterally}
       data-testid="compose-hold"
     >
       <Clock className="mr-1.5 h-4 w-4" />

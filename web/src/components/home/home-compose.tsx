@@ -38,6 +38,9 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
   }
 
   const target = allBoards.find((b) => b.id === (targetId ?? currentBoardId)) ?? allBoards[0];
+  // A display picked in Show on that is no longer listed is not replaced by
+  // another one behind the reader's back (review 2026-12-16): Compose waits.
+  const targetMissing = targetId !== null && allBoards.length > 0 && !allBoards.some((b) => b.id === targetId);
   // Board-scoped reads only in a multi-display install, as elsewhere on Home.
   const scopedId = allBoards.length > 1 ? target?.id : undefined;
   const silence = useSilence(scopedId);
@@ -65,6 +68,7 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
       boardColor={target?.board_color ?? getEffectiveBoardColor(boardSettings)}
       code62Glyph={resolveCode62Glyph(deviceType, target?.code62_glyph ?? getEffectiveCode62Glyph(boardSettings))}
       targetBoardId={target?.id}
+      targetMissing={targetMissing}
       targetBoardLabel={target?.name}
       // H1: always name the display (review S7).
       sendBoardId={target?.id}

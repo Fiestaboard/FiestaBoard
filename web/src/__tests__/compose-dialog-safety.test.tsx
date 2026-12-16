@@ -255,3 +255,195 @@ describe("Compose never drops a typed message by accident", () => {
     expect((sends[0] as { template: string[] }).template).toEqual(["HELLO"]);
   });
 });
+
+// Independent Compose checkpoint review 2026-12-16 (P1s).
+describe("Compose: second Back, wrapped overflow and a vanished target", () => {
+  const backOnce = async () => {
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+  };
+
+  it("asks again on a second Back after Keep editing (the guard re-arms)", async () => {
+    const { onOpenChange } = draw();
+    await typeMessage("HELLO");
+    await backOnce();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await backOnce();
+    expect(await screen.findByRole("alertdialog", { name: "Discard this message?" })).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(message()).toHaveValue("HELLO");
+  });
+
+  it("says a line that wraps past the bottom of the board would not all show, and Show now waits", async () => {
+    server.use(
+      http.post("/api/templates/render", async ({ request }) => {
+        const body = (await request.json()) as RenderBody;
+        renders.push(body);
+        return HttpResponse.json({
+          rendered: body.template.join("\n"),
+          lines: body.template,
+          line_count: body.template.length,
+          diagnostics: {
+            formulas: [],
+            lines: body.template.map((_, index) => ({
+              line: index + 1,
+              first_row: index + 1,
+              rows_wanted: index === 2 ? 2 : 1,
+              rows_shown: 1,
+              clip: index === 2 ? "board_end" : null,
+              clip_line: null,
+              widest: 15,
+              cut: false,
+              hidden: index === 2 ? ["PQR"] : [],
+            })),
+          },
+        });
+      }),
+    );
+    draw({ deviceType: "note" });
+    await userEvent.setup().type(message(), "ONE{Enter}TWO{Enter}{{}wrap}ABCDEFGHIJKLMNO PQR");
+    expect(await screen.findByText(/Line 3 does not fit on this board/)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
+  });
+
+  it("does not move a message to another display when the chosen one disappears", async () => {
+    draw({ targetMissing: true });
+    await typeMessage("PRIVATE");
+    expect(await screen.findByText(/display you chose is no longer available/i)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(showNow()).toBeDisabled();
+  });
+});
+
+// Compose review 2026-12-16: honest acknowledgment, literal Hold, no retries, one write at a time.
+describe("Compose: what Show and Hold actually do", () => {
+  const silence = { until: "7:00 AM", holds: true };
+  let holds: unknown[] = [];
+  function hubHold(reply: Record<string, unknown> = { sent: false, silenced: true, held: true, reason: null, board_id: "kitchen", text: "" }) {
+    holds = [];
+    server.use(
+      http.post("/api/v1/boards/kitchen/message", async ({ request }) => {
+        holds.push(await request.json());
+        return HttpResponse.json(reply, { status: 202 });
+      }),
+    );
+  }
+  const hold = () => screen.getByTestId("compose-hold");
+  const typeRaw = async (raw: string) => fireEvent.change(message(), { target: { value: raw } });
+
+  it("acknowledges Show now as sent, not as already on the board", async () => {
+    const { onOpenChange } = draw();
+    await typeMessage("HELLO");
+    await waitFor(() => expect(showNow()).toBeEnabled());
+    fireEvent.click(showNow());
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Sent to Kitchen. It shows once the display updates."));
+    expect(toast.success).not.toHaveBeenCalledWith("On Kitchen now");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("says a Hold that was neither held nor sent failed, and keeps the message", async () => {
+    hubHold({ sent: false, silenced: false, held: false, reason: "paused", board_id: "kitchen", text: "" });
+    const { onOpenChange } = draw({ silence });
+    await typeRaw("HELLO");
+    await waitFor(() => expect(hold()).toBeEnabled());
+    fireEvent.click(hold());
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Could not hold the message"));
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(message()).toHaveValue("HELLO");
+  });
+
+  it.each([
+    ["plain text", "HELLO WORLD", ["HELLO WORLD"]],
+    ["colour markers the board draws itself", "{red}HELLO{/}", ["{red}HELLO{/}"]],
+  ])("holds %s exactly as typed", async (_name, raw, payload) => {
+    hubHold();
+    draw({ silence });
+    await typeRaw(raw);
+    await waitFor(() => expect(hold()).toBeEnabled());
+    expect(screen.queryByText(/Hold keeps the text exactly as typed/)).not.toBeInTheDocument();
+    fireEvent.click(hold());
+    await waitFor(() => expect(holds).toHaveLength(1));
+    expect(holds[0]).toEqual({ lines: payload });
+  });
+
+  it.each([
+    ["a variable", "T {{weather.temp}}"],
+    ["a formula", "{{=1+1}}"],
+    ["formatting", "{center}HELLO"],
+    ["an escape", "A \\{B\\}"],
+  ])("blocks Hold for %s (it would show as written), says why, and keeps Show now", async (_name, raw) => {
+    hubHold();
+    draw({ silence });
+    await typeRaw(raw);
+    await waitFor(() => expect(screen.getByTestId("compose-send-anyway")).toBeEnabled());
+    expect(hold()).toBeDisabled();
+    expect(screen.getByText(/Hold keeps the text exactly as typed/)).toBeInTheDocument();
+    fireEvent.click(hold());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(holds).toHaveLength(0);
+  });
+
+  it("does not retry a failed Show now (a second POST could reapply the override)", async () => {
+    let posts = 0;
+    server.use(
+      http.post("/api/settings/temporary-override", () => {
+        posts += 1;
+        return HttpResponse.json({ detail: "nope" }, { status: 500 });
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider attribute="class" defaultTheme="light">
+          <ComposePageDialog open onOpenChange={vi.fn()} deviceType="flagship" targetBoardLabel="Kitchen" sendBoardId="kitchen" targetBoardId="kitchen" />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    await typeMessage("HELLO");
+    await waitFor(() => expect(showNow()).toBeEnabled());
+    fireEvent.click(showNow());
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toBe(1);
+  });
+
+  it("locks Show now while Save as Page is in flight", async () => {
+    let release!: () => void;
+    server.use(
+      http.post("/api/v1/pages", async () => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return HttpResponse.json({ id: "p1", name: "Greeting" });
+      }),
+    );
+    draw();
+    const user = await typeMessage("HELLO");
+    await waitFor(() => expect(showNow()).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save as Page" }));
+    await user.type(screen.getByLabelText("Page name"), "Greeting");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(showNow()).toBeDisabled());
+    expect(message()).toHaveAttribute("readonly");
+    act(() => release());
+    await waitFor(() => expect(showNow()).toBeEnabled());
+  });
+
+  it("renders again before Show now when the text goes back to an earlier version", async () => {
+    draw();
+    await typeRaw("A");
+    await waitFor(() => expect(showNow()).toBeEnabled());
+    await typeRaw("B");
+    await waitFor(() => expect(renders.at(-1)?.template).toEqual(["B"]));
+    await waitFor(() => expect(showNow()).toBeEnabled());
+    const before = renders.length;
+    await typeRaw("A");
+    await waitFor(() => expect(renders.length).toBeGreaterThan(before));
+    expect(renders.at(-1)?.template).toEqual(["A"]);
+  });
+});
