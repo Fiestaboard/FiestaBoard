@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "暂存会按输入原样保存文字：花括号中的模板内容（变量、公式、格式）会原样显示，而不是像预览那样。请使用“立即显示”，或删除它们。",
     "lineDoesNotFit": "第 {line} 行放不下此面板，部分内容不会显示。",
     "targetMissing": "你选择的显示屏已不可用。请选择显示位置。",
+    "targetsLoading": "正在加载你的显示屏…“立即显示”会等到确定显示位置。",
     "previewFailed": "无法生成预览，因此“立即显示”无法检查消息是否放得下。请重试。",
     "discardTitle": "放弃这条消息？",
     "discardDescription": "它尚未显示或保存。",

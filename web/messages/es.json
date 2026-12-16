@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Retener guarda el texto tal cual: las partes de plantilla entre llaves (variables, fórmulas, formato) se verían escritas, no como en la vista previa. Usa Mostrar ahora o quítalas.",
     "lineDoesNotFit": "La línea {line} no cabe en este tablero, así que una parte no se mostraría.",
     "targetMissing": "La pantalla que elegiste ya no está disponible. Elige dónde mostrarlo.",
+    "targetsLoading": "Cargando tus pantallas… Mostrar ahora espera hasta saber dónde mostrarlo.",
     "previewFailed": "No se pudo generar la vista previa, así que Mostrar ahora no puede comprobar que el mensaje cabe. Inténtalo de nuevo.",
     "discardTitle": "¿Descartar este mensaje?",
     "discardDescription": "No se ha mostrado ni guardado.",

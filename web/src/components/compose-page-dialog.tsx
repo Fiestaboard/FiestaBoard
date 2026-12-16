@@ -53,6 +53,7 @@ import { queryKeys } from "@/hooks/use-board";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useHubConnection } from "@/hooks/use-hub-connection";
+import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import type { BoardLedLayout, DeviceType, PageCreate, SetTemporaryOverrideRequest } from "@/lib/api";
 import { api } from "@/lib/api";
@@ -107,6 +108,8 @@ interface ComposePageDialogProps {
   silence?: { until: string | null; holds: boolean } | null;
   /** The display chosen in Show on has gone: Show now and Hold wait for a new choice. */
   targetMissing?: boolean;
+  /** The displays have not loaded yet: there is no target to send to. */
+  targetsLoading?: boolean;
 }
 
 /**
@@ -165,7 +168,11 @@ export function ComposePageDialog({
   targetBoardId,
   silence = null,
   targetMissing = false,
+  targetsLoading = false,
 }: ComposePageDialogProps) {
+  const router = useRouter();
+  /** Where Discard goes after asking, when the way out was a link (not a close). */
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const t = useTranslations("composeDialog");
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Back closes the sheet and stays on the screen (BB-A-12).
@@ -292,7 +299,16 @@ export function ComposePageDialog({
     !previewFailed;
   // The hub's own word on width, in drawn tiles ({red} is one tile): the rows
   // it would cut. Said before Show now, which waits (review 2026-12).
-  const lineReport = previewFresh ? (preview?.diagnostics?.lines ?? null) : null;
+  // A fit report counts only if it covers every authored line exactly once
+  // (1…n); an empty or partial one is no evidence (round-2b review).
+  const rawReport = previewFresh ? preview?.diagnostics?.lines : undefined;
+  const lineReport =
+    Array.isArray(rawReport) &&
+    rawReport.length === lines.length &&
+    new Set(rawReport.map((line) => line.line)).size === lines.length &&
+    rawReport.every((line) => Number.isInteger(line.line) && line.line >= 1 && line.line <= lines.length)
+      ? rawReport
+      : null;
   // A fresh render that carries no fit report cannot say the message fits.
   const fitUnchecked = previewFresh && lineReport === null;
   const cutLine = lineReport?.find((line) => line.cut)?.line;
@@ -314,7 +330,9 @@ export function ComposePageDialog({
       : undefined;
   const fits = previewFresh && !fitUnchecked && cutLine === undefined && clippedLine === undefined;
   // A display chosen in Show on that has since gone: never send elsewhere.
-  const sendReady = canSend && fits && !targetMissing;
+  // Until the displays have loaded there is no target: nothing is sent to the
+  // primary by default (round-2b review).
+  const sendReady = canSend && fits && !targetMissing && !targetsLoading;
 
   const sendMutation = useMutation({
     mutationFn: ({ request }: { request: SetTemporaryOverrideRequest; boardLabel: string }) => {
@@ -534,6 +552,13 @@ export function ComposePageDialog({
                 {t("silenceNoHold")}{" "}
                 <Link
                   href="/settings?section=scheduling#silence-schedule"
+                  // Leaving for Settings asks first while a message is typed.
+                  onClick={(event: { preventDefault: () => void }) => {
+                    if (!dirty) return;
+                    event.preventDefault();
+                    setLeaveTo("/settings?section=scheduling#silence-schedule");
+                    setConfirmDiscard(true);
+                  }}
                   className="font-medium underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
                 >
                   {t("openSettings")}
@@ -598,6 +623,11 @@ export function ComposePageDialog({
         {fitUnchecked && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("fitUnchecked")}
+          </Text>
+        )}
+        {targetsLoading && (
+          <Text size="xs" tone="muted" role="status">
+            {t("targetsLoading")}
           </Text>
         )}
         {targetMissing && (
@@ -690,7 +720,9 @@ export function ComposePageDialog({
       variant="outline"
       size={buttonSize}
       onClick={() => setShowSaveForm(true)}
-      disabled={isEmpty || submitting}
+      // Never with another display's geometry (or none): a missing or
+      // unloaded target blocks Save as Page too.
+      disabled={isEmpty || submitting || targetMissing || targetsLoading}
     >
       <Save className="mr-1.5 h-4 w-4" />
       {t("saveAsPage")}
@@ -722,7 +754,14 @@ export function ComposePageDialog({
   );
 
   const discardConfirm = (
-    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+    <AlertDialog
+      open={confirmDiscard}
+      onOpenChange={(next) => {
+        setConfirmDiscard(next);
+        // Keep editing: the link is not followed later by accident.
+        if (!next) setLeaveTo(null);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("discardTitle")}</AlertDialogTitle>
@@ -735,6 +774,8 @@ export function ComposePageDialog({
             onClick={() => {
               setConfirmDiscard(false);
               onOpenChange(false);
+              if (leaveTo) router.push(leaveTo);
+              setLeaveTo(null);
             }}
           >
             {t("discard")}

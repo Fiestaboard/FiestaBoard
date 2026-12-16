@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Wstrzymanie zapisuje tekst dokładnie tak, jak wpisano: elementy szablonu w nawiasach klamrowych (zmienne, formuły, formatowanie) pojawią się dosłownie, a nie jak w podglądzie. Użyj Pokaż teraz albo je usuń.",
     "lineDoesNotFit": "Wiersz {line} nie mieści się na tej tablicy, więc jego część nie zostałaby pokazana.",
     "targetMissing": "Wybrany wyświetlacz nie jest już dostępny. Wybierz, gdzie to pokazać.",
+    "targetsLoading": "Wczytywanie wyświetlaczy… Pokaż teraz czeka, aż będzie wiadomo, gdzie to pokazać.",
     "previewFailed": "Nie udało się utworzyć podglądu, więc Pokaż teraz nie może sprawdzić, czy wiadomość się zmieści. Spróbuj ponownie.",
     "discardTitle": "Odrzucić tę wiadomość?",
     "discardDescription": "Nie została pokazana ani zapisana.",

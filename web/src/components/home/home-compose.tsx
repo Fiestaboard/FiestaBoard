@@ -79,6 +79,7 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
       code62Glyph={resolveCode62Glyph(deviceType, target?.code62_glyph ?? getEffectiveCode62Glyph(boardSettings))}
       targetBoardId={target?.id}
       targetMissing={targetMissing}
+      targetsLoading={allBoards.length === 0 && !boardSettings}
       targetBoardLabel={target?.name}
       // H1: always name the display (review S7).
       sendBoardId={target?.id}

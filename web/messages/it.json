@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Trattieni conserva il testo così com’è: le parti di modello tra graffe (variabili, formule, formattazione) apparirebbero scritte, non come nell’anteprima. Usa Mostra ora o rimuovile.",
     "lineDoesNotFit": "La riga {line} non entra in questa bacheca, quindi una parte non verrebbe mostrata.",
     "targetMissing": "Il display scelto non è più disponibile. Scegli dove mostrarlo.",
+    "targetsLoading": "Caricamento dei display… Mostra ora attende di sapere dove mostrarlo.",
     "previewFailed": "Impossibile creare l’anteprima, quindi Mostra ora non può verificare che il messaggio ci stia. Riprova.",
     "discardTitle": "Scartare questo messaggio?",
     "discardDescription": "Non è stato mostrato né salvato.",

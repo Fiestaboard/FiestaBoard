@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Reter guarda o texto tal como foi escrito: partes de modelo entre chavetas (variáveis, fórmulas, formatação) apareceriam escritas, não como na pré-visualização. Use Mostrar agora ou remova-as.",
     "lineDoesNotFit": "A linha {line} não cabe neste quadro, por isso parte dela não seria mostrada.",
     "targetMissing": "O ecrã escolhido já não está disponível. Escolha onde mostrar.",
+    "targetsLoading": "A carregar os seus ecrãs… Mostrar agora aguarda até saber onde mostrar.",
     "previewFailed": "Não foi possível gerar a pré-visualização, por isso Mostrar agora não pode verificar se a mensagem cabe. Tente novamente.",
     "discardTitle": "Descartar esta mensagem?",
     "discardDescription": "Ainda não foi mostrada nem guardada.",

@@ -19,7 +19,10 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { server } from "./mocks/server";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
-vi.mock("@/hooks/use-router", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }) }));
+const routerPush = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-router", () => ({
+  useRouter: () => ({ push: routerPush, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+}));
 vi.mock("@/components/smart-link", () => ({
   default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -411,5 +414,77 @@ describe("Compose completion stays with the submitted display when the switcher 
     expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining("Living Room"));
     expect(shows).toHaveLength(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+// Compose round-2b review (2026-12-16).
+describe("Compose round 2b: the Settings link, unloaded displays, missing target, partial fit reports", () => {
+  it("asks before the silence notice's Settings link leaves with a typed message, and follows it on Discard", async () => {
+    draw({ silence: { until: "7:00 AM", holds: false } });
+    typeRaw("PRIVATE");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("link", { name: "Open Settings" }));
+    expect(await screen.findByRole("alertdialog", { name: "Discard this message?" })).toBeInTheDocument();
+    expect(routerPush).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(message()).toHaveValue("PRIVATE");
+    await user.click(screen.getByRole("link", { name: "Open Settings" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(routerPush).toHaveBeenCalledWith("/settings?section=scheduling#silence-schedule");
+  });
+
+  it("does not send (or save) anywhere until the displays have loaded", async () => {
+    let releaseBoards!: () => void;
+    const gate = new Promise<void>((resolve) => (releaseBoards = resolve));
+    server.use(
+      http.get("/api/settings/board", async () => {
+        await gate;
+        return HttpResponse.json({ board_type: "black", boards: [], devices: [] });
+      }),
+    );
+    render(
+      <QueryClientProvider client={client()}>
+        <ConfigOverridesProvider>
+          <ThemeProvider attribute="class" defaultTheme="light">
+            <CurrentBoardProvider>
+              <HomeCompose open onOpenChange={vi.fn()} />
+            </CurrentBoardProvider>
+          </ThemeProvider>
+        </ConfigOverridesProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByLabelText(/^message$/i);
+    typeRaw("PRIVATE");
+    expect(await screen.findByText(/Loading your displays/)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(showNow()).toBeDisabled();
+    fireEvent.click(showNow());
+    expect(shows).toHaveLength(0);
+    await act(async () => releaseBoards());
+  });
+
+  it("does not save as a page with another display's geometry when the chosen one is gone", async () => {
+    draw({ targetMissing: true });
+    typeRaw("PRIVATE");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByRole("button", { name: "Save as Page" })).toBeDisabled();
+  });
+
+  it("treats a fit report that leaves a line out as unchecked", async () => {
+    diagnosticsFor = (lines) => [
+      { line: 1, first_row: 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: lines[0].length, cut: false, hidden: [] },
+    ];
+    draw();
+    typeRaw("SHORT\nTHIS SECOND LINE IS FAR TOO WIDE");
+    expect(await screen.findByText(/did not say whether this fits/i)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
+  });
+
+  it("treats an empty fit report as unchecked", async () => {
+    diagnosticsFor = () => [];
+    draw();
+    typeRaw("HELLO");
+    expect(await screen.findByText(/did not say whether this fits/i)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
   });
 });

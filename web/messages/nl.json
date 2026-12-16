@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Vasthouden bewaart de tekst precies zoals getypt: sjabloondelen tussen accolades (variabelen, formules, opmaak) verschijnen als tekst, niet zoals in de voorvertoning. Gebruik Nu tonen of haal ze weg.",
     "lineDoesNotFit": "Regel {line} past niet op dit bord, dus een deel zou niet te zien zijn.",
     "targetMissing": "Het gekozen display is niet meer beschikbaar. Kies waar het moet verschijnen.",
+    "targetsLoading": "Je displays worden geladen… Nu tonen wacht tot bekend is waar het moet verschijnen.",
     "previewFailed": "De voorvertoning kon niet worden gemaakt, dus Nu tonen kan niet controleren of het bericht past. Probeer het opnieuw.",
     "discardTitle": "Dit bericht weggooien?",
     "discardDescription": "Het is nog niet getoond of opgeslagen.",

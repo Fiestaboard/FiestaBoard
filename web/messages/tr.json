@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Beklet, metni yazıldığı gibi saklar: süslü parantez içindeki şablon parçaları (değişkenler, formüller, biçimlendirme) önizlemedeki gibi değil, yazıldığı gibi görünür. Şimdi göster'i kullanın veya kaldırın.",
     "lineDoesNotFit": "{line}. satır bu panoya sığmıyor, bu yüzden bir kısmı gösterilmez.",
     "targetMissing": "Seçtiğiniz ekran artık kullanılamıyor. Nerede gösterileceğini seçin.",
+    "targetsLoading": "Ekranlarınız yükleniyor… Şimdi göster, nerede gösterileceğini bilene kadar bekler.",
     "previewFailed": "Önizleme oluşturulamadı, bu nedenle Şimdi göster mesajın sığıp sığmadığını denetleyemez. Yeniden deneyin.",
     "discardTitle": "Bu mesaj atılsın mı?",
     "discardDescription": "Henüz gösterilmedi veya kaydedilmedi.",

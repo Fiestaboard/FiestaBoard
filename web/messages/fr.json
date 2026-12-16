@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Retenir garde le texte tel quel : les éléments de modèle entre accolades (variables, formules, mise en forme) s’afficheraient tels qu’écrits, pas comme dans l’aperçu. Utilisez Afficher maintenant ou retirez-les.",
     "lineDoesNotFit": "La ligne {line} ne tient pas sur ce tableau : une partie ne s’afficherait pas.",
     "targetMissing": "L’écran choisi n’est plus disponible. Choisissez où l’afficher.",
+    "targetsLoading": "Chargement de vos écrans… Afficher maintenant attend de savoir où l’afficher.",
     "previewFailed": "L’aperçu n’a pas pu être généré, Afficher maintenant ne peut donc pas vérifier que le message tient. Réessayez.",
     "discardTitle": "Abandonner ce message ?",
     "discardDescription": "Il n’a été ni affiché ni enregistré.",

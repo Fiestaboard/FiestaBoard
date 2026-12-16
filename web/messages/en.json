@@ -1623,6 +1623,7 @@
     "holdLiteralTemplate": "Hold keeps the text exactly as typed: template parts in braces (variables, formulas, formatting) would show as written, not as the preview shows them. Use Show now, or remove them.",
     "lineDoesNotFit": "Line {line} does not fit on this board, so part of it would not show.",
     "targetMissing": "The display you chose is no longer available. Choose where to show it.",
+    "targetsLoading": "Loading your displays… Show now waits until it knows where to show this.",
     "previewFailed": "The preview could not be drawn, so Show now cannot check that the message fits. Try again.",
     "discardTitle": "Discard this message?",
     "discardDescription": "It has not been shown or saved.",

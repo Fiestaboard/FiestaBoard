@@ -1665,6 +1665,7 @@
     "holdLiteralTemplate": "Halten speichert den Text genau wie eingegeben: Vorlagenteile in geschweiften Klammern (Variablen, Formeln, Formatierung) erscheinen wörtlich, nicht wie in der Vorschau. Nutze „Jetzt anzeigen“ oder entferne sie.",
     "lineDoesNotFit": "Zeile {line} passt nicht auf diese Tafel, ein Teil davon würde nicht angezeigt.",
     "targetMissing": "Das gewählte Display ist nicht mehr verfügbar. Wähle, wo es angezeigt werden soll.",
+    "targetsLoading": "Deine Displays werden geladen … „Jetzt anzeigen“ wartet, bis klar ist, wo es erscheinen soll.",
     "previewFailed": "Die Vorschau konnte nicht erstellt werden, daher kann „Jetzt zeigen“ nicht prüfen, ob die Nachricht passt. Versuche es erneut.",
     "discardTitle": "Diese Nachricht verwerfen?",
     "discardDescription": "Sie wurde weder gezeigt noch gespeichert.",
