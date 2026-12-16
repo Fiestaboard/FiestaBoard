@@ -78,7 +78,8 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
       boardColor={target?.board_color ?? getEffectiveBoardColor(boardSettings)}
       code62Glyph={resolveCode62Glyph(deviceType, target?.code62_glyph ?? getEffectiveCode62Glyph(boardSettings))}
       targetBoardId={target?.id}
-      targetMissing={targetMissing}
+      // A loaded list with no displays is no target at all (aba2406 review).
+      targetMissing={targetMissing || (!!boardSettings && allBoards.length === 0)}
       targetsLoading={allBoards.length === 0 && !boardSettings}
       targetBoardLabel={target?.name}
       // H1: always name the display (review S7).

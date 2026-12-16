@@ -488,3 +488,105 @@ describe("Compose round 2b: the Settings link, unloaded displays, missing target
     expect(showNow()).toBeDisabled();
   });
 });
+
+// Compose aba2406 review (2026-12-16).
+describe("Compose aba2406 review: final Save, empty display list, pending Settings link, malformed reports", () => {
+  function drawSwitchable(props: Partial<React.ComponentProps<typeof ComposePageDialog>> = {}) {
+    const qc = client();
+    const ui = (extra: Partial<React.ComponentProps<typeof ComposePageDialog>> = {}) => (
+      <QueryClientProvider client={qc}>
+        <Dialog open onOpenChange={vi.fn()} {...props} {...extra} />
+      </QueryClientProvider>
+    );
+    const view = render(ui());
+    return (extra: Partial<React.ComponentProps<typeof ComposePageDialog>>) => view.rerender(ui(extra));
+  }
+
+  it("blocks an already-open Save as Page form once its display is gone (no create)", async () => {
+    const creates: unknown[] = [];
+    server.use(
+      http.post("/api/v1/pages", async ({ request }) => {
+        creates.push(await request.json());
+        return HttpResponse.json({ id: "p1", name: "A" });
+      }),
+    );
+    const rerender = drawSwitchable();
+    typeRaw("PRIVATE");
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save as Page" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save as Page" }));
+    await user.type(screen.getByLabelText("Page name"), "A");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    rerender({ targetMissing: true });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(creates).toHaveLength(0);
+  });
+
+  it("treats a loaded but empty display list as no target: nothing is sent or previewed unscoped", async () => {
+    const renders: Array<{ board_id?: string }> = [];
+    server.use(
+      http.get("/api/settings/board", () => HttpResponse.json({ board_type: "black", boards: [], devices: [] })),
+      http.post("/api/templates/render", async ({ request }) => {
+        renders.push((await request.json()) as { board_id?: string });
+        return HttpResponse.json({ rendered: "X", lines: ["X"], line_count: 1 });
+      }),
+    );
+    render(
+      <QueryClientProvider client={client()}>
+        <ConfigOverridesProvider>
+          <ThemeProvider attribute="class" defaultTheme="light">
+            <CurrentBoardProvider>
+              <HomeCompose open onOpenChange={vi.fn()} />
+            </CurrentBoardProvider>
+          </ThemeProvider>
+        </ConfigOverridesProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByLabelText(/^message$/i);
+    typeRaw("PRIVATE");
+    expect(await screen.findByText(/display you chose is no longer available/i)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(showNow()).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save as Page" })).toBeDisabled();
+    fireEvent.click(showNow());
+    expect(shows).toHaveLength(0);
+    expect(renders.filter((body) => !body.board_id)).toHaveLength(0);
+  });
+
+  it("does not follow the silence Settings link while a send is pending", async () => {
+    let release!: () => void;
+    showGate = new Promise((resolve) => (release = resolve));
+    draw({ silence: { until: "7:00 AM", holds: false } });
+    typeRaw("PRIVATE");
+    await waitFor(() => expect(screen.getByTestId("compose-send-anyway")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("compose-send-anyway"));
+    await waitFor(() => expect(shows).toHaveLength(1));
+    fireEvent.click(screen.getByRole("link", { name: "Open Settings" }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(routerPush).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await act(async () => release());
+  });
+
+  it("does not carry a pending discard question into a reopened session", async () => {
+    const { reopen, openAgain } = draw();
+    typeRaw("HELLO");
+    const user = userEvent.setup();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("alertdialog", { name: "Discard this message?" })).toBeInTheDocument();
+    reopen();
+    openAgain();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("treats a fit row without its fields as unchecked", async () => {
+    diagnosticsFor = () => [{ line: 1 } as never];
+    draw();
+    typeRaw("HELLO");
+    expect(await screen.findByText(/did not say whether this fits/i)).toBeInTheDocument();
+    expect(showNow()).toBeDisabled();
+  });
+});

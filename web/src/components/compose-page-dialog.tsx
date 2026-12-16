@@ -278,7 +278,9 @@ export function ComposePageDialog({
       api.renderTemplate(previewLines, undefined, deviceType, notesWide, notesTall, panelGrid, previewBoardId, undefined, {
         diagnostics: true,
       }),
-    enabled: open && previewLines.length > 0,
+    // No target, no preview: never an unscoped render for a message that has
+    // nowhere to go (aba2406 review).
+    enabled: open && previewLines.length > 0 && !targetMissing && !targetsLoading,
     // Never reuse a cached render: A→B→A must render A again before Show now
     // (dynamic content may have changed; review 2026-12-16).
     staleTime: 0,
@@ -306,7 +308,18 @@ export function ComposePageDialog({
     Array.isArray(rawReport) &&
     rawReport.length === lines.length &&
     new Set(rawReport.map((line) => line.line)).size === lines.length &&
-    rawReport.every((line) => Number.isInteger(line.line) && line.line >= 1 && line.line <= lines.length)
+    rawReport.every(
+      (line) =>
+        !!line &&
+        Number.isInteger(line.line) &&
+        line.line >= 1 &&
+        line.line <= lines.length &&
+        Number.isInteger(line.rows_wanted) &&
+        Number.isInteger(line.rows_shown) &&
+        line.rows_shown >= 0 &&
+        typeof line.cut === "boolean" &&
+        (line.clip === null || typeof line.clip === "string"),
+    )
       ? rawReport
       : null;
   // A fresh render that carries no fit report cannot say the message fits.
@@ -436,7 +449,8 @@ export function ComposePageDialog({
   }, [sendReady, sendsDisabled, lines, holdMutation]);
 
   const handleSave = useCallback(() => {
-    if (isEmpty || pageName.trim() === "") return;
+    // Never with another display's geometry, or none (aba2406 review).
+    if (isEmpty || pageName.trim() === "" || targetMissing || targetsLoading) return;
     saveMutation.mutate({
       page: {
         name: pageName.trim(),
@@ -448,7 +462,7 @@ export function ComposePageDialog({
       session: sessionId,
       text,
     });
-  }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation, text, sessionId]);
+  }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation, text, sessionId, targetMissing, targetsLoading]);
 
   // While a send or hold is in flight the message and target are locked, so
   // its late success can only close the message it sent (review 2026-12).
@@ -465,6 +479,11 @@ export function ComposePageDialog({
   // Saved as a page and unchanged since: nothing left to lose.
   const dirty = (text.trim() !== "" && text !== savedText) || pageName.trim() !== "";
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // A reopened session never inherits an earlier session's question or link.
+  if (useDepsChanged([open]) && open) {
+    setConfirmDiscard(false);
+    setLeaveTo(null);
+  }
   const rearm = () => {
     setRearmBack(true);
     setTimeout(() => setRearmBack(false), 0);
@@ -522,7 +541,8 @@ export function ComposePageDialog({
           <Label htmlFor={showOnId}>{t("showOn")}</Label>
           <Select
             value={showOn.value}
-            disabled={submitting}
+            // Locked while any write is out, a page save included.
+            disabled={submitting || saveMutation.isPending}
             onValueChange={(v) => showOn.onValueChange(String(v))}
           >
             <SelectTrigger id={showOnId}>
@@ -554,6 +574,11 @@ export function ComposePageDialog({
                   href="/settings?section=scheduling#silence-schedule"
                   // Leaving for Settings asks first while a message is typed.
                   onClick={(event: { preventDefault: () => void }) => {
+                    // A pending write vetoes leaving, as it vetoes closing.
+                    if (submitting || saveMutation.isPending) {
+                      event.preventDefault();
+                      return;
+                    }
                     if (!dirty) return;
                     event.preventDefault();
                     setLeaveTo("/settings?section=scheduling#silence-schedule");
@@ -696,7 +721,9 @@ export function ComposePageDialog({
             <Button
               variant="outline"
               onClick={handleSave}
-              disabled={isEmpty || pageName.trim() === "" || saveMutation.isPending || submitting}
+              disabled={
+                isEmpty || pageName.trim() === "" || saveMutation.isPending || submitting || targetMissing || targetsLoading
+              }
             >
               {saveMutation.isPending ? t("saving") : t("save")}
             </Button>
