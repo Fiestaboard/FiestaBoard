@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} daha",
     "showingUntil": "{name} · {time} saatine kadar gösteriliyor",
     "nextPage": "Sıradaki: {name} ({duration})",
-    "collectionRuns": "Koleksiyon programa göre {schedule} gösterilir"
+    "collectionRuns": "Koleksiyon programa göre {schedule} gösterilir",
+    "liveOn": "Şu anda {displays} üzerinde gösteriliyor",
+    "liveOnOverride": "Şu anda {displays} üzerinde gösteriliyor · Şimdi göster",
+    "notLiveHeading": "Şimdi gösterilseydi",
+    "notLiveNote": "Şu anda hiçbir ekranda değil.",
+    "liveUnknown": "Hangi ekranların gösterdiği kontrol edilemedi.",
+    "wouldShowUntil": "{name} · {time} saatine kadar gösterilirdi"
   },
   "schedule": {
     "title": "Zamanlama",
@@ -976,6 +982,8 @@
     "tabInstalled": "Kurulu",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Kurulu eklentileri ara...",
+    "unsavedChanges": "Kaydedilmemiş değişiklikler",
+    "unsavedBadge": "Kaydedilmedi",
     "searchAvailablePlaceholder": "Mevcut eklentileri ara...",
     "cardViewAriaLabel": "Kart görünümü",
     "listViewAriaLabel": "Liste görünümü",
@@ -2563,6 +2571,7 @@
     "clear": "Temizle",
     "latitudeRange": "Enlem -90 ile 90 arasında bir sayı olmalıdır",
     "longitudeRange": "Boylam -180 ile 180 arasında bir sayı olmalıdır",
+    "bothRequired": "Hem enlemi hem boylamı girin ya da ikisini de temizleyin.",
     "toastSaved": "Konum ayarları kaydedildi",
     "toastSaveFailed": "Konum kaydedilemedi: {error}",
     "useMyLocation": "Konumumu kullan",

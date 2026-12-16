@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} meer",
     "showingUntil": "{name} · getoond tot {time}",
     "nextPage": "Hierna: {name} ({duration})",
-    "collectionRuns": "De collectie draait {schedule} volgens de planning"
+    "collectionRuns": "De collectie draait {schedule} volgens de planning",
+    "liveOn": "Nu te zien op {displays}",
+    "liveOnOverride": "Nu te zien op {displays} · Nu tonen",
+    "notLiveHeading": "Als hij nu werd getoond",
+    "notLiveNote": "Nu op geen enkel display.",
+    "liveUnknown": "Kon niet controleren welke displays hem tonen.",
+    "wouldShowUntil": "{name} · zou tot {time} te zien zijn"
   },
   "schedule": {
     "title": "Planning",
@@ -976,6 +982,8 @@
     "tabInstalled": "Geïnstalleerd",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Geïnstalleerde plugins zoeken...",
+    "unsavedChanges": "Niet-opgeslagen wijzigingen",
+    "unsavedBadge": "Niet opgeslagen",
     "searchAvailablePlaceholder": "Beschikbare plugins zoeken...",
     "cardViewAriaLabel": "Kaartweergave",
     "listViewAriaLabel": "Lijstweergave",
@@ -2563,6 +2571,7 @@
     "clear": "Wissen",
     "latitudeRange": "Breedtegraad moet een getal zijn tussen -90 en 90",
     "longitudeRange": "Lengtegraad moet een getal zijn tussen -180 en 180",
+    "bothRequired": "Vul zowel breedte- als lengtegraad in, of wis beide.",
     "toastSaved": "Locatie-instellingen opgeslagen",
     "toastSaveFailed": "Locatie opslaan mislukt: {error}",
     "useMyLocation": "Mijn locatie gebruiken",

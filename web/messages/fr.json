@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} de plus",
     "showingUntil": "{name} · affichée jusqu’à {time}",
     "nextPage": "Ensuite : {name} ({duration})",
-    "collectionRuns": "La collection s’affiche {schedule} selon le planning"
+    "collectionRuns": "La collection s’affiche {schedule} selon le planning",
+    "liveOn": "Affichée maintenant sur {displays}",
+    "liveOnOverride": "Affichée maintenant sur {displays} · Afficher maintenant",
+    "notLiveHeading": "Si elle s’affichait maintenant",
+    "notLiveNote": "Sur aucun écran pour le moment.",
+    "liveUnknown": "Impossible de vérifier quels écrans l’affichent.",
+    "wouldShowUntil": "{name} · s’afficherait jusqu’à {time}"
   },
   "schedule": {
     "title": "Planification",
@@ -976,6 +982,8 @@
     "tabInstalled": "Installés",
     "tabMarketplace": "Marché",
     "searchInstalledPlaceholder": "Rechercher des plugins installés...",
+    "unsavedChanges": "Modifications non enregistrées",
+    "unsavedBadge": "Non enregistré",
     "searchAvailablePlaceholder": "Rechercher des plugins disponibles...",
     "cardViewAriaLabel": "Vue carte",
     "listViewAriaLabel": "Vue liste",
@@ -2563,6 +2571,7 @@
     "clear": "Effacer",
     "latitudeRange": "La latitude doit être un nombre entre -90 et 90",
     "longitudeRange": "La longitude doit être un nombre entre -180 et 180",
+    "bothRequired": "Saisissez la latitude et la longitude, ou effacez les deux.",
     "toastSaved": "Paramètres de position enregistrés",
     "toastSaveFailed": "Échec de l'enregistrement de la position : {error}",
     "useMyLocation": "Utiliser ma position",

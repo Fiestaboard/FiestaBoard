@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · 另外 {count} 个",
     "showingUntil": "{name} · 显示至 {time}",
     "nextPage": "下一个：{name}（{duration}）",
-    "collectionRuns": "按日程在 {schedule} 显示此合集"
+    "collectionRuns": "按日程在 {schedule} 显示此合集",
+    "liveOn": "正在 {displays} 上显示",
+    "liveOnOverride": "正在 {displays} 上显示 · 立即显示",
+    "notLiveHeading": "如果现在显示",
+    "notLiveNote": "目前不在任何显示屏上。",
+    "liveUnknown": "无法检查哪些显示屏正在显示它。",
+    "wouldShowUntil": "{name} · 将显示到 {time}"
   },
   "schedule": {
     "title": "日程",
@@ -976,6 +982,8 @@
     "tabInstalled": "已安装",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "搜索已安装的插件...",
+    "unsavedChanges": "未保存的更改",
+    "unsavedBadge": "未保存",
     "searchAvailablePlaceholder": "搜索可用的插件...",
     "cardViewAriaLabel": "卡片视图",
     "listViewAriaLabel": "列表视图",
@@ -2563,6 +2571,7 @@
     "clear": "清除",
     "latitudeRange": "纬度必须是 -90 到 90 之间的数字",
     "longitudeRange": "经度必须是 -180 到 180 之间的数字",
+    "bothRequired": "请同时输入纬度和经度，或将两者都清除。",
     "toastSaved": "位置设置已保存",
     "toastSaveFailed": "保存位置失败:{error}",
     "useMyLocation": "使用我的位置",

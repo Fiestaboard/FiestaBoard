@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · ほか{count}件",
     "showingUntil": "{name} · {time}まで表示",
     "nextPage": "次: {name}（{duration}）",
-    "collectionRuns": "スケジュールで {schedule} に表示されます"
+    "collectionRuns": "スケジュールで {schedule} に表示されます",
+    "liveOn": "{displays} で表示中",
+    "liveOnOverride": "{displays} で表示中 · 今すぐ表示",
+    "notLiveHeading": "今表示した場合",
+    "notLiveNote": "現在どのディスプレイにも表示されていません。",
+    "liveUnknown": "表示中のディスプレイを確認できませんでした。",
+    "wouldShowUntil": "{name} · {time} まで表示予定"
   },
   "schedule": {
     "title": "スケジュール",
@@ -976,6 +982,8 @@
     "tabInstalled": "インストール済み",
     "tabMarketplace": "マーケットプレイス",
     "searchInstalledPlaceholder": "インストール済みプラグインを検索...",
+    "unsavedChanges": "未保存の変更",
+    "unsavedBadge": "未保存",
     "searchAvailablePlaceholder": "利用可能なプラグインを検索...",
     "cardViewAriaLabel": "カード表示",
     "listViewAriaLabel": "リスト表示",
@@ -2563,6 +2571,7 @@
     "clear": "クリア",
     "latitudeRange": "緯度は -90 から 90 の数値である必要があります",
     "longitudeRange": "経度は -180 から 180 の数値である必要があります",
+    "bothRequired": "緯度と経度の両方を入力するか、両方を消去してください。",
     "toastSaved": "位置情報の設定を保存しました",
     "toastSaveFailed": "位置情報の保存に失敗: {error}",
     "useMyLocation": "現在地を使用",

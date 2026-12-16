@@ -19,10 +19,11 @@ import { scheduleNextChange } from "@/components/home/home-status";
 import { useBoardDetail } from "@/components/home/use-home-data";
 import { useDisplayBoards } from "@/components/settings/display-settings";
 import { queryKeys, usePages } from "@/hooks/use-board";
+import { useDisplayConnection } from "@/hooks/use-display-connection";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, type BoardInstance } from "@/lib/api";
+import { displayConnectionTone } from "@/lib/display-connection";
 import { resolveSilenceConfig } from "@/lib/silence-config";
-import { isDisplayOffline } from "@/lib/status-banners";
 import { utcToLocalTime } from "@/lib/timezone-utils";
 
 export function DisplayOverview({
@@ -53,7 +54,8 @@ export function DisplayOverview({
     queryFn: () => api.getSilenceStatus(board.id),
   });
   const health = displays.statusFor(board.id)?.health;
-  const connection = isDisplayOffline(health) ? "unreachable" : health?.reachable === true ? "online" : "unknown";
+  // The Displays list's rule, so the two never disagree about one display.
+  const connection = useDisplayConnection(board);
   const silenceConfig = resolveSilenceConfig(settings?.silence_schedule?.config, board.id);
   const formatSilenceTime = (utc: string | undefined) => {
     const time = utc && utcToLocalTime(utc, settings?.general?.timezone ?? "UTC");
@@ -99,7 +101,7 @@ export function DisplayOverview({
       <Flex align="center" gap="2" wrap data-testid="display-health-summary">
         <StatusDot
           size="sm"
-          status={connection === "online" ? "success" : connection === "unreachable" ? "danger" : "neutral"}
+          status={displayConnectionTone(connection)}
         />
         <Text as="span" size="sm" tone="muted">
           {t(connection)}
@@ -145,7 +147,7 @@ export function DisplayOverview({
         <ListItem>
           <ListRow
             title={t("diagnostics")}
-            meta={health?.latency_ms != null ? `${health.latency_ms} ms` : t("unknown")}
+            meta={health?.latency_ms != null ? `${health.latency_ms} ms` : t("healthUnknown")}
             render={<button type="button" aria-label={t("diagnostics")} onClick={onDiagnostics} />}
             trailing={<ListRowChevron />}
           />

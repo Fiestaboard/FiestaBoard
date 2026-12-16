@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} más",
     "showingUntil": "{name} · se muestra hasta las {time}",
     "nextPage": "Siguiente: {name} ({duration})",
-    "collectionRuns": "La colección se muestra {schedule} según la programación"
+    "collectionRuns": "La colección se muestra {schedule} según la programación",
+    "liveOn": "Mostrándose ahora en {displays}",
+    "liveOnOverride": "Mostrándose ahora en {displays} · Mostrar ahora",
+    "notLiveHeading": "Si se mostrara ahora",
+    "notLiveNote": "No está en ninguna pantalla ahora.",
+    "liveUnknown": "No se pudo comprobar qué pantallas la muestran.",
+    "wouldShowUntil": "{name} · se mostraría hasta las {time}"
   },
   "schedule": {
     "title": "Horario",
@@ -976,6 +982,8 @@
     "tabInstalled": "Instalados",
     "tabMarketplace": "Mercado",
     "searchInstalledPlaceholder": "Buscar plugins instalados...",
+    "unsavedChanges": "Cambios sin guardar",
+    "unsavedBadge": "Sin guardar",
     "searchAvailablePlaceholder": "Buscar plugins disponibles...",
     "cardViewAriaLabel": "Vista de tarjetas",
     "listViewAriaLabel": "Vista de lista",
@@ -2563,6 +2571,7 @@
     "clear": "Borrar",
     "latitudeRange": "La latitud debe ser un número entre -90 y 90",
     "longitudeRange": "La longitud debe ser un número entre -180 y 180",
+    "bothRequired": "Introduce la latitud y la longitud, o borra ambas.",
     "toastSaved": "Ajustes de ubicación guardados",
     "toastSaveFailed": "No se pudo guardar la ubicación: {error}",
     "useMyLocation": "Usar mi ubicación",

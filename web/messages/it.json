@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} altri",
     "showingUntil": "{name} · in mostra fino alle {time}",
     "nextPage": "Poi: {name} ({duration})",
-    "collectionRuns": "La raccolta va in onda {schedule} nella programmazione"
+    "collectionRuns": "La raccolta va in onda {schedule} nella programmazione",
+    "liveOn": "In mostra ora su {displays}",
+    "liveOnOverride": "In mostra ora su {displays} · Mostra ora",
+    "notLiveHeading": "Se fosse in mostra ora",
+    "notLiveNote": "Non è su nessun display ora.",
+    "liveUnknown": "Impossibile verificare quali display la mostrano.",
+    "wouldShowUntil": "{name} · resterebbe fino alle {time}"
   },
   "schedule": {
     "title": "Programmazione",
@@ -976,6 +982,8 @@
     "tabInstalled": "Installati",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Cerca plugin installati...",
+    "unsavedChanges": "Modifiche non salvate",
+    "unsavedBadge": "Non salvato",
     "searchAvailablePlaceholder": "Cerca plugin disponibili...",
     "cardViewAriaLabel": "Vista a schede",
     "listViewAriaLabel": "Vista a elenco",
@@ -2563,6 +2571,7 @@
     "clear": "Cancella",
     "latitudeRange": "La latitudine deve essere un numero compreso tra -90 e 90",
     "longitudeRange": "La longitudine deve essere un numero compreso tra -180 e 180",
+    "bothRequired": "Inserisci latitudine e longitudine, oppure cancellale entrambe.",
     "toastSaved": "Impostazioni posizione salvate",
     "toastSaveFailed": "Impossibile salvare la posizione: {error}",
     "useMyLocation": "Usa la mia posizione",

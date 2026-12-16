@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} till",
     "showingUntil": "{name} · visas till {time}",
     "nextPage": "Nästa: {name} ({duration})",
-    "collectionRuns": "Samlingen visas {schedule} enligt schemat"
+    "collectionRuns": "Samlingen visas {schedule} enligt schemat",
+    "liveOn": "Visas nu på {displays}",
+    "liveOnOverride": "Visas nu på {displays} · Visa nu",
+    "notLiveHeading": "Om den visades nu",
+    "notLiveNote": "Inte på någon skärm just nu.",
+    "liveUnknown": "Kunde inte kontrollera vilka skärmar som visar den.",
+    "wouldShowUntil": "{name} · skulle visas till {time}"
   },
   "schedule": {
     "title": "Schema",
@@ -976,6 +982,8 @@
     "tabInstalled": "Installerade",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Sök installerade plugins...",
+    "unsavedChanges": "Osparade ändringar",
+    "unsavedBadge": "Osparat",
     "searchAvailablePlaceholder": "Sök tillgängliga plugins...",
     "cardViewAriaLabel": "Kortvy",
     "listViewAriaLabel": "Listvy",
@@ -2563,6 +2571,7 @@
     "clear": "Rensa",
     "latitudeRange": "Latitud måste vara ett tal mellan -90 och 90",
     "longitudeRange": "Longitud måste vara ett tal mellan -180 och 180",
+    "bothRequired": "Ange både latitud och longitud, eller rensa båda.",
     "toastSaved": "Platsinställningar sparade",
     "toastSaveFailed": "Misslyckades spara plats: {error}",
     "useMyLocation": "Använd min plats",

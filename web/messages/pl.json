@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} więcej",
     "showingUntil": "{name} · wyświetlana do {time}",
     "nextPage": "Następna: {name} ({duration})",
-    "collectionRuns": "Kolekcja działa {schedule} według harmonogramu"
+    "collectionRuns": "Kolekcja działa {schedule} według harmonogramu",
+    "liveOn": "Wyświetlana teraz na {displays}",
+    "liveOnOverride": "Wyświetlana teraz na {displays} · Pokaż teraz",
+    "notLiveHeading": "Gdyby była wyświetlana teraz",
+    "notLiveNote": "Obecnie nie ma jej na żadnym wyświetlaczu.",
+    "liveUnknown": "Nie udało się sprawdzić, które wyświetlacze ją pokazują.",
+    "wouldShowUntil": "{name} · byłaby wyświetlana do {time}"
   },
   "schedule": {
     "title": "Harmonogram",
@@ -976,6 +982,8 @@
     "tabInstalled": "Zainstalowane",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Szukaj zainstalowanych wtyczek...",
+    "unsavedChanges": "Niezapisane zmiany",
+    "unsavedBadge": "Niezapisane",
     "searchAvailablePlaceholder": "Szukaj dostępnych wtyczek...",
     "cardViewAriaLabel": "Widok kart",
     "listViewAriaLabel": "Widok listy",
@@ -2563,6 +2571,7 @@
     "clear": "Wyczyść",
     "latitudeRange": "Szerokość geograficzna musi być liczbą od -90 do 90",
     "longitudeRange": "Długość geograficzna musi być liczbą od -180 do 180",
+    "bothRequired": "Wpisz szerokość i długość geograficzną albo wyczyść obie.",
     "toastSaved": "Ustawienia lokalizacji zapisane",
     "toastSaveFailed": "Nie udało się zapisać lokalizacji: {error}",
     "useMyLocation": "Użyj mojej lokalizacji",

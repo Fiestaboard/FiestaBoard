@@ -516,7 +516,13 @@
     "scheduleSummaryMore": "{summary} · +{count} more",
     "showingUntil": "{name} · showing until {time}",
     "nextPage": "Next: {name} ({duration})",
-    "collectionRuns": "Collection runs {schedule} in the Schedule"
+    "collectionRuns": "Collection runs {schedule} in the Schedule",
+    "liveOn": "Showing now on {displays}",
+    "liveOnOverride": "Showing now on {displays} · Show now",
+    "notLiveHeading": "If it showed now",
+    "notLiveNote": "Not on any display right now.",
+    "liveUnknown": "Couldn't check which displays are showing it.",
+    "wouldShowUntil": "{name} · would show until {time}"
   },
   "schedule": {
     "title": "Schedule",
@@ -932,6 +938,8 @@
     "tabInstalled": "Installed",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Search installed plugins...",
+    "unsavedChanges": "Unsaved changes",
+    "unsavedBadge": "Unsaved",
     "searchAvailablePlaceholder": "Search available plugins...",
     "cardViewAriaLabel": "Card view",
     "listViewAriaLabel": "List view",
@@ -2470,6 +2478,7 @@
     "clear": "Clear",
     "latitudeRange": "Latitude must be a number between -90 and 90",
     "longitudeRange": "Longitude must be a number between -180 and 180",
+    "bothRequired": "Enter both latitude and longitude, or clear both.",
     "toastSaved": "Location settings saved",
     "toastSaveFailed": "Failed to save location: {error}",
     "useMyLocation": "Use my location",

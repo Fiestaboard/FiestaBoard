@@ -276,9 +276,8 @@ import {
   Zap,
 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import { Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { UNSAFE_DataRouterContext, useBeforeUnload, useBlocker } from "react-router";
 import { toast } from "sonner";
 
 import { IntegrationBoardPreview } from "@/components/integrations/integration-board-preview";
@@ -300,6 +299,7 @@ import {
 } from "@/components/plugin-settings";
 import { SectionLabel } from "@/components/plugin-settings/section-label";
 import { PluginAutoUpdateSwitch, PluginUpdateCheckButton } from "@/components/plugin-updates-control";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import Link from "@/components/smart-link";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEffectiveBoardColor } from "@/hooks/use-effective-board-color";
@@ -1033,7 +1033,8 @@ interface InstalledPluginRowProps {
   onToggle: (pluginId: string, enabled: boolean) => void;
   isToggling: boolean;
   onConfigUpdate: () => void;
-  onUninstall?: (pluginId: string) => void;
+  /** Resolves `false` when the uninstall failed (the form and its draft stay). */
+  onUninstall?: (pluginId: string) => void | Promise<boolean | void>;
   onUpdate?: (pluginId: string) => void;
   isUninstalling?: boolean;
   isUpdating?: boolean;
@@ -1102,55 +1103,26 @@ function SortHeaderButton({
 }
 
 /**
- * Asks before an integration's page is left with edits that were not saved
- * (BB-C-18). Rendered only on the full-page route inside a data router; the
- * desktop list-detail pane and jsdom tests without one have no blocker.
+ * The desktop list-detail pane's unsaved settings, owned by the list rather
+ * than by each row: a row can unmount (a search hides it, the tab changes)
+ * and its draft must survive and stay guarded. A row reads its draft back
+ * when it mounts again and reports each edit here; Save and Cancel clear it.
+ * The map is a ref so the guard reads it synchronously (a sign-in that saves
+ * and leaves for the provider at once); `dirty` re-renders the row markers.
  */
-function UnsavedSettingsGuard({ dirty, leaving }: { dirty: boolean; leaving: RefObject<boolean> }) {
-  const t = useTranslations("integrations");
-  // `leaving` is set just before a deliberate exit (Save Changes, a guided
-  // sign-in leaving for the provider, Uninstall), in the same tick as the
-  // state that clears `dirty` — too soon for this render to see it.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload(
-    useCallback(
-      (event: BeforeUnloadEvent) => {
-        if (!dirty || leaving.current) return;
-        event.preventDefault();
-        event.returnValue = "";
-      },
-      [dirty, leaving],
-    ),
-  );
-  return (
-    <AlertDialog
-      open={blocker.state === "blocked"}
-      onOpenChange={(open) => {
-        if (!open && blocker.state === "blocked") blocker.reset();
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("discardChangesTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("discardChangesDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
-          <Button
-            onClick={() => {
-              if (blocker.state === "blocked") blocker.proceed();
-            }}
-          >
-            {t("discardAndLeave")}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
+const PaneDrafts = createContext<{
+  drafts: RefObject<Map<string, Record<string, unknown>>>;
+  dirty: ReadonlySet<string>;
+  report: (pluginId: string, draft: Record<string, unknown> | null) => void;
+  /**
+   * A save of `submitted` completed: drop the plugin's draft only if it is
+   * still exactly that. A newer draft (typed in a remounted row while the
+   * older save was in flight) is kept and stays guarded.
+   */
+  settle: (pluginId: string, submitted: Record<string, unknown>) => void;
+  /** The plugin was removed: drop its draft and ignore it until the list catches up. */
+  forget: (pluginId: string) => void;
+} | null>(null);
 
 /** The desktop pane's stand-in for Tabs: 07d draws the pane without tabs (BB-FC-9). */
 function PaneBody({ children }: { children?: ReactNode }) {
@@ -1190,6 +1162,15 @@ export function InstalledPluginRow({
     return tab === "variables" || tab === "readme" ? tab : "settings";
   });
   const isConfigOpen = fullPage || (desktop && selected);
+  // Whether this row is still the open one, for a save that completes later:
+  // it must not close (deselect) another plugin the reader has moved to.
+  const stillOpen = useRef(isConfigOpen);
+  useEffect(() => {
+    stillOpen.current = isConfigOpen;
+    return () => {
+      stillOpen.current = false;
+    };
+  }, [isConfigOpen]);
   const setIsConfigOpen = (open: boolean) => {
     if (fullPage && !open) router.push("/integrations?tab=installed");
     else onSelect?.(open ? plugin.id : "");
@@ -1197,14 +1178,22 @@ export function InstalledPluginRow({
   const [configValues, setConfigValues] = useState<Record<string, unknown>>({});
   // What the form held when it loaded or last saved: edits are the difference.
   const [savedValues, setSavedValues] = useState<Record<string, unknown>>({});
+  // What the form holds now, for a save that resolves after further edits.
+  const latestValues = useRef(configValues);
+  useEffect(() => {
+    latestValues.current = configValues;
+  }, [configValues]);
   // The hub's reasons for refusing the last save, per field and otherwise.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const hasDataRouter = useContext(UNSAFE_DataRouterContext) != null;
-  // Set before a deliberate exit so the guard lets it through; any new edit
-  // re-arms the guard.
+  const paneDrafts = useContext(PaneDrafts);
+  // Set before a deliberate exit from the full page so its guard lets it
+  // through; any new edit re-arms the guard. The desktop pane has no such
+  // bypass: its guard reads the list's drafts, so one plugin's save can never
+  // wave through another plugin's draft (independent review 2026-12, P1).
   const leaving = useRef(false);
+  const pane = !fullPage ? paneDrafts : null;
   const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [showDemoConfirm, setShowDemoConfirm] = useState(false);
   const [showAddInstance, setShowAddInstance] = useState(false);
@@ -1276,10 +1265,22 @@ export function InstalledPluginRow({
       }
     }
     const loaded = { ...defaults, ...(pluginDetails.config ?? {}) };
-    setConfigValues(loaded);
+    // A refetch (after a save, say) replaces the form only when nothing in it
+    // is unsaved: an edit made while a save was in flight survives it. A pane
+    // draft kept while this row was unmounted comes back as it was.
+    if (JSON.stringify(configValues) === JSON.stringify(savedValues)) {
+      setConfigValues(pane?.drafts.current.get(plugin.id) ?? loaded);
+    }
     setSavedValues(loaded);
   }
   const isDirty = JSON.stringify(configValues) !== JSON.stringify(savedValues);
+  // The list keeps (and guards) a pane draft, even one in a plugin switched
+  // away from or hidden by a search. Reported only once the details have
+  // loaded, so a remount's empty first render never clears a kept draft.
+  const detailsLoaded = pluginDetails != null;
+  useEffect(() => {
+    if (pane && detailsLoaded) pane.report(plugin.id, isDirty ? configValues : null);
+  }, [pane, detailsLoaded, plugin.id, isDirty, configValues]);
 
   // An edit to a field the hub refused clears that field's message.
   const updateConfigValues = (next: Record<string, unknown>) => {
@@ -1322,10 +1323,14 @@ export function InstalledPluginRow({
   // typed is the one the sign-in uses. Unlike Save Changes it keeps the sheet
   // open and lets the caller report a failure.
   const saveConfigForSignIn = async () => {
-    await api.updatePluginConfig(plugin.id, configValues);
-    // Saved, and the sign-in is about to leave for the provider.
-    setSavedValues(configValues);
-    leaving.current = true;
+    const submitted = configValues;
+    await api.updatePluginConfig(plugin.id, submitted);
+    // Saved what was sent. Only if nothing changed meanwhile may the redirect
+    // to the provider leave unguarded; a client ID changed while this saved
+    // stays a draft, so leaving asks first (independent review 2026-12).
+    setSavedValues(submitted);
+    pane?.settle(plugin.id, submitted);
+    if (JSON.stringify(latestValues.current) === JSON.stringify(submitted)) leaving.current = true;
     onConfigUpdate();
     queryClient.invalidateQueries({ queryKey: ["plugin", plugin.id] });
     queryClient.invalidateQueries({ queryKey: OAUTH_CONNECTIONS_QUERY_KEY });
@@ -1336,14 +1341,20 @@ export function InstalledPluginRow({
     : undefined;
 
   const handleSaveConfig = async () => {
+    const submitted = configValues;
     setIsSaving(true);
     setFieldErrors({});
     setSaveError(null);
     try {
-      await api.updatePluginConfig(plugin.id, configValues);
-      // Saved: leaving now must not ask about the edits just written.
-      setSavedValues(configValues);
-      leaving.current = true;
+      await api.updatePluginConfig(plugin.id, submitted);
+      // Saved what was sent. An edit made while it was in flight (a colour
+      // rule, an OAuth field) is still a draft: the form stays open and
+      // guarded instead of closing past it.
+      setSavedValues(submitted);
+      const newerEdits = JSON.stringify(latestValues.current) !== JSON.stringify(submitted);
+      pane?.settle(plugin.id, submitted);
+      // Leaving now must not ask about the edits just written.
+      if (!newerEdits) leaving.current = true;
       toast.success(t("toastConfigSaved", { pluginName: plugin.name }));
       onConfigUpdate();
       // The sheet's own details query. Without this the panel keeps serving the
@@ -1356,7 +1367,7 @@ export function InstalledPluginRow({
       queryClient.invalidateQueries({ queryKey: ["plugin-displays-batch"] });
       queryClient.invalidateQueries({ queryKey: ["plugin-data", plugin.id] });
       queryClient.invalidateQueries({ queryKey: ["pagePreview"] });
-      setIsConfigOpen(false);
+      if (!newerEdits && stillOpen.current) setIsConfigOpen(false);
     } catch (error) {
       // Said beside Save, not in a toast that lands on top of it (BB-C-18).
       const messages = pluginConfigErrors(error);
@@ -1514,6 +1525,10 @@ export function InstalledPluginRow({
     const label = plugin.instance_label ?? "";
     try {
       await api.deletePluginInstance(baseId, label);
+      // Gone: its pane draft (if any) can never be saved or cancelled now,
+      // and the full page leaves without asking about a deleted instance.
+      paneDrafts?.forget(plugin.id);
+      leaving.current = true;
       toast.success(`Instance "${label}" deleted`);
       queryClient.invalidateQueries({ queryKey: ["plugins"] });
       if (fullPage) router.push("/integrations?tab=installed");
@@ -1842,11 +1857,14 @@ export function InstalledPluginRow({
                 variant="destructive"
                 className="sm:mr-auto"
                 size="sm"
-                onClick={() => {
-                  // Uninstalling discards the settings anyway: don't ask.
+                onClick={async () => {
+                  // Only a confirmed uninstall leaves (without asking: the
+                  // settings are gone). A failed one keeps the form, its draft
+                  // and the guard (independent review 2026-12).
+                  const removed = await onUninstall(plugin.id);
+                  if (removed === false) return;
                   leaving.current = true;
-                  setIsConfigOpen(false);
-                  onUninstall(plugin.id);
+                  if (stillOpen.current) setIsConfigOpen(false);
                 }}
                 disabled={isUninstalling}
               >
@@ -1854,7 +1872,25 @@ export function InstalledPluginRow({
                 {isUninstalling ? "Uninstalling..." : "Uninstall"}
               </Button>
             )}
-            <Button variant="outline" disabled={isSaving} onClick={() => setIsConfigOpen(false)}>
+            {/* Says the form has edits Save would write (polite, once). */}
+            <Text as="span" size="sm" tone="muted" role="status" className="self-center">
+              {isDirty && !isSaving ? t("unsavedChanges") : ""}
+            </Text>
+            <Button
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => {
+                // The full page asks on its way out; the pane has nowhere to
+                // go, so its Cancel is the discard.
+                if (!fullPage) {
+                  pane?.report(plugin.id, null);
+                  setConfigValues(savedValues);
+                  setFieldErrors({});
+                  setSaveError(null);
+                }
+                setIsConfigOpen(false);
+              }}
+            >
               {tCommon("cancel")}
             </Button>
             <Button onClick={handleSaveConfig} disabled={isSaving || isLoadingDetails}>
@@ -2067,7 +2103,7 @@ export function InstalledPluginRow({
         )}
         {configContent}
       </Card>
-      {fullPage && hasDataRouter && <UnsavedSettingsGuard dirty={isDirty} leaving={leaving} />}
+      {fullPage && <UnsavedSettingsGuard dirty={isDirty} leaving={leaving} />}
     </Stack>
   );
   const configPanel = isConfigOpen && detailTarget ? createPortal(detailContent, detailTarget) : null;
@@ -2111,6 +2147,14 @@ export function InstalledPluginRow({
               t("setupRequiredBadge")
             ) : (
               t("configuredBadge")
+            )}
+            {(isDirty || paneDrafts?.dirty.has(plugin.id)) && !(desktop && selected) && (
+              <>
+                {" · "}
+                <Text as="span" tone="warning" weight="medium">
+                  {t("unsavedBadge")}
+                </Text>
+              </>
             )}
             <Text as="span" className="sr-only">
               {categoryLabel}
@@ -2438,6 +2482,53 @@ export default function IntegrationsPage() {
   const phone = useMediaQuery("(max-width: 767px)");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailTarget, setDetailTarget] = useState<HTMLElement | null>(null);
+  // Pane drafts by plugin id (see PaneDrafts).
+  // globalThis: this module imports lucide's `Map` icon.
+  const paneDraftMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
+  const [dirtyPlugins, setDirtyPlugins] = useState<ReadonlySet<string>>(() => new Set());
+  // Plugins confirmed removed, until the list stops listing them: a row still
+  // on screen meanwhile must not re-register its draft for a plugin that is
+  // gone (independent review 2026-12-16).
+  const removedPlugins = useRef(new globalThis.Set<string>());
+  const reportPaneDraft = useCallback((pluginId: string, draft: Record<string, unknown> | null) => {
+    if (draft && removedPlugins.current.has(pluginId)) return;
+    if (draft) paneDraftMap.current.set(pluginId, draft);
+    else paneDraftMap.current.delete(pluginId);
+    setDirtyPlugins((current) => {
+      if (current.has(pluginId) === (draft != null)) return current;
+      const next = new Set(current);
+      if (draft) next.add(pluginId);
+      else next.delete(pluginId);
+      return next;
+    });
+  }, []);
+  const settlePaneDraft = useCallback(
+    (pluginId: string, submitted: Record<string, unknown>) => {
+      const stored = paneDraftMap.current.get(pluginId);
+      if (!stored || JSON.stringify(stored) === JSON.stringify(submitted)) reportPaneDraft(pluginId, null);
+    },
+    [reportPaneDraft],
+  );
+  const forgetPaneDraft = useCallback(
+    (pluginId: string) => {
+      removedPlugins.current.add(pluginId);
+      reportPaneDraft(pluginId, null);
+    },
+    [reportPaneDraft],
+  );
+  const paneDrafts = useMemo(
+    () => ({
+      drafts: paneDraftMap,
+      dirty: dirtyPlugins,
+      report: reportPaneDraft,
+      settle: settlePaneDraft,
+      forget: forgetPaneDraft,
+    }),
+    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft],
+  );
+  const paneDirty = useCallback(() => paneDraftMap.current.size > 0, []);
+  // A plugin that is gone leaves no draft behind to hold the guard; one whose
+  // uninstall failed keeps its draft (independent re-review 2026-12).
   const { data: connections } = useQuery({
     queryKey: OAUTH_CONNECTIONS_QUERY_KEY,
     queryFn: api.listOAuthConnections,
@@ -2448,6 +2539,12 @@ export default function IntegrationsPage() {
     queryKey: ["plugins"],
     queryFn: api.listPlugins,
   });
+  // The list has caught up with a removal: the id is free again (a reinstall is guarded as usual).
+  useEffect(() => {
+    if (!data) return;
+    const listed = new globalThis.Set(data.plugins.map((plugin) => plugin.id));
+    for (const id of removedPlugins.current) if (!listed.has(id)) removedPlugins.current.delete(id);
+  }, [data]);
 
   // Fetch registry (available but not necessarily installed)
   const { data: registryData } = useQuery({
@@ -2458,6 +2555,17 @@ export default function IntegrationsPage() {
 
   const { toggleMutation, handleToggle, handleUninstall, handleUpdate, uninstallingId, updatingId } =
     useInstalledPluginActions();
+  const uninstallAndDropDraft = useCallback(
+    async (pluginId: string) => {
+      const removed = await handleUninstall(pluginId);
+      if (removed) {
+        removedPlugins.current.add(pluginId);
+        reportPaneDraft(pluginId, null);
+      }
+      return removed;
+    },
+    [handleUninstall, reportPaneDraft],
+  );
 
   const handleInstall = async (pluginId: string) => {
     setInstallingId(pluginId);
@@ -2677,7 +2785,7 @@ export default function IntegrationsPage() {
   // child of PageCard (Tabs wraps it), so it takes the block padding PageCard
   // would have given it itself.
   return (
-    <>
+    <PaneDrafts.Provider value={paneDrafts}>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         {/* PageToolbar via its children escape hatch, not its left/right slots:
             the search field has to take whatever track the tab strip leaves,
@@ -2890,7 +2998,7 @@ export default function IntegrationsPage() {
                                 onToggle={handleToggle}
                                 isToggling={toggleMutation.isPending}
                                 onConfigUpdate={() => queryClient.invalidateQueries({ queryKey: ["plugins"] })}
-                                onUninstall={handleUninstall}
+                                onUninstall={uninstallAndDropDraft}
                                 onUpdate={handleUpdate}
                                 isUninstalling={uninstallingId === plugin.id}
                                 isUpdating={updatingId === plugin.id}
@@ -3058,6 +3166,7 @@ export default function IntegrationsPage() {
       </Tabs>
 
       {gitInstallDialog}
-    </>
+      <UnsavedSettingsGuard dirty={paneDirty} />
+    </PaneDrafts.Provider>
   );
 }

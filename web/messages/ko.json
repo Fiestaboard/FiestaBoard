@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · 외 {count}개",
     "showingUntil": "{name} · {time}까지 표시",
     "nextPage": "다음: {name} ({duration})",
-    "collectionRuns": "일정에 따라 {schedule}에 표시됩니다"
+    "collectionRuns": "일정에 따라 {schedule}에 표시됩니다",
+    "liveOn": "지금 {displays}에 표시 중",
+    "liveOnOverride": "지금 {displays}에 표시 중 · 지금 표시",
+    "notLiveHeading": "지금 표시한다면",
+    "notLiveNote": "지금은 어떤 디스플레이에도 없습니다.",
+    "liveUnknown": "어떤 디스플레이에 표시 중인지 확인할 수 없습니다.",
+    "wouldShowUntil": "{name} · {time}까지 표시 예정"
   },
   "schedule": {
     "title": "스케줄",
@@ -976,6 +982,8 @@
     "tabInstalled": "설치됨",
     "tabMarketplace": "마켓플레이스",
     "searchInstalledPlaceholder": "설치된 플러그인 검색...",
+    "unsavedChanges": "저장되지 않은 변경 사항",
+    "unsavedBadge": "저장 안 됨",
     "searchAvailablePlaceholder": "사용 가능한 플러그인 검색...",
     "cardViewAriaLabel": "카드 보기",
     "listViewAriaLabel": "목록 보기",
@@ -2563,6 +2571,7 @@
     "clear": "지우기",
     "latitudeRange": "위도는 -90에서 90 사이의 숫자여야 합니다",
     "longitudeRange": "경도는 -180에서 180 사이의 숫자여야 합니다",
+    "bothRequired": "위도와 경도를 모두 입력하거나 둘 다 지우세요.",
     "toastSaved": "위치 설정 저장됨",
     "toastSaveFailed": "위치 저장 실패: {error}",
     "useMyLocation": "내 위치 사용",

@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} mais",
     "showingUntil": "{name} · exibida até {time}",
     "nextPage": "A seguir: {name} ({duration})",
-    "collectionRuns": "A coleção é exibida {schedule} na Agenda"
+    "collectionRuns": "A coleção é exibida {schedule} na Agenda",
+    "liveOn": "Em exibição agora em {displays}",
+    "liveOnOverride": "Em exibição agora em {displays} · Mostrar agora",
+    "notLiveHeading": "Se estivesse em exibição agora",
+    "notLiveNote": "Não está em nenhum ecrã agora.",
+    "liveUnknown": "Não foi possível verificar que ecrãs a mostram.",
+    "wouldShowUntil": "{name} · seria exibida até às {time}"
   },
   "schedule": {
     "title": "Agenda",
@@ -976,6 +982,8 @@
     "tabInstalled": "Instalados",
     "tabMarketplace": "Marketplace",
     "searchInstalledPlaceholder": "Pesquisar plugins instalados...",
+    "unsavedChanges": "Alterações não guardadas",
+    "unsavedBadge": "Não guardado",
     "searchAvailablePlaceholder": "Pesquisar plugins disponíveis...",
     "cardViewAriaLabel": "Vista de cartões",
     "listViewAriaLabel": "Vista de lista",
@@ -2563,6 +2571,7 @@
     "clear": "Limpar",
     "latitudeRange": "A latitude deve ser um número entre -90 e 90",
     "longitudeRange": "A longitude deve ser um número entre -180 e 180",
+    "bothRequired": "Introduza a latitude e a longitude, ou limpe ambas.",
     "toastSaved": "Definições de localização guardadas",
     "toastSaveFailed": "Falha ao guardar localização: {error}",
     "useMyLocation": "Usar minha localização",

@@ -560,7 +560,13 @@
     "scheduleSummaryMore": "{summary} · +{count} weitere",
     "showingUntil": "{name} · angezeigt bis {time}",
     "nextPage": "Als Nächstes: {name} ({duration})",
-    "collectionRuns": "Die Sammlung läuft {schedule} laut Zeitplan"
+    "collectionRuns": "Die Sammlung läuft {schedule} laut Zeitplan",
+    "liveOn": "Wird jetzt angezeigt auf {displays}",
+    "liveOnOverride": "Wird jetzt angezeigt auf {displays} · Jetzt anzeigen",
+    "notLiveHeading": "Wenn sie jetzt liefe",
+    "notLiveNote": "Derzeit auf keinem Display.",
+    "liveUnknown": "Konnte nicht prüfen, welche Displays sie zeigen.",
+    "wouldShowUntil": "{name} · würde bis {time} angezeigt"
   },
   "schedule": {
     "title": "Zeitplan",
@@ -976,6 +982,8 @@
     "tabInstalled": "Installiert",
     "tabMarketplace": "Marktplatz",
     "searchInstalledPlaceholder": "Installierte Plugins suchen...",
+    "unsavedChanges": "Nicht gespeicherte Änderungen",
+    "unsavedBadge": "Nicht gespeichert",
     "searchAvailablePlaceholder": "Verfügbare Plugins suchen...",
     "cardViewAriaLabel": "Kartenansicht",
     "listViewAriaLabel": "Listenansicht",
@@ -2563,6 +2571,7 @@
     "clear": "Löschen",
     "latitudeRange": "Breitengrad muss eine Zahl zwischen -90 und 90 sein",
     "longitudeRange": "Längengrad muss eine Zahl zwischen -180 und 180 sein",
+    "bothRequired": "Gib Breiten- und Längengrad ein oder lösche beide.",
     "toastSaved": "Standorteinstellungen gespeichert",
     "toastSaveFailed": "Standort konnte nicht gespeichert werden: {error}",
     "useMyLocation": "Meinen Standort verwenden",
