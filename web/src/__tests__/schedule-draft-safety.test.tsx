@@ -776,3 +776,183 @@ describe("Schedule f6ce325a review: display switches, ownership, pending writes"
     await act(async () => finish());
   });
 });
+
+// Independent review of 6bc03662 (2026-12-16, round 2).
+describe("Schedule round 2 review: owners, staged opens, repairs, finished deletes", () => {
+  function twoDisplays() {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    server.use(
+      http.get("/api/v1/schedules", ({ request }) =>
+        HttpResponse.json({
+          schedules: new URL(request.url).searchParams.get("board_id") === "board-2" ? [] : schedules,
+          enabled: true,
+          default_page_id: null,
+        }),
+      ),
+    );
+    return () => Object.assign(board, saved);
+  }
+  async function switchTo(router: ReturnType<typeof renderSchedule>, id: "board-1" | "board-2") {
+    board.currentBoardId = id;
+    board.currentBoard = board.boards.find((entry) => entry.id === id)!;
+    await act(async () => {
+      await router.navigate(`/schedule?to=${id}-${Math.random()}`);
+    });
+  }
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+
+  it("refuses a workspace delete confirmed after the display changed", async () => {
+    localStorage.setItem("schedule-view-mode", "calendar");
+    const restore = twoDisplays();
+    try {
+      const router = renderSchedule();
+      fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
+      fireEvent.click(await screen.findByRole("button", { name: "Delete entry…" }));
+      await screen.findByRole("alertdialog", { name: "Delete Schedule" });
+      await switchTo(router, "board-2");
+      // The question is still open after the switch (queried again).
+      const confirm = await screen.findByRole("alertdialog", { name: "Delete Schedule" });
+      fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not run a walkthrough open staged on one display after a switch to another", async () => {
+    const restore = twoDisplays();
+    try {
+      const router = renderSchedule();
+      await openEntry(/Morning page/);
+      fireEvent.click(pattern("Sat–Sun")); // the user's own draft
+      act(() => bridge.staging!.openEntry("wkd"));
+      const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+      await switchTo(router, "board-2");
+      fireEvent.click(within(ask).getByRole("button", { name: "Discard changes" }));
+      await settle();
+      expect(sheet()).not.toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses to create a new entry on a display other than the one it was started on", async () => {
+    const restore = twoDisplays();
+    const posts: unknown[] = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push({ url: request.url, body: await request.json() });
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun")); // now the user's
+      await switchTo(router, "board-2");
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(posts).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("creates a new entry on the display it was started on (control)", async () => {
+    const restore = twoDisplays();
+    const posts: Array<{ board_id?: string }> = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push((await request.json()) as { board_id?: string });
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(posts).toHaveLength(1));
+      expect(posts[0].board_id).toBe("board-1");
+    } finally {
+      restore();
+    }
+  });
+
+  it("still saves an entry opened before a second display appeared, while its display stays selected", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    const restore = twoDisplays(); // Kitchen (the same primary) stays selected
+    try {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      fireEvent.click(pattern("Mon–Fri"));
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1));
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("makes the walkthrough's form the user's once they accept an overlap repair", async () => {
+    schedules = [monday, { ...monday, id: "mon2", page_id: "page-c", start_time: "09:30", end_time: "11:00", revision: "mon2-r1" }];
+    server.use(
+      http.post("/api/schedules/validate", () =>
+        HttpResponse.json({
+          overlaps: [
+            { schedule1_id: "mon", schedule2_id: "mon2", day: "monday", start_time: "09:30", end_time: "10:00" },
+          ],
+          gaps: [],
+        }),
+      ),
+    );
+    renderSchedule();
+    await screen.findAllByRole("button", { name: /Morning page/ });
+    act(() => bridge.staging!.openEntry("mon"));
+    await screen.findByRole("dialog", { name: "Edit Schedule" });
+    const repair = await screen.findByRole("button", { name: /^(Start|End) at / });
+    fireEvent.click(repair);
+    act(() => bridge.staging!.close());
+    await settle();
+    expect(sheet()).toBeInTheDocument();
+  });
+
+  it("drops a deleted entry from the list at once, even while the refreshed list is still coming", async () => {
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+    let releaseList!: () => void;
+    const listGate = new Promise<void>((resolve) => (releaseList = resolve));
+    server.use(
+      http.get("/api/v1/schedules", async () => {
+        await listGate;
+        return HttpResponse.json({ schedules: [monday], enabled: true, default_page_id: null });
+      }),
+    );
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(toasts.success).toHaveBeenCalled());
+    await settle();
+    expect(screen.queryAllByRole("button", { name: /Afternoon page/ })).toHaveLength(0);
+    await act(async () => releaseList());
+  });
+});

@@ -108,6 +108,8 @@ function scheduleWidth() {
 }
 
 const SCHEDULE_VIEW_MODE_KEY = "schedule-view-mode";
+/** The owner of a form opened before any display loaded: the primary, by definition. */
+const PRIMARY_OWNER = "@primary";
 
 /** Pre-fill for the entry form, from a calendar slot, the AI drawer, or the URL. */
 interface PrefillData {
@@ -211,6 +213,8 @@ export default function SchedulePage() {
   const bridgeOwned = useRef(false);
   /** The display the open form belongs to: never saved or deleted under another. */
   const openedOnBoard = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
+  /** The display a delete confirmation was asked on (workspace or sheet). */
+  const deleteFrom = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
   /** Entries with a delete in flight: locked, and not reopened until it answers. */
   const [pendingDeletes, setPendingDeletes] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -222,11 +226,26 @@ export default function SchedulePage() {
   const effectiveBoardId = boards.length > 1 ? currentBoardId || undefined : undefined;
   // Read by callbacks that outlive a render (the bridge, openForm).
   const effectiveBoardIdRef = useRef(effectiveBoardId);
+  /**
+   * The display a request lands on, independent of API scoping: an unscoped
+   * request goes to the primary (boards[0]). A form opened before any display
+   * loaded belongs to "the primary", whatever its id turns out to be (round-2
+   * review: a single-board draft must stay savable when a second display
+   * appears with the same one selected).
+   */
+  const ownerOf = (scoped: string | undefined, primary: string | undefined) => scoped ?? primary ?? PRIMARY_OWNER;
+  const primaryIdRef = useRef(boards[0]?.id);
+  const sameOwner = (a: string | undefined, b: string | undefined) => {
+    const primary = primaryIdRef.current;
+    const norm = (owner: string | undefined) => (owner === PRIMARY_OWNER ? primary : owner);
+    return norm(a) === norm(b);
+  };
   const currentBoardNameRef = useRef(currentBoard?.name);
   const pendingDeletesRef = useRef(pendingDeletes);
   const tRef = useRef(t);
   useEffect(() => {
     effectiveBoardIdRef.current = effectiveBoardId;
+    primaryIdRef.current = boards[0]?.id;
     currentBoardNameRef.current = currentBoard?.name;
     pendingDeletesRef.current = pendingDeletes;
     tRef.current = t;
@@ -248,7 +267,10 @@ export default function SchedulePage() {
       toast.error(tRef.current("entryBeingDeleted"));
       return;
     }
-    openedOnBoard.current = { id: effectiveBoardIdRef.current, name: currentBoardNameRef.current };
+    openedOnBoard.current = {
+      id: ownerOf(effectiveBoardIdRef.current, primaryIdRef.current),
+      name: currentBoardNameRef.current,
+    };
     formGeneration.current += 1;
     editingIdRef.current = entry?.id ?? null;
     bridgeOwned.current = bridge;
@@ -295,7 +317,13 @@ export default function SchedulePage() {
           .getQueryData<{ schedules?: ScheduleEntry[] }>(["schedules", effectiveBoardIdRef.current ?? "default"])
           ?.schedules?.find((s) => s.id === scheduleId);
         if (!entry) return;
-        const open = () => openForm(entry, null, true);
+        // Staged on this display: if the display changes before it runs (the
+        // user answering a discard question meanwhile), it does not run.
+        const stagedOn = ownerOf(effectiveBoardIdRef.current, primaryIdRef.current);
+        const open = () => {
+          if (!sameOwner(stagedOn, ownerOf(effectiveBoardIdRef.current, primaryIdRef.current))) return;
+          openForm(entry, null, true);
+        };
         if (userDraft()) askDiscard(open);
         else open();
       },
@@ -519,6 +547,13 @@ export default function SchedulePage() {
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "validation"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      // Gone now, not when the refreshed list arrives: a cached row can't be
+      // reopened (or deleted again) in between (round-2 review).
+      queryClient.setQueriesData<{ schedules?: ScheduleEntry[] }>({ queryKey: ["schedules"] }, (data) =>
+        data && Array.isArray(data.schedules)
+          ? { ...data, schedules: data.schedules.filter((entry) => entry.id !== id) }
+          : data,
+      );
       toast.success(t("toastDeleted"));
       setDeleteScheduleId((open) => (open === id ? null : open));
       // The entry the sheet was editing is gone (its fields were locked while
@@ -559,7 +594,7 @@ export default function SchedulePage() {
     // by another display, nor one opened before the display changed.
     if (
       (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) ||
-      (editingSchedule && openedOnBoard.current.id !== effectiveBoardId)
+      !sameOwner(openedOnBoard.current.id, ownerOf(effectiveBoardId, boards[0]?.id))
     ) {
       const message = t("entryOtherDisplay", { display: openedOnBoard.current.name ?? "" });
       toast.error(message);
@@ -632,9 +667,10 @@ export default function SchedulePage() {
     (id: string) => {
       const schedule = schedulesData?.schedules.find((entry) => entry.id === id);
       deleteRevision.current = schedule?.edit_protocol === "schedule-revision-v1" ? schedule.revision : undefined;
+      deleteFrom.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
       setDeleteScheduleId(id);
     },
-    [schedulesData],
+    [schedulesData, effectiveBoardId, boards, currentBoard?.name],
   );
 
   const toggleScheduleEnabled = useMutation({
@@ -1101,6 +1137,8 @@ export default function SchedulePage() {
                       // a failed delete returns to the draft as it was.
                       deleteRevision.current =
                         editingSchedule.edit_protocol === "schedule-revision-v1" ? editingSchedule.revision : undefined;
+                      // The sheet's entry belongs to the display it was opened on.
+                      deleteFrom.current = { ...openedOnBoard.current };
                       setDeleteScheduleId(editingSchedule.id);
                     }
                   : undefined
@@ -1118,7 +1156,11 @@ export default function SchedulePage() {
                   schedules={schedulesData?.schedules ?? []}
                   pages={pagesData.pages}
                   collections={collectionsData?.collections ?? []}
-                  onFix={(field, time) => formRef.current?.setField(field, time)}
+                  onFix={(field, time) => {
+                    // Accepting a repair is the user's own change.
+                    bridgeOwned.current = false;
+                    formRef.current?.setField(field, time);
+                  }}
                 />
               )}
             />
@@ -1177,10 +1219,13 @@ export default function SchedulePage() {
             <AlertDialogAction
               onClick={() => {
                 if (!deleteScheduleId) return;
-                if (editingIdRef.current === deleteScheduleId && openedOnBoard.current.id !== effectiveBoardId) {
-                  toast.error(t("entryOtherDisplay", { display: openedOnBoard.current.name ?? "" }));
+                // Every confirmation carries the display it was asked on.
+                if (!sameOwner(deleteFrom.current.id, ownerOf(effectiveBoardId, boards[0]?.id))) {
+                  toast.error(t("entryOtherDisplay", { display: deleteFrom.current.name ?? "" }));
                   return;
                 }
+                // One delete per entry at a time.
+                if (pendingDeletes.has(deleteScheduleId)) return;
                 deleteSchedule.mutate({
                   id: deleteScheduleId,
                   revision: deleteRevision.current,
