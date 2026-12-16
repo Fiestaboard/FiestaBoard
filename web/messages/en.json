@@ -942,6 +942,7 @@
     "unsavedBadge": "Unsaved",
     "signInChangedWhileSaving": "The settings changed while they were saving. Save them, then sign in again.",
     "saveInProgress": "A save of these settings is still in progress. Wait for it to finish, then sign in.",
+    "settingsNotLoaded": "This plugin's settings did not load, so nothing was saved. Reload and try again.",
     "remoteConflict": "Changed on the hub while you were editing: {fields}. Save keeps what you typed.",
     "searchAvailablePlaceholder": "Search available plugins...",
     "cardViewAriaLabel": "Card view",

@@ -1110,6 +1110,7 @@ function SortHeaderButton({
  * The map is a ref so the guard reads it synchronously (a sign-in that saves
  * and leaves for the provider at once); `dirty` re-renders the row markers.
  */
+type SaveOutcome = { ok: boolean; submitted: Record<string, unknown> };
 const PaneDrafts = createContext<{
   drafts: RefObject<Map<string, Record<string, unknown>>>;
   dirty: ReadonlySet<string>;
@@ -1125,7 +1126,10 @@ const PaneDrafts = createContext<{
   /** Plugins with a save in flight: their form stays read-only, even in a remounted row. */
   saving: ReadonlySet<string>;
 
-  setSaving: (pluginId: string, saving: boolean) => void;
+  /** `outcome` on the falling edge: whether the save landed, and what it sent. */
+  setSaving: (pluginId: string, saving: boolean, outcome?: SaveOutcome) => void;
+  /** The last finished save per plugin, until a remounted row takes it (in memory, read once). */
+  saveOutcomes: RefObject<Map<string, SaveOutcome>>;
 } | null>(null);
 
 /** The desktop pane's stand-in for Tabs: 07d draws the pane without tabs (BB-FC-9). */
@@ -1308,11 +1312,17 @@ export function InstalledPluginRow({
   const [lastSavingElsewhere, setLastSavingElsewhere] = useState(savingElsewhere);
   if (lastSavingElsewhere !== savingElsewhere) {
     setLastSavingElsewhere(savingElsewhere);
-    if (lastSavingElsewhere && !savingElsewhere && pluginDetails) {
-      const loaded = loadedConfig(pluginDetails);
-      setConfigValues(loaded);
-      setSavedValues(loaded);
-      setRemoteConflicts([]);
+    const outcome = pane?.saveOutcomes.current.get(plugin.id);
+    if (lastSavingElsewhere && !savingElsewhere && outcome) {
+      pane?.saveOutcomes.current.delete(plugin.id);
+      // Only a save that landed is adopted, and only over exactly what it
+      // sent; a failed one leaves the draft as it is (ac7c91c0 review).
+      if (outcome.ok && pluginDetails) {
+        const loaded = loadedConfig(pluginDetails);
+        if (JSON.stringify(configValues) === JSON.stringify(outcome.submitted)) setConfigValues(loaded);
+        setSavedValues(loaded);
+        setRemoteConflicts([]);
+      }
     }
   }
   const isDirty = JSON.stringify(configValues) !== JSON.stringify(savedValues);
@@ -1374,15 +1384,19 @@ export function InstalledPluginRow({
   const saveConfigForSignIn = async () => {
     // Never overlaps a Save of the same plugin (two writes could land out of order).
     if (formLocked) throw new Error(t("saveInProgress"));
+    // No settings read, no write: a sign-in must not replace them blind.
+    if (!pluginDetails) throw new Error(t("settingsNotLoaded"));
     const submitted = configValues;
+    let saveOk = false;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     try {
       const stored = await api.updatePluginConfig(plugin.id, submitted);
+      saveOk = true;
       await adoptStoredDetail(stored);
     } finally {
       setIsSaving(false);
-      pane?.setSaving(plugin.id, false);
+      pane?.setSaving(plugin.id, false, { ok: saveOk, submitted });
     }
     // Saved what was sent. Only if nothing changed meanwhile may the redirect
     // to the provider leave unguarded; a client ID changed while this saved
@@ -1408,12 +1422,14 @@ export function InstalledPluginRow({
     // Never a blind replacement: Save needs the plugin's settings as stored.
     if (!pluginDetails) return;
     const submitted = configValues;
+    let saveOk = false;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     setFieldErrors({});
     setSaveError(null);
     try {
       const stored = await api.updatePluginConfig(plugin.id, submitted);
+      saveOk = true;
       // Saved what was sent. An edit made while it was in flight (a colour
       // rule, an OAuth field) is still a draft: the form stays open and
       // guarded instead of closing past it.
@@ -1457,7 +1473,7 @@ export function InstalledPluginRow({
       }
     } finally {
       setIsSaving(false);
-      pane?.setSaving(plugin.id, false);
+      pane?.setSaving(plugin.id, false, { ok: saveOk, submitted });
     }
   };
 
@@ -1742,18 +1758,22 @@ export function InstalledPluginRow({
             ) : (
               <>
                 {/* Renders nothing unless the plugin's manifest declares OAuth. */}
-                <OAuthConnectionSection
-                  pluginId={plugin.id}
-                  appFields={{
-                    values: configValues,
-                    onChange: (key, value) => {
-                      leaving.current = false;
-                      setConfigValues((current) => ({ ...current, [key]: value }));
-                    },
-                    save: saveConfigForSignIn,
-                    setupGuideUrl,
-                  }}
-                />
+                {/* The sign-in's app fields lock with the rest while a save is out. */}
+                <fieldset disabled={formLocked} className="contents" data-testid="oauth-app-lock">
+                  <OAuthConnectionSection
+                    pluginId={plugin.id}
+                    appFields={{
+                      values: configValues,
+                      onChange: (key, value) => {
+                        if (formLocked) return;
+                        leaving.current = false;
+                        setConfigValues((current) => ({ ...current, [key]: value }));
+                      },
+                      save: saveConfigForSignIn,
+                      setupGuideUrl,
+                    }}
+                  />
+                </fieldset>
 
                 {/* Settings Section */}
                 {Object.keys(formSchema.properties).length > 0 && (
@@ -1818,12 +1838,18 @@ export function InstalledPluginRow({
                 )}
 
                 {/* Color Rules Section */}
-                <ColorRulesEditor
-                  pluginId={plugin.id}
-                  colorRules={(configValues.color_rules as ColorRulesConfig) || {}}
-                  onChange={(newRules) => updateConfigValues({ ...configValues, color_rules: newRules })}
-                  onVarCopied={handleVarCopied}
-                />
+                {/* Locked like the schema form while a save of this plugin is out:
+                    the native controls are disabled, not merely ignored. */}
+                <fieldset disabled={formLocked} className="contents" data-testid="color-rules-lock">
+                  <ColorRulesEditor
+                    pluginId={plugin.id}
+                    colorRules={(configValues.color_rules as ColorRulesConfig) || {}}
+                    onChange={(newRules) => {
+                      if (!formLocked) updateConfigValues({ ...configValues, color_rules: newRules });
+                    }}
+                    onVarCopied={handleVarCopied}
+                  />
+                </fieldset>
 
                 {/* No config message */}
                 {(!pluginDetails?.settings_schema ||
@@ -1950,7 +1976,9 @@ export function InstalledPluginRow({
               </Text>
             )}
             <Text as="span" size="sm" tone="muted" role="status" className="self-center">
-              {isDirty && !isSaving ? t("unsavedChanges") : ""}
+              {/* Said while any save of this plugin is out, in this row or a
+                  remounted one, so the locked fields are explained. */}
+              {formLocked ? tCommon("saving") : isDirty ? t("unsavedChanges") : ""}
             </Text>
             <Button
               variant="outline"
@@ -2566,7 +2594,9 @@ export default function IntegrationsPage() {
   // globalThis: this module imports lucide's `Map` icon.
   const paneDraftMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
   const [savingPlugins, setSavingPlugins] = useState<ReadonlySet<string>>(() => new globalThis.Set());
-  const setPaneSaving = useCallback((pluginId: string, saving: boolean) => {
+  const saveOutcomes = useRef(new globalThis.Map<string, SaveOutcome>());
+  const setPaneSaving = useCallback((pluginId: string, saving: boolean, outcome?: SaveOutcome) => {
+    if (outcome) saveOutcomes.current.set(pluginId, outcome);
     setSavingPlugins((current) => {
       if (current.has(pluginId) === saving) return current;
       const next = new globalThis.Set(current);
@@ -2615,6 +2645,7 @@ export default function IntegrationsPage() {
       forget: forgetPaneDraft,
       saving: savingPlugins,
       setSaving: setPaneSaving,
+      saveOutcomes,
     }),
     [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft, savingPlugins, setPaneSaving],
   );

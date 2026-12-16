@@ -986,6 +986,7 @@
     "unsavedBadge": "未保存",
     "signInChangedWhileSaving": "保存期间设置已更改。请先保存，然后重新登录。",
     "saveInProgress": "这些设置仍在保存中。请等待完成后再登录。",
+    "settingsNotLoaded": "此插件的设置未能加载，因此没有保存任何内容。请重新加载后再试。",
     "remoteConflict": "你编辑时中枢上已更改：{fields}。保存将保留你输入的内容。",
     "searchAvailablePlaceholder": "搜索可用的插件...",
     "cardViewAriaLabel": "卡片视图",

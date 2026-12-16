@@ -986,6 +986,7 @@
     "unsavedBadge": "Niet opgeslagen",
     "signInChangedWhileSaving": "De instellingen zijn tijdens het opslaan gewijzigd. Sla ze op en meld je opnieuw aan.",
     "saveInProgress": "Deze instellingen worden nog opgeslagen. Wacht tot dat klaar is en meld je dan aan.",
+    "settingsNotLoaded": "De instellingen van deze plug-in zijn niet geladen, dus er is niets opgeslagen. Laad opnieuw en probeer het nog eens.",
     "remoteConflict": "Gewijzigd op de hub terwijl je bewerkte: {fields}. Opslaan behoudt wat je typte.",
     "searchAvailablePlaceholder": "Beschikbare plugins zoeken...",
     "cardViewAriaLabel": "Kaartweergave",

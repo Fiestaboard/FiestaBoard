@@ -328,31 +328,38 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
     return { sent, release: () => act(() => release!()) };
   }
 
-  it("keeps a colour rule added while the pane's save was in flight, open and guarded", async () => {
+  // Contract since the ac7c91c0 review: every field of a plugin (schema form,
+  // colour rules, sign-in app fields) is locked while its save is in flight,
+  // so no edit can be made that a late answer could take. (Before, this test
+  // added a colour rule mid-save and expected it kept as a draft.)
+  it("refuses a colour rule added while the pane's save is in flight, and saves exactly what was sent", async () => {
     const patch = holdPatch("countdown");
     const user = userEvent.setup();
     const router = renderList();
     await editEventName(user);
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() => expect(patch.sent).toHaveLength(1));
+    // The colour rules are disabled while the save is out (no edit can be made).
+    expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Add Field" }));
-    await user.type(screen.getByPlaceholderText("Field name (e.g., temperature)"), "temperature");
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.queryByPlaceholderText("Field name (e.g., temperature)")).not.toBeInTheDocument();
     patch.release();
     const { toast } = await import("sonner");
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect(patch.sent[0]).toEqual({ config: { event_name: "Draft test" } });
-    // Still open with the newer edit, and still guarded.
-    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
-    await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeInTheDocument());
+    expect(patch.sent).toEqual([{ config: { event_name: "Draft test" } }]);
+    expect(countdownStored).toEqual({ event_name: "Draft test" });
+    // Nothing newer was taken in, so nothing is left unsaved, and leaving does not ask.
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(true);
+    expect(unload.defaultPrevented).toBe(false);
     await leaveForHome(router);
-    expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("keeps the full page open (no exit) when an edit was made while its save was in flight", async () => {
+  // Same contract on the full page: the mid-save edit is refused, the save
+  // completes with exactly what was sent, and the page then exits as usual.
+  it("refuses an edit made while the full page's save is in flight, then exits with what was saved", async () => {
     const patch = holdPatch("countdown");
     const user = userEvent.setup();
     const router = renderList();
@@ -362,17 +369,16 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
     await editEventName(user);
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
     await waitFor(() => expect(patch.sent).toHaveLength(1));
+    // The colour rules are disabled while the save is out (no edit can be made).
+    expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Add Field" }));
-    await user.type(screen.getByPlaceholderText("Field name (e.g., temperature)"), "temperature");
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.queryByPlaceholderText("Field name (e.g., temperature)")).not.toBeInTheDocument();
     patch.release();
     const { toast } = await import("sonner");
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(router.state.location.pathname).toBe("/integrations/countdown");
-    const unload = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(true);
+    expect(patch.sent).toEqual([{ config: { event_name: "Draft test" } }]);
+    expect(countdownStored).toEqual({ event_name: "Draft test" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/integrations"));
   });
 
   const external = { ...countdown, source: { source_type: "git" } };
@@ -577,7 +583,11 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
     expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
   });
 
-  it("guards a Client ID changed while the sign-in's save was in flight (mocked OAuth, no grant)", async () => {
+  // Contract since the ac7c91c0 review: the sign-in's app fields are locked while
+  // its save is in flight, so the sign-in always uses the settings it saved.
+  // (Before, this test changed the Client ID mid-save and expected the sign-in
+  // to stop; that path remains as a guard but is no longer reachable from input.)
+  it("locks the Client ID while the sign-in's save is in flight, then signs in with what it saved (mocked OAuth, no grant)", async () => {
     const music = {
       ...base,
       id: "music",
@@ -638,20 +648,17 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
     await user.type(clientId, "app-A");
     await user.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
     await waitFor(() => expect(patch.sent).toHaveLength(1));
-    await user.clear(clientId);
+    // Refused while the save is out: the field is disabled and keeps app-A.
+    expect(screen.getByLabelText("Client ID")).toBeDisabled();
     await user.type(clientId, "app-B");
+    expect(screen.getByLabelText("Client ID")).toHaveValue("app-A");
     patch.release();
-    await waitFor(() => expect(screen.getByLabelText("Client ID")).toHaveValue("app-B"));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(patch.sent[0]).toEqual({ config: { client_id: "app-A" } });
-    // The sign-in with the superseded app-A stops and says why (review 2026-12-16).
+    await waitFor(() => expect(authorizeCalls).toBe(1));
+    // One save, of exactly what the sign-in then uses; nothing superseded.
+    expect(patch.sent).toEqual([{ config: { client_id: "app-A" } }]);
     const { toast } = await import("sonner");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed while they were saving")));
-    expect(authorizeCalls).toBe(0);
-    expect(assign).not.toHaveBeenCalled();
-    expect(unloadPrevented()).toBe(true);
-    await leaveForHome(router);
-    expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining("changed while they were saving"));
+    void router;
   });
 
   it("keeps a remounted row read-only while an earlier save of the same plugin is in flight", async () => {
@@ -1131,5 +1138,136 @@ describe("Integrations: rebase on newer reads, no blind saves, no raw secret aft
     expect(screen.getByRole("textbox", { name: "API Key" })).not.toHaveValue("test_secret_A");
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
     expect(unloadPrevented()).toBe(false);
+  });
+});
+
+// Independent review of ac7c91c0 (2026-12-16).
+describe("Integrations ac7c91c0 review: failed remounted save, cold sign-in", () => {
+  it("keeps a remounted draft when the save it was waiting on fails", async () => {
+    let release: (() => void) | null = null;
+    const patches: unknown[] = [];
+    server.use(
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        patches.push(await request.json());
+        await new Promise<void>((resolve) => (release = resolve));
+        return HttpResponse.json({ detail: "disk full" }, { status: 500 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user); // "Draft test"
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(release).not.toBeNull());
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    await user.type(search, "Date");
+    await waitFor(() =>
+      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+    );
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    const field = await screen.findByRole("textbox", { name: "Event Name" });
+    expect(field).toHaveValue("Draft test");
+    expect(field).toBeDisabled();
+    await act(async () => release!());
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    // The write failed: the draft is still there, and still guarded.
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(countdownStored).toEqual({ event_name: "Launch" });
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    await leaveForHome(router);
+    expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    expect(patches).toHaveLength(1);
+  });
+
+  it("does not let sign-in save settings when the plugin's settings never loaded (mocked OAuth, no grant)", async () => {
+    const music = { ...base, id: "music", name: "Music", base_plugin_id: "music", configured: false, source: { source_type: "registry" } };
+    const patches: unknown[] = [];
+    let authorizeCalls = 0;
+    vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
+    server.use(
+      http.get("/api/plugins", () => HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true })),
+      http.get("/api/v1/plugins/music", () => HttpResponse.json({ detail: "down" }, { status: 500 })),
+      http.patch("/api/v1/plugins/music", async ({ request }) => {
+        patches.push(await request.json());
+        return HttpResponse.json(music);
+      }),
+      http.post("/api/oauth/connections/music/authorize", () => {
+        authorizeCalls += 1;
+        return HttpResponse.json({ flow: "relay", authorization_url: "https://accounts.example.com/a", device: null });
+      }),
+      http.get("/api/oauth/connections", () =>
+        HttpResponse.json({
+          connections: [
+            { id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music", provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true, shared_app: false, client_id_setting: "client_id", client_secret_setting: null, app_setup_url: "", status: "disconnected", scopes: [], expires_at: null, connected_at: null, device: null },
+          ],
+          redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    // Wait for the detail read to have failed for good (not merely loading).
+    await waitFor(() => expect(router.queryClient.getQueryState(["plugin", "music"])?.status).toBe("error"));
+    const clientId = await screen.findByLabelText("Client ID");
+    await user.type(clientId, "app-A");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(patches).toHaveLength(0);
+    expect(authorizeCalls).toBe(0);
+  });
+});
+
+// The pending-save lock (contract since the ac7c91c0 review), proven on real controls.
+describe("Integrations: every field locks while its plugin's save is out, and unlocks after", () => {
+  it.each([
+    ["fails", 500],
+    ["succeeds", 200],
+  ])("locks the schema field and colour rules, says Saving…, sends exactly the draft, and unlocks when the save %s", async (_name, status) => {
+    let release: (() => void) | null = null;
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        bodies.push(body);
+        await new Promise<void>((resolve) => (release = resolve));
+        if (status !== 200) return HttpResponse.json({ detail: "disk full" }, { status });
+        countdownStored = { ...countdownStored, ...body.config };
+        return detail(countdown, countdownStored, { event_name: { type: "string", title: "Event Name" } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderList();
+    await editEventName(user); // "Draft test"
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(release).not.toBeNull());
+    // Throughout the pending write: real controls refuse input, and the reason is said.
+    const field = screen.getByRole("textbox", { name: "Event Name" });
+    expect(field).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Saving");
+    await user.type(field, "X");
+    expect(field).toHaveValue("Draft test");
+    await act(async () => release!());
+    if (status === 200) {
+      // A successful pane save closes the settings; reopen to see them unlocked.
+      const { toast } = await import("sonner");
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    }
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Add Field" })).toBeEnabled();
+    expect(bodies).toEqual([{ config: { event_name: "Draft test" } }]);
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    // A failed save leaves the draft unsaved (guarded); a successful one leaves nothing unsaved.
+    expect(unload.defaultPrevented).toBe(status !== 200);
+    expect(countdownStored).toEqual({ event_name: status === 200 ? "Draft test" : "Launch" });
   });
 });
