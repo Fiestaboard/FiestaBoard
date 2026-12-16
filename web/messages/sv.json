@@ -985,6 +985,7 @@
     "unsavedChanges": "Osparade ändringar",
     "unsavedBadge": "Osparat",
     "signInChangedWhileSaving": "Inställningarna ändrades medan de sparades. Spara dem och logga sedan in igen.",
+    "saveInProgress": "Inställningarna sparas fortfarande. Vänta tills det är klart och logga sedan in.",
     "searchAvailablePlaceholder": "Sök tillgängliga plugins...",
     "cardViewAriaLabel": "Kortvy",
     "listViewAriaLabel": "Listvy",

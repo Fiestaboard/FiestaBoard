@@ -985,6 +985,7 @@
     "unsavedChanges": "未保存の変更",
     "unsavedBadge": "未保存",
     "signInChangedWhileSaving": "保存中に設定が変更されました。保存してから、もう一度サインインしてください。",
+    "saveInProgress": "これらの設定はまだ保存中です。完了してからサインインしてください。",
     "searchAvailablePlaceholder": "利用可能なプラグインを検索...",
     "cardViewAriaLabel": "カード表示",
     "listViewAriaLabel": "リスト表示",

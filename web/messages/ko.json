@@ -985,6 +985,7 @@
     "unsavedChanges": "저장되지 않은 변경 사항",
     "unsavedBadge": "저장 안 됨",
     "signInChangedWhileSaving": "저장하는 동안 설정이 바뀌었습니다. 저장한 다음 다시 로그인하세요.",
+    "saveInProgress": "이 설정을 아직 저장하는 중입니다. 끝날 때까지 기다린 다음 로그인하세요.",
     "searchAvailablePlaceholder": "사용 가능한 플러그인 검색...",
     "cardViewAriaLabel": "카드 보기",
     "listViewAriaLabel": "목록 보기",

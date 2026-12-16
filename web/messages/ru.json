@@ -985,6 +985,7 @@
     "unsavedChanges": "Несохранённые изменения",
     "unsavedBadge": "Не сохранено",
     "signInChangedWhileSaving": "Настройки изменились во время сохранения. Сохраните их и войдите снова.",
+    "saveInProgress": "Эти настройки ещё сохраняются. Дождитесь завершения, затем войдите.",
     "searchAvailablePlaceholder": "Искать доступные плагины...",
     "cardViewAriaLabel": "Вид карточками",
     "listViewAriaLabel": "Вид списком",

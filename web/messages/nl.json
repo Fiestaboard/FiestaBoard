@@ -985,6 +985,7 @@
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "unsavedBadge": "Niet opgeslagen",
     "signInChangedWhileSaving": "De instellingen zijn tijdens het opslaan gewijzigd. Sla ze op en meld je opnieuw aan.",
+    "saveInProgress": "Deze instellingen worden nog opgeslagen. Wacht tot dat klaar is en meld je dan aan.",
     "searchAvailablePlaceholder": "Beschikbare plugins zoeken...",
     "cardViewAriaLabel": "Kaartweergave",
     "listViewAriaLabel": "Lijstweergave",

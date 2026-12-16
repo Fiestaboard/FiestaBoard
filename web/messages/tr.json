@@ -985,6 +985,7 @@
     "unsavedChanges": "Kaydedilmemiş değişiklikler",
     "unsavedBadge": "Kaydedilmedi",
     "signInChangedWhileSaving": "Ayarlar kaydedilirken değişti. Kaydedin, ardından yeniden oturum açın.",
+    "saveInProgress": "Bu ayarlar hâlâ kaydediliyor. Bitmesini bekleyin, sonra oturum açın.",
     "searchAvailablePlaceholder": "Mevcut eklentileri ara...",
     "cardViewAriaLabel": "Kart görünümü",
     "listViewAriaLabel": "Liste görünümü",

@@ -985,6 +985,7 @@
     "unsavedChanges": "未保存的更改",
     "unsavedBadge": "未保存",
     "signInChangedWhileSaving": "保存期间设置已更改。请先保存，然后重新登录。",
+    "saveInProgress": "这些设置仍在保存中。请等待完成后再登录。",
     "searchAvailablePlaceholder": "搜索可用的插件...",
     "cardViewAriaLabel": "卡片视图",
     "listViewAriaLabel": "列表视图",

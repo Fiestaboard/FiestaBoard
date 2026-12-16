@@ -985,6 +985,7 @@
     "unsavedChanges": "Cambios sin guardar",
     "unsavedBadge": "Sin guardar",
     "signInChangedWhileSaving": "La configuración cambió mientras se guardaba. Guárdala y vuelve a iniciar sesión.",
+    "saveInProgress": "Todavía se está guardando esta configuración. Espera a que termine y luego inicia sesión.",
     "searchAvailablePlaceholder": "Buscar plugins disponibles...",
     "cardViewAriaLabel": "Vista de tarjetas",
     "listViewAriaLabel": "Vista de lista",

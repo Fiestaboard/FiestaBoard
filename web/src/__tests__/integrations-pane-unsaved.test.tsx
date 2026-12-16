@@ -8,7 +8,7 @@
  * settings are unsaved.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -721,5 +721,102 @@ describe("Integrations: a slow list refresh after an uninstall does not bring th
     await leaveForHome(router);
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(listCalls).toBeGreaterThan(1);
+  });
+});
+
+// Follow-up review of 2e7316e1f (2026-12-16).
+describe("Integrations: a completed save is the new baseline, and saves never overlap with sign-in", () => {
+  it("keeps a value typed back to the pre-save value after the save completed but before the refresh", async () => {
+    let patchRelease: (() => void) | null = null;
+    let getCalls = 0;
+    let getRelease: (() => void) | null = null;
+    let stored = "Launch";
+    server.use(
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: { event_name: string } };
+        await new Promise<void>((resolve) => (patchRelease = resolve));
+        stored = body.config.event_name;
+        return HttpResponse.json(countdown);
+      }),
+      http.get("/api/v1/plugins/countdown", async () => {
+        getCalls += 1;
+        if (getCalls > 1 && stored !== "Launch") await new Promise<void>((resolve) => (getRelease = resolve));
+        return detail(countdown, { event_name: stored }, { event_name: { type: "string", title: "Event Name" } });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user); // Draft test
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patchRelease).not.toBeNull());
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    const list = () => within(screen.getByRole("list", { name: "Installed" }));
+    await user.type(search, "Date");
+    await waitFor(() => expect(list().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    act(() => patchRelease!()); // saved: Draft test
+    const field = await screen.findByRole("textbox", { name: "Event Name" });
+    await waitFor(() => expect(field).toBeEnabled());
+    // The refresh is still out; type the old value back.
+    await user.clear(field);
+    await user.type(field, "Launch");
+    await user.type(search, "Date");
+    await waitFor(() => expect(list().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    if (getRelease) act(() => getRelease!());
+    await leaveForHome(router);
+    expect(await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    expect(await screen.findByRole("textbox", { name: "Event Name" })).toHaveValue("Launch");
+  });
+
+  it("does not start a sign-in's save while a Save of the same plugin is in flight (mocked OAuth, no grant)", async () => {
+    const music = { ...base, id: "music", name: "Music", base_plugin_id: "music", configured: false, source: { source_type: "registry" } };
+    const patches: unknown[] = [];
+    let release: (() => void) | null = null;
+    let authorizeCalls = 0;
+    vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
+    server.use(
+      http.get("/api/plugins", () => HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true })),
+      http.get("/api/v1/plugins/music", () =>
+        detail(music as typeof countdown, {}, { client_id: { type: "string", title: "Client ID" }, label: { type: "string", title: "Label" } }),
+      ),
+      http.patch("/api/v1/plugins/music", async ({ request }) => {
+        patches.push(await request.json());
+        await new Promise<void>((resolve) => (release = resolve));
+        return HttpResponse.json(music);
+      }),
+      http.post("/api/oauth/connections/music/authorize", () => {
+        authorizeCalls += 1;
+        return HttpResponse.json({ flow: "relay", authorization_url: "https://accounts.example.com/a", device: null });
+      }),
+      http.get("/api/oauth/connections", () =>
+        HttpResponse.json({
+          connections: [
+            { id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music", provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true, shared_app: false, client_id_setting: "client_id", client_secret_setting: null, app_setup_url: "", status: "disconnected", scopes: [], expires_at: null, connected_at: null, device: null },
+          ],
+          redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    await user.type(await screen.findByLabelText("Client ID"), "app-A");
+    await user.type(screen.getByRole("textbox", { name: "Label" }), "x");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(patches).toHaveLength(1);
+    expect(authorizeCalls).toBe(0);
+    if (release) act(() => release!());
   });
 });

@@ -985,6 +985,7 @@
     "unsavedChanges": "Niezapisane zmiany",
     "unsavedBadge": "Niezapisane",
     "signInChangedWhileSaving": "Ustawienia zmieniły się podczas zapisywania. Zapisz je, a potem zaloguj się ponownie.",
+    "saveInProgress": "Te ustawienia wciąż są zapisywane. Poczekaj na koniec, a potem się zaloguj.",
     "searchAvailablePlaceholder": "Szukaj dostępnych wtyczek...",
     "cardViewAriaLabel": "Widok kart",
     "listViewAriaLabel": "Widok listy",

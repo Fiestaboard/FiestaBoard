@@ -985,6 +985,7 @@
     "unsavedChanges": "Nicht gespeicherte Änderungen",
     "unsavedBadge": "Nicht gespeichert",
     "signInChangedWhileSaving": "Die Einstellungen haben sich beim Speichern geändert. Speichere sie und melde dich dann erneut an.",
+    "saveInProgress": "Diese Einstellungen werden noch gespeichert. Warte, bis das fertig ist, und melde dich dann an.",
     "searchAvailablePlaceholder": "Verfügbare Plugins suchen...",
     "cardViewAriaLabel": "Kartenansicht",
     "listViewAriaLabel": "Listenansicht",

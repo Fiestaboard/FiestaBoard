@@ -985,6 +985,7 @@
     "unsavedChanges": "Modifications non enregistrées",
     "unsavedBadge": "Non enregistré",
     "signInChangedWhileSaving": "Les réglages ont changé pendant l’enregistrement. Enregistrez-les, puis reconnectez-vous.",
+    "saveInProgress": "Ces réglages sont encore en cours d’enregistrement. Attendez la fin, puis connectez-vous.",
     "searchAvailablePlaceholder": "Rechercher des plugins disponibles...",
     "cardViewAriaLabel": "Vue carte",
     "listViewAriaLabel": "Vue liste",

@@ -941,6 +941,7 @@
     "unsavedChanges": "Unsaved changes",
     "unsavedBadge": "Unsaved",
     "signInChangedWhileSaving": "The settings changed while they were saving. Save them, then sign in again.",
+    "saveInProgress": "A save of these settings is still in progress. Wait for it to finish, then sign in.",
     "searchAvailablePlaceholder": "Search available plugins...",
     "cardViewAriaLabel": "Card view",
     "listViewAriaLabel": "List view",
