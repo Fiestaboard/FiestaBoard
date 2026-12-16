@@ -1619,7 +1619,20 @@
     "notSentYet": "Not sent yet",
     "notSentYetOn": "Not sent yet · {board}",
     "descriptionNoBoard": "Shows on the board when you choose Show now. Nothing reaches the board before that.",
-    "toastSentNoBoard": "On the board now"
+    "toastSentNoBoard": "On the board now",
+    "lineTooLong": "Line {line} is wider than this board ({width} tiles), so its end would be cut off.",
+    "fitUnchecked": "The hub did not say whether this fits the board, so Show now waits. Edit the message to check again.",
+    "toastAccepted": "Sent to {board}. It shows once the display updates.",
+    "toastAcceptedNoBoard": "Sent. It shows once the board updates.",
+    "holdLiteralTemplate": "Hold keeps the text exactly as typed: template parts in braces (variables, formulas, formatting) would show as written, not as the preview shows them. Use Show now, or remove them.",
+    "lineDoesNotFit": "Line {line} does not fit on this board, so part of it would not show.",
+    "targetMissing": "The display you chose is no longer available. Choose where to show it.",
+    "targetsLoading": "Loading your displays… Show now waits until it knows where to show this.",
+    "previewFailed": "The preview could not be drawn, so Show now cannot check that the message fits. Try again.",
+    "discardTitle": "Discard this message?",
+    "discardDescription": "It has not been shown or saved.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Cannot reach the app. Check your network or that FiestaBoard is running.",
