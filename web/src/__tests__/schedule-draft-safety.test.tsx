@@ -1106,3 +1106,38 @@ describe("Schedule 4dc87c01 review: no write before the displays resolve", () =>
     }
   });
 });
+
+// Review of 0f7871cb: an existing entry opened before the displays resolved
+// is the default display's entry, not the remembered selection's.
+describe("Schedule 0f7871cb review: an early existing entry keeps its own display", () => {
+  it("refuses to save a default-list entry under a remembered secondary that resolves later", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [];
+    board.currentBoardId = "";
+    board.currentBoard = undefined as never;
+    const legacy = { ...weekdays, board_id: undefined };
+    schedules = [monday, legacy];
+    try {
+      const router = renderSchedule();
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
+      // Kitchen is the primary (the default list's display); Den was remembered.
+      board.boards = [
+        { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+        { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+      ];
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?resolved=den");
+      });
+      const sheetNow = await screen.findByRole("dialog", { name: "Edit Schedule" });
+      fireEvent.click(within(sheetNow).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

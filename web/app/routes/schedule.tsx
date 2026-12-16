@@ -247,10 +247,12 @@ export default function SchedulePage() {
   };
   const currentBoardNameRef = useRef(currentBoard?.name);
   const pendingDeletesRef = useRef(pendingDeletes);
+  const editingScheduleRef = useRef(editingSchedule);
   const tRef = useRef(t);
   useEffect(() => {
     effectiveBoardIdRef.current = effectiveBoardId;
     primaryIdRef.current = boards[0]?.id;
+    editingScheduleRef.current = editingSchedule;
     // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
     // the AI drawer) belongs to the display selected when it opened: bound
     // here once the displays are known (no switch is possible before then).
@@ -258,11 +260,17 @@ export default function SchedulePage() {
     // the display then selected (a remembered secondary included), pinned to
     // that id — never "whichever is primary later" (reviews of 599ca548/4dc87c01).
     if (boards.length > 0) {
-      for (const owner of [openedOnBoard, deleteFrom]) {
-        if (owner.current.id === UNBOUND_OWNER || owner.current.id === PRIMARY_OWNER) {
-          owner.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
-        }
+      const named = (id: string) => ({ id, name: boards.find((entry) => entry.id === id)?.name });
+      const unbound = (id: string | undefined) => id === UNBOUND_OWNER || id === PRIMARY_OWNER;
+      // An existing entry came from the unscoped (default display's) list: it
+      // is that display's (or its own board_id's), never the remembered
+      // selection's (review of 0f7871cb). Likewise a delete confirmation.
+      if (unbound(openedOnBoard.current.id)) {
+        openedOnBoard.current = editingIdRef.current
+          ? named(editingScheduleRef.current?.board_id || boards[0].id)
+          : { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
       }
+      if (unbound(deleteFrom.current.id)) deleteFrom.current = named(boards[0].id);
     }
     currentBoardNameRef.current = currentBoard?.name;
     pendingDeletesRef.current = pendingDeletes;
