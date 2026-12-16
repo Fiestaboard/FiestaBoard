@@ -1264,3 +1264,32 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
     }
   });
 });
+
+// Review of 5c76c02e (P1): a cached default-slot row opened after the
+// primary changed is the new primary's, not the selected display's.
+describe("Schedule 5c76c02e review: a cached default-slot row opened after the primary changed", () => {
+  it("refuses to save it while another display than the primary is selected", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      // Den becomes the primary; Kitchen stays selected; the cached list is unchanged.
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=3");
+      });
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Den")));
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

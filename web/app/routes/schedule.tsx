@@ -638,6 +638,15 @@ export default function SchedulePage() {
       throw new Error(message);
     }
     const primaryNow = boards[0]?.id;
+    // A default-slot entry (no board_id) is the primary's: with several
+    // displays it is written only while the primary is the selected one,
+    // however it was opened (review of 5c76c02e: a cached row opened after
+    // the primary changed).
+    if (editingSchedule && !editingSchedule.board_id && boards.length > 1 && effectiveBoardId !== primaryNow) {
+      const message = t("entryOtherDisplay", { display: boards[0]?.name ?? "" });
+      toast.error(message);
+      throw new Error(message);
+    }
     if (editingSchedule && !editingSchedule.board_id && openedPrimary.current && openedPrimary.current !== primaryNow) {
       const message = t("entryOtherDisplay", {
         display: boards.find((entry) => entry.id === openedPrimary.current)?.name ?? openedOnBoard.current.name ?? "",
