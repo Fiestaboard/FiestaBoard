@@ -986,6 +986,7 @@
     "unsavedBadge": "Non salvato",
     "signInChangedWhileSaving": "Le impostazioni sono cambiate durante il salvataggio. Salvale, poi accedi di nuovo.",
     "saveInProgress": "Queste impostazioni sono ancora in salvataggio. Attendi che finisca, poi accedi.",
+    "remoteConflict": "Modificato sull’hub mentre modificavi: {fields}. Salva mantiene ciò che hai scritto.",
     "searchAvailablePlaceholder": "Cerca plugin disponibili...",
     "cardViewAriaLabel": "Vista a schede",
     "listViewAriaLabel": "Vista a elenco",

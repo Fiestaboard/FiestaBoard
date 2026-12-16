@@ -986,6 +986,7 @@
     "unsavedBadge": "Osparat",
     "signInChangedWhileSaving": "Inställningarna ändrades medan de sparades. Spara dem och logga sedan in igen.",
     "saveInProgress": "Inställningarna sparas fortfarande. Vänta tills det är klart och logga sedan in.",
+    "remoteConflict": "Ändrat på hubben medan du redigerade: {fields}. Spara behåller det du skrev.",
     "searchAvailablePlaceholder": "Sök tillgängliga plugins...",
     "cardViewAriaLabel": "Kortvy",
     "listViewAriaLabel": "Listvy",

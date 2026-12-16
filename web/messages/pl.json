@@ -986,6 +986,7 @@
     "unsavedBadge": "Niezapisane",
     "signInChangedWhileSaving": "Ustawienia zmieniły się podczas zapisywania. Zapisz je, a potem zaloguj się ponownie.",
     "saveInProgress": "Te ustawienia wciąż są zapisywane. Poczekaj na koniec, a potem się zaloguj.",
+    "remoteConflict": "Zmienione na hubie podczas edycji: {fields}. Zapisanie zachowa to, co wpisano.",
     "searchAvailablePlaceholder": "Szukaj dostępnych wtyczek...",
     "cardViewAriaLabel": "Widok kart",
     "listViewAriaLabel": "Widok listy",

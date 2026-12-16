@@ -986,6 +986,7 @@
     "unsavedBadge": "Sin guardar",
     "signInChangedWhileSaving": "La configuración cambió mientras se guardaba. Guárdala y vuelve a iniciar sesión.",
     "saveInProgress": "Todavía se está guardando esta configuración. Espera a que termine y luego inicia sesión.",
+    "remoteConflict": "Cambió en el hub mientras editabas: {fields}. Guardar conserva lo que escribiste.",
     "searchAvailablePlaceholder": "Buscar plugins disponibles...",
     "cardViewAriaLabel": "Vista de tarjetas",
     "listViewAriaLabel": "Vista de lista",

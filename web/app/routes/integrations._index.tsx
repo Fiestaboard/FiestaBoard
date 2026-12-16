@@ -1265,24 +1265,55 @@ export function InstalledPluginRow({
   // Done during render rather than in an effect, so the config dialog's fields
   // are populated in its first commit instead of flashing empty
   // (react-hooks/set-state-in-effect, issue #1568).
-  if (useDepsChanged([pluginDetails]) && pluginDetails) {
+  const loadedConfig = (details: NonNullable<typeof pluginDetails>) => {
     const defaults: Record<string, unknown> = {};
     for (const [key, prop] of Object.entries(settingsSchema.properties)) {
       if (prop && prop.default !== undefined) {
         defaults[key] = prop.default;
       }
     }
-    const loaded = { ...defaults, ...(pluginDetails.config ?? {}) };
-    // A refetch (after a save, say) replaces the form only when nothing in it
-    // is unsaved: an edit made while a save was in flight survives it. A pane
-    // draft kept while this row was unmounted comes back as it was.
+    return { ...defaults, ...(details.config ?? {}) };
+  };
+  // Fields the hub changed under a field this form also changed, since the
+  // last read (shown before Save; the draft is kept).
+  const [remoteConflicts, setRemoteConflicts] = useState<string[]>([]);
+  if (useDepsChanged([pluginDetails]) && pluginDetails) {
+    const loaded = loadedConfig(pluginDetails);
     if (JSON.stringify(configValues) === JSON.stringify(savedValues)) {
+      // Clean: show what is stored (or a pane draft kept while unmounted).
       setConfigValues(pane?.drafts.current.get(plugin.id) ?? loaded);
+      setRemoteConflicts([]);
+    } else {
+      // Dirty: rebase. A field this form did not touch takes the hub's value;
+      // a field it changed keeps the draft — and if the hub changed that same
+      // field too, it is a conflict said before Save (24a5fd1 review). A change
+      // made elsewhere after this read cannot be seen: plugin config has no
+      // revision to check (documented residual).
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const keys = new globalThis.Set([...Object.keys(loaded), ...Object.keys(savedValues), ...Object.keys(configValues)]);
+      const rebased: Record<string, unknown> = { ...configValues };
+      const conflicts: string[] = [];
+      for (const key of keys) {
+        if (same(configValues[key], savedValues[key])) rebased[key] = loaded[key];
+        else if (!same(loaded[key], savedValues[key]) && !same(loaded[key], configValues[key])) conflicts.push(key);
+      }
+      setConfigValues(rebased);
+      setRemoteConflicts(conflicts);
     }
-    // Every read is the baseline (a newer one from another client included);
-    // a save writes the hub's own answer into this cache, so no mount ever
-    // compares against a pre-save read (re-review of 7fdc7e736, 2026-12-16).
     setSavedValues(loaded);
+  }
+  // A save of this plugin ran in another mount while this row was locked:
+  // nothing here could change meanwhile, so the hub's answer replaces the
+  // form outright (no submitted value, raw secret included, survives here).
+  const [lastSavingElsewhere, setLastSavingElsewhere] = useState(savingElsewhere);
+  if (lastSavingElsewhere !== savingElsewhere) {
+    setLastSavingElsewhere(savingElsewhere);
+    if (lastSavingElsewhere && !savingElsewhere && pluginDetails) {
+      const loaded = loadedConfig(pluginDetails);
+      setConfigValues(loaded);
+      setSavedValues(loaded);
+      setRemoteConflicts([]);
+    }
   }
   const isDirty = JSON.stringify(configValues) !== JSON.stringify(savedValues);
   // The list keeps (and guards) a pane draft, even one in a plugin switched
@@ -1374,6 +1405,8 @@ export function InstalledPluginRow({
     : undefined;
 
   const handleSaveConfig = async () => {
+    // Never a blind replacement: Save needs the plugin's settings as stored.
+    if (!pluginDetails) return;
     const submitted = configValues;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
@@ -1909,6 +1942,13 @@ export function InstalledPluginRow({
               </Button>
             )}
             {/* Says the form has edits Save would write (polite, once). */}
+            {remoteConflicts.length > 0 && (
+              <Text size="sm" tone="warning" role="alert" className="self-center">
+                {t("remoteConflict", {
+                  fields: remoteConflicts.map((key) => formSchema.properties[key]?.title ?? key).join(", "),
+                })}
+              </Text>
+            )}
             <Text as="span" size="sm" tone="muted" role="status" className="self-center">
               {isDirty && !isSaving ? t("unsavedChanges") : ""}
             </Text>
@@ -1929,7 +1969,7 @@ export function InstalledPluginRow({
             >
               {tCommon("cancel")}
             </Button>
-            <Button onClick={handleSaveConfig} disabled={formLocked || isLoadingDetails}>
+            <Button onClick={handleSaveConfig} disabled={formLocked || isLoadingDetails || !pluginDetails}>
               {isSaving ? tCommon("saving") : t("saveChanges")}
             </Button>
           </Flex>
