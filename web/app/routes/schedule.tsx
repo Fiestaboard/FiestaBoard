@@ -218,6 +218,15 @@ export default function SchedulePage() {
     id: UNBOUND_OWNER,
     name: undefined,
   });
+  /**
+   * The primary when the form / delete confirmation opened. An entry with no
+   * board_id is the default slot's, i.e. the primary's: if the primary changes
+   * it is no longer the selected display's entry (P1 reviews of 84f6e6de /
+   * 945a861b). Residual: a change the client never sees needs a server-side
+   * ownership + revision check.
+   */
+  const openedPrimary = useRef<string | undefined>(undefined);
+  const deletePrimary = useRef<{ primary: string | undefined; slot: boolean }>({ primary: undefined, slot: false });
   /** The display a delete confirmation was asked on (workspace or sheet). */
   const deleteFrom = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
   /** Entries with a delete in flight: locked, and not reopened until it answers. */
@@ -271,6 +280,8 @@ export default function SchedulePage() {
           : { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
       }
       if (unbound(deleteFrom.current.id)) deleteFrom.current = named(boards[0].id);
+      if (openedPrimary.current === undefined) openedPrimary.current = boards[0].id;
+      if (deletePrimary.current.primary === undefined) deletePrimary.current.primary = boards[0].id;
     }
     currentBoardNameRef.current = currentBoard?.name;
     pendingDeletesRef.current = pendingDeletes;
@@ -293,6 +304,7 @@ export default function SchedulePage() {
       toast.error(tRef.current("entryBeingDeleted"));
       return;
     }
+    openedPrimary.current = primaryIdRef.current;
     openedOnBoard.current = {
       id: ownerOf(effectiveBoardIdRef.current, primaryIdRef.current),
       name: currentBoardNameRef.current,
@@ -625,6 +637,23 @@ export default function SchedulePage() {
       toast.error(message);
       throw new Error(message);
     }
+    const primaryNow = boards[0]?.id;
+    // A default-slot entry (no board_id) is the primary's: with several
+    // displays it is written only while the primary is the selected one,
+    // however it was opened (review of 5c76c02e: a cached row opened after
+    // the primary changed).
+    if (editingSchedule && !editingSchedule.board_id && boards.length > 1 && effectiveBoardId !== primaryNow) {
+      const message = t("entryOtherDisplay", { display: boards[0]?.name ?? "" });
+      toast.error(message);
+      throw new Error(message);
+    }
+    if (editingSchedule && !editingSchedule.board_id && openedPrimary.current && openedPrimary.current !== primaryNow) {
+      const message = t("entryOtherDisplay", {
+        display: boards.find((entry) => entry.id === openedPrimary.current)?.name ?? openedOnBoard.current.name ?? "",
+      });
+      toast.error(message);
+      throw new Error(message);
+    }
     if (
       (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) ||
       (openedOnBoard.current.id !== UNBOUND_OWNER &&
@@ -702,6 +731,7 @@ export default function SchedulePage() {
       const schedule = schedulesData?.schedules.find((entry) => entry.id === id);
       deleteRevision.current = schedule?.edit_protocol === "schedule-revision-v1" ? schedule.revision : undefined;
       deleteFrom.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
+      deletePrimary.current = { primary: boards[0]?.id, slot: !schedule?.board_id };
       setDeleteScheduleId(id);
     },
     [schedulesData, effectiveBoardId, boards, currentBoard?.name],
@@ -1176,6 +1206,7 @@ export default function SchedulePage() {
                         editingSchedule.edit_protocol === "schedule-revision-v1" ? editingSchedule.revision : undefined;
                       // The sheet's entry belongs to the display it was opened on.
                       deleteFrom.current = { ...openedOnBoard.current };
+                      deletePrimary.current = { primary: openedPrimary.current, slot: !editingSchedule.board_id };
                       setDeleteScheduleId(editingSchedule.id);
                     }
                   : undefined
@@ -1263,6 +1294,19 @@ export default function SchedulePage() {
                 // Every confirmation carries the display it was asked on.
                 if (!sameOwner(deleteFrom.current.id, ownerOf(effectiveBoardId, boards[0]?.id))) {
                   toast.error(t("entryOtherDisplay", { display: deleteFrom.current.name ?? "" }));
+                  return;
+                }
+                // A default-slot entry follows the primary: refused once it changed.
+                if (
+                  deletePrimary.current.slot &&
+                  deletePrimary.current.primary &&
+                  deletePrimary.current.primary !== boards[0]?.id
+                ) {
+                  toast.error(
+                    t("entryOtherDisplay", {
+                      display: boards.find((entry) => entry.id === deletePrimary.current.primary)?.name ?? "",
+                    }),
+                  );
                   return;
                 }
                 // One delete per entry at a time.

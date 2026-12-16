@@ -1189,3 +1189,107 @@ describe("Schedule 0f7871cb review: board-level settings wait for the displays",
     }
   });
 });
+
+// Reviews of 84f6e6de/945a861b (P1) + feasibility report: an entry with no
+// board_id is the primary's (the default slot). When the primary changes
+// while it is open, it is no longer the selected display's: refuse.
+describe("Schedule 945a861b review: a default-slot entry and a primary change", () => {
+  it("refuses to save a default-slot entry after the primary changed under it, though the selection did not", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      const router = renderSchedule();
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
+      // Den becomes the primary; Kitchen stays selected.
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=1");
+      });
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalled());
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+
+  it("refuses to delete a default-slot entry after the primary changed under it", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      const router = renderSchedule();
+      await openEntry(/Afternoon page/);
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=2");
+      });
+      const dialog = await screen.findByRole("dialog", { name: "Edit Schedule" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+      fireEvent.click(
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      );
+      await waitFor(() => expect(toasts.error).toHaveBeenCalled());
+      expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+
+  it("still saves a default-slot entry while the primary is unchanged (control)", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      renderSchedule();
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1));
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});
+
+// Review of 5c76c02e (P1): a cached default-slot row opened after the
+// primary changed is the new primary's, not the selected display's.
+describe("Schedule 5c76c02e review: a cached default-slot row opened after the primary changed", () => {
+  it("refuses to save it while another display than the primary is selected", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      // Den becomes the primary; Kitchen stays selected; the cached list is unchanged.
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=3");
+      });
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Save/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Den")));
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});
