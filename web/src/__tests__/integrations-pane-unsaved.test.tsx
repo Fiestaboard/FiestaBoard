@@ -1424,3 +1424,197 @@ describe("Integrations: a late location answer never reverts newer edits", () =>
     expect(patches).toEqual([{ config: { event_name: "Draft test" } }]);
   });
 });
+
+// 3bdbb62c / a64004fd / 993ffc8f reviews (P1): Save re-reads what is stored
+// first, so a change made elsewhere since this form's read is not overwritten.
+describe("Integrations: Save never overwrites a change made elsewhere since the form's read", () => {
+  const twoFields = {
+    event_name: { type: "string", title: "Event Name" },
+    units: { type: "string", title: "Units" },
+  };
+  function serveTwoFields() {
+    countdownStored = { event_name: "Launch", units: "days" };
+    const patches: Array<{ config: Record<string, unknown> }> = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, twoFields)),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        countdownStored = { ...body.config };
+        return detail(countdown, countdownStored, twoFields);
+      }),
+    );
+    return patches;
+  }
+
+  it("keeps another client's change to a field this form did not touch", async () => {
+    const patches = serveTwoFields();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    countdownStored = { ...countdownStored, units: "weeks" }; // changed elsewhere, unseen here
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toEqual({ config: { event_name: "Draft test", units: "weeks" } });
+    expect(countdownStored).toEqual({ event_name: "Draft test", units: "weeks" });
+  });
+
+  it("stops and says so when another client changed the same field, then saves on a second, informed Save", async () => {
+    const patches = serveTwoFields();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    countdownStored = { ...countdownStored, event_name: "Remote" }; // same field, elsewhere
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(patches).toHaveLength(0);
+    expect(await screen.findByText(/changed elsewhere|Event Name/, { selector: "[role=alert] *, [role=alert]" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    // Informed: Save again keeps the user's value.
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toEqual({ config: { event_name: "Draft test", units: "days" } });
+  });
+});
+
+// Review of 317743ff (P1): the pre-save read must hold after a failed PATCH,
+// across a remount, and for the sign-in's own save.
+describe("Integrations 317743ff review: the baseline survives failure, remount and sign-in", () => {
+  const twoFields = {
+    event_name: { type: "string", title: "Event Name" },
+    units: { type: "string", title: "Units" },
+  };
+  function serve(failFirst = false) {
+    countdownStored = { event_name: "Launch", units: "days" };
+    const patches: Array<{ config: Record<string, unknown> }> = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, twoFields)),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        if (failFirst && patches.length === 1) return HttpResponse.json({ detail: "disk full" }, { status: 500 });
+        countdownStored = { ...body.config };
+        return detail(countdown, countdownStored, twoFields);
+      }),
+    );
+    return patches;
+  }
+
+  it("after a failed save, a retry does not resend a remote value the hub has since changed back", async () => {
+    const patches = serve(true);
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    countdownStored = { ...countdownStored, units: "weeks" };
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1)); // fails
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    countdownStored = { ...countdownStored, units: "days" }; // changed back elsewhere
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(2));
+    expect(patches[1]).toEqual({ config: { event_name: "Draft test", units: "days" } });
+  });
+
+  it("a draft kept while its row was hidden does not overwrite a field changed elsewhere meanwhile", async () => {
+    const patches = serve();
+    const user = userEvent.setup();
+    const router = renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    const units = await screen.findByRole("textbox", { name: "Units" });
+    await user.clear(units);
+    await user.type(units, "hours");
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    await user.type(search, "Date");
+    await waitFor(() =>
+      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+    );
+    countdownStored = { ...countdownStored, event_name: "Remote" };
+    await act(async () => {
+      // Evicted: the remounted row's first read is the newer one (the review's sequence).
+      router.queryClient.removeQueries({ queryKey: ["plugin", "countdown"] });
+    });
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Units" })).toHaveValue("hours"));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toEqual({ config: { event_name: "Remote", units: "hours" } });
+  });
+
+  function musicFixture() {
+    const music = {
+      ...base,
+      id: "music",
+      name: "Music",
+      base_plugin_id: "music",
+      configured: false,
+      source: { source_type: "registry" },
+    };
+    const props = { client_id: { type: "string", title: "Client ID" }, region: { type: "string", title: "Region" } };
+    const state = { stored: { client_id: "", region: "us" } as Record<string, unknown>, patches: [] as unknown[], authorize: 0 };
+    vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
+    server.use(
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true }),
+      ),
+      http.get("/api/v1/plugins/music", () => detail(music as typeof countdown, { ...state.stored }, props)),
+      http.patch("/api/v1/plugins/music", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        state.patches.push(body);
+        state.stored = { ...body.config };
+        return detail(music as typeof countdown, state.stored, props);
+      }),
+      http.post("/api/oauth/connections/music/authorize", () => {
+        state.authorize += 1;
+        return HttpResponse.json({ flow: "relay", authorization_url: "https://accounts.example.com/a", device: null });
+      }),
+      http.get("/api/oauth/connections", () =>
+        HttpResponse.json({
+          connections: [
+            {
+              id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music",
+              provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true,
+              shared_app: false, client_id_setting: "client_id", client_secret_setting: null,
+              app_setup_url: "", status: "disconnected", scopes: [], expires_at: null,
+              connected_at: null, device: null,
+            },
+          ],
+          redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",
+        }),
+      ),
+    );
+    return state;
+  }
+
+  it("the sign-in's save keeps a sibling setting changed elsewhere (mocked OAuth, no grant)", async () => {
+    const state = musicFixture();
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    await user.type(await screen.findByLabelText("Client ID"), "app-A");
+    state.stored = { ...state.stored, region: "eu" }; // elsewhere
+    await user.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    await waitFor(() => expect(state.patches).toHaveLength(1));
+    expect(state.patches[0]).toEqual({ config: { client_id: "app-A", region: "eu" } });
+  });
+
+  it("the sign-in stops before saving or authorizing when its app field changed elsewhere (mocked OAuth)", async () => {
+    const state = musicFixture();
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    await user.type(await screen.findByLabelText("Client ID"), "app-A");
+    state.stored = { ...state.stored, client_id: "app-Z" }; // same field, elsewhere
+    await user.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(state.patches).toHaveLength(0);
+    expect(state.authorize).toBe(0);
+  });
+});

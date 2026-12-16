@@ -1117,10 +1117,30 @@ function SortHeaderButton({
  * review). Deleted when a remounted row takes it, or when a new save starts.
  */
 type SaveOutcome = { ok: boolean };
+/**
+ * Rebase a draft made against `base` onto `fresh` (what is stored now): a
+ * field the draft did not change takes the fresh value; a field it changed
+ * keeps the draft, and is a conflict if `fresh` changed it too. Used on every
+ * read, before every save (Save and sign-in) and when a hidden draft comes
+ * back (review of 317743ff).
+ */
+function rebaseDraft(draft: Record<string, unknown>, base: Record<string, unknown>, fresh: Record<string, unknown>) {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const keys = new globalThis.Set([...Object.keys(fresh), ...Object.keys(base), ...Object.keys(draft)]);
+  const rebased: Record<string, unknown> = { ...draft };
+  const conflicts: string[] = [];
+  for (const key of keys) {
+    if (same(draft[key], base[key])) rebased[key] = fresh[key];
+    else if (!same(fresh[key], base[key]) && !same(fresh[key], draft[key])) conflicts.push(key);
+  }
+  return { rebased, conflicts };
+}
 const PaneDrafts = createContext<{
   drafts: RefObject<Map<string, Record<string, unknown>>>;
+  /** The read each kept draft was made against, so it can be rebased when it comes back. */
+  bases: RefObject<Map<string, Record<string, unknown>>>;
   dirty: ReadonlySet<string>;
-  report: (pluginId: string, draft: Record<string, unknown> | null) => void;
+  report: (pluginId: string, draft: Record<string, unknown> | null, base?: Record<string, unknown>) => void;
   /**
    * A save of `submitted` completed: drop the plugin's draft only if it is
    * still exactly that. A newer draft (typed in a remounted row while the
@@ -1287,26 +1307,32 @@ export function InstalledPluginRow({
   // Fields the hub changed under a field this form also changed, since the
   // last read (shown before Save; the draft is kept).
   const [remoteConflicts, setRemoteConflicts] = useState<string[]>([]);
+  // A kept pane draft comes back only on this mount's first read (a remount);
+  // later reads never re-apply it over what this mount already holds.
+  const [firstRead, setFirstRead] = useState(true);
   if (useDepsChanged([pluginDetails]) && pluginDetails) {
+    if (firstRead) setFirstRead(false);
     const loaded = loadedConfig(pluginDetails);
     if (JSON.stringify(configValues) === JSON.stringify(savedValues)) {
-      // Clean: show what is stored (or a pane draft kept while unmounted).
-      setConfigValues(pane?.drafts.current.get(plugin.id) ?? loaded);
-      setRemoteConflicts([]);
+      // Clean: show what is stored, or a pane draft kept while unmounted —
+      // rebased from the read it was made against onto this one.
+      const kept = firstRead ? pane?.drafts.current.get(plugin.id) : undefined;
+      const keptBase = pane?.bases.current.get(plugin.id);
+      if (kept && keptBase) {
+        const { rebased, conflicts } = rebaseDraft(kept, keptBase, loaded);
+        setConfigValues(rebased);
+        setRemoteConflicts(conflicts);
+      } else {
+        setConfigValues(kept ?? loaded);
+        setRemoteConflicts([]);
+      }
     } else {
       // Dirty: rebase. A field this form did not touch takes the hub's value;
       // a field it changed keeps the draft — and if the hub changed that same
       // field too, it is a conflict said before Save (24a5fd1 review). A change
       // made elsewhere after this read cannot be seen: plugin config has no
       // revision to check (documented residual).
-      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-      const keys = new globalThis.Set([...Object.keys(loaded), ...Object.keys(savedValues), ...Object.keys(configValues)]);
-      const rebased: Record<string, unknown> = { ...configValues };
-      const conflicts: string[] = [];
-      for (const key of keys) {
-        if (same(configValues[key], savedValues[key])) rebased[key] = loaded[key];
-        else if (!same(loaded[key], savedValues[key]) && !same(loaded[key], configValues[key])) conflicts.push(key);
-      }
+      const { rebased, conflicts } = rebaseDraft(configValues, savedValues, loaded);
       setConfigValues(rebased);
       setRemoteConflicts(conflicts);
     }
@@ -1338,8 +1364,8 @@ export function InstalledPluginRow({
   // loaded, so a remount's empty first render never clears a kept draft.
   const detailsLoaded = pluginDetails != null;
   useEffect(() => {
-    if (pane && detailsLoaded) pane.report(plugin.id, isDirty ? configValues : null);
-  }, [pane, detailsLoaded, plugin.id, isDirty, configValues]);
+    if (pane && detailsLoaded) pane.report(plugin.id, isDirty ? configValues : null, savedValues);
+  }, [pane, detailsLoaded, plugin.id, isDirty, configValues, savedValues]);
 
   // An edit to a field the hub refused clears that field's message.
   const updateConfigValues = (next: Record<string, unknown>) => {
@@ -1388,16 +1414,37 @@ export function InstalledPluginRow({
     await queryClient.cancelQueries({ queryKey: ["plugin", plugin.id] });
     queryClient.setQueryData(["plugin", plugin.id], stored);
   };
+  /**
+   * Read what is stored now and rebase the draft on it before any save (Save
+   * and the sign-in's save). The fresh read becomes the baseline even if the
+   * PATCH then fails, so a retry never mistakes a remote value for an edit
+   * (review of 317743ff). Returns what to send, or null when a field changed
+   * both here and elsewhere (the save stops; the next one is informed).
+   * Residual: a write between this read and the PATCH is unseen (no config
+   * revision on the hub).
+   */
+  const preflight = async (draft: Record<string, unknown>) => {
+    const fresh = loadedConfig(await api.getPlugin(plugin.id));
+    const { rebased, conflicts } = rebaseDraft(draft, savedValues, fresh);
+    setSavedValues(fresh);
+    setConfigValues(rebased);
+    setRemoteConflicts(conflicts);
+    return conflicts.length > 0 ? null : rebased;
+  };
   const saveConfigForSignIn = async () => {
     // Never overlaps a Save of the same plugin (two writes could land out of order).
     if (formLocked) throw new Error(t("saveInProgress"));
     // No settings read, no write: a sign-in must not replace them blind.
     if (!pluginDetails) throw new Error(t("settingsNotLoaded"));
-    const submitted = configValues;
+    let submitted = configValues;
     let saveOk = false;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     try {
+      // Same preflight as Save: no sign-in over a change made elsewhere.
+      const ready = await preflight(submitted);
+      if (!ready) throw new Error(t("remoteConflict", { fields: "" }).trim());
+      submitted = ready;
       const stored = await api.updatePluginConfig(plugin.id, submitted);
       saveOk = true;
       await adoptStoredDetail(stored);
@@ -1428,13 +1475,23 @@ export function InstalledPluginRow({
   const handleSaveConfig = async () => {
     // Never a blind replacement: Save needs the plugin's settings as stored.
     if (!pluginDetails) return;
-    const submitted = configValues;
+    let submitted = configValues;
     let saveOk = false;
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     setFieldErrors({});
     setSaveError(null);
     try {
+      // Read what is stored now and rebase on it (P1 reviews of 3bdbb62c and
+      // later): a field this form did not touch takes the stored value, so a
+      // change made elsewhere since this form's read (a hidden draft, another
+      // client) is not overwritten; a field changed both here and there stops
+      // the save and says so — the next Save is an informed choice. Residual:
+      // a write landing between this read and the PATCH is still unseen (the
+      // hub has no config revision to check).
+      const ready = await preflight(submitted);
+      if (!ready) return;
+      submitted = ready;
       const stored = await api.updatePluginConfig(plugin.id, submitted);
       saveOk = true;
       // Saved what was sent. An edit made while it was in flight (a colour
@@ -2600,6 +2657,7 @@ export default function IntegrationsPage() {
   // Pane drafts by plugin id (see PaneDrafts).
   // globalThis: this module imports lucide's `Map` icon.
   const paneDraftMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
+  const paneBaseMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
   const [savingPlugins, setSavingPlugins] = useState<ReadonlySet<string>>(() => new globalThis.Set());
   const saveOutcomes = useRef(new globalThis.Map<string, SaveOutcome>());
   const setPaneSaving = useCallback((pluginId: string, saving: boolean, outcome?: SaveOutcome) => {
@@ -2619,10 +2677,13 @@ export default function IntegrationsPage() {
   // on screen meanwhile must not re-register its draft for a plugin that is
   // gone (independent review 2026-12-16).
   const removedPlugins = useRef(new globalThis.Set<string>());
-  const reportPaneDraft = useCallback((pluginId: string, draft: Record<string, unknown> | null) => {
+  const reportPaneDraft = useCallback(
+    (pluginId: string, draft: Record<string, unknown> | null, base?: Record<string, unknown>) => {
     if (draft && removedPlugins.current.has(pluginId)) return;
     if (draft) paneDraftMap.current.set(pluginId, draft);
     else paneDraftMap.current.delete(pluginId);
+    if (draft && base) paneBaseMap.current.set(pluginId, base);
+    else if (!draft) paneBaseMap.current.delete(pluginId);
     setDirtyPlugins((current) => {
       if (current.has(pluginId) === (draft != null)) return current;
       const next = new Set(current);
@@ -2648,6 +2709,7 @@ export default function IntegrationsPage() {
   const paneDrafts = useMemo(
     () => ({
       drafts: paneDraftMap,
+      bases: paneBaseMap,
       dirty: dirtyPlugins,
       report: reportPaneDraft,
       settle: settlePaneDraft,
