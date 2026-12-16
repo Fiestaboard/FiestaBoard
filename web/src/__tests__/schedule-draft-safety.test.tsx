@@ -956,3 +956,63 @@ describe("Schedule round 2 review: owners, staged opens, repairs, finished delet
     await act(async () => releaseList());
   });
 });
+
+// Independent review of e5792830 (preliminary): "Add to Schedule" from Pages
+// opens the form from URL prefill, outside openForm.
+describe("Schedule e5792830 review: a prefilled form belongs to the display it opened on", () => {
+  function renderAt(url: string) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter([{ path: "/schedule", element: <SchedulePage /> }], { initialEntries: [url] });
+    render(
+      <QueryClientProvider client={client}>
+        <ScheduleEditorBridgeProvider>
+          <RouterProvider router={router} />
+        </ScheduleEditorBridgeProvider>
+      </QueryClientProvider>,
+    );
+  }
+  const PREFILL = "/schedule?prefill_page_id=page-a&prefill_start=06:00&prefill_end=07:00&prefill_days=all";
+  function capturePosts() {
+    const posts: Array<{ board_id?: string }> = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push((await request.json()) as { board_id?: string });
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    return posts;
+  }
+  async function save() {
+    const form = await screen.findByRole("dialog", { name: /Schedule$/ });
+    await waitFor(() => expect(within(form).getByRole("button", { name: /^(Save|Create|Add)/ })).toBeEnabled());
+    fireEvent.click(within(form).getByRole("button", { name: /^(Save|Create|Add)/ }));
+  }
+
+  it("saves a prefilled new entry on a single display", async () => {
+    const posts = capturePosts();
+    renderAt(PREFILL);
+    await save();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(toasts.error).not.toHaveBeenCalled();
+  });
+
+  it("saves a prefilled new entry on the selected one of two displays", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    board.currentBoardId = "board-2";
+    board.currentBoard = board.boards[1];
+    try {
+      const posts = capturePosts();
+      renderAt(PREFILL);
+      await save();
+      await waitFor(() => expect(posts).toHaveLength(1));
+      expect(posts[0].board_id).toBe("board-2");
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

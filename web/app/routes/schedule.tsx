@@ -110,6 +110,8 @@ function scheduleWidth() {
 const SCHEDULE_VIEW_MODE_KEY = "schedule-view-mode";
 /** The owner of a form opened before any display loaded: the primary, by definition. */
 const PRIMARY_OWNER = "@primary";
+/** A form not yet bound to a display (opened before the displays loaded). */
+const UNBOUND_OWNER = "@unbound";
 
 /** Pre-fill for the entry form, from a calendar slot, the AI drawer, or the URL. */
 interface PrefillData {
@@ -212,7 +214,10 @@ export default function SchedulePage() {
   /** The AI walkthrough opened this form; it may close it without asking. */
   const bridgeOwned = useRef(false);
   /** The display the open form belongs to: never saved or deleted under another. */
-  const openedOnBoard = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
+  const openedOnBoard = useRef<{ id: string | undefined; name: string | undefined }>({
+    id: UNBOUND_OWNER,
+    name: undefined,
+  });
   /** The display a delete confirmation was asked on (workspace or sheet). */
   const deleteFrom = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
   /** Entries with a delete in flight: locked, and not reopened until it answers. */
@@ -246,6 +251,12 @@ export default function SchedulePage() {
   useEffect(() => {
     effectiveBoardIdRef.current = effectiveBoardId;
     primaryIdRef.current = boards[0]?.id;
+    // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
+    // the AI drawer) belongs to the display selected when it opened: bound
+    // here once the displays are known (no switch is possible before then).
+    if (openedOnBoard.current.id === UNBOUND_OWNER && boards.length > 0) {
+      openedOnBoard.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
+    }
     currentBoardNameRef.current = currentBoard?.name;
     pendingDeletesRef.current = pendingDeletes;
     tRef.current = t;
@@ -594,7 +605,8 @@ export default function SchedulePage() {
     // by another display, nor one opened before the display changed.
     if (
       (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) ||
-      !sameOwner(openedOnBoard.current.id, ownerOf(effectiveBoardId, boards[0]?.id))
+      (openedOnBoard.current.id !== UNBOUND_OWNER &&
+        !sameOwner(openedOnBoard.current.id, ownerOf(effectiveBoardId, boards[0]?.id)))
     ) {
       const message = t("entryOtherDisplay", { display: openedOnBoard.current.name ?? "" });
       toast.error(message);
