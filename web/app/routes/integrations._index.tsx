@@ -1124,12 +1124,7 @@ const PaneDrafts = createContext<{
   forget: (pluginId: string) => void;
   /** Plugins with a save in flight: their form stays read-only, even in a remounted row. */
   saving: ReadonlySet<string>;
-  /**
-   * What a completed save stored, per plugin, until a refreshed read replaces
-   * it: a remounted row compares against this, not its stale pre-save read.
-   */
-  baselines: RefObject<Map<string, Record<string, unknown>>>;
-  baselineVersion: number;
+
   setSaving: (pluginId: string, saving: boolean) => void;
 } | null>(null);
 
@@ -1284,18 +1279,10 @@ export function InstalledPluginRow({
     if (JSON.stringify(configValues) === JSON.stringify(savedValues)) {
       setConfigValues(pane?.drafts.current.get(plugin.id) ?? loaded);
     }
-    // A read made after the save supersedes the recorded baseline; one made
-    // before it (still cached) does not.
-    const recorded = pane?.baselines.current.get(plugin.id);
-    if (recorded && JSON.stringify(recorded) === JSON.stringify(loaded)) pane?.baselines.current.delete(plugin.id);
-    setSavedValues(recorded ?? loaded);
-  }
-  // A save of this plugin completed (perhaps in an earlier mount of this row):
-  // what it stored is the baseline now, before the refreshed read arrives
-  // (follow-up review 2026-12-16: typing the old value back must stay a draft).
-  if (useDepsChanged([pane?.baselineVersion]) && pane?.baselines.current.has(plugin.id)) {
-    const stored = pane.baselines.current.get(plugin.id)!;
-    if (JSON.stringify(stored) !== JSON.stringify(savedValues)) setSavedValues(stored);
+    // Every read is the baseline (a newer one from another client included);
+    // a save writes the hub's own answer into this cache, so no mount ever
+    // compares against a pre-save read (re-review of 7fdc7e736, 2026-12-16).
+    setSavedValues(loaded);
   }
   const isDirty = JSON.stringify(configValues) !== JSON.stringify(savedValues);
   // The list keeps (and guards) a pane draft, even one in a plugin switched
@@ -1346,6 +1333,13 @@ export function InstalledPluginRow({
   // The guided setup's sign-in button saves first, so the Client ID just
   // typed is the one the sign-in uses. Unlike Save Changes it keeps the sheet
   // open and lets the caller report a failure.
+  // The PATCH answers the plugin's full detail as stored (secrets masked as
+  // `***`, src/v1/routes_plugins.py): it is this plugin's read now. A read
+  // started before the save is cancelled so it can never land after it.
+  const adoptStoredDetail = async (stored: Awaited<ReturnType<typeof api.updatePluginConfig>>) => {
+    await queryClient.cancelQueries({ queryKey: ["plugin", plugin.id] });
+    queryClient.setQueryData(["plugin", plugin.id], stored);
+  };
   const saveConfigForSignIn = async () => {
     // Never overlaps a Save of the same plugin (two writes could land out of order).
     if (formLocked) throw new Error(t("saveInProgress"));
@@ -1353,7 +1347,8 @@ export function InstalledPluginRow({
     setIsSaving(true);
     pane?.setSaving(plugin.id, true);
     try {
-      await api.updatePluginConfig(plugin.id, submitted);
+      const stored = await api.updatePluginConfig(plugin.id, submitted);
+      await adoptStoredDetail(stored);
     } finally {
       setIsSaving(false);
       pane?.setSaving(plugin.id, false);
@@ -1385,11 +1380,12 @@ export function InstalledPluginRow({
     setFieldErrors({});
     setSaveError(null);
     try {
-      await api.updatePluginConfig(plugin.id, submitted);
+      const stored = await api.updatePluginConfig(plugin.id, submitted);
       // Saved what was sent. An edit made while it was in flight (a colour
       // rule, an OAuth field) is still a draft: the form stays open and
       // guarded instead of closing past it.
       setSavedValues(submitted);
+      await adoptStoredDetail(stored);
       const newerEdits = JSON.stringify(latestValues.current) !== JSON.stringify(submitted);
       pane?.settle(plugin.id, submitted);
       // Leaving now must not ask about the edits just written.
@@ -2556,12 +2552,8 @@ export default function IntegrationsPage() {
       return next;
     });
   }, []);
-  const paneBaselines = useRef(new globalThis.Map<string, Record<string, unknown>>());
-  const [baselineVersion, setBaselineVersion] = useState(0);
   const settlePaneDraft = useCallback(
     (pluginId: string, submitted: Record<string, unknown>) => {
-      paneBaselines.current.set(pluginId, submitted);
-      setBaselineVersion((version) => version + 1);
       const stored = paneDraftMap.current.get(pluginId);
       if (!stored || JSON.stringify(stored) === JSON.stringify(submitted)) reportPaneDraft(pluginId, null);
     },
@@ -2583,10 +2575,8 @@ export default function IntegrationsPage() {
       forget: forgetPaneDraft,
       saving: savingPlugins,
       setSaving: setPaneSaving,
-      baselines: paneBaselines,
-      baselineVersion,
     }),
-    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft, savingPlugins, setPaneSaving, baselineVersion],
+    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft, savingPlugins, setPaneSaving],
   );
   const paneDirty = useCallback(() => paneDraftMap.current.size > 0, []);
   // A plugin that is gone leaves no draft behind to hold the guard; one whose

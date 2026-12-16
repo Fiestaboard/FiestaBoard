@@ -67,6 +67,13 @@ function detail(plugin: typeof countdown, config: Record<string, unknown>, prope
   });
 }
 
+
+/** The hub's PATCH answer: the plugin's full detail as stored (src/v1/routes_plugins.py update_plugin). */
+async function canonicalCountdown(request: Request) {
+  const body = (await request.clone().json()) as { config: Record<string, unknown> };
+  return detail(countdown, body.config, { event_name: { type: "string", title: "Event Name" } });
+}
+
 function renderList() {
   const router = createMemoryRouter(
     [
@@ -88,7 +95,7 @@ function renderList() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return router;
+  return Object.assign(router, { queryClient: client });
 }
 
 async function leaveForHome(router: ReturnType<typeof renderList>) {
@@ -191,7 +198,7 @@ describe("Integrations pane: unsaved settings", () => {
   });
 
   it("leaves without asking once the edit is saved", async () => {
-    server.use(http.patch("/api/v1/plugins/countdown", () => HttpResponse.json(countdown)));
+    server.use(http.patch("/api/v1/plugins/countdown", ({ request }) => canonicalCountdown(request)));
     const user = userEvent.setup();
     const router = renderList();
     await editEventName(user);
@@ -308,7 +315,7 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
       http.patch(`/api/v1/plugins/${id}`, async ({ request }) => {
         sent.push(await request.json());
         await new Promise<void>((resolve) => (release = resolve));
-        return HttpResponse.json(countdown);
+        return id === "countdown" ? detail(countdown, (sent.at(-1) as { config: Record<string, unknown> }).config, { event_name: { type: "string", title: "Event Name" } }) : HttpResponse.json(countdown);
       }),
     );
     return { sent, release: () => act(() => release!()) };
@@ -462,14 +469,18 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
 
 // Independent provisional review 2026-12-16 (P1 1–3): late completions.
 describe("Integrations: late saves and failed removals never cost a newer draft", () => {
-  function holdPatch(id: string, reply: Record<string, unknown>) {
+  /** `"canonical"`: answer as the hub does, the full detail of what was stored. */
+  function holdPatch(id: string, reply: Record<string, unknown> | "canonical") {
     const sent: unknown[] = [];
     let release: (() => void) | null = null;
     server.use(
       http.patch(`/api/v1/plugins/${id}`, async ({ request }) => {
-        sent.push(await request.json());
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        sent.push(body);
         await new Promise<void>((resolve) => (release = resolve));
-        return HttpResponse.json(reply);
+        return reply === "canonical"
+          ? detail(countdown, body.config, { event_name: { type: "string", title: "Event Name" } })
+          : HttpResponse.json(reply);
       }),
     );
     return { sent, release: () => act(() => release!()) };
@@ -485,7 +496,7 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
   // earlier save of the same plugin is in flight (no overlapping saves); a draft
   // typed once it is answered is kept and guarded while hidden.
   it("keeps a draft typed in a remounted row after an older save of the same plugin is answered", async () => {
-    const patch = holdPatch("countdown", countdown);
+    const patch = holdPatch("countdown", "canonical");
     const user = userEvent.setup();
     const router = renderList();
     await editEventName(user); // v1 "Draft test"
@@ -516,7 +527,7 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
   });
 
   it("does not close another plugin the reader moved to when an earlier save completes", async () => {
-    const patch = holdPatch("countdown", countdown);
+    const patch = holdPatch("countdown", "canonical");
     const user = userEvent.setup();
     renderList();
     await editEventName(user);
@@ -637,7 +648,7 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
   });
 
   it("keeps a remounted row read-only while an earlier save of the same plugin is in flight", async () => {
-    const patch = holdPatch("countdown", countdown);
+    const patch = holdPatch("countdown", "canonical");
     const user = userEvent.setup();
     renderList();
     await editEventName(user);
@@ -736,7 +747,8 @@ describe("Integrations: a completed save is the new baseline, and saves never ov
         const body = (await request.json()) as { config: { event_name: string } };
         await new Promise<void>((resolve) => (patchRelease = resolve));
         stored = body.config.event_name;
-        return HttpResponse.json(countdown);
+        // As the hub answers: the full detail as stored.
+        return detail(countdown, { event_name: stored }, { event_name: { type: "string", title: "Event Name" } });
       }),
       http.get("/api/v1/plugins/countdown", async () => {
         getCalls += 1;
@@ -818,5 +830,147 @@ describe("Integrations: a completed save is the new baseline, and saves never ov
     expect(patches).toHaveLength(1);
     expect(authorizeCalls).toBe(0);
     if (release) act(() => release!());
+  });
+});
+
+// Re-review of 7fdc7e736 (2026-12-16): the canonical save answer, not a stale cached read.
+describe("Integrations: after a save, every mount sees what the hub stored", () => {
+  const props = {
+    event_name: { type: "string", title: "Event Name" },
+    units: { type: "string", title: "Units" },
+    api_key: { type: "string", title: "API Key" },
+  };
+  /** A hub with one stored config; GETs after the first can be held; PATCH answers canonical detail. */
+  function hub(initial: Record<string, unknown>, mask: (config: Record<string, unknown>) => Record<string, unknown> = (c) => c) {
+    const state = {
+      stored: { ...initial },
+      gets: 0,
+      patches: [] as Record<string, unknown>[],
+      holdGets: false,
+      releaseGet: null as null | (() => void),
+      patchGate: null as null | Promise<void>,
+      /** Another client's write right after ours lands (before our next read). */
+      afterPatch: null as null | ((stored: Record<string, unknown>) => Record<string, unknown>),
+    };
+    server.use(
+      http.get("/api/v1/plugins/countdown", async () => {
+        state.gets += 1;
+        if (state.holdGets) await new Promise<void>((resolve) => (state.releaseGet = resolve));
+        return detail(countdown, mask(state.stored), props);
+      }),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        state.patches.push(body.config);
+        if (state.patchGate) await state.patchGate;
+        state.stored = { ...state.stored, ...body.config };
+        const answer = detail(countdown, mask(state.stored), props);
+        if (state.afterPatch) state.stored = state.afterPatch(state.stored);
+        return answer;
+      }),
+    );
+    return state;
+  }
+  const list = () => within(screen.getByRole("list", { name: "Installed" }));
+  const unloadPrevented = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("shows no false draft when a row stays hidden through the save and reopens before the refresh", async () => {
+    const h = hub({ event_name: "Launch", units: "days" });
+    let release!: () => void;
+    h.patchGate = new Promise((resolve) => (release = resolve));
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user); // Draft test
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(h.patches).toHaveLength(1));
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    await user.type(search, "Date");
+    await waitFor(() => expect(list().queryByRole("button", { name: /Countdown/ })).toBeNull());
+    h.holdGets = true; // the refresh after the save is slow
+    await act(async () => release());
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    // Before the refresh: the stored value, clean.
+    expect(await screen.findByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(unloadPrevented()).toBe(false);
+    if (h.releaseGet) await act(async () => h.releaseGet!());
+    h.holdGets = false;
+    // After it: still the stored value, still clean.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(unloadPrevented()).toBe(false);
+    // An unrelated edit saves only what is on screen: the stored name, not the old one.
+    await user.clear(screen.getByRole("textbox", { name: "Units" }));
+    await user.type(screen.getByRole("textbox", { name: "Units" }), "hours");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(h.patches).toHaveLength(2));
+    expect(h.patches[1]).toMatchObject({ event_name: "Draft test", units: "hours" });
+    await leaveForHome(router);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+
+  it("after our save, takes another client's newer value as clean, and keeps the old value typed over it as a draft", async () => {
+    const h = hub({ event_name: "Launch", units: "days" });
+    h.afterPatch = (stored) => ({ ...stored, event_name: "Remote" });
+    const user = userEvent.setup();
+    renderList();
+    await editEventName(user); // Draft test
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    // The refresh after the save brings the other client's value: shown, and clean.
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Remote"));
+    expect(h.stored.event_name).toBe("Remote");
+    expect(unloadPrevented()).toBe(false);
+    // Our own earlier value is now a real change against what is stored.
+    await user.clear(screen.getByRole("textbox", { name: "Event Name" }));
+    await user.type(screen.getByRole("textbox", { name: "Event Name" }), "Draft test");
+    expect(unloadPrevented()).toBe(true);
+  });
+
+  it("never lets a read started before the save overwrite what the save stored", async () => {
+    const h = hub({ event_name: "Launch", units: "days" });
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user); // Draft test
+    // A refresh starts before the save and is slow.
+    h.holdGets = true;
+    void router.queryClient.invalidateQueries({ queryKey: ["plugin", "countdown"] });
+    await waitFor(() => expect(h.releaseGet).not.toBeNull());
+    const staleRelease = h.releaseGet!;
+    h.holdGets = false;
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(h.stored.event_name).toBe("Draft test");
+    await act(async () => staleRelease()); // the old read lands late
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it("is clean after saving a field the hub masks, and Cancel shows the masked value (not the typed secret)", async () => {
+    const mask = (config: Record<string, unknown>) => ({ ...config, api_key: config.api_key ? "***" : "" });
+    const h = hub({ event_name: "Launch", units: "days", api_key: "" }, mask);
+    const user = userEvent.setup();
+    renderList();
+    const key = await screen.findByRole("textbox", { name: "API Key" });
+    await user.type(key, "test_secret_123");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    const { toast } = await import("sonner");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(h.patches[0]).toMatchObject({ api_key: "test_secret_123" });
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    expect(await screen.findByRole("textbox", { name: "API Key" })).toHaveValue("***");
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(unloadPrevented()).toBe(false);
   });
 });
