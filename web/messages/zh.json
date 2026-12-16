@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "已保存，但与另一个条目重叠",
     "toastUpdateFailed": "更新日程失败",
     "entryOtherDisplay": "此条目是在 {display} 上打开的。请切换回 {display} 以保存或删除它。",
+    "displaysLoading": "你的显示屏仍在加载。请稍后再试。",
     "entryBeingDeleted": "此条目正在删除。",
     "discardDraftTitle": "放弃对此条目的更改？",
     "discardDraftDescription": "你对此条目的更改尚未保存。放弃后无法恢复。",

@@ -1061,3 +1061,48 @@ describe("Schedule e5792830 review: an early form's owner does not drift to a ne
     }
   });
 });
+
+// Review of 4dc87c01: nothing is written before the displays are known (an
+// unscoped write would land on the default display, whatever was selected).
+describe("Schedule 4dc87c01 review: no write before the displays resolve", () => {
+  it("refuses to save a new entry while no display is known, and saves it on the selected one once known", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [];
+    board.currentBoardId = "";
+    board.currentBoard = undefined as never;
+    const posts: Array<{ board_id?: string }> = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push((await request.json()) as { board_id?: string });
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringMatching(/displays/i)));
+      expect(posts).toHaveLength(0);
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+      // Recovery: the displays arrive with Den (a secondary) selected.
+      board.boards = [
+        { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+        { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+      ];
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?resolved=1");
+      });
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(posts).toHaveLength(1));
+      expect(posts[0].board_id).toBe("board-2");
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+});

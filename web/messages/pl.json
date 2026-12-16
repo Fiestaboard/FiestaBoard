@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "Zapisano, ale nakłada się na inny wpis",
     "toastUpdateFailed": "Nie udało się zaktualizować harmonogramu",
     "entryOtherDisplay": "Ten wpis otwarto na {display}. Wróć do {display}, aby go zapisać lub usunąć.",
+    "displaysLoading": "Wyświetlacze wciąż się wczytują. Spróbuj ponownie za chwilę.",
     "entryBeingDeleted": "Ten wpis jest usuwany.",
     "discardDraftTitle": "Odrzucić zmiany w tym wpisie?",
     "discardDraftDescription": "Zmiany w tym wpisie nie zostały zapisane. Odrzucenia nie można cofnąć.",

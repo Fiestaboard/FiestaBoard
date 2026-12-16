@@ -238,7 +238,7 @@ export default function SchedulePage() {
    * review: a single-board draft must stay savable when a second display
    * appears with the same one selected).
    */
-  const ownerOf = (scoped: string | undefined, primary: string | undefined) => scoped ?? primary ?? PRIMARY_OWNER;
+  const ownerOf = (scoped: string | undefined, primary: string | undefined) => scoped ?? primary ?? UNBOUND_OWNER;
   const primaryIdRef = useRef(boards[0]?.id);
   const sameOwner = (a: string | undefined, b: string | undefined) => {
     const primary = primaryIdRef.current;
@@ -254,15 +254,14 @@ export default function SchedulePage() {
     // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
     // the AI drawer) belongs to the display selected when it opened: bound
     // here once the displays are known (no switch is possible before then).
-    if (openedOnBoard.current.id === UNBOUND_OWNER && boards.length > 0) {
-      openedOnBoard.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
-    }
-    // "The primary" recorded before the displays resolved is pinned to the
-    // first primary seen, never reinterpreted against a later one (review of
-    // e5792830: a replaced primary must not inherit the draft or a delete).
+    // Same for anything opened before the displays were known: it belongs to
+    // the display then selected (a remembered secondary included), pinned to
+    // that id — never "whichever is primary later" (reviews of 599ca548/4dc87c01).
     if (boards.length > 0) {
       for (const owner of [openedOnBoard, deleteFrom]) {
-        if (owner.current.id === PRIMARY_OWNER) owner.current = { id: boards[0].id, name: boards[0].name };
+        if (owner.current.id === UNBOUND_OWNER || owner.current.id === PRIMARY_OWNER) {
+          owner.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
+        }
       }
     }
     currentBoardNameRef.current = currentBoard?.name;
@@ -611,6 +610,13 @@ export default function SchedulePage() {
     const generation = formGeneration.current;
     // An entry is never written under another display's name: not one owned
     // by another display, nor one opened before the display changed.
+    // Nothing is written before the displays are known: an unscoped write
+    // would land on the default display whatever is selected.
+    if (boards.length === 0) {
+      const message = t("displaysLoading");
+      toast.error(message);
+      throw new Error(message);
+    }
     if (
       (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) ||
       (openedOnBoard.current.id !== UNBOUND_OWNER &&
@@ -1239,6 +1245,10 @@ export default function SchedulePage() {
             <AlertDialogAction
               onClick={() => {
                 if (!deleteScheduleId) return;
+                if (boards.length === 0) {
+                  toast.error(t("displaysLoading"));
+                  return;
+                }
                 // Every confirmation carries the display it was asked on.
                 if (!sameOwner(deleteFrom.current.id, ownerOf(effectiveBoardId, boards[0]?.id))) {
                   toast.error(t("entryOtherDisplay", { display: deleteFrom.current.name ?? "" }));

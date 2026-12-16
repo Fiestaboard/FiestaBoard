@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "Salvo, mas sobrepõe outra entrada",
     "toastUpdateFailed": "Falha ao atualizar agenda",
     "entryOtherDisplay": "Esta entrada foi aberta em {display}. Volte a {display} para a guardar ou eliminar.",
+    "displaysLoading": "Os seus ecrãs ainda estão a carregar. Tente novamente daqui a pouco.",
     "entryBeingDeleted": "Esta entrada está a ser eliminada.",
     "discardDraftTitle": "Descartar as alterações desta entrada?",
     "discardDraftDescription": "Suas alterações nesta entrada não foram salvas. Descartá-las não pode ser desfeito.",
