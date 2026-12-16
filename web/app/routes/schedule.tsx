@@ -53,6 +53,7 @@ import { ScheduleEntryConflict, useOverlapText } from "@/components/schedule/sch
 import { ScheduleWorkspace } from "@/components/schedule/schedule-workspace";
 import { type ScheduleFormHandle, useScheduleEditorBridge } from "@/components/schedule-editor-bridge-context";
 import { FlatPage } from "@/components/section-shell";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import Link from "@/components/smart-link";
 import { useBelowRail } from "@/hooks/use-below-rail";
 import { queryKeys } from "@/hooks/use-board";
@@ -70,6 +71,7 @@ import {
   type ScheduleUpdate,
   type SilenceMode,
 } from "@/lib/api";
+import { ApiError } from "@/lib/api/core";
 import { extractTimeFromDate, getDayNameFromDate, type ResolvedSilenceSchedule } from "@/lib/schedule-calendar";
 import { orderScheduleDays } from "@/lib/schedule-overlap";
 import { scheduleTimezone } from "@/lib/schedule-timezone";
@@ -106,6 +108,10 @@ function scheduleWidth() {
 }
 
 const SCHEDULE_VIEW_MODE_KEY = "schedule-view-mode";
+/** The owner of a form opened before any display loaded: the primary, by definition. */
+const PRIMARY_OWNER = "@primary";
+/** A form not yet bound to a display (opened before the displays loaded). */
+const UNBOUND_OWNER = "@unbound";
 
 /** Pre-fill for the entry form, from a calendar slot, the AI drawer, or the URL. */
 interface PrefillData {
@@ -143,11 +149,15 @@ function readUrlPrefill(searchParams: URLSearchParams): PrefillData | null {
 }
 const NO_DEFAULT_PAGE = "__none__";
 
+/** What a drag or resize changes; a field left out is kept as stored. */
+type ScheduleTimeChange = { start_time?: string; end_time?: string | null };
+
 export default function SchedulePage() {
   const t = useTranslations("schedule");
   const tCommon = useTranslations("common");
   const tAgenda = useTranslations("schedule.agenda");
   const tDays = useTranslations("daySelector");
+  const tIntegrations = useTranslations("integrations");
   const belowRail = useBelowRail();
   const queryClient = useQueryClient();
 
@@ -177,12 +187,95 @@ export default function SchedulePage() {
   const [deleteScheduleId, setDeleteScheduleId] = useState<string | null>(null);
   const deleteRevision = useRef<string | undefined>(undefined);
 
+  // The open draft is protected: every way out of the sheet (X, Escape, an
+  // outside click, Cancel, another entry, the AI bridge, a route change, a
+  // reload) asks Keep editing / Discard while it differs from what it
+  // opened with. A clean draft closes at once.
+  const [draftDirty, setDraftDirty] = useState(false);
+  const draftDirtyRef = useRef(false);
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    draftDirtyRef.current = dirty;
+    setDraftDirty(dirty);
+  }, []);
+  /** What Discard goes on to do (close, or open another entry); null while nothing is asked. */
+  const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null);
+  const pendingDiscardRef = useRef(false);
+  const askDiscard = useCallback((next: () => void) => {
+    pendingDiscardRef.current = true;
+    setPendingDiscard(() => next);
+  }, []);
+  const settleDiscard = useCallback(() => {
+    pendingDiscardRef.current = false;
+    setPendingDiscard(null);
+  }, []);
+  /** Bumped per opened form: a save completes only the form it was sent from. */
+  const formGeneration = useRef(0);
+  const editingIdRef = useRef<string | null>(null);
+  /** The AI walkthrough opened this form; it may close it without asking. */
+  const bridgeOwned = useRef(false);
+  /** The display the open form belongs to: never saved or deleted under another. */
+  const openedOnBoard = useRef<{ id: string | undefined; name: string | undefined }>({
+    id: UNBOUND_OWNER,
+    name: undefined,
+  });
+  /** The display a delete confirmation was asked on (workspace or sheet). */
+  const deleteFrom = useRef<{ id: string | undefined; name: string | undefined }>({ id: undefined, name: undefined });
+  /** Entries with a delete in flight: locked, and not reopened until it answers. */
+  const [pendingDeletes, setPendingDeletes] = useState<ReadonlySet<string>>(() => new Set());
+
   // Board selection is shared app-wide via the sidebar selector so Schedule and
   // Dashboard stay in sync and the choice persists across reloads (#1248).
   const { currentBoardId, currentBoard, boards } = useCurrentBoard();
   // Single-board installs hit the unscoped (default-board) endpoints exactly as
   // before; only multi-board installs scope requests by the selected board id.
   const effectiveBoardId = boards.length > 1 ? currentBoardId || undefined : undefined;
+  // Read by callbacks that outlive a render (the bridge, openForm).
+  const effectiveBoardIdRef = useRef(effectiveBoardId);
+  /**
+   * The display a request lands on, independent of API scoping: an unscoped
+   * request goes to the primary (boards[0]). A form opened before any display
+   * loaded belongs to "the primary", whatever its id turns out to be (round-2
+   * review: a single-board draft must stay savable when a second display
+   * appears with the same one selected).
+   */
+  const ownerOf = (scoped: string | undefined, primary: string | undefined) => scoped ?? primary ?? UNBOUND_OWNER;
+  const primaryIdRef = useRef(boards[0]?.id);
+  const sameOwner = (a: string | undefined, b: string | undefined) => {
+    const primary = primaryIdRef.current;
+    const norm = (owner: string | undefined) => (owner === PRIMARY_OWNER ? primary : owner);
+    return norm(a) === norm(b);
+  };
+  const currentBoardNameRef = useRef(currentBoard?.name);
+  const pendingDeletesRef = useRef(pendingDeletes);
+  const editingScheduleRef = useRef(editingSchedule);
+  const tRef = useRef(t);
+  useEffect(() => {
+    effectiveBoardIdRef.current = effectiveBoardId;
+    primaryIdRef.current = boards[0]?.id;
+    editingScheduleRef.current = editingSchedule;
+    // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
+    // the AI drawer) belongs to the display selected when it opened: bound
+    // here once the displays are known (no switch is possible before then).
+    // Same for anything opened before the displays were known: it belongs to
+    // the display then selected (a remembered secondary included), pinned to
+    // that id — never "whichever is primary later" (reviews of 599ca548/4dc87c01).
+    if (boards.length > 0) {
+      const named = (id: string) => ({ id, name: boards.find((entry) => entry.id === id)?.name });
+      const unbound = (id: string | undefined) => id === UNBOUND_OWNER || id === PRIMARY_OWNER;
+      // An existing entry came from the unscoped (default display's) list: it
+      // is that display's (or its own board_id's), never the remembered
+      // selection's (review of 0f7871cb). Likewise a delete confirmation.
+      if (unbound(openedOnBoard.current.id)) {
+        openedOnBoard.current = editingIdRef.current
+          ? named(editingScheduleRef.current?.board_id || boards[0].id)
+          : { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
+      }
+      if (unbound(deleteFrom.current.id)) deleteFrom.current = named(boards[0].id);
+    }
+    currentBoardNameRef.current = currentBoard?.name;
+    pendingDeletesRef.current = pendingDeletes;
+    tRef.current = t;
+  });
 
   // Pre-fill data when creating from calendar slot selection or AI navigation
   const [prefillData, setPrefillData] = useState<PrefillData | null>(urlPrefill);
@@ -190,40 +283,85 @@ export default function SchedulePage() {
   // Register with the schedule editor bridge so the AI drawer can open the
   // form directly when the user is already on this page.
   const { register, unregister } = useScheduleEditorBridge();
-  // A fresh key per walkthrough-opened form so nothing from a previous
-  // edit lingers in the fields.
+  // A fresh key per opened form so nothing from a previous edit lingers in
+  // the fields.
   const [formInstance, setFormInstance] = useState(0);
   const formRef = useRef<ScheduleFormHandle | null>(null);
 
+  const openForm = useCallback((entry: ScheduleEntry | null, prefill: PrefillData | null, bridge = false) => {
+    if (entry && pendingDeletesRef.current.has(entry.id)) {
+      toast.error(tRef.current("entryBeingDeleted"));
+      return;
+    }
+    openedOnBoard.current = {
+      id: ownerOf(effectiveBoardIdRef.current, primaryIdRef.current),
+      name: currentBoardNameRef.current,
+    };
+    formGeneration.current += 1;
+    editingIdRef.current = entry?.id ?? null;
+    bridgeOwned.current = bridge;
+    draftDirtyRef.current = false;
+    setDraftDirty(false);
+    setEditingSchedule(entry);
+    setPrefillData(prefill);
+    setFormInstance((n) => n + 1);
+    setShowForm(true);
+  }, []);
+  const closeForm = useCallback(() => {
+    editingIdRef.current = null;
+    bridgeOwned.current = false;
+    draftDirtyRef.current = false;
+    setDraftDirty(false);
+    setShowForm(false);
+    setEditingSchedule(null);
+    setPrefillData(null);
+  }, []);
+  /** Run `next` now, or once the user agrees to drop the changed draft. */
+  const guarded = useCallback(
+    (next: () => void) => {
+      if (draftDirtyRef.current) askDiscard(next);
+      else next();
+    },
+    [askDiscard],
+  );
+
   useEffect(() => {
+    // The walkthrough never writes into, replaces or closes the user's own
+    // changed draft: an open asks first (and lends no form meanwhile), a close
+    // leaves it alone.
+    const userDraft = () => draftDirtyRef.current && !bridgeOwned.current;
     register({
       openEmpty: () => {
-        setEditingSchedule(null);
-        setPrefillData(null);
-        setFormInstance((n) => n + 1);
-        setShowForm(true);
+        const open = () => openForm(null, null, true);
+        if (userDraft()) askDiscard(open);
+        else open();
       },
       openEntry: (scheduleId) => {
         // The list query is declared further down; read the cache instead.
+        // Only the current display's own list: never another display's entry.
         const entry = queryClient
-          .getQueriesData<{ schedules?: ScheduleEntry[] }>({ queryKey: ["schedules"] })
-          .flatMap(([, data]) => data?.schedules ?? [])
-          .find((s) => s.id === scheduleId);
+          .getQueryData<{ schedules?: ScheduleEntry[] }>(["schedules", effectiveBoardIdRef.current ?? "default"])
+          ?.schedules?.find((s) => s.id === scheduleId);
         if (!entry) return;
-        setEditingSchedule(entry);
-        setPrefillData(null);
-        setFormInstance((n) => n + 1);
-        setShowForm(true);
+        // Staged on this display: if the display changes before it runs (the
+        // user answering a discard question meanwhile), it does not run.
+        const stagedOn = ownerOf(effectiveBoardIdRef.current, primaryIdRef.current);
+        const open = () => {
+          if (!sameOwner(stagedOn, ownerOf(effectiveBoardIdRef.current, primaryIdRef.current))) return;
+          openForm(entry, null, true);
+        };
+        if (userDraft()) askDiscard(open);
+        else open();
       },
       close: () => {
-        setShowForm(false);
-        setEditingSchedule(null);
-        setPrefillData(null);
+        if (!userDraft()) closeForm();
       },
-      getForm: () => formRef.current,
+      // Never the user's own changed draft — not while asking, and not after
+      // they chose Keep editing (follow-up review of 54964fadb).
+      getForm: () => (pendingDiscardRef.current || userDraft() ? null : formRef.current),
     });
     return () => unregister();
-  }, [register, unregister, queryClient]);
+  }, [register, unregister, queryClient, openForm, closeForm, askDiscard]);
 
   // The AI drawer navigates here with prefill_* query params. `urlPrefill` was
   // read in the state initializer above; all that is left is scrubbing the
@@ -239,11 +377,22 @@ export default function SchedulePage() {
   // the outgoing board's list on screen while the new board's loads, so
   // switching boards plays the slide transition instead of collapsing the
   // whole page to a skeleton and replaying its entrance animation.
-  const { data: schedulesData, isLoading } = useQuery({
+  // The previous display's list is never shown (or acted on) under the newly
+  // chosen display's name while its own list loads (follow-up review of
+  // 54964fadb): a held placeholder is treated as still loading.
+  const {
+    data: loadedSchedules,
+    isLoading: listLoading,
+    isPlaceholderData: showingPreviousBoard,
+  } = useQuery({
     queryKey: ["schedules", effectiveBoardId ?? "default"],
     queryFn: () => api.getSchedules(effectiveBoardId || undefined),
     placeholderData: keepPreviousData,
   });
+  const schedulesData = showingPreviousBoard ? undefined : loadedSchedules;
+  // While the new display's list loads, an open sheet stays mounted (with its
+  // draft and guard); only a page with no sheet shows the loading state.
+  const isLoading = listLoading || (showingPreviousBoard && !showForm);
 
   // Fetch pages for form
   const { data: pagesData } = useQuery({
@@ -342,50 +491,100 @@ export default function SchedulePage() {
   const createSchedule = useMutation({
     mutationFn: (data: ScheduleCreate) =>
       api.createSchedule({ ...data, ...(effectiveBoardId && { board_id: effectiveBoardId }) }),
+    // Never retried: a lost answer to a create that landed would make a duplicate.
+    retry: false,
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "validation"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      // The sheet closes in handleSubmit, and only the form that sent this.
       void announceSaved(saved, t("toastCreated"));
-      setShowForm(false);
-      setPrefillData(null);
     },
     onError: (error: Error) => {
+      // mutateAsync already rejects to the form, which keeps the draft and
+      // shows the error; rethrowing here only made an unhandled rejection.
       toast.error(error.message || t("toastCreateFailed"));
-      throw error;
     },
   });
 
-  // Update schedule
+  // Update schedule (the entry sheet only; a drag has its own, moveSchedule)
   const updateSchedule = useMutation({
     mutationFn: ({ id, data }: { id: string; data: ScheduleUpdate }) => api.updateSchedule(id, data),
+    retry: false,
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "validation"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
       void announceSaved(saved, t("toastUpdated"));
-      setShowForm(false);
-      setEditingSchedule(null);
     },
     onError: (error: Error) => {
+      // mutateAsync already rejects to the form, which keeps the draft and
+      // shows the error; rethrowing here only made an unhandled rejection.
       toast.error(error.message || t("toastUpdateFailed"));
-      throw error;
+    },
+  });
+
+  // A drag or resize in "Move or resize entries". Separate from the form's
+  // save so a late drag never closes or replaces whatever sheet is open now.
+  // It carries the revision the calendar drew, so it cannot overwrite a
+  // newer edit made elsewhere: the hub answers 412, and the calendar reloads.
+  const moveSchedule = useMutation({
+    mutationFn: ({ entry, change }: { entry: ScheduleEntry; change: ScheduleTimeChange }) =>
+      api.updateSchedule(entry.id, {
+        ...change,
+        ...(entry.edit_protocol === "schedule-revision-v1" && entry.revision
+          ? { expected_revision: entry.revision }
+          : {}),
+      }),
+    retry: false,
+    onSuccess: (saved) => {
+      queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      void announceSaved(saved, t("toastUpdated"));
+    },
+    onError: (error: Error) => {
+      queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
+      toast.error(
+        error instanceof ApiError && error.status === 412
+          ? t("toastMoveConflict")
+          : error.message || t("toastUpdateFailed"),
+      );
     },
   });
 
   // Delete schedule
+  // A delete carries the revision and the form it was confirmed from, so a late
+  // answer closes only that form and clears only its own confirmation.
   const deleteSchedule = useMutation({
-    mutationFn: (id: string) =>
-      deleteRevision.current ? api.deleteSchedule(id, deleteRevision.current) : api.deleteSchedule(id),
-    onSuccess: () => {
+    mutationFn: ({ id, revision }: { id: string; revision?: string; generation: number }) =>
+      revision ? api.deleteSchedule(id, revision) : api.deleteSchedule(id),
+    retry: false,
+    onMutate: ({ id }) => setPendingDeletes((current) => new Set([...current, id])),
+    onSettled: (_result, _error, { id }) =>
+      setPendingDeletes((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      }),
+    onSuccess: (_result, { id, generation }) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "validation"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
+      // Gone now, not when the refreshed list arrives: a cached row can't be
+      // reopened (or deleted again) in between (round-2 review).
+      queryClient.setQueriesData<{ schedules?: ScheduleEntry[] }>({ queryKey: ["schedules"] }, (data) =>
+        data && Array.isArray(data.schedules)
+          ? { ...data, schedules: data.schedules.filter((entry) => entry.id !== id) }
+          : data,
+      );
       toast.success(t("toastDeleted"));
-      setDeleteScheduleId(null);
+      setDeleteScheduleId((open) => (open === id ? null : open));
+      // The entry the sheet was editing is gone (its fields were locked while
+      // the delete was out, so no newer edit goes with it).
+      if (editingIdRef.current === id && formGeneration.current === generation) closeForm();
     },
     onError: (error: Error) => {
       toast.error(error.message || t("toastDeleteFailed"));
@@ -416,6 +615,25 @@ export default function SchedulePage() {
   });
 
   const handleSubmit = async (data: ScheduleCreate | ScheduleUpdate) => {
+    const generation = formGeneration.current;
+    // An entry is never written under another display's name: not one owned
+    // by another display, nor one opened before the display changed.
+    // Nothing is written before the displays are known: an unscoped write
+    // would land on the default display whatever is selected.
+    if (boards.length === 0) {
+      const message = t("displaysLoading");
+      toast.error(message);
+      throw new Error(message);
+    }
+    if (
+      (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) ||
+      (openedOnBoard.current.id !== UNBOUND_OWNER &&
+        !sameOwner(openedOnBoard.current.id, ownerOf(effectiveBoardId, boards[0]?.id)))
+    ) {
+      const message = t("entryOtherDisplay", { display: openedOnBoard.current.name ?? "" });
+      toast.error(message);
+      throw new Error(message);
+    }
     if (editingSchedule) {
       await updateSchedule.mutateAsync({
         id: editingSchedule.id,
@@ -429,6 +647,9 @@ export default function SchedulePage() {
     } else {
       await createSchedule.mutateAsync(data as ScheduleCreate);
     }
+    // Saved. Close the form that sent it — not one opened since (a slow save
+    // that lands after the user moved on must not take their new draft).
+    if (formGeneration.current === generation) closeForm();
   };
 
   const handleRepair = async (entry: ScheduleEntry, startTime: string) => {
@@ -471,19 +692,19 @@ export default function SchedulePage() {
     }
   };
 
-  const handleEdit = useCallback((schedule: ScheduleEntry) => {
-    setEditingSchedule(schedule);
-    setPrefillData(null);
-    setShowForm(true);
-  }, []);
+  const handleEdit = useCallback(
+    (schedule: ScheduleEntry) => guarded(() => openForm(schedule, null)),
+    [guarded, openForm],
+  );
 
   const handleDelete = useCallback(
     (id: string) => {
       const schedule = schedulesData?.schedules.find((entry) => entry.id === id);
       deleteRevision.current = schedule?.edit_protocol === "schedule-revision-v1" ? schedule.revision : undefined;
+      deleteFrom.current = { id: ownerOf(effectiveBoardId, boards[0]?.id), name: currentBoard?.name };
       setDeleteScheduleId(id);
     },
-    [schedulesData],
+    [schedulesData, effectiveBoardId, boards, currentBoard?.name],
   );
 
   const toggleScheduleEnabled = useMutation({
@@ -512,33 +733,24 @@ export default function SchedulePage() {
     [toggleScheduleEnabled],
   );
 
-  const handleAdd = useCallback(() => {
-    setEditingSchedule(null);
-    setPrefillData(null);
-    setShowForm(true);
-  }, []);
+  const handleAdd = useCallback(() => guarded(() => openForm(null, null)), [guarded, openForm]);
 
-  const handleCloseForm = () => {
-    setShowForm(false);
-    setEditingSchedule(null);
-    setPrefillData(null);
-  };
+  /** X, Escape, an outside click and Cancel: ask first if the draft changed. */
+  const handleCloseForm = () => guarded(closeForm);
 
   // Handle calendar slot selection (clicking on empty time)
-  const handleSlotSelect = useCallback((start: Date, end: Date) => {
-    const startTime = extractTimeFromDate(start);
-    const endTime = extractTimeFromDate(end);
-    const dayName = getDayNameFromDate(start);
-
-    setPrefillData({
-      startTime,
-      endTime,
-      dayPattern: "custom",
-      customDays: [dayName],
-    });
-    setEditingSchedule(null);
-    setShowForm(true);
-  }, []);
+  const handleSlotSelect = useCallback(
+    (start: Date, end: Date) => {
+      const prefill: PrefillData = {
+        startTime: extractTimeFromDate(start),
+        endTime: extractTimeFromDate(end),
+        dayPattern: "custom",
+        customDays: [getDayNameFromDate(start)],
+      };
+      guarded(() => openForm(null, prefill));
+    },
+    [guarded, openForm],
+  );
 
   // Handle calendar event click
   const handleEventClick = useCallback(
@@ -549,15 +761,12 @@ export default function SchedulePage() {
   );
 
   // Handle calendar event time change (drag/resize)
+  const { mutate: moveEntry } = moveSchedule;
   const handleEventTimeChange = useCallback(
-    (scheduleId: string, startTime: string, endTime: string | null) => {
-      updateSchedule.mutate({
-        id: scheduleId,
-        data: { start_time: startTime, end_time: endTime },
-      });
-    },
-    [updateSchedule],
+    (entry: ScheduleEntry, change: ScheduleTimeChange) => moveEntry({ entry, change }),
+    [moveEntry],
   );
+  const handleMoveRejected = useCallback(() => toast.error(t("toastMoveOtherDay")), [t]);
 
   const getPageName = (pageId: string): string => {
     if (isCollectionId(pageId)) {
@@ -628,7 +837,9 @@ export default function SchedulePage() {
       id="schedule-mode"
       data-testid="schedule-enabled-toggle"
       checked={scheduleEnabled}
-      disabled={toggleSchedule.isPending}
+      // A board-level setting: unavailable until the displays are known (an
+      // unscoped write would go to the primary, whatever is selected).
+      disabled={toggleSchedule.isPending || boards.length === 0}
       onCheckedChange={(enabled) => toggleSchedule.mutate(enabled)}
       aria-label={scheduleEnabled ? t("disableScheduleMode") : t("enableScheduleMode")}
       {...anchorProps("schedule.mode")}
@@ -679,6 +890,7 @@ export default function SchedulePage() {
         {/* Default page for gaps */}
         <Select
           value={defaultPageId || NO_DEFAULT_PAGE}
+          disabled={boards.length === 0}
           onValueChange={(value) => setDefaultPage.mutate(value === NO_DEFAULT_PAGE ? null : value)}
         >
           <Tooltip>
@@ -893,9 +1105,10 @@ export default function SchedulePage() {
                 onCreate={handleSlotSelect}
                 viewSwitcher={viewSwitcher}
                 toolbarExtra={toolbarExtra}
-                legacyCalendar={
+                legacyCalendar={(weekStart) => (
                   <Box className="h-[36rem]">
                     <ScheduleCalendarView
+                      weekStart={weekStart}
                       schedules={schedules}
                       pages={pages}
                       collections={collectionsData?.collections}
@@ -904,10 +1117,11 @@ export default function SchedulePage() {
                       onEventClick={handleEventClick}
                       onSlotSelect={handleSlotSelect}
                       onEventTimeChange={handleEventTimeChange}
+                      onMoveRejected={handleMoveRejected}
                       onSilenceClick={handleSilenceClick}
                     />
                   </Box>
-                }
+                )}
               />
             </>
           ) : (
@@ -920,7 +1134,8 @@ export default function SchedulePage() {
       <Sheet
         open={showForm}
         onOpenChange={(open) => {
-          if (!open) handleCloseForm();
+          // The delete or discard question on top answers for itself.
+          if (!open && !deleteScheduleId && !pendingDiscard) handleCloseForm();
         }}
       >
         <SheetContent
@@ -946,14 +1161,22 @@ export default function SchedulePage() {
               collections={collectionsData?.collections}
               onSubmit={handleSubmit}
               onCancel={handleCloseForm}
+              onDirtyChange={handleDirtyChange}
+              locked={!!editingSchedule && pendingDeletes.has(editingSchedule.id)}
+              // The user's own change makes a walkthrough-opened form theirs.
+              onUserChange={() => {
+                bridgeOwned.current = false;
+              }}
               onDelete={
                 editingSchedule
                   ? () => {
-                      const id = editingSchedule.id;
+                      // The sheet stays open under the confirmation: Cancel or
+                      // a failed delete returns to the draft as it was.
                       deleteRevision.current =
                         editingSchedule.edit_protocol === "schedule-revision-v1" ? editingSchedule.revision : undefined;
-                      handleCloseForm();
-                      setDeleteScheduleId(id);
+                      // The sheet's entry belongs to the display it was opened on.
+                      deleteFrom.current = { ...openedOnBoard.current };
+                      setDeleteScheduleId(editingSchedule.id);
                     }
                   : undefined
               }
@@ -970,7 +1193,11 @@ export default function SchedulePage() {
                   schedules={schedulesData?.schedules ?? []}
                   pages={pagesData.pages}
                   collections={collectionsData?.collections ?? []}
-                  onFix={(field, time) => formRef.current?.setField(field, time)}
+                  onFix={(field, time) => {
+                    // Accepting a repair is the user's own change.
+                    bridgeOwned.current = false;
+                    formRef.current?.setField(field, time);
+                  }}
                 />
               )}
             />
@@ -978,8 +1205,47 @@ export default function SchedulePage() {
         </SheetContent>
       </Sheet>
 
+      {/* Discard a changed draft? */}
+      <AlertDialog
+        open={pendingDiscard !== null}
+        onOpenChange={(open) => {
+          if (!open) settleDiscard();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("discardDraftTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("discardDraftDescription")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tIntegrations("keepEditing")}</AlertDialogCancel>
+            <Button
+              onClick={() => {
+                const next = pendingDiscard;
+                settleDiscard();
+                closeForm();
+                next?.();
+              }}
+            >
+              {t("discardDraft")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Leaving the route or reloading with a changed draft. */}
+      <UnsavedSettingsGuard
+        dirty={draftDirty}
+        title={t("discardDraftTitle")}
+        description={t("discardDraftDescription")}
+      />
+
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteScheduleId} onOpenChange={() => setDeleteScheduleId(null)}>
+      <AlertDialog
+        open={!!deleteScheduleId}
+        onOpenChange={(open) => {
+          if (!open) setDeleteScheduleId(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("deleteScheduleTitle")}</AlertDialogTitle>
@@ -987,7 +1253,27 @@ export default function SchedulePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteScheduleId && deleteSchedule.mutate(deleteScheduleId)}>
+            <AlertDialogAction
+              onClick={() => {
+                if (!deleteScheduleId) return;
+                if (boards.length === 0) {
+                  toast.error(t("displaysLoading"));
+                  return;
+                }
+                // Every confirmation carries the display it was asked on.
+                if (!sameOwner(deleteFrom.current.id, ownerOf(effectiveBoardId, boards[0]?.id))) {
+                  toast.error(t("entryOtherDisplay", { display: deleteFrom.current.name ?? "" }));
+                  return;
+                }
+                // One delete per entry at a time.
+                if (pendingDeletes.has(deleteScheduleId)) return;
+                deleteSchedule.mutate({
+                  id: deleteScheduleId,
+                  revision: deleteRevision.current,
+                  generation: formGeneration.current,
+                });
+              }}
+            >
               {tCommon("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
