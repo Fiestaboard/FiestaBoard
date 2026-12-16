@@ -1381,6 +1381,29 @@ describe("Integrations: a late location answer never reverts newer edits", () =>
     expect(screen.getByRole("spinbutton", { name: "Latitude" })).toHaveValue(40.7128);
   });
 
+  it("does not bring back a cancelled draft when the location answer arrives after Cancel", async () => {
+    const resolveLocation = deferredGeolocation();
+    const patches = serveLocation();
+    const user = userEvent.setup();
+    renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await user.click((await screen.findAllByTitle("Use my current location"))[0]);
+    await editEventName(user);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const { toast } = await import("sonner");
+    vi.mocked(toast.success).mockClear();
+    resolveLocation(); // arrives after the draft was discarded
+    // Ignored, so not announced as found.
+    expect(toast.success).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    expect(await screen.findByRole("textbox", { name: "Event Name" })).toHaveValue("Launch");
+    expect(screen.getByRole("spinbutton", { name: "Latitude" })).not.toHaveValue(40.7128);
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(false);
+    expect(patches).toHaveLength(0);
+  });
+
   it("does not let a location answer change the form while its save is pending, and keeps the draft after a failure", async () => {
     const resolveLocation = deferredGeolocation();
     let releasePatch!: () => void;

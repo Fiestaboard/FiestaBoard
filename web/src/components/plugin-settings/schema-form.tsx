@@ -432,7 +432,8 @@ function SecretField({ name, property, value, onChange, required, disabled, desc
 const MASKED_SECRET = "***";
 
 interface NumberFieldProps extends FieldProps {
-  onLocationRequest?: (lat: number, lon: number) => void;
+  /** Returns false when the answer was not applied (no success notice then). */
+  onLocationRequest?: (lat: number, lon: number) => boolean | void;
   showLocationButton?: boolean;
   isLocationLoading?: boolean;
 }
@@ -565,8 +566,8 @@ function NumberField(props: NumberFieldProps) {
       (position) => {
         setIsGettingLocation(false);
         if (onLocationRequest && position.coords) {
-          onLocationRequest(position.coords.latitude, position.coords.longitude);
-          toast.success(t("geoSuccess"));
+          const applied = onLocationRequest(position.coords.latitude, position.coords.longitude);
+          if (applied !== false) toast.success(t("geoSuccess"));
         }
       },
       (error: GeolocationPositionError) => {
@@ -879,7 +880,8 @@ function ArrayField({ name, property, value, onChange, disabled, itemSchema, des
 interface FormFieldProps extends FieldProps {
   /** The property's own key (`name` is its DOM id, prefixed). */
   fieldKey?: string;
-  onLocationRequest?: (lat: number, lon: number) => void;
+  /** Returns false when the answer was not applied (no success notice then). */
+  onLocationRequest?: (lat: number, lon: number) => boolean | void;
   showLocationButton?: boolean;
   isLocationLoading?: boolean;
   allValues?: Record<string, unknown>;
@@ -1179,18 +1181,28 @@ export function SchemaForm({
   // The answer arrives later: apply it to the form as it is then (never the
   // values from when it was asked for), and not at all while the form is
   // locked (a save in flight) — Integrations reviews 28aaaf2/3bdbb62c.
-  const latest = useRef({ values, onChange, disabled });
+  // Gone (Cancel, a closed pane): a late answer must not bring a discarded
+  // draft back through a row that is still alive (review of a64004fd).
+  const latest = useRef({ values, onChange, disabled, mounted: true });
   useEffect(() => {
-    latest.current = { values, onChange, disabled };
+    latest.current = { values, onChange, disabled, mounted: true };
   });
+  useEffect(
+    () => () => {
+      latest.current.mounted = false;
+    },
+    [],
+  );
+  /** Applies a location answer; false when it was ignored. */
   const handleLocationRequest = useCallback((lat: number, lon: number) => {
     const now = latest.current;
-    if (now.disabled) return;
+    if (now.disabled || !now.mounted) return false;
     now.onChange({
       ...now.values,
       latitude: lat,
       longitude: lon,
     });
+    return true;
   }, []);
 
   if (!schema.properties) {
