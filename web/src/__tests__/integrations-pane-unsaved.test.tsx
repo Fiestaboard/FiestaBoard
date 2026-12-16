@@ -1271,3 +1271,64 @@ describe("Integrations: every field locks while its plugin's save is out, and un
     expect(countdownStored).toEqual({ event_name: status === 200 ? "Draft test" : "Launch" });
   });
 });
+
+// The ok-only remount adoption (28aaaf2 review): it can never replace a newer unsent draft.
+describe("Integrations: a delayed success never replaces a newer draft in a remounted row", () => {
+  it("keeps the remounted row's fields refused through the save and an overlapping refresh, so the answer replaces nothing newer", async () => {
+    let releasePatch: (() => void) | null = null;
+    let holdGet = false;
+    let releaseGet: (() => void) | null = null;
+    const patches: unknown[] = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", async () => {
+        const snapshot = { ...countdownStored };
+        if (holdGet) await new Promise<void>((resolve) => (releaseGet = resolve));
+        return detail(countdown, snapshot, { event_name: { type: "string", title: "Event Name" } });
+      }),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        await new Promise<void>((resolve) => (releasePatch = resolve));
+        countdownStored = { ...countdownStored, ...body.config };
+        return detail(countdown, countdownStored, { event_name: { type: "string", title: "Event Name" } });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user); // "Draft test"
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(releasePatch).not.toBeNull());
+    const search = screen.getByPlaceholderText("Search installed plugins...");
+    await user.type(search, "Date");
+    await waitFor(() =>
+      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+    );
+    await user.clear(search);
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    const field = await screen.findByRole("textbox", { name: "Event Name" });
+    // Mounted mid-save: it holds what was sent, and any newer edit is refused.
+    expect(field).toHaveValue("Draft test");
+    // Try to make a newer, unsent edit; record whether the field was locked.
+    const lockedDuringSave = (field as HTMLInputElement).disabled;
+    await user.type(field, "Newer");
+    const shownBeforeSuccess = (screen.getByRole("textbox", { name: "Event Name" }) as HTMLInputElement).value;
+    // An overlapping refresh starts while the save is out, and is held.
+    holdGet = true;
+    void router.queryClient.invalidateQueries({ queryKey: ["plugin", "countdown"] });
+    await act(async () => releasePatch!());
+    holdGet = false;
+    if (releaseGet) await act(async () => releaseGet!());
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+    // The user-visible invariant, checked first: whatever the row showed just
+    // before the delayed success is still what it shows — nothing newer and
+    // unsent was replaced by the hub's answer.
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue(shownBeforeSuccess);
+    // And why that holds: the row was locked for the whole save.
+    expect(lockedDuringSave).toBe(true);
+    expect(shownBeforeSuccess).toBe("Draft test");
+    expect(patches).toEqual([{ config: { event_name: "Draft test" } }]);
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(false);
+  });
+});

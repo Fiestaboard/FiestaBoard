@@ -1110,7 +1110,13 @@ function SortHeaderButton({
  * The map is a ref so the guard reads it synchronously (a sign-in that saves
  * and leaves for the provider at once); `dirty` re-renders the row markers.
  */
-type SaveOutcome = { ok: boolean; submitted: Record<string, unknown> };
+/**
+ * How a plugin's last save ended — `ok` only. No submitted value (or digest of
+ * one) is kept: a remounted row was locked for the whole save, so it can only
+ * hold what was sent, and needs to know just whether it landed (28aaaf2
+ * review). Deleted when a remounted row takes it, or when a new save starts.
+ */
+type SaveOutcome = { ok: boolean };
 const PaneDrafts = createContext<{
   drafts: RefObject<Map<string, Record<string, unknown>>>;
   dirty: ReadonlySet<string>;
@@ -1319,7 +1325,8 @@ export function InstalledPluginRow({
       // sent; a failed one leaves the draft as it is (ac7c91c0 review).
       if (outcome.ok && pluginDetails) {
         const loaded = loadedConfig(pluginDetails);
-        if (JSON.stringify(configValues) === JSON.stringify(outcome.submitted)) setConfigValues(loaded);
+        // Locked throughout the save: what it holds is what was sent.
+        setConfigValues(loaded);
         setSavedValues(loaded);
         setRemoteConflicts([]);
       }
@@ -1396,7 +1403,7 @@ export function InstalledPluginRow({
       await adoptStoredDetail(stored);
     } finally {
       setIsSaving(false);
-      pane?.setSaving(plugin.id, false, { ok: saveOk, submitted });
+      pane?.setSaving(plugin.id, false, { ok: saveOk });
     }
     // Saved what was sent. Only if nothing changed meanwhile may the redirect
     // to the provider leave unguarded; a client ID changed while this saved
@@ -1473,7 +1480,7 @@ export function InstalledPluginRow({
       }
     } finally {
       setIsSaving(false);
-      pane?.setSaving(plugin.id, false, { ok: saveOk, submitted });
+      pane?.setSaving(plugin.id, false, { ok: saveOk });
     }
   };
 
@@ -2597,6 +2604,8 @@ export default function IntegrationsPage() {
   const saveOutcomes = useRef(new globalThis.Map<string, SaveOutcome>());
   const setPaneSaving = useCallback((pluginId: string, saving: boolean, outcome?: SaveOutcome) => {
     if (outcome) saveOutcomes.current.set(pluginId, outcome);
+    // A new save of this plugin starts: an earlier unread outcome is stale.
+    else if (saving) saveOutcomes.current.delete(pluginId);
     setSavingPlugins((current) => {
       if (current.has(pluginId) === saving) return current;
       const next = new globalThis.Set(current);
