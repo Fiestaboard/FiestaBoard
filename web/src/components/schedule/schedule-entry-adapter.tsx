@@ -36,6 +36,8 @@ type Props = ComponentPropsWithoutRef<typeof LegacyScheduleEntryForm> & {
   layout?: "default" | "compact";
   /** Whether the draft differs from what the sheet opened with (after normalizing), on every change. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Read-only while something else is writing this entry (its delete). */
+  locked?: boolean;
 };
 const DAYS: ScheduleDay[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 function canonicalDays(values: string[] | null | undefined): ScheduleDay[] | null {
@@ -72,6 +74,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     notice,
     layout = "default",
     onDirtyChange,
+    locked = false,
   },
   ref,
 ) {
@@ -110,7 +113,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
   // save is in flight (before the fieldset below disables) changes nothing.
   const saving = useRef(false);
   const changeValue = (next: ScheduleEntryValue) => {
-    if (saving.current) return;
+    if (saving.current || locked) return;
     setValue((previous) =>
       // Weekdays → Custom checks Mon–Fri: the days that were showing, not a
       // stale list from an earlier custom rule and not an empty row.
@@ -274,7 +277,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
       {notice?.(value)}
       {/* Frozen while saving: what is sent is what the fields show, so a save
           that lands never closes over a change made after it left. */}
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy || locked} className="contents">
         <KitScheduleEntryForm
           ref={formRef}
           value={value}

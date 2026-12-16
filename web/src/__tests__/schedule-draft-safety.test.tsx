@@ -169,7 +169,7 @@ function BridgeProbe() {
   return null;
 }
 
-function renderSchedule() {
+function renderSchedule(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const router = createMemoryRouter(
     [
       { path: "/schedule", element: <SchedulePage /> },
@@ -178,7 +178,7 @@ function renderSchedule() {
     { initialEntries: ["/schedule"] },
   );
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <ScheduleEditorBridgeProvider>
         <BridgeProbe />
         <RouterProvider router={router} />
@@ -542,5 +542,96 @@ describe("Days: Custom starts from the preset that was showing", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toHaveProperty("custom_days", null);
     expect(writes[0].body).toMatchObject({ day_pattern: "weekdays" });
+  });
+});
+
+// Independent follow-up review of 54964fadb (2026-12-16).
+describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display switch", () => {
+  it("never lends the user's kept draft to the walkthrough after Keep editing", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    act(() => bridge.staging!.openEntry("mon"));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    // The walkthrough carries on after the question: it must not reach this draft.
+    act(() => bridge.staging!.setField("day_pattern", "all"));
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    expect(pattern("All")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("locks the entry while its delete is in flight, so no newer edit can vanish with it", async () => {
+    const release = hold("wkd");
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(writes).toEqual([{ method: "DELETE", id: "wkd", body: null }]));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    // While the delete is out, the draft cannot change.
+    fireEvent.click(pattern("Sat–Sun"));
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "false");
+    expect(unloadPrevented()).toBe(false);
+    await release();
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ["a save", "PUT"],
+    ["a delete", "DELETE"],
+  ])("does not repeat %s that failed (a retried write can duplicate or overwrite)", async (_name, method) => {
+    fail.wkd = 500;
+    renderSchedule(new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } } }));
+    const dialog = await openEntry(/Afternoon page/);
+    if (method === "PUT") {
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Save/ }));
+    } else {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+      fireEvent.click(
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      );
+    }
+    await waitFor(() => expect(toasts.error).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(writes.filter((write) => write.method === method)).toHaveLength(1);
+  });
+
+  it("never shows the previous display's entries under the newly chosen display while its list loads", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    let releaseDen!: () => void;
+    const denGate = new Promise<void>((resolve) => (releaseDen = resolve));
+    server.use(
+      http.get("/api/v1/schedules", async ({ request }) => {
+        scheduleReads += 1;
+        if (new URL(request.url).searchParams.get("board_id") === "board-2") {
+          await denGate;
+          return HttpResponse.json({ schedules: [], enabled: true, default_page_id: null });
+        }
+        return HttpResponse.json({ schedules, enabled: true, default_page_id: null });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      expect((await screen.findAllByRole("button", { name: /Afternoon page/ })).length).toBeGreaterThan(0);
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?board=den");
+      });
+      // Den's list has not arrived: Kitchen's entries are not shown (or editable) as Den's.
+      expect(screen.queryAllByRole("button", { name: /Afternoon page/ })).toHaveLength(0);
+      await act(async () => releaseDen());
+    } finally {
+      Object.assign(board, saved);
+    }
   });
 });

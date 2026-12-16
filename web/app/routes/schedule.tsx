@@ -282,7 +282,9 @@ export default function SchedulePage() {
       close: () => {
         if (!userDraft()) closeForm();
       },
-      getForm: () => (pendingDiscardRef.current ? null : formRef.current),
+      // Never the user's own changed draft — not while asking, and not after
+      // they chose Keep editing (follow-up review of 54964fadb).
+      getForm: () => (pendingDiscardRef.current || userDraft() ? null : formRef.current),
     });
     return () => unregister();
   }, [register, unregister, queryClient, openForm, closeForm, askDiscard]);
@@ -301,11 +303,20 @@ export default function SchedulePage() {
   // the outgoing board's list on screen while the new board's loads, so
   // switching boards plays the slide transition instead of collapsing the
   // whole page to a skeleton and replaying its entrance animation.
-  const { data: schedulesData, isLoading } = useQuery({
+  // The previous display's list is never shown (or acted on) under the newly
+  // chosen display's name while its own list loads (follow-up review of
+  // 54964fadb): a held placeholder is treated as still loading.
+  const {
+    data: loadedSchedules,
+    isLoading: listLoading,
+    isPlaceholderData: showingPreviousBoard,
+  } = useQuery({
     queryKey: ["schedules", effectiveBoardId ?? "default"],
     queryFn: () => api.getSchedules(effectiveBoardId || undefined),
     placeholderData: keepPreviousData,
   });
+  const schedulesData = showingPreviousBoard ? undefined : loadedSchedules;
+  const isLoading = listLoading || showingPreviousBoard;
 
   // Fetch pages for form
   const { data: pagesData } = useQuery({
@@ -404,6 +415,8 @@ export default function SchedulePage() {
   const createSchedule = useMutation({
     mutationFn: (data: ScheduleCreate) =>
       api.createSchedule({ ...data, ...(effectiveBoardId && { board_id: effectiveBoardId }) }),
+    // Never retried: a lost answer to a create that landed would make a duplicate.
+    retry: false,
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
@@ -422,6 +435,7 @@ export default function SchedulePage() {
   // Update schedule (the entry sheet only; a drag has its own, moveSchedule)
   const updateSchedule = useMutation({
     mutationFn: ({ id, data }: { id: string; data: ScheduleUpdate }) => api.updateSchedule(id, data),
+    retry: false,
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
@@ -448,6 +462,7 @@ export default function SchedulePage() {
           ? { expected_revision: entry.revision }
           : {}),
       }),
+    retry: false,
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
@@ -464,18 +479,22 @@ export default function SchedulePage() {
   });
 
   // Delete schedule
+  // A delete carries the revision and the form it was confirmed from, so a late
+  // answer closes only that form and clears only its own confirmation.
   const deleteSchedule = useMutation({
-    mutationFn: (id: string) =>
-      deleteRevision.current ? api.deleteSchedule(id, deleteRevision.current) : api.deleteSchedule(id),
-    onSuccess: (_result, id) => {
+    mutationFn: ({ id, revision }: { id: string; revision?: string; generation: number }) =>
+      revision ? api.deleteSchedule(id, revision) : api.deleteSchedule(id),
+    retry: false,
+    onSuccess: (_result, { id, generation }) => {
       queryClient.invalidateQueries({ queryKey: ["schedules"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "active"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["schedules", "validation"], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage(), refetchType: "active" });
       toast.success(t("toastDeleted"));
-      setDeleteScheduleId(null);
-      // The entry the sheet was editing is gone, and its draft with it.
-      if (editingIdRef.current === id) closeForm();
+      setDeleteScheduleId((open) => (open === id ? null : open));
+      // The entry the sheet was editing is gone (its fields were locked while
+      // the delete was out, so no newer edit goes with it).
+      if (editingIdRef.current === id && formGeneration.current === generation) closeForm();
     },
     onError: (error: Error) => {
       toast.error(error.message || t("toastDeleteFailed"));
@@ -507,6 +526,10 @@ export default function SchedulePage() {
 
   const handleSubmit = async (data: ScheduleCreate | ScheduleUpdate) => {
     const generation = formGeneration.current;
+    // An entry another display owns is never written under this one's name.
+    if (editingSchedule?.board_id && effectiveBoardId && editingSchedule.board_id !== effectiveBoardId) {
+      throw new Error(t("toastUpdateFailed"));
+    }
     if (editingSchedule) {
       await updateSchedule.mutateAsync({
         id: editingSchedule.id,
@@ -1031,6 +1054,7 @@ export default function SchedulePage() {
               onSubmit={handleSubmit}
               onCancel={handleCloseForm}
               onDirtyChange={handleDirtyChange}
+              locked={deleteSchedule.isPending && deleteSchedule.variables?.id === editingSchedule?.id}
               onDelete={
                 editingSchedule
                   ? () => {
@@ -1111,7 +1135,16 @@ export default function SchedulePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteScheduleId && deleteSchedule.mutate(deleteScheduleId)}>
+            <AlertDialogAction
+              onClick={() =>
+                deleteScheduleId &&
+                deleteSchedule.mutate({
+                  id: deleteScheduleId,
+                  revision: deleteRevision.current,
+                  generation: formGeneration.current,
+                })
+              }
+            >
               {tCommon("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
