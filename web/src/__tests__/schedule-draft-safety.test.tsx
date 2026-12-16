@@ -1,0 +1,546 @@
+/**
+ * Schedule › the entry sheet and "Move or resize entries" keep what the user
+ * typed and never write over newer data.
+ *
+ * Review 2026-12-16 (source review + runtime confirmation):
+ * - X, Escape, Cancel, Back and reload dropped a changed draft silently;
+ *   Delete entry → Cancel in the confirmation left the editor closed.
+ * - A drag shared the form's success path, so a late drag closed whatever
+ *   entry the user had opened since.
+ * - The drag grid drew the browser's Sunday week while the header named the
+ *   hub's Monday week (and kept doing so after Next).
+ * - A drop on another day rewrote the original day's times; a drag sent no
+ *   expected_revision; a start-only resize gave an open-ended entry an end.
+ */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { type ComponentType, useEffect } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ScheduleEditorBridgeProvider, useScheduleEditorBridge } from "@/components/schedule-editor-bridge-context";
+import type { ScheduleStaging } from "@/lib/ai-choreography/types";
+import type { CalendarEvent } from "@/lib/schedule-calendar";
+
+import SchedulePage from "../../app/routes/schedule";
+import { server } from "./mocks/server";
+
+vi.unmock("react-router");
+
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toasts }));
+
+const board = vi.hoisted(() => ({
+  currentBoardId: "board-1",
+  currentBoard: { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+  boards: [{ id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" }],
+}));
+vi.mock("@/components/current-board-context", () => ({ useCurrentBoard: () => board }));
+
+/** The props the drag calendar was last rendered with (the real calendar still renders). */
+type CapturedProps = {
+  date: Date;
+  events: CalendarEvent[];
+  onEventDrop: (args: { event: CalendarEvent; start: Date; end: Date }) => void;
+  onEventResize: (args: { event: CalendarEvent; start: Date; end: Date }) => void;
+  onSelectEvent: (event: CalendarEvent) => void;
+};
+const dnd = vi.hoisted(() => ({ props: null as unknown }));
+vi.mock("react-big-calendar/lib/addons/dragAndDrop", async () => {
+  const { createElement } = await import("react");
+  return {
+    default: (Calendar: ComponentType<Record<string, unknown>>) =>
+      function CapturedDnDCalendar(props: Record<string, unknown>) {
+        dnd.props = props;
+        return createElement(Calendar, props);
+      },
+  };
+});
+const calendar = () => dnd.props as CapturedProps;
+
+const monday = {
+  id: "mon",
+  page_id: "page-a",
+  board_id: "board-1",
+  start_time: "09:00",
+  end_time: "10:00",
+  day_pattern: "custom",
+  custom_days: ["monday"],
+  recurrence_type: "weekly",
+  enabled: true,
+  start_type: "fixed",
+  end_type: "fixed",
+  revision: "mon-r1",
+  edit_protocol: "schedule-revision-v1",
+};
+const weekdays = {
+  ...monday,
+  id: "wkd",
+  page_id: "page-b",
+  start_time: "14:00",
+  end_time: "15:00",
+  day_pattern: "weekdays",
+  custom_days: null,
+  revision: "wkd-r1",
+};
+const openEnded = {
+  ...monday,
+  id: "open",
+  page_id: "page-c",
+  start_time: "20:00",
+  end_time: null,
+  revision: "open-r1",
+};
+
+let schedules: Record<string, unknown>[];
+let scheduleReads = 0;
+type Write = { method: string; id: string; body: Record<string, unknown> | null };
+let writes: Write[];
+/** One gate per entry id: a write for it waits until released. */
+let holds: Record<string, { release: () => void; promise: Promise<void> }>;
+let fail: Record<string, number>;
+
+function hold(id: string) {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => (release = resolve));
+  holds[id] = { release, promise };
+  return () => act(() => release());
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-16T12:00:00Z") });
+  vi.clearAllMocks();
+  dnd.props = null;
+  localStorage.setItem("schedule-view-mode", "list");
+  schedules = [monday, weekdays];
+  scheduleReads = 0;
+  writes = [];
+  holds = {};
+  fail = {};
+  server.use(
+    http.get("/api/settings/all", () =>
+      HttpResponse.json({ general: { timezone: "UTC" }, silence_schedule: { config: { enabled: false } } }),
+    ),
+    http.get("/api/v1/schedules", () => {
+      scheduleReads += 1;
+      return HttpResponse.json({ schedules, enabled: true, default_page_id: null });
+    }),
+    http.get("/api/v1/pages", () =>
+      HttpResponse.json({
+        pages: [
+          { id: "page-a", name: "Morning page", device_type: "flagship" },
+          { id: "page-b", name: "Afternoon page", device_type: "flagship" },
+          { id: "page-c", name: "Evening page", device_type: "flagship" },
+        ],
+      }),
+    ),
+    http.post("/api/schedules/validate", () => HttpResponse.json({ overlaps: [], gaps: [] })),
+    http.get("/api/settings/location/sun-times", () => HttpResponse.json({ location_configured: false })),
+    http.get("/api/settings/location/sun-times-week", () =>
+      HttpResponse.json({ location_configured: false, dates: {} }),
+    ),
+    http.put("/api/v1/schedules/:id", async ({ request, params }) => {
+      const id = String(params.id);
+      const body = (await request.json()) as Record<string, unknown>;
+      writes.push({ method: "PUT", id, body });
+      await holds[id]?.promise;
+      if (fail[id]) return HttpResponse.json({ detail: "Schedule changed elsewhere" }, { status: fail[id] });
+      const current = schedules.find((entry) => entry.id === id)!;
+      return HttpResponse.json({ ...current, ...body, revision: `${id}-r2`, warnings: [] });
+    }),
+    http.delete("/api/v1/schedules/:id", async ({ params }) => {
+      const id = String(params.id);
+      writes.push({ method: "DELETE", id, body: null });
+      await holds[id]?.promise;
+      if (fail[id]) return HttpResponse.json({ detail: "disk full" }, { status: fail[id] });
+      return HttpResponse.json({ deleted: true });
+    }),
+  );
+});
+afterEach(() => vi.useRealTimers());
+
+const bridge = { staging: null as ScheduleStaging | null };
+function BridgeProbe() {
+  const { staging } = useScheduleEditorBridge();
+  useEffect(() => {
+    bridge.staging = staging;
+  }, [staging]);
+  return null;
+}
+
+function renderSchedule() {
+  const router = createMemoryRouter(
+    [
+      { path: "/schedule", element: <SchedulePage /> },
+      { path: "/other", element: <p>Other page</p> },
+    ],
+    { initialEntries: ["/schedule"] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ScheduleEditorBridgeProvider>
+        <BridgeProbe />
+        <RouterProvider router={router} />
+      </ScheduleEditorBridgeProvider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+async function openEntry(name: RegExp) {
+  fireEvent.click((await screen.findAllByRole("button", { name }))[0]);
+  return screen.findByRole("dialog", { name: "Edit Schedule" });
+}
+const sheet = () => screen.queryByRole("dialog", { name: /Schedule$/ });
+const pattern = (name: string) => screen.getByRole("radio", { name });
+const unloadPrevented = () => {
+  const event = new Event("beforeunload", { cancelable: true });
+  act(() => void window.dispatchEvent(event));
+  return event.defaultPrevented;
+};
+
+describe("Entry sheet keeps a changed draft", () => {
+  it("closes a clean entry with Cancel without asking", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Cancel drops a change; Keep editing keeps the exact choice", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("asks before Escape drops a change, and Discard closes and forgets it", async () => {
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    await openEntry(/Afternoon page/);
+    expect(pattern("Mon–Fri")).toHaveAttribute("aria-checked", "true");
+    expect(writes).toEqual([]);
+  });
+
+  it("asks before the sheet's close button drops a change", async () => {
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("treats a change put back as clean", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(pattern("Mon–Fri"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the editor and its draft when the delete confirmation is cancelled", async () => {
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete Schedule" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    expect(writes).toEqual([]);
+  });
+
+  it("keeps the editor and its draft when the delete fails", async () => {
+    fail.wkd = 500;
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete Schedule" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith("disk full"));
+    expect(writes).toEqual([{ method: "DELETE", id: "wkd", body: null }]);
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("closes the editor once the entry is deleted", async () => {
+    renderSchedule();
+    const dialog = await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the draft and its protection after a failed save", async () => {
+    fail.wkd = 500;
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await screen.findByText("Schedule changed elsewhere")).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    expect(unloadPrevented()).toBe(true);
+  });
+
+  it("asks before leaving the route and the browser before a reload, only while changed", async () => {
+    const router = renderSchedule();
+    await openEntry(/Afternoon page/);
+    expect(unloadPrevented()).toBe(false);
+    fireEvent.click(pattern("Sat–Sun"));
+    expect(unloadPrevented()).toBe(true);
+    act(() => void router.navigate("/other"));
+    const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe("/schedule");
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(writes[0].body).toMatchObject({ day_pattern: "weekends", expected_revision: "wkd-r1" });
+    expect(unloadPrevented()).toBe(false);
+    act(() => void router.navigate("/other"));
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
+  });
+});
+
+describe("The AI walkthrough and a user's changed draft", () => {
+  it("asks before replacing it, lends no form meanwhile, and its close leaves the draft alone", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    act(() => bridge.staging!.openEntry("mon"));
+    expect(await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" })).toBeInTheDocument();
+    // Nothing the walkthrough sets can land in the user's draft while it waits.
+    act(() => bridge.staging!.setField("day_pattern", "all"));
+    act(() => bridge.staging!.close());
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(sheet()).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("closes its own staged form without asking", async () => {
+    renderSchedule();
+    await screen.findAllByRole("button", { name: /Afternoon page/ });
+    act(() => bridge.staging!.openEntry("wkd"));
+    await screen.findByRole("dialog", { name: "Edit Schedule" });
+    act(() => bridge.staging!.setField("day_pattern", "weekends"));
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    act(() => bridge.staging!.close());
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("A late write never closes a different draft", () => {
+  it("a form save that finishes after the user moved on leaves the newer draft open", async () => {
+    const release = hold("wkd");
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Sat–Sun"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    // While it saves, the user leaves (discarding) and opens another entry.
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Edit Schedule" }), { key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    await openEntry(/Morning page/);
+    fireEvent.click(pattern("All"));
+    release();
+    await waitFor(() => expect(toasts.success).toHaveBeenCalled());
+    expect(screen.getByRole("dialog", { name: "Edit Schedule" })).toBeInTheDocument();
+    expect(pattern("All")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("a drag that finishes after the user opened another entry leaves that draft open and intact", async () => {
+    localStorage.setItem("schedule-view-mode", "calendar");
+    const release = hold("mon");
+    renderSchedule();
+    fireEvent.click(await screen.findByRole("button", { name: "Move or resize entries" }));
+    await waitFor(() => expect(calendar()).not.toBeNull());
+    const event = calendar().events.find((item) => item.id.startsWith("mon-"))!;
+    act(() =>
+      calendar().onEventResize({
+        event,
+        start: event.start,
+        end: new Date(event.end.getTime() + 30 * 60_000),
+      }),
+    );
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const other = calendar().events.find((item) => item.id.startsWith("wkd-"))!;
+    act(() => calendar().onSelectEvent(other));
+    await screen.findByRole("dialog", { name: "Edit Schedule" });
+    fireEvent.click(pattern("Sat–Sun"));
+    release();
+    await waitFor(() => expect(toasts.success).toHaveBeenCalled());
+    expect(screen.getByRole("dialog", { name: "Edit Schedule" })).toBeInTheDocument();
+    expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toMatchObject({
+      id: "wkd",
+      body: expect.objectContaining({ day_pattern: "weekends", expected_revision: "wkd-r1" }),
+    });
+  });
+});
+
+describe("Move or resize entries", () => {
+  async function openDrag() {
+    localStorage.setItem("schedule-view-mode", "calendar");
+    renderSchedule();
+    fireEvent.click(await screen.findByRole("button", { name: "Move or resize entries" }));
+    await waitFor(() => expect(calendar()).not.toBeNull());
+  }
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+
+  it("draws the same Monday-first week the header names, and follows Next", async () => {
+    schedules = [weekdays, { ...monday, id: "once", recurrence_type: "one_off_date", one_off_date: "2026-12-22" }];
+    await openDrag();
+    expect(screen.getByText(/December 14\s*–\s*20, 2026/)).toBeInTheDocument();
+    const weekDays = () =>
+      calendar()
+        .events.filter((e) => e.id.startsWith("wkd-"))
+        .map((e) => day(e.start));
+    expect(weekDays()).toEqual(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]);
+    expect(day(calendar().date) >= "2026-12-14" && day(calendar().date) <= "2026-12-20").toBe(true);
+    expect(calendar().events.some((e) => e.id.startsWith("once-"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(await screen.findByText(/December 21\s*–\s*27, 2026/)).toBeInTheDocument();
+    await waitFor(() => expect(weekDays()[0]).toBe("2026-12-21"));
+    expect(day(calendar().date) >= "2026-12-21" && day(calendar().date) <= "2026-12-27").toBe(true);
+    expect(
+      calendar()
+        .events.filter((e) => e.id.startsWith("once-"))
+        .map((e) => day(e.start)),
+    ).toEqual(["2026-12-22"]);
+  });
+
+  it("refuses a drop on another day and says why, writing nothing", async () => {
+    await openDrag();
+    const event = calendar().events.find((item) => item.id.startsWith("mon-"))!;
+    const tuesday = new Date(event.start.getTime() + 24 * 3_600_000 + 2 * 3_600_000);
+    act(() => calendar().onEventDrop({ event, start: tuesday, end: new Date(tuesday.getTime() + 3_600_000) }));
+    await waitFor(() =>
+      expect(toasts.error).toHaveBeenCalledWith(
+        "An entry can only move within its own day here. Edit the entry to change its days.",
+      ),
+    );
+    expect(writes).toEqual([]);
+  });
+
+  it("sends the displayed revision and, on a conflict, refreshes and says so", async () => {
+    fail.mon = 412;
+    await openDrag();
+    const reads = scheduleReads;
+    const event = calendar().events.find((item) => item.id.startsWith("mon-"))!;
+    const later = new Date(event.start.getTime() + 2 * 3_600_000);
+    act(() => calendar().onEventDrop({ event, start: later, end: new Date(later.getTime() + 3_600_000) }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toEqual({
+      method: "PUT",
+      id: "mon",
+      body: { start_time: "11:00", end_time: "12:00", expected_revision: "mon-r1" },
+    });
+    await waitFor(() =>
+      expect(toasts.error).toHaveBeenCalledWith(
+        "This entry changed somewhere else. The calendar now shows its latest times.",
+      ),
+    );
+    await waitFor(() => expect(scheduleReads).toBeGreaterThan(reads));
+    expect(sheet()).not.toBeInTheDocument();
+  });
+
+  it("keeps an open-ended entry open-ended when only its start moves", async () => {
+    schedules = [openEnded];
+    await openDrag();
+    const event = calendar().events.find((item) => item.id.startsWith("open-"))!;
+    const earlier = new Date(event.start.getTime() - 3_600_000);
+    act(() => calendar().onEventResize({ event, start: earlier, end: event.end }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toEqual({ start_time: "19:00", expected_revision: "open-r1" });
+  });
+
+  it("keeps an open-ended entry open-ended when it is moved", async () => {
+    schedules = [openEnded];
+    await openDrag();
+    const event = calendar().events.find((item) => item.id.startsWith("open-"))!;
+    const earlier = new Date(event.start.getTime() - 3_600_000);
+    const duration = event.end.getTime() - event.start.getTime();
+    act(() => calendar().onEventDrop({ event, start: earlier, end: new Date(earlier.getTime() + duration) }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toEqual({ start_time: "19:00", expected_revision: "open-r1" });
+  });
+
+  it("opens an entry's editor with Enter or Space on the focused event, not other keys", async () => {
+    await openDrag();
+    const [entry] = await screen.findAllByRole("button", { name: /Afternoon page/, hidden: false });
+    const focusable = entry.closest(".rbc-event") as HTMLElement;
+    expect(focusable).not.toBeNull();
+    focusable.focus();
+    fireEvent.keyDown(focusable, { key: "a" });
+    expect(sheet()).not.toBeInTheDocument();
+    fireEvent.keyDown(focusable, { key: "Enter" });
+    expect(await screen.findByRole("dialog", { name: "Edit Schedule" })).toBeInTheDocument();
+    expect(pattern("Mon–Fri")).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("Days: Custom starts from the preset that was showing", () => {
+  it("checks Mon–Fri when a weekdays entry switches to Custom, and saves those days", async () => {
+    renderSchedule();
+    await openEntry(/Afternoon page/);
+    fireEvent.click(pattern("Custom"));
+    const group = screen.getByRole("group", { name: "Select custom days" });
+    const pressed = within(group)
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("aria-pressed") === "true")
+      .map((button) => button.textContent);
+    expect(pressed).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    fireEvent.click(within(group).getByRole("button", { name: "Sat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toMatchObject({
+      day_pattern: "custom",
+      custom_days: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+    });
+  });
+
+  it("clears a stale custom day list when the entry leaves Custom", async () => {
+    renderSchedule();
+    await openEntry(/Morning page/);
+    fireEvent.click(pattern("Mon–Fri"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toHaveProperty("custom_days", null);
+    expect(writes[0].body).toMatchObject({ day_pattern: "weekdays" });
+  });
+});

@@ -28,16 +28,33 @@ const NOT_LEAVING: RefObject<boolean> = { current: false };
 export function UnsavedSettingsGuard({
   dirty,
   leaving,
+  title,
+  description,
 }: {
   /** Or a reader, for state kept in a ref that must be read at the moment of leaving. */
   dirty: boolean | (() => boolean);
   leaving?: RefObject<boolean>;
+  /** The question, when what is unsaved is not "these settings" (the Schedule entry sheet). */
+  title?: string;
+  description?: string;
 }) {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) != null;
-  return hasDataRouter ? <RouterGuard dirty={dirty} leaving={leaving ?? NOT_LEAVING} /> : null;
+  return hasDataRouter ? (
+    <RouterGuard dirty={dirty} leaving={leaving ?? NOT_LEAVING} title={title} description={description} />
+  ) : null;
 }
 
-function RouterGuard({ dirty, leaving }: { dirty: boolean | (() => boolean); leaving: RefObject<boolean> }) {
+function RouterGuard({
+  dirty,
+  leaving,
+  title,
+  description,
+}: {
+  dirty: boolean | (() => boolean);
+  leaving: RefObject<boolean>;
+  title?: string;
+  description?: string;
+}) {
   const t = useTranslations("integrations");
   const isDirty = useMemo(() => (typeof dirty === "function" ? dirty : () => dirty), [dirty]);
   const blocker = useBlocker(
@@ -63,8 +80,8 @@ function RouterGuard({ dirty, leaving }: { dirty: boolean | (() => boolean); lea
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("discardChangesTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("discardChangesDescription")}</AlertDialogDescription>
+          <AlertDialogTitle>{title ?? t("discardChangesTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{description ?? t("discardChangesDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>

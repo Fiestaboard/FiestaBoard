@@ -57,7 +57,11 @@ interface Props {
   onCreate: (start: Date, end: Date) => void;
   onSilenceClick: () => void;
   onRepair?: (entry: ScheduleEntry, startTime: string) => Promise<void>;
-  legacyCalendar?: React.ReactNode;
+  /**
+   * "Move or resize entries". A function is given the week the header names
+   * (its Monday), so the drag grid draws that week and not another.
+   */
+  legacyCalendar?: React.ReactNode | ((weekStart: Date) => React.ReactNode);
   /** The Day/Week/List switcher, led into the one toolbar row (07d `322:9978`). */
   viewSwitcher?: React.ReactNode;
   /** Controls the frame does not draw but the page keeps (default page, issues; DD-W149), at the toolbar's right. */
@@ -353,7 +357,11 @@ export function ScheduleWorkspace({
             {view === "calendar" && schedules.length > 0 ? (
               <>
                 {legacy ? (
-                  legacyCalendar
+                  typeof legacyCalendar === "function" ? (
+                    legacyCalendar(weekStart)
+                  ) : (
+                    legacyCalendar
+                  )
                 ) : (
                   // Narrow windows scroll the week sideways rather than squeeze seven
                   // columns: 60rem keeps a day ~130px, enough for an entry's name
