@@ -1659,6 +1659,7 @@
     "showOn": "Anzeigen auf",
     "toastSentNoBoard": "Jetzt auf der Tafel",
     "lineTooLong": "Zeile {line} ist breiter als diese Tafel ({width} Felder), ihr Ende würde abgeschnitten.",
+    "fitUnchecked": "Der Hub hat nicht gemeldet, ob das auf die Tafel passt, daher wartet „Jetzt anzeigen“. Ändere die Nachricht, um erneut zu prüfen.",
     "toastAccepted": "An {board} gesendet. Es erscheint, sobald das Display aktualisiert.",
     "toastAcceptedNoBoard": "Gesendet. Es erscheint, sobald die Tafel aktualisiert.",
     "holdLiteralTemplate": "Halten speichert den Text genau wie eingegeben: Vorlagenteile in geschweiften Klammern (Variablen, Formeln, Formatierung) erscheinen wörtlich, nicht wie in der Vorschau. Nutze „Jetzt anzeigen“ oder entferne sie.",

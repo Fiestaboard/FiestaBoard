@@ -1659,6 +1659,7 @@
     "showOn": "Mostrar em",
     "toastSentNoBoard": "Agora no quadro",
     "lineTooLong": "A linha {line} é mais larga do que este quadro ({width} casas), por isso o final seria cortado.",
+    "fitUnchecked": "O hub não indicou se cabe no quadro, por isso Mostrar agora aguarda. Edite a mensagem para verificar de novo.",
     "toastAccepted": "Enviado para {board}. Aparece quando o ecrã atualizar.",
     "toastAcceptedNoBoard": "Enviado. Aparece quando o quadro atualizar.",
     "holdLiteralTemplate": "Reter guarda o texto tal como foi escrito: partes de modelo entre chavetas (variáveis, fórmulas, formatação) apareceriam escritas, não como na pré-visualização. Use Mostrar agora ou remova-as.",

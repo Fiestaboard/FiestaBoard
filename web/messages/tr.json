@@ -1659,6 +1659,7 @@
     "showOn": "Gösterilecek yer",
     "toastSentNoBoard": "Şu an panoda",
     "lineTooLong": "{line}. satır bu panodan ({width} kare) daha geniş, bu yüzden sonu kesilir.",
+    "fitUnchecked": "Hub bunun panoya sığıp sığmadığını bildirmedi, bu yüzden Şimdi göster bekliyor. Yeniden denetlemek için mesajı düzenleyin.",
     "toastAccepted": "{board} ekranına gönderildi. Ekran güncellenince görünür.",
     "toastAcceptedNoBoard": "Gönderildi. Pano güncellenince görünür.",
     "holdLiteralTemplate": "Beklet, metni yazıldığı gibi saklar: süslü parantez içindeki şablon parçaları (değişkenler, formüller, biçimlendirme) önizlemedeki gibi değil, yazıldığı gibi görünür. Şimdi göster'i kullanın veya kaldırın.",

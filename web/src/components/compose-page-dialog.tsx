@@ -198,12 +198,23 @@ export function ComposePageDialog({
   // Reset during render (not in an effect) so the first painted frame of a
   // reopened dialog is already empty — react-hooks/set-state-in-effect,
   // same pattern as the Change Page dialog (issue #1568).
+  // Each opening is its own session: a completion from an earlier one never
+  // changes this one's form (round-2 review 2026-12-16).
+  const [sessionId, setSessionId] = useState(0);
+  const session = useRef(sessionId);
+  useEffect(() => {
+    session.current = sessionId;
+  }, [sessionId]);
+  // The message as last saved as a page in this session ("" = not saved).
+  const [savedText, setSavedText] = useState("");
   if (useDepsChanged([open]) && open) {
+    setSessionId((id) => id + 1);
     setText("");
     setDebouncedText("");
     setShowSaveForm(false);
     setPageName("");
     setChoice(null);
+    setSavedText("");
   }
   // Show on picked another display: its chips differ, so start from its
   // default rather than carry the old display's choice over.
@@ -281,13 +292,27 @@ export function ComposePageDialog({
     !previewFailed;
   // The hub's own word on width, in drawn tiles ({red} is one tile): the rows
   // it would cut. Said before Show now, which waits (review 2026-12).
-  const cutLine = previewFresh ? preview?.diagnostics?.lines?.find((line) => line.cut)?.line : undefined;
+  const lineReport = previewFresh ? (preview?.diagnostics?.lines ?? null) : null;
+  // A fresh render that carries no fit report cannot say the message fits.
+  const fitUnchecked = previewFresh && lineReport === null;
+  const cutLine = lineReport?.find((line) => line.cut)?.line;
   // A wrap or multi-row line that runs out of board shows only part of itself.
+  // The one row that is fine to lose: an authored blank line an earlier line's
+  // wrap covered (`covered`), whose owner itself shows in full — that row is
+  // where the wrap was meant to go (src/templates/diagnostics.py Clip).
+  const shownInFull = (line: number | null | undefined) => {
+    const owner = lineReport?.find((entry) => entry.line === line);
+    return !!owner && !owner.cut && owner.clip == null && owner.rows_shown >= owner.rows_wanted;
+  };
   const clippedLine =
-    previewFresh && cutLine === undefined
-      ? preview?.diagnostics?.lines?.find((line) => line.clip != null || line.rows_shown < line.rows_wanted)?.line
+    cutLine === undefined
+      ? lineReport?.find(
+          (line) =>
+            (line.clip != null || line.rows_shown < line.rows_wanted) &&
+            !(line.clip === "covered" && (lines[line.line - 1] ?? "").trim() === "" && shownInFull(line.clip_line)),
+        )?.line
       : undefined;
-  const fits = previewFresh && cutLine === undefined && clippedLine === undefined;
+  const fits = previewFresh && !fitUnchecked && cutLine === undefined && clippedLine === undefined;
   // A display chosen in Show on that has since gone: never send elsewhere.
   const sendReady = canSend && fits && !targetMissing;
 
@@ -342,13 +367,17 @@ export function ComposePageDialog({
   });
 
   const saveMutation = useMutation({
-    mutationFn: (page: PageCreate) => api.createPage(page),
+    mutationFn: ({ page }: { page: PageCreate; session: number; text: string }) => api.createPage(page),
     // Not retried: a retried create can make a second page.
     retry: false,
-    onSuccess: (_result, page) => {
+    onSuccess: (_result, { page, session: savedIn, text: savedMessage }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pages });
       toast.success(t("toastSaved", { pageName: page.name }));
+      // Only the session that saved closes its form; a reopened one is untouched.
+      if (savedIn !== session.current) return;
       setShowSaveForm(false);
+      setPageName("");
+      setSavedText(savedMessage);
     },
     onError: (error: Error) => {
       toast.error(error.message || t("toastSaveError"));
@@ -391,13 +420,17 @@ export function ComposePageDialog({
   const handleSave = useCallback(() => {
     if (isEmpty || pageName.trim() === "") return;
     saveMutation.mutate({
-      name: pageName.trim(),
-      type: "template",
-      device_type: deviceType,
-      template: lines,
-      ...geometryFields,
+      page: {
+        name: pageName.trim(),
+        type: "template",
+        device_type: deviceType,
+        template: lines,
+        ...geometryFields,
+      },
+      session: sessionId,
+      text,
     });
-  }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation]);
+  }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation, text, sessionId]);
 
   // While a send or hold is in flight the message and target are locked, so
   // its late success can only close the message it sent (review 2026-12).
@@ -411,20 +444,39 @@ export function ComposePageDialog({
   // A typed message is not dropped by accident: Escape, X, outside, Cancel
   // and Back ask first; a clean composer closes at once. Successes close
   // through onOpenChange directly.
-  const dirty = text.trim() !== "" || pageName.trim() !== "";
+  // Saved as a page and unchanged since: nothing left to lose.
+  const dirty = (text.trim() !== "" && text !== savedText) || pageName.trim() !== "";
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const rearm = () => {
+    setRearmBack(true);
+    setTimeout(() => setRearmBack(false), 0);
+  };
+  // Called by the Sheet/Dialog as (open, eventDetails): always wrapped, so
+  // the kit's event details are never read as `fromBack`.
   const requestOpenChange = (next: boolean, fromBack = false) => {
-    if (!next && dirty && !submitting) {
-      setConfirmDiscard(true);
-      if (fromBack) {
-        setRearmBack(true);
-        setTimeout(() => setRearmBack(false), 0);
-      }
+    // Every vetoed Back re-arms the guard, including one during a pending
+    // Show or Hold (round-2 review 2026-12-16).
+    if (!next && submitting) {
+      if (fromBack) rearm();
       return;
     }
-    if (!next && submitting) return;
+    if (!next && dirty) {
+      setConfirmDiscard(true);
+      if (fromBack) rearm();
+      return;
+    }
     onOpenChange(next);
   };
+  // A reload or tab close asks first while a message is typed.
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [open, dirty]);
   useEffect(() => {
     backRef.current = (next: boolean) => requestOpenChange(next, true);
   });
@@ -543,6 +595,11 @@ export function ComposePageDialog({
             {t("holdLiteralTemplate")}
           </Text>
         )}
+        {fitUnchecked && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("fitUnchecked")}
+          </Text>
+        )}
         {targetMissing && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("targetMissing")}
@@ -600,6 +657,8 @@ export function ComposePageDialog({
             <Input
               id={pageNameId}
               value={pageName}
+              // Locked while any write is pending, so a completion never takes it.
+              readOnly={submitting || saving}
               onChange={(e) => setPageName(e.target.value)}
               placeholder={t("pageNamePlaceholder")}
               autoFocus
@@ -687,7 +746,7 @@ export function ComposePageDialog({
 
   if (isPhone) {
     return (
-      <Sheet open={open} onOpenChange={requestOpenChange}>
+      <Sheet open={open} onOpenChange={(next) => requestOpenChange(next)}>
         <SheetContent side="bottom" grabber className="max-h-[92dvh]" initialFocus={focusMessage}>
           <SheetHeader className="pe-12 text-start">
             <SheetTitle>{header.title}</SheetTitle>
@@ -716,7 +775,7 @@ export function ComposePageDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={requestOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => requestOpenChange(next)}>
       {/* 07a `311:72982`: the 560 px Dialog shell, 20 px title and 40 px close
           (BB-FH-1, BB-FH-4). */}
       <DialogContent variant="wide" className="max-h-[90vh] flex flex-col overflow-hidden" initialFocus={focusMessage}>

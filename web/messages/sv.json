@@ -1659,6 +1659,7 @@
     "showOn": "Visa på",
     "toastSentNoBoard": "Nu på tavlan",
     "lineTooLong": "Rad {line} är bredare än den här tavlan ({width} rutor), så slutet skulle klippas av.",
+    "fitUnchecked": "Hubben sa inte om det får plats på tavlan, så Visa nu väntar. Redigera meddelandet för att kontrollera igen.",
     "toastAccepted": "Skickat till {board}. Det visas när skärmen uppdateras.",
     "toastAcceptedNoBoard": "Skickat. Det visas när tavlan uppdateras.",
     "holdLiteralTemplate": "Håll sparar texten exakt som den skrevs: mallinnehåll inom klammerparenteser (variabler, formler, formatering) visas som text, inte som i förhandsvisningen. Använd Visa nu eller ta bort dem.",

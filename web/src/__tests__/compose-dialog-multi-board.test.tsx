@@ -19,7 +19,13 @@ import { HomeCompose } from "@/components/home/home-compose";
 import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+import { composeRenderWithReport } from "./mocks/compose-render";
 import { server } from "./mocks/server";
+
+// Compose asks the hub for its fit report; answer as the real endpoint does.
+beforeEach(() => {
+  server.use(composeRenderWithReport());
+});
 
 const API_BASE = "/api";
 

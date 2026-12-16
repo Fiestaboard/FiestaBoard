@@ -1659,6 +1659,7 @@
     "showOn": "Mostra su",
     "toastSentNoBoard": "Ora sul tabellone",
     "lineTooLong": "La riga {line} è più larga di questa bacheca ({width} caselle), quindi la fine verrebbe tagliata.",
+    "fitUnchecked": "L’hub non ha indicato se entra nella bacheca, quindi Mostra ora attende. Modifica il messaggio per ricontrollare.",
     "toastAccepted": "Inviato a {board}. Appare quando il display si aggiorna.",
     "toastAcceptedNoBoard": "Inviato. Appare quando la bacheca si aggiorna.",
     "holdLiteralTemplate": "Trattieni conserva il testo così com’è: le parti di modello tra graffe (variabili, formule, formattazione) apparirebbero scritte, non come nell’anteprima. Usa Mostra ora o rimuovile.",

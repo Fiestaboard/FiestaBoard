@@ -1659,6 +1659,7 @@
     "showOn": "Tonen op",
     "toastSentNoBoard": "Nu op het bord",
     "lineTooLong": "Regel {line} is breder dan dit bord ({width} vakjes), dus het einde wordt afgesneden.",
+    "fitUnchecked": "De hub heeft niet gemeld of dit op het bord past, dus Nu tonen wacht. Bewerk het bericht om opnieuw te controleren.",
     "toastAccepted": "Verzonden naar {board}. Het verschijnt zodra het display bijwerkt.",
     "toastAcceptedNoBoard": "Verzonden. Het verschijnt zodra het bord bijwerkt.",
     "holdLiteralTemplate": "Vasthouden bewaart de tekst precies zoals getypt: sjabloondelen tussen accolades (variabelen, formules, opmaak) verschijnen als tekst, niet zoals in de voorvertoning. Gebruik Nu tonen of haal ze weg.",

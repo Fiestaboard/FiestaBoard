@@ -1659,6 +1659,7 @@
     "showOn": "Pokaż na",
     "toastSentNoBoard": "Teraz na tablicy",
     "lineTooLong": "Wiersz {line} jest szerszy niż ta tablica ({width} pól), więc jego koniec zostałby ucięty.",
+    "fitUnchecked": "Hub nie podał, czy to mieści się na tablicy, więc Pokaż teraz czeka. Zmień wiadomość, aby sprawdzić ponownie.",
     "toastAccepted": "Wysłano do {board}. Pojawi się po odświeżeniu wyświetlacza.",
     "toastAcceptedNoBoard": "Wysłano. Pojawi się po odświeżeniu tablicy.",
     "holdLiteralTemplate": "Wstrzymanie zapisuje tekst dokładnie tak, jak wpisano: elementy szablonu w nawiasach klamrowych (zmienne, formuły, formatowanie) pojawią się dosłownie, a nie jak w podglądzie. Użyj Pokaż teraz albo je usuń.",

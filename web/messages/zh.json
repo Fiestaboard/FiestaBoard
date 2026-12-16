@@ -1659,6 +1659,7 @@
     "showOn": "显示位置",
     "toastSentNoBoard": "现在显示在看板上",
     "lineTooLong": "第 {line} 行比此面板（{width} 格）宽，末尾会被截断。",
+    "fitUnchecked": "中枢没有告知是否放得下面板，因此“立即显示”会等待。请编辑消息以再次检查。",
     "toastAccepted": "已发送到 {board}。显示屏更新后即可看到。",
     "toastAcceptedNoBoard": "已发送。面板更新后即可看到。",
     "holdLiteralTemplate": "暂存会按输入原样保存文字：花括号中的模板内容（变量、公式、格式）会原样显示，而不是像预览那样。请使用“立即显示”，或删除它们。",

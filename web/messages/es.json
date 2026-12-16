@@ -1659,6 +1659,7 @@
     "showOn": "Mostrar en",
     "toastSentNoBoard": "Ahora en el tablero",
     "lineTooLong": "La línea {line} es más ancha que este tablero ({width} casillas), así que se cortaría el final.",
+    "fitUnchecked": "El hub no indicó si cabe en el tablero, así que Mostrar ahora espera. Edita el mensaje para volver a comprobarlo.",
     "toastAccepted": "Enviado a {board}. Se verá cuando la pantalla se actualice.",
     "toastAcceptedNoBoard": "Enviado. Se verá cuando el tablero se actualice.",
     "holdLiteralTemplate": "Retener guarda el texto tal cual: las partes de plantilla entre llaves (variables, fórmulas, formato) se verían escritas, no como en la vista previa. Usa Mostrar ahora o quítalas.",

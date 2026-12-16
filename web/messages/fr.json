@@ -1659,6 +1659,7 @@
     "showOn": "Afficher sur",
     "toastSentNoBoard": "Sur le tableau maintenant",
     "lineTooLong": "La ligne {line} est plus large que ce tableau ({width} cases) : sa fin serait coupée.",
+    "fitUnchecked": "Le hub n’a pas indiqué si cela tient sur le tableau, Afficher maintenant attend donc. Modifiez le message pour revérifier.",
     "toastAccepted": "Envoyé à {board}. Il s’affiche dès que l’écran se met à jour.",
     "toastAcceptedNoBoard": "Envoyé. Il s’affiche dès que le tableau se met à jour.",
     "holdLiteralTemplate": "Retenir garde le texte tel quel : les éléments de modèle entre accolades (variables, formules, mise en forme) s’afficheraient tels qu’écrits, pas comme dans l’aperçu. Utilisez Afficher maintenant ou retirez-les.",
