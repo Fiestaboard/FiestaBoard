@@ -11,12 +11,27 @@ const boards = [
   { id: "kitchen", name: "Kitchen", device_type: "flagship", enabled: true },
   { id: "den", name: "Den", device_type: "flagship", enabled: true },
 ];
-const idle = { active: false, page_id: null, expires_at: null, remaining_seconds: null, revert_mode: null, revert_page_id: null };
+const idle = {
+  active: false,
+  page_id: null,
+  expires_at: null,
+  remaining_seconds: null,
+  revert_mode: null,
+  revert_page_id: null,
+};
 const reached = (reachable: boolean | null) => ({
   configured: true,
   paused: false,
   active_page_id: null,
-  health: { last_connected_at: null, last_update_at: null, latency_ms: 1, last_error_at: null, last_error: null, reachable, breaker_open: false },
+  health: {
+    last_connected_at: null,
+    last_update_at: null,
+    latency_ms: 1,
+    last_error_at: null,
+    last_error: null,
+    reachable,
+    breaker_open: false,
+  },
 });
 function hubStatus(boardsHealth: Record<string, ReturnType<typeof reached>> | "fail") {
   server.use(
@@ -105,15 +120,11 @@ describe("useCollectionLiveState", () => {
 describe("useCollectionLiveState confirms output, not intent", () => {
   it("does not call a paused display's scheduled Collection live (it keeps what it showed)", async () => {
     server.use(
-      http.get("/api/settings/board", () =>
-        HttpResponse.json({ boards: [{ ...boards[0], paused: true }, boards[1]] }),
-      ),
+      http.get("/api/settings/board", () => HttpResponse.json({ boards: [{ ...boards[0], paused: true }, boards[1]] })),
     );
     active({ kitchen: { page_id: "collection:morning" }, den: { page_id: "page-1" } });
     server.use(
-      http.get("/api/settings/board", () =>
-        HttpResponse.json({ boards: [{ ...boards[0], paused: true }, boards[1]] }),
-      ),
+      http.get("/api/settings/board", () => HttpResponse.json({ boards: [{ ...boards[0], paused: true }, boards[1]] })),
     );
     const { result, client } = hook();
     await settled(client);
@@ -213,7 +224,10 @@ describe("useCollectionLiveState checks a display before counting Show now or th
   });
 
   it("does not call a Show now on a silenced display live", async () => {
-    active({ kitchen: { page_id: "page-1", silenced: true, ...showNow("collection:morning") }, den: { page_id: "page-1" } });
+    active({
+      kitchen: { page_id: "page-1", silenced: true, ...showNow("collection:morning") },
+      den: { page_id: "page-1" },
+    });
     const { result, client } = hook();
     await settled(client);
     expect(result.current).toEqual({ kind: "unknown", displays: [] });
@@ -270,7 +284,10 @@ describe("useCollectionLiveState uses the Displays rule before counting a displa
   it("does not name a Show now whose end has passed", async () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     active({
-      kitchen: { page_id: "page-1", temporary_override: { ...idle, active: true, page_id: "collection:morning", expires_at: past } },
+      kitchen: {
+        page_id: "page-1",
+        temporary_override: { ...idle, active: true, page_id: "collection:morning", expires_at: past },
+      },
       den: { page_id: "page-1" },
     });
     const { result, client } = hook();

@@ -580,7 +580,9 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
     const dialog = await openEntry(/Afternoon page/);
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
     fireEvent.click(
-      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+        name: "Delete",
+      }),
     );
     await waitFor(() => expect(writes).toEqual([{ method: "DELETE", id: "wkd", body: null }]));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -597,7 +599,9 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
     ["a delete", "DELETE"],
   ])("does not repeat %s that failed (a retried write can duplicate or overwrite)", async (_name, method) => {
     fail.wkd = 500;
-    renderSchedule(new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } } }));
+    renderSchedule(
+      new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } } }),
+    );
     const dialog = await openEntry(/Afternoon page/);
     if (method === "PUT") {
       fireEvent.click(pattern("Sat–Sun"));
@@ -605,7 +609,9 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
     } else {
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
       fireEvent.click(
-        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+          name: "Delete",
+        }),
       );
     }
     await waitFor(() => expect(toasts.error).toHaveBeenCalled());
@@ -700,7 +706,9 @@ describe("Schedule f6ce325a review: display switches, ownership, pending writes"
       expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
       await act(async () => releaseDen());
       expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
-      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }),
+      );
       await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
       expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
       expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
@@ -719,7 +727,9 @@ describe("Schedule f6ce325a review: display switches, ownership, pending writes"
       const dialog = await screen.findByRole("dialog", { name: "Edit Schedule" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
       fireEvent.click(
-        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+          name: "Delete",
+        }),
       );
       await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Kitchen")));
       expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
@@ -912,7 +922,9 @@ describe("Schedule round 2 review: owners, staged opens, repairs, finished delet
       });
       fireEvent.click(pattern("Mon–Fri"));
       fireEvent.click(pattern("Sat–Sun"));
-      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }),
+      );
       await waitFor(() => expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1));
       expect(toasts.error).not.toHaveBeenCalled();
     } finally {
@@ -921,7 +933,10 @@ describe("Schedule round 2 review: owners, staged opens, repairs, finished delet
   });
 
   it("makes the walkthrough's form the user's once they accept an overlap repair", async () => {
-    schedules = [monday, { ...monday, id: "mon2", page_id: "page-c", start_time: "09:30", end_time: "11:00", revision: "mon2-r1" }];
+    schedules = [
+      monday,
+      { ...monday, id: "mon2", page_id: "page-c", start_time: "09:30", end_time: "11:00", revision: "mon2-r1" },
+    ];
     server.use(
       http.post("/api/schedules/validate", () =>
         HttpResponse.json({
@@ -956,7 +971,9 @@ describe("Schedule round 2 review: owners, staged opens, repairs, finished delet
       }),
     );
     fireEvent.click(
-      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+        name: "Delete",
+      }),
     );
     await waitFor(() => expect(toasts.success).toHaveBeenCalled());
     await settle();
@@ -1218,7 +1235,9 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
       await act(async () => {
         await router.navigate("/schedule?reordered=1");
       });
-      fireEvent.click(within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Edit Schedule" })).getByRole("button", { name: /^Save/ }),
+      );
       await waitFor(() => expect(toasts.error).toHaveBeenCalled());
       expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
       expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
@@ -1244,7 +1263,9 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
       const dialog = await screen.findByRole("dialog", { name: "Edit Schedule" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
       fireEvent.click(
-        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+          name: "Delete",
+        }),
       );
       await waitFor(() => expect(toasts.error).toHaveBeenCalled());
       expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
@@ -1327,7 +1348,14 @@ describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair
     custom_days: null,
     revision: "slot-r1",
   };
-  const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+  const other = {
+    ...slot,
+    id: "other",
+    board_id: "board-1",
+    page_id: "page-a",
+    start_time: "10:00",
+    end_time: "13:00",
+  };
   const withOverlap = () => {
     localStorage.setItem("schedule-view-mode", "calendar");
     schedules = [slot, other];
@@ -1387,7 +1415,9 @@ describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair
       const dialog = await openEntry(/Afternoon page/);
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
       fireEvent.click(
-        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", {
+          name: "Delete",
+        }),
       );
       await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Den")));
       expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
@@ -1420,7 +1450,14 @@ describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () 
       custom_days: null,
       revision: "slot-r1",
     };
-    const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+    const other = {
+      ...slot,
+      id: "other",
+      board_id: "board-1",
+      page_id: "page-a",
+      start_time: "10:00",
+      end_time: "13:00",
+    };
     schedules = [slot, other];
     server.use(
       http.post("/api/schedules/validate", () =>
@@ -1513,7 +1550,8 @@ describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () 
 // after leaving still offered an Undo. A refusal also read "switch back to
 // Kitchen to save or delete it", which is wrong for an Undo.
 describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", () => {
-  const UNDO_GONE = "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
+  const UNDO_GONE =
+    "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
   const setup = () => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [
@@ -1532,7 +1570,14 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
       custom_days: null,
       revision: "slot-r1",
     };
-    const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+    const other = {
+      ...slot,
+      id: "other",
+      board_id: "board-1",
+      page_id: "page-a",
+      start_time: "10:00",
+      end_time: "13:00",
+    };
     schedules = [slot, other];
     server.use(
       http.post("/api/schedules/validate", () =>
@@ -1606,7 +1651,9 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
       });
       await release();
       // The late answer has been handled once its "repaired" toast is shown.
-      await waitFor(() => expect(toasts.success.mock.calls.some((args) => args[0] === "Entry start updated")).toBe(true));
+      await waitFor(() =>
+        expect(toasts.success.mock.calls.some((args) => args[0] === "Entry start updated")).toBe(true),
+      );
       const repairedCalls = toasts.success.mock.calls.filter((args) => args[0] === "Entry start updated");
       expect(repairedCalls).toHaveLength(1);
       expect(repairedCalls[0][1]?.action).toBeUndefined();
@@ -1654,7 +1701,8 @@ function UndoAtCommit() {
 }
 
 describe("Schedule r6 review: Undo toasts, targets and the commit window", () => {
-  const UNDO_GONE = "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
+  const UNDO_GONE =
+    "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
   const setup = (owner: { board_id?: string; selected?: string } = {}) => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [

@@ -47,9 +47,29 @@ function desktop() {
   );
 }
 
-type Diag = { line: number; first_row: number | null; rows_wanted: number; rows_shown: number; clip: string | null; clip_line: number | null; widest: number; cut: boolean; hidden: string[] };
+type Diag = {
+  line: number;
+  first_row: number | null;
+  rows_wanted: number;
+  rows_shown: number;
+  clip: string | null;
+  clip_line: number | null;
+  widest: number;
+  cut: boolean;
+  hidden: string[];
+};
 let diagnosticsFor: (lines: string[]) => Diag[] | null = (lines) =>
-  lines.map((line, i) => ({ line: i + 1, first_row: i + 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: line.length, cut: false, hidden: [] }));
+  lines.map((line, i) => ({
+    line: i + 1,
+    first_row: i + 1,
+    rows_wanted: 1,
+    rows_shown: 1,
+    clip: null,
+    clip_line: null,
+    widest: line.length,
+    cut: false,
+    hidden: [],
+  }));
 let shows: unknown[] = [];
 let showGate: Promise<void> | null = null;
 let showFails = false;
@@ -61,7 +81,17 @@ beforeEach(() => {
   showGate = null;
   showFails = false;
   diagnosticsFor = (lines) =>
-    lines.map((line, i) => ({ line: i + 1, first_row: i + 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: line.length, cut: false, hidden: [] }));
+    lines.map((line, i) => ({
+      line: i + 1,
+      first_row: i + 1,
+      rows_wanted: 1,
+      rows_shown: 1,
+      clip: null,
+      clip_line: null,
+      widest: line.length,
+      cut: false,
+      hidden: [],
+    }));
   server.use(
     http.post("/api/templates/render", async ({ request }) => {
       const body = (await request.json()) as { template: string[] };
@@ -85,10 +115,21 @@ beforeEach(() => {
 function client() {
   return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 }
-function Dialog(props: Partial<React.ComponentProps<typeof ComposePageDialog>> & { open: boolean; onOpenChange: (o: boolean) => void }) {
+function Dialog(
+  props: Partial<React.ComponentProps<typeof ComposePageDialog>> & {
+    open: boolean;
+    onOpenChange: (o: boolean) => void;
+  },
+) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light">
-      <ComposePageDialog deviceType="flagship" targetBoardLabel="Kitchen" sendBoardId="kitchen" targetBoardId="kitchen" {...props} />
+      <ComposePageDialog
+        deviceType="flagship"
+        targetBoardLabel="Kitchen"
+        sendBoardId="kitchen"
+        targetBoardId="kitchen"
+        {...props}
+      />
     </ThemeProvider>
   );
 }
@@ -182,9 +223,39 @@ describe("Compose Back uses real history and never leaves with a typed message",
 describe("Compose fit check owns wrapped rows correctly", () => {
   it("accepts a wrap that fills the authored blank row below it", async () => {
     diagnosticsFor = () => [
-      { line: 1, first_row: 1, rows_wanted: 2, rows_shown: 2, clip: null, clip_line: null, widest: 15, cut: false, hidden: [] },
-      { line: 2, first_row: null, rows_wanted: 1, rows_shown: 0, clip: "covered", clip_line: 1, widest: 0, cut: false, hidden: [] },
-      { line: 3, first_row: 3, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 3, cut: false, hidden: [] },
+      {
+        line: 1,
+        first_row: 1,
+        rows_wanted: 2,
+        rows_shown: 2,
+        clip: null,
+        clip_line: null,
+        widest: 15,
+        cut: false,
+        hidden: [],
+      },
+      {
+        line: 2,
+        first_row: null,
+        rows_wanted: 1,
+        rows_shown: 0,
+        clip: "covered",
+        clip_line: 1,
+        widest: 0,
+        cut: false,
+        hidden: [],
+      },
+      {
+        line: 3,
+        first_row: 3,
+        rows_wanted: 1,
+        rows_shown: 1,
+        clip: null,
+        clip_line: null,
+        widest: 3,
+        cut: false,
+        hidden: [],
+      },
     ];
     draw({ deviceType: "note" });
     typeRaw("{wrap}ABCDEFGHIJKLMNO PQR\n\nEND");
@@ -194,9 +265,39 @@ describe("Compose fit check owns wrapped rows correctly", () => {
 
   it("still blocks a line with text of its own that a wrap covered", async () => {
     diagnosticsFor = () => [
-      { line: 1, first_row: 1, rows_wanted: 2, rows_shown: 2, clip: null, clip_line: null, widest: 15, cut: false, hidden: [] },
-      { line: 2, first_row: null, rows_wanted: 1, rows_shown: 0, clip: "covered", clip_line: 1, widest: 0, cut: false, hidden: ["XYZ"] },
-      { line: 3, first_row: 3, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 3, cut: false, hidden: [] },
+      {
+        line: 1,
+        first_row: 1,
+        rows_wanted: 2,
+        rows_shown: 2,
+        clip: null,
+        clip_line: null,
+        widest: 15,
+        cut: false,
+        hidden: [],
+      },
+      {
+        line: 2,
+        first_row: null,
+        rows_wanted: 1,
+        rows_shown: 0,
+        clip: "covered",
+        clip_line: 1,
+        widest: 0,
+        cut: false,
+        hidden: ["XYZ"],
+      },
+      {
+        line: 3,
+        first_row: 3,
+        rows_wanted: 1,
+        rows_shown: 1,
+        clip: null,
+        clip_line: null,
+        widest: 3,
+        cut: false,
+        hidden: [],
+      },
     ];
     draw({ deviceType: "note" });
     typeRaw("{wrap}ABCDEFGHIJKLMNO PQR\nXYZ\nEND");
@@ -322,7 +423,10 @@ describe("Compose X / Escape go through the dialog's own close path, not Back", 
     });
   }
   it.each([
-    ["the X button", async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Close" }))],
+    [
+      "the X button",
+      async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Close" })),
+    ],
     ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
   ])("%s asks, and Keep editing leaves history exactly as it was", async (_name, close) => {
     seedHistory();
@@ -472,7 +576,17 @@ describe("Compose round 2b: the Settings link, unloaded displays, missing target
 
   it("treats a fit report that leaves a line out as unchecked", async () => {
     diagnosticsFor = (lines) => [
-      { line: 1, first_row: 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: lines[0].length, cut: false, hidden: [] },
+      {
+        line: 1,
+        first_row: 1,
+        rows_wanted: 1,
+        rows_shown: 1,
+        clip: null,
+        clip_line: null,
+        widest: lines[0].length,
+        cut: false,
+        hidden: [],
+      },
     ];
     draw();
     typeRaw("SHORT\nTHIS SECOND LINE IS FAR TOO WIDE");
@@ -631,7 +745,17 @@ describe("Compose aca7222c review: pending page save, malformed reports, stale p
 
   it("treats impossible row counts as unchecked", async () => {
     diagnosticsFor = () => [
-      { line: 1, first_row: 1, rows_wanted: -1, rows_shown: 0, clip: null, clip_line: null, widest: 5, cut: false, hidden: [] },
+      {
+        line: 1,
+        first_row: 1,
+        rows_wanted: -1,
+        rows_shown: 0,
+        clip: null,
+        clip_line: null,
+        widest: 5,
+        cut: false,
+        hidden: [],
+      },
     ];
     draw();
     typeRaw("HELLO");
@@ -641,9 +765,39 @@ describe("Compose aca7222c review: pending page save, malformed reports, stale p
 
   it("does not excuse a blank line 'covered' by a later line", async () => {
     diagnosticsFor = () => [
-      { line: 1, first_row: 1, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 5, cut: false, hidden: [] },
-      { line: 2, first_row: null, rows_wanted: 1, rows_shown: 0, clip: "covered", clip_line: 3, widest: 0, cut: false, hidden: [] },
-      { line: 3, first_row: 2, rows_wanted: 1, rows_shown: 1, clip: null, clip_line: null, widest: 3, cut: false, hidden: [] },
+      {
+        line: 1,
+        first_row: 1,
+        rows_wanted: 1,
+        rows_shown: 1,
+        clip: null,
+        clip_line: null,
+        widest: 5,
+        cut: false,
+        hidden: [],
+      },
+      {
+        line: 2,
+        first_row: null,
+        rows_wanted: 1,
+        rows_shown: 0,
+        clip: "covered",
+        clip_line: 3,
+        widest: 0,
+        cut: false,
+        hidden: [],
+      },
+      {
+        line: 3,
+        first_row: 2,
+        rows_wanted: 1,
+        rows_shown: 1,
+        clip: null,
+        clip_line: null,
+        widest: 3,
+        cut: false,
+        hidden: [],
+      },
     ];
     draw();
     typeRaw("SHORT\n\nEND");

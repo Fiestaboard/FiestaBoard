@@ -93,11 +93,7 @@ export function DisplayList({
       viewer,
       virtual: isVirtualBoard(board),
     });
-    const group = ATTENTION_KINDS.includes(kind)
-      ? "attention"
-      : kind === "online"
-        ? "online"
-        : "other";
+    const group = ATTENTION_KINDS.includes(kind) ? "attention" : kind === "online" ? "online" : "other";
     const last = clock(health?.last_connected_at);
     const until = clock(detail?.next_change_at);
     const next = pageName(detail?.next_page_id);
@@ -162,12 +158,7 @@ export function DisplayList({
                           }}
                         />
                       }
-                      leading={
-                        <StatusDot
-                          size="sm"
-                          status={displayConnectionTone(kind)}
-                        />
-                      }
+                      leading={<StatusDot size="sm" status={displayConnectionTone(kind)} />}
                       title={board.name || td("unnamed")}
                       description={
                         <>

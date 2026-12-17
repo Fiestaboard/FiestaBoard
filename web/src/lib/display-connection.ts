@@ -6,13 +6,7 @@ import type { BoardCurrentMessageResponse, BoardStatus } from "@/lib/api";
 
 /** Keys under `displays.fleet` in the messages files. */
 export type DisplayConnectionKind =
-  | "notConfigured"
-  | "unreachable"
-  | "outOfSync"
-  | "noViewer"
-  | "paused"
-  | "online"
-  | "unknown";
+  "notConfigured" | "unreachable" | "outOfSync" | "noViewer" | "paused" | "online" | "unknown";
 
 export interface DisplayConnectionInput {
   /** The board's entry in the hub's status poll. */

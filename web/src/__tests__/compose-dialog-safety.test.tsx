@@ -115,7 +115,10 @@ function draw(props: Partial<React.ComponentProps<typeof ComposePageDialog>> = {
     </QueryClientProvider>
   );
   const view = render(ui());
-  return { onOpenChange, rerender: (extra: Partial<React.ComponentProps<typeof ComposePageDialog>>) => view.rerender(ui(extra)) };
+  return {
+    onOpenChange,
+    rerender: (extra: Partial<React.ComponentProps<typeof ComposePageDialog>>) => view.rerender(ui(extra)),
+  };
 }
 
 const message = () => screen.getByLabelText(/^message$/i);
@@ -323,7 +326,16 @@ describe("Compose: second Back, wrapped overflow and a vanished target", () => {
 describe("Compose: what Show and Hold actually do", () => {
   const silence = { until: "7:00 AM", holds: true };
   let holds: unknown[] = [];
-  function hubHold(reply: Record<string, unknown> = { sent: false, silenced: true, held: true, reason: null, board_id: "kitchen", text: "" }) {
+  function hubHold(
+    reply: Record<string, unknown> = {
+      sent: false,
+      silenced: true,
+      held: true,
+      reason: null,
+      board_id: "kitchen",
+      text: "",
+    },
+  ) {
     holds = [];
     server.use(
       http.post("/api/v1/boards/kitchen/message", async ({ request }) => {
@@ -341,7 +353,9 @@ describe("Compose: what Show and Hold actually do", () => {
     await waitFor(() => expect(showNow()).toBeEnabled());
     fireEvent.click(showNow());
     const { toast } = await import("sonner");
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Sent to Kitchen. It shows once the display updates."));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Sent to Kitchen. It shows once the display updates."),
+    );
     expect(toast.success).not.toHaveBeenCalledWith("On Kitchen now");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -397,11 +411,20 @@ describe("Compose: what Show and Hold actually do", () => {
         return HttpResponse.json({ detail: "nope" }, { status: 500 });
       }),
     );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: 2, retryDelay: 1 } },
+    });
     render(
       <QueryClientProvider client={client}>
         <ThemeProvider attribute="class" defaultTheme="light">
-          <ComposePageDialog open onOpenChange={vi.fn()} deviceType="flagship" targetBoardLabel="Kitchen" sendBoardId="kitchen" targetBoardId="kitchen" />
+          <ComposePageDialog
+            open
+            onOpenChange={vi.fn()}
+            deviceType="flagship"
+            targetBoardLabel="Kitchen"
+            sendBoardId="kitchen"
+            targetBoardId="kitchen"
+          />
         </ThemeProvider>
       </QueryClientProvider>,
     );

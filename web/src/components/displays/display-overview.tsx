@@ -99,10 +99,7 @@ export function DisplayOverview({
   return (
     <Stack gap="3" className="mt-4">
       <Flex align="center" gap="2" wrap data-testid="display-health-summary">
-        <StatusDot
-          size="sm"
-          status={displayConnectionTone(connection)}
-        />
+        <StatusDot size="sm" status={displayConnectionTone(connection)} />
         <Text as="span" size="sm" tone="muted">
           {t(connection)}
           {health?.last_connected_at && !Number.isNaN(Date.parse(health.last_connected_at))

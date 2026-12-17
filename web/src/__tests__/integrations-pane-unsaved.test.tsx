@@ -67,7 +67,6 @@ function detail(plugin: typeof countdown, config: Record<string, unknown>, prope
   });
 }
 
-
 /** The hub's PATCH answer: the plugin's full detail as stored (src/v1/routes_plugins.py update_plugin). */
 async function canonicalCountdown(request: Request) {
   const body = (await request.clone().json()) as { config: Record<string, unknown> };
@@ -238,7 +237,9 @@ describe("Integrations pane: drafts survive filtering and other saves", () => {
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
 
     // Hidden by the filter, the draft is still guarded (route and reload).
@@ -386,10 +387,19 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
     let installed = [external, datetime];
     server.use(
       http.get("/api/plugins", () =>
-        HttpResponse.json({ plugins: installed, total: installed.length, enabled_count: 2, plugin_system_enabled: true }),
+        HttpResponse.json({
+          plugins: installed,
+          total: installed.length,
+          enabled_count: 2,
+          plugin_system_enabled: true,
+        }),
       ),
       http.get("/api/v1/plugins/countdown", () =>
-        detail(external as typeof countdown, { event_name: "Launch" }, { event_name: { type: "string", title: "Event Name" } }),
+        detail(
+          external as typeof countdown,
+          { event_name: "Launch" },
+          { event_name: { type: "string", title: "Event Name" } },
+        ),
       ),
       http.delete("/api/plugins/countdown/uninstall", async () => {
         const response = await uninstall();
@@ -406,7 +416,9 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
     await editEventName(user);
     await user.click(screen.getByRole("button", { name: "Uninstall" }));
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
@@ -448,7 +460,9 @@ describe("Integrations: a save never overtakes newer edits; removals never stran
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     act(() => releaseDelete!());
     const { toast } = await import("sonner");
@@ -562,7 +576,11 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
         HttpResponse.json({ plugins: [external, datetime], total: 2, enabled_count: 2, plugin_system_enabled: true }),
       ),
       http.get("/api/v1/plugins/countdown", () =>
-        detail(external as typeof countdown, { event_name: "Launch" }, { event_name: { type: "string", title: "Event Name" } }),
+        detail(
+          external as typeof countdown,
+          { event_name: "Launch" },
+          { event_name: { type: "string", title: "Event Name" } },
+        ),
       ),
       http.delete("/api/plugins/countdown/uninstall", () => HttpResponse.json({ detail: "busy" }, { status: 500 })),
     );
@@ -689,7 +707,11 @@ describe("Integrations: late saves and failed removals never cost a newer draft"
         HttpResponse.json({ plugins: [external, datetime], total: 2, enabled_count: 2, plugin_system_enabled: true }),
       ),
       http.get("/api/v1/plugins/countdown", () =>
-        detail(external as typeof countdown, { event_name: "Launch" }, { event_name: { type: "string", title: "Event Name" } }),
+        detail(
+          external as typeof countdown,
+          { event_name: "Launch" },
+          { event_name: { type: "string", title: "Event Name" } },
+        ),
       ),
       http.delete("/api/plugins/countdown/uninstall", () => HttpResponse.json({ status: "success" })),
     );
@@ -721,7 +743,11 @@ describe("Integrations: a slow list refresh after an uninstall does not bring th
         return HttpResponse.json({ plugins, total: plugins.length, enabled_count: 2, plugin_system_enabled: true });
       }),
       http.get("/api/v1/plugins/countdown", () =>
-        detail(external as typeof countdown, { event_name: "Launch" }, { event_name: { type: "string", title: "Event Name" } }),
+        detail(
+          external as typeof countdown,
+          { event_name: "Launch" },
+          { event_name: { type: "string", title: "Event Name" } },
+        ),
       ),
       http.delete("/api/plugins/countdown/uninstall", () => {
         removed = true;
@@ -736,7 +762,9 @@ describe("Integrations: a slow list refresh after an uninstall does not bring th
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     await waitFor(() => expect(releaseList).not.toBeNull());
     // The list has not caught up: Countdown's row (and its edited form state) is still there.
-    expect(within(screen.getByRole("list", { name: "Installed" })).getByRole("button", { name: /Countdown/ })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("list", { name: "Installed" })).getByRole("button", { name: /Countdown/ }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Date & Time/ }));
     await new Promise((resolve) => setTimeout(resolve, 30));
     const unload = new Event("beforeunload", { cancelable: true });
@@ -802,15 +830,28 @@ describe("Integrations: a completed save is the new baseline, and saves never ov
   });
 
   it("does not start a sign-in's save while a Save of the same plugin is in flight (mocked OAuth, no grant)", async () => {
-    const music = { ...base, id: "music", name: "Music", base_plugin_id: "music", configured: false, source: { source_type: "registry" } };
+    const music = {
+      ...base,
+      id: "music",
+      name: "Music",
+      base_plugin_id: "music",
+      configured: false,
+      source: { source_type: "registry" },
+    };
     const patches: unknown[] = [];
     let release: (() => void) | null = null;
     let authorizeCalls = 0;
     vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
     server.use(
-      http.get("/api/plugins", () => HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true })),
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true }),
+      ),
       http.get("/api/v1/plugins/music", () =>
-        detail(music as typeof countdown, {}, { client_id: { type: "string", title: "Client ID" }, label: { type: "string", title: "Label" } }),
+        detail(
+          music as typeof countdown,
+          {},
+          { client_id: { type: "string", title: "Client ID" }, label: { type: "string", title: "Label" } },
+        ),
       ),
       http.patch("/api/v1/plugins/music", async ({ request }) => {
         patches.push(await request.json());
@@ -824,7 +865,25 @@ describe("Integrations: a completed save is the new baseline, and saves never ov
       http.get("/api/oauth/connections", () =>
         HttpResponse.json({
           connections: [
-            { id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music", provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true, shared_app: false, client_id_setting: "client_id", client_secret_setting: null, app_setup_url: "", status: "disconnected", scopes: [], expires_at: null, connected_at: null, device: null },
+            {
+              id: "music",
+              plugin_id: "music",
+              instance_label: null,
+              plugin_name: "Music",
+              provider_name: "Example Music",
+              flows: ["relay"],
+              configured: false,
+              user_app: true,
+              shared_app: false,
+              client_id_setting: "client_id",
+              client_secret_setting: null,
+              app_setup_url: "",
+              status: "disconnected",
+              scopes: [],
+              expires_at: null,
+              connected_at: null,
+              device: null,
+            },
           ],
           redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",
         }),
@@ -855,7 +914,10 @@ describe("Integrations: after a save, every mount sees what the hub stored", () 
     api_key: { type: "string", title: "API Key" },
   };
   /** A hub with one stored config; GETs after the first can be held; PATCH answers canonical detail. */
-  function hub(initial: Record<string, unknown>, mask: (config: Record<string, unknown>) => Record<string, unknown> = (c) => c) {
+  function hub(
+    initial: Record<string, unknown>,
+    mask: (config: Record<string, unknown>) => Record<string, unknown> = (c) => c,
+  ) {
     const state = {
       stored: { ...initial },
       gets: 0,
@@ -1079,7 +1141,9 @@ describe("Integrations: rebase on newer reads, no blind saves, no raw secret aft
     await waitFor(() => expect(release).not.toBeNull());
     hold = false;
     await act(async () => release!());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Changed on the hub while you were editing: Event Name.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Changed on the hub while you were editing: Event Name.",
+    );
     expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Mine");
     expect(unloadPrevented()).toBe(true);
     // Saving is the reader's explicit choice, after being told.
@@ -1127,7 +1191,9 @@ describe("Integrations: rebase on newer reads, no blind saves, no raw secret aft
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     await user.clear(search);
     await user.click(await screen.findByRole("button", { name: /Countdown/ }));
@@ -1161,7 +1227,9 @@ describe("Integrations ac7c91c0 review: failed remounted save, cold sign-in", ()
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     await user.clear(search);
     await user.click(await screen.findByRole("button", { name: /Countdown/ }));
@@ -1182,12 +1250,21 @@ describe("Integrations ac7c91c0 review: failed remounted save, cold sign-in", ()
   });
 
   it("does not let sign-in save settings when the plugin's settings never loaded (mocked OAuth, no grant)", async () => {
-    const music = { ...base, id: "music", name: "Music", base_plugin_id: "music", configured: false, source: { source_type: "registry" } };
+    const music = {
+      ...base,
+      id: "music",
+      name: "Music",
+      base_plugin_id: "music",
+      configured: false,
+      source: { source_type: "registry" },
+    };
     const patches: unknown[] = [];
     let authorizeCalls = 0;
     vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
     server.use(
-      http.get("/api/plugins", () => HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true })),
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [music], total: 1, enabled_count: 1, plugin_system_enabled: true }),
+      ),
       http.get("/api/v1/plugins/music", () => HttpResponse.json({ detail: "down" }, { status: 500 })),
       http.patch("/api/v1/plugins/music", async ({ request }) => {
         patches.push(await request.json());
@@ -1200,7 +1277,25 @@ describe("Integrations ac7c91c0 review: failed remounted save, cold sign-in", ()
       http.get("/api/oauth/connections", () =>
         HttpResponse.json({
           connections: [
-            { id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music", provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true, shared_app: false, client_id_setting: "client_id", client_secret_setting: null, app_setup_url: "", status: "disconnected", scopes: [], expires_at: null, connected_at: null, device: null },
+            {
+              id: "music",
+              plugin_id: "music",
+              instance_label: null,
+              plugin_name: "Music",
+              provider_name: "Example Music",
+              flows: ["relay"],
+              configured: false,
+              user_app: true,
+              shared_app: false,
+              client_id_setting: "client_id",
+              client_secret_setting: null,
+              app_setup_url: "",
+              status: "disconnected",
+              scopes: [],
+              expires_at: null,
+              connected_at: null,
+              device: null,
+            },
           ],
           redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",
         }),
@@ -1228,48 +1323,51 @@ describe("Integrations: every field locks while its plugin's save is out, and un
   it.each([
     ["fails", 500],
     ["succeeds", 200],
-  ])("locks the schema field and colour rules, says Saving…, sends exactly the draft, and unlocks when the save %s", async (_name, status) => {
-    let release: (() => void) | null = null;
-    const bodies: unknown[] = [];
-    server.use(
-      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
-        const body = (await request.json()) as { config: Record<string, unknown> };
-        bodies.push(body);
-        await new Promise<void>((resolve) => (release = resolve));
-        if (status !== 200) return HttpResponse.json({ detail: "disk full" }, { status });
-        countdownStored = { ...countdownStored, ...body.config };
-        return detail(countdown, countdownStored, { event_name: { type: "string", title: "Event Name" } });
-      }),
-    );
-    const user = userEvent.setup();
-    renderList();
-    await editEventName(user); // "Draft test"
-    await user.click(screen.getByRole("button", { name: "Save Changes" }));
-    await waitFor(() => expect(release).not.toBeNull());
-    // Throughout the pending write: real controls refuse input, and the reason is said.
-    const field = screen.getByRole("textbox", { name: "Event Name" });
-    expect(field).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Saving");
-    await user.type(field, "X");
-    expect(field).toHaveValue("Draft test");
-    await act(async () => release!());
-    if (status === 200) {
-      // A successful pane save closes the settings; reopen to see them unlocked.
-      const { toast } = await import("sonner");
-      await waitFor(() => expect(toast.success).toHaveBeenCalled());
-      await user.click(await screen.findByRole("button", { name: /Countdown/ }));
-    }
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
-    expect(screen.getByRole("button", { name: "Add Field" })).toBeEnabled();
-    expect(bodies).toEqual([{ config: { event_name: "Draft test" } }]);
-    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
-    const unload = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(unload);
-    // A failed save leaves the draft unsaved (guarded); a successful one leaves nothing unsaved.
-    expect(unload.defaultPrevented).toBe(status !== 200);
-    expect(countdownStored).toEqual({ event_name: status === 200 ? "Draft test" : "Launch" });
-  });
+  ])(
+    "locks the schema field and colour rules, says Saving…, sends exactly the draft, and unlocks when the save %s",
+    async (_name, status) => {
+      let release: (() => void) | null = null;
+      const bodies: unknown[] = [];
+      server.use(
+        http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+          const body = (await request.json()) as { config: Record<string, unknown> };
+          bodies.push(body);
+          await new Promise<void>((resolve) => (release = resolve));
+          if (status !== 200) return HttpResponse.json({ detail: "disk full" }, { status });
+          countdownStored = { ...countdownStored, ...body.config };
+          return detail(countdown, countdownStored, { event_name: { type: "string", title: "Event Name" } });
+        }),
+      );
+      const user = userEvent.setup();
+      renderList();
+      await editEventName(user); // "Draft test"
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+      await waitFor(() => expect(release).not.toBeNull());
+      // Throughout the pending write: real controls refuse input, and the reason is said.
+      const field = screen.getByRole("textbox", { name: "Event Name" });
+      expect(field).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
+      expect(screen.getByRole("status")).toHaveTextContent("Saving");
+      await user.type(field, "X");
+      expect(field).toHaveValue("Draft test");
+      await act(async () => release!());
+      if (status === 200) {
+        // A successful pane save closes the settings; reopen to see them unlocked.
+        const { toast } = await import("sonner");
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+      }
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Event Name" })).toBeEnabled());
+      expect(screen.getByRole("button", { name: "Add Field" })).toBeEnabled();
+      expect(bodies).toEqual([{ config: { event_name: "Draft test" } }]);
+      expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
+      const unload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(unload);
+      // A failed save leaves the draft unsaved (guarded); a successful one leaves nothing unsaved.
+      expect(unload.defaultPrevented).toBe(status !== 200);
+      expect(countdownStored).toEqual({ event_name: status === 200 ? "Draft test" : "Launch" });
+    },
+  );
 });
 
 // The ok-only remount adoption (28aaaf2 review): it can never replace a newer unsent draft.
@@ -1301,7 +1399,9 @@ describe("Integrations: a delayed success never replaces a newer draft in a remo
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     await user.clear(search);
     await user.click(await screen.findByRole("button", { name: /Countdown/ }));
@@ -1470,7 +1570,9 @@ describe("Integrations: Save never overwrites a change made elsewhere since the 
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(patches).toHaveLength(0);
-    expect(await screen.findByText(/changed elsewhere|Event Name/, { selector: "[role=alert] *, [role=alert]" })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/changed elsewhere|Event Name/, { selector: "[role=alert] *, [role=alert]" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Draft test");
     // Informed: Save again keeps the user's value.
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
@@ -1529,7 +1631,9 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
     const search = screen.getByPlaceholderText("Search installed plugins...");
     await user.type(search, "Date");
     await waitFor(() =>
-      expect(within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ })).toBeNull(),
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
     );
     countdownStored = { ...countdownStored, event_name: "Remote" };
     await act(async () => {
@@ -1554,7 +1658,11 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
       source: { source_type: "registry" },
     };
     const props = { client_id: { type: "string", title: "Client ID" }, region: { type: "string", title: "Region" } };
-    const state = { stored: { client_id: "", region: "us" } as Record<string, unknown>, patches: [] as unknown[], authorize: 0 };
+    const state = {
+      stored: { client_id: "", region: "us" } as Record<string, unknown>,
+      patches: [] as unknown[],
+      authorize: 0,
+    };
     vi.stubGlobal("location", { ...window.location, origin: window.location.origin, assign: vi.fn() });
     server.use(
       http.get("/api/plugins", () =>
@@ -1575,11 +1683,23 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
         HttpResponse.json({
           connections: [
             {
-              id: "music", plugin_id: "music", instance_label: null, plugin_name: "Music",
-              provider_name: "Example Music", flows: ["relay"], configured: false, user_app: true,
-              shared_app: false, client_id_setting: "client_id", client_secret_setting: null,
-              app_setup_url: "", status: "disconnected", scopes: [], expires_at: null,
-              connected_at: null, device: null,
+              id: "music",
+              plugin_id: "music",
+              instance_label: null,
+              plugin_name: "Music",
+              provider_name: "Example Music",
+              flows: ["relay"],
+              configured: false,
+              user_app: true,
+              shared_app: false,
+              client_id_setting: "client_id",
+              client_secret_setting: null,
+              app_setup_url: "",
+              status: "disconnected",
+              scopes: [],
+              expires_at: null,
+              connected_at: null,
+              device: null,
             },
           ],
           redirect_uri: "https://fiestaboard.app/auth/oauth/redirect",

@@ -132,7 +132,8 @@ interface ComposePageDialogProps {
  * Colour markers the literal Hold path draws itself (src/text_to_board.py
  * COLOR_MARKER_PATTERN): {63}–{71}, {red}…{filled}, {/red}, {/}.
  */
-const LITERAL_COLOR_MARKER = /\{(?:6[3-9]|7[01]|red|orange|yellow|green|blue|violet|purple|white|black|filled|\/(?:red|orange|yellow|green|blue|violet|purple|white|black|filled)?)\}/gi;
+const LITERAL_COLOR_MARKER =
+  /\{(?:6[3-9]|7[01]|red|orange|yellow|green|blue|violet|purple|white|black|filled|\/(?:red|orange|yellow|green|blue|violet|purple|white|black|filled)?)\}/gi;
 
 /**
  * Whether Hold would put something other than the preview on the board.
@@ -275,9 +276,19 @@ export function ComposePageDialog({
     // the server previews every array as one 3x15 Note (issue #2032).
     queryKey: ["composePreview", previewLines, deviceType, notesWide, notesTall, gridRows, gridCols, previewBoardId],
     queryFn: () =>
-      api.renderTemplate(previewLines, undefined, deviceType, notesWide, notesTall, panelGrid, previewBoardId, undefined, {
-        diagnostics: true,
-      }),
+      api.renderTemplate(
+        previewLines,
+        undefined,
+        deviceType,
+        notesWide,
+        notesTall,
+        panelGrid,
+        previewBoardId,
+        undefined,
+        {
+          diagnostics: true,
+        },
+      ),
     // No target, no preview: never an unscoped render for a message that has
     // nowhere to go (aba2406 review).
     enabled: open && previewLines.length > 0 && !targetMissing && !targetsLoading,
@@ -472,7 +483,18 @@ export function ComposePageDialog({
       session: sessionId,
       text,
     });
-  }, [isEmpty, pageName, lines, deviceType, geometryFields, saveMutation, text, sessionId, targetMissing, targetsLoading]);
+  }, [
+    isEmpty,
+    pageName,
+    lines,
+    deviceType,
+    geometryFields,
+    saveMutation,
+    text,
+    sessionId,
+    targetMissing,
+    targetsLoading,
+  ]);
 
   // While a send or hold is in flight the message and target are locked, so
   // its late success can only close the message it sent (review 2026-12).
@@ -733,7 +755,12 @@ export function ComposePageDialog({
               variant="outline"
               onClick={handleSave}
               disabled={
-                isEmpty || pageName.trim() === "" || saveMutation.isPending || submitting || targetMissing || targetsLoading
+                isEmpty ||
+                pageName.trim() === "" ||
+                saveMutation.isPending ||
+                submitting ||
+                targetMissing ||
+                targetsLoading
               }
             >
               {saveMutation.isPending ? t("saving") : t("save")}
@@ -744,12 +771,7 @@ export function ComposePageDialog({
     </Stack>
   );
   const cancelButton = (
-    <Button
-      variant="ghost"
-      size={buttonSize}
-      onClick={() => requestOpenChange(false)}
-      disabled={submitting}
-    >
+    <Button variant="ghost" size={buttonSize} onClick={() => requestOpenChange(false)} disabled={submitting}>
       {t("cancel")}
     </Button>
   );

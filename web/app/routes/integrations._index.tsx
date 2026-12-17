@@ -2679,19 +2679,21 @@ export default function IntegrationsPage() {
   const removedPlugins = useRef(new globalThis.Set<string>());
   const reportPaneDraft = useCallback(
     (pluginId: string, draft: Record<string, unknown> | null, base?: Record<string, unknown>) => {
-    if (draft && removedPlugins.current.has(pluginId)) return;
-    if (draft) paneDraftMap.current.set(pluginId, draft);
-    else paneDraftMap.current.delete(pluginId);
-    if (draft && base) paneBaseMap.current.set(pluginId, base);
-    else if (!draft) paneBaseMap.current.delete(pluginId);
-    setDirtyPlugins((current) => {
-      if (current.has(pluginId) === (draft != null)) return current;
-      const next = new Set(current);
-      if (draft) next.add(pluginId);
-      else next.delete(pluginId);
-      return next;
-    });
-  }, []);
+      if (draft && removedPlugins.current.has(pluginId)) return;
+      if (draft) paneDraftMap.current.set(pluginId, draft);
+      else paneDraftMap.current.delete(pluginId);
+      if (draft && base) paneBaseMap.current.set(pluginId, base);
+      else if (!draft) paneBaseMap.current.delete(pluginId);
+      setDirtyPlugins((current) => {
+        if (current.has(pluginId) === (draft != null)) return current;
+        const next = new Set(current);
+        if (draft) next.add(pluginId);
+        else next.delete(pluginId);
+        return next;
+      });
+    },
+    [],
+  );
   const settlePaneDraft = useCallback(
     (pluginId: string, submitted: Record<string, unknown>) => {
       const stored = paneDraftMap.current.get(pluginId);
