@@ -681,8 +681,30 @@ export default function SchedulePage() {
     if (formGeneration.current === generation) closeForm();
   };
 
+  /**
+   * Why a one-tap write (the workspace's overlap repair, its undo) to *entry*
+   * may not go out now, or null. Nothing is written before the displays are
+   * known, and a default-slot entry (no board_id) is the primary's: with
+   * several displays it is written only while the primary is selected.
+   */
+  const quickWriteRefusal = (entry: ScheduleEntry): string | null => {
+    if (boards.length === 0) return t("displaysLoading");
+    if (!entry.board_id && boards.length > 1 && effectiveBoardId !== boards[0]?.id) {
+      return t("entryOtherDisplay", { display: boards[0]?.name ?? "" });
+    }
+    return null;
+  };
+
   const handleRepair = async (entry: ScheduleEntry, startTime: string) => {
-    const boardId = entry.board_id || currentBoardId || undefined;
+    const refusal = quickWriteRefusal(entry);
+    if (refusal) {
+      toast.error(refusal);
+      return;
+    }
+    // Only the start changes. A default-slot entry keeps no board_id (the hub
+    // keeps what is not sent); stamping the selected display moved it out of
+    // the default slot, onto a non-primary display even.
+    const owner = entry.board_id ? { board_id: entry.board_id } : {};
     const invalidate = () => {
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage() });
@@ -690,7 +712,7 @@ export default function SchedulePage() {
     try {
       const changed = await api.updateSchedule(entry.id, {
         start_time: startTime,
-        board_id: boardId,
+        ...owner,
         ...(entry.edit_protocol === "schedule-revision-v1" && entry.revision
           ? { expected_revision: entry.revision }
           : {}),
@@ -701,10 +723,15 @@ export default function SchedulePage() {
         action: {
           label: tAgenda("undo"),
           onClick: async () => {
+            const undoRefusal = quickWriteRefusal(entry);
+            if (undoRefusal) {
+              toast.error(undoRefusal);
+              return;
+            }
             try {
               await api.updateSchedule(entry.id, {
                 start_time: entry.start_time,
-                board_id: boardId,
+                ...owner,
                 ...(changed.edit_protocol === "schedule-revision-v1" && changed.revision
                   ? { expected_revision: changed.revision }
                   : {}),
@@ -1307,6 +1334,12 @@ export default function SchedulePage() {
                       display: boards.find((entry) => entry.id === deletePrimary.current.primary)?.name ?? "",
                     }),
                   );
+                  return;
+                }
+                // …and, with several displays, is deleted only while the primary
+                // is selected (a cached row opened after the primary changed).
+                if (deletePrimary.current.slot && boards.length > 1 && effectiveBoardId !== boards[0]?.id) {
+                  toast.error(t("entryOtherDisplay", { display: boards[0]?.name ?? "" }));
                   return;
                 }
                 // One delete per entry at a time.
