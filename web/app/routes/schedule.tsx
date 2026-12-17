@@ -255,12 +255,16 @@ export default function SchedulePage() {
     return norm(a) === norm(b);
   };
   const currentBoardNameRef = useRef(currentBoard?.name);
+  // The displays as they are now, for callbacks that outlive a render (the
+  // repair's Undo, review of ecb55bc4).
+  const boardsRef = useRef(boards);
   const pendingDeletesRef = useRef(pendingDeletes);
   const editingScheduleRef = useRef(editingSchedule);
   const tRef = useRef(t);
   useEffect(() => {
     effectiveBoardIdRef.current = effectiveBoardId;
     primaryIdRef.current = boards[0]?.id;
+    boardsRef.current = boards;
     editingScheduleRef.current = editingSchedule;
     // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
     // the AI drawer) belongs to the display selected when it opened: bound
@@ -705,6 +709,28 @@ export default function SchedulePage() {
     // keeps what is not sent); stamping the selected display moved it out of
     // the default slot, onto a non-primary display even.
     const owner = entry.board_id ? { board_id: entry.board_id } : {};
+    // Where the repair was made: its Undo runs later (a toast action), so it
+    // re-reads the displays then and is refused if the selection or the
+    // primary changed meanwhile (review of ecb55bc4: the Undo used this
+    // render's displays and restored the start on another display's entry).
+    const repairedOn = { primary: boards[0]?.id, selected: ownerOf(effectiveBoardId, boards[0]?.id) };
+    const repairedName = (id: string | undefined) => boards.find((item) => item.id === id)?.name ?? "";
+    const undoRefusalNow = (): string | null => {
+      const live = boardsRef.current;
+      if (live.length === 0) return tRef.current("displaysLoading");
+      const primaryNow = live[0]?.id;
+      const selectedNow = ownerOf(effectiveBoardIdRef.current, primaryNow);
+      if (selectedNow !== repairedOn.selected) {
+        return tRef.current("entryOtherDisplay", { display: repairedName(repairedOn.selected) });
+      }
+      if (!entry.board_id && primaryNow !== repairedOn.primary) {
+        return tRef.current("entryOtherDisplay", { display: repairedName(repairedOn.primary) });
+      }
+      if (!entry.board_id && live.length > 1 && effectiveBoardIdRef.current !== primaryNow) {
+        return tRef.current("entryOtherDisplay", { display: live[0]?.name ?? "" });
+      }
+      return null;
+    };
     const invalidate = () => {
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.activePage() });
@@ -723,7 +749,7 @@ export default function SchedulePage() {
         action: {
           label: tAgenda("undo"),
           onClick: async () => {
-            const undoRefusal = quickWriteRefusal(entry);
+            const undoRefusal = undoRefusalNow();
             if (undoRefusal) {
               toast.error(undoRefusal);
               return;

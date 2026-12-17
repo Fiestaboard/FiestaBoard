@@ -1388,3 +1388,113 @@ describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair
     }
   });
 });
+
+// Review of ecb55bc4 (request changes): the repair's Undo checked the
+// displays as they were when the repair ran (a closure), so after the primary
+// changed it restored the old start on what is now another display's
+// default-slot entry.
+describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () => {
+  const setup = () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    localStorage.setItem("schedule-view-mode", "calendar");
+    const slot = {
+      ...monday,
+      id: "slot",
+      board_id: undefined,
+      page_id: "page-b",
+      start_time: "12:00",
+      end_time: "15:00",
+      day_pattern: "all",
+      custom_days: null,
+      revision: "slot-r1",
+    };
+    const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+    schedules = [slot, other];
+    server.use(
+      http.post("/api/schedules/validate", () =>
+        HttpResponse.json({
+          overlaps: [{ schedule1_id: "slot", schedule2_id: "other", conflict_description: "Weekly overlap" }],
+          gaps: [],
+        }),
+      ),
+    );
+    return () => Object.assign(board, saved);
+  };
+  const repairAndGetUndo = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+    await waitFor(() => expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1));
+    const call = await waitFor(() => {
+      const found = toasts.success.mock.calls.find((args) => args[1]?.action?.onClick);
+      expect(found).toBeDefined();
+      return found!;
+    });
+    return call[1].action.onClick as () => Promise<void>;
+  };
+
+  it("refuses Undo once the primary changed after the repair (the slot entry is now the new primary's)", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      const undo = await repairAndGetUndo();
+      // Den becomes the primary; Kitchen stays selected.
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?promoted=den");
+      });
+      await act(async () => {
+        await undo();
+      });
+      expect(toasts.error).toHaveBeenCalled();
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses Undo once another display is selected", async () => {
+    const restore = setup();
+    const savedId = board.currentBoardId;
+    const savedBoard = board.currentBoard;
+    try {
+      const router = renderSchedule();
+      const undo = await repairAndGetUndo();
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?selected=den");
+      });
+      await act(async () => {
+        await undo();
+      });
+      expect(toasts.error).toHaveBeenCalled();
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1);
+    } finally {
+      board.currentBoardId = savedId;
+      board.currentBoard = savedBoard;
+      restore();
+    }
+  });
+
+  it("undoes while nothing changed (control): the old start, its revision, still no board_id", async () => {
+    const restore = setup();
+    try {
+      renderSchedule();
+      const undo = await repairAndGetUndo();
+      await act(async () => {
+        await undo();
+      });
+      const puts = writes.filter((write) => write.method === "PUT");
+      expect(puts).toHaveLength(2);
+      expect(puts[1].body).toMatchObject({ start_time: "12:00", expected_revision: "slot-r2" });
+      expect(puts[1].body).not.toHaveProperty("board_id");
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+});
