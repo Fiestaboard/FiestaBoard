@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,6 +85,18 @@ describe("InlineVariableSuggestion (X-8)", () => {
     expect(inserted).toEqual(["{{datetime.time}}"]);
     expect(text()).toBe("IT IS [{{datetime.time}}]");
     expect(screen.queryByRole("listbox", { name: "Variables" })).toBeNull();
+  });
+
+  it("keeps the inline sample visible while Enter inserts the token at the caret", async () => {
+    type("IT IS {{condition");
+    const row = await screen.findByRole("option", { name: /weather\.condition/, selected: true });
+    expect(editor.view.dom).toHaveAttribute("aria-activedescendant", row.id);
+    expect(within(row).getByText("Sunny")).toBeInTheDocument();
+    expect(within(row).getByText("Enter")).toBeInTheDocument();
+    key("Enter");
+    expect(editorEnters).toBe(0);
+    expect(inserted).toEqual(["{{weather.condition}}"]);
+    expect(text()).toBe("IT IS [{{weather.condition}}]");
   });
 
   it("closes on Esc and keeps the text as typed", async () => {
