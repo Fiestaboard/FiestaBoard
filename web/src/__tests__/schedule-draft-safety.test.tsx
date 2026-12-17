@@ -1293,3 +1293,98 @@ describe("Schedule 5c76c02e review: a cached default-slot row opened after the p
     }
   });
 });
+
+// Review of 995c7bc6 (residuals) and of the workspace's overlap repair: a
+// default-slot entry (no board_id) is the primary's. The delete path for a
+// cached row opened after the primary changed was not gated, and the
+// one-tap repair wrote `board_id: <selected display>` into such an entry,
+// moving it out of the default slot (onto a non-primary display, even).
+describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair", () => {
+  const twoDisplays = () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    return () => Object.assign(board, saved);
+  };
+  const slot = {
+    ...monday,
+    id: "slot",
+    board_id: undefined,
+    page_id: "page-b",
+    start_time: "12:00",
+    end_time: "15:00",
+    day_pattern: "all",
+    custom_days: null,
+    revision: "slot-r1",
+  };
+  const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+  const withOverlap = () => {
+    localStorage.setItem("schedule-view-mode", "calendar");
+    schedules = [slot, other];
+    server.use(
+      http.post("/api/schedules/validate", () =>
+        HttpResponse.json({
+          overlaps: [{ schedule1_id: "slot", schedule2_id: "other", conflict_description: "Weekly overlap" }],
+          gaps: [],
+        }),
+      ),
+    );
+  };
+  const repairSlot = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+  };
+
+  it("repairs a default-slot entry without giving it a display of its own", async () => {
+    withOverlap();
+    renderSchedule();
+    await repairSlot();
+    await waitFor(() => expect(writes.filter((write) => write.method === "PUT")).toHaveLength(1));
+    const body = writes[0].body!;
+    expect(body).toMatchObject({ start_time: "13:00", expected_revision: "slot-r1" });
+    expect(body).not.toHaveProperty("board_id");
+  });
+
+  it("refuses to repair a cached default-slot row once the primary is another display than the selected one", async () => {
+    const restore = twoDisplays();
+    withOverlap();
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      // Den becomes the primary; Kitchen stays selected; the cached list is unchanged.
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=r");
+      });
+      await repairSlot();
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Den")));
+      expect(writes.filter((write) => write.method === "PUT")).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses to delete a cached default-slot row opened after the primary changed", async () => {
+    const restore = twoDisplays();
+    schedules = [monday, { ...weekdays, board_id: undefined }];
+    try {
+      const router = renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?reordered=d");
+      });
+      const dialog = await openEntry(/Afternoon page/);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry…" }));
+      fireEvent.click(
+        within(await screen.findByRole("alertdialog", { name: "Delete Schedule" })).getByRole("button", { name: "Delete" }),
+      );
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringContaining("Den")));
+      expect(writes.filter((write) => write.method === "DELETE")).toHaveLength(0);
+    } finally {
+      restore();
+    }
+  });
+});
