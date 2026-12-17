@@ -75,6 +75,8 @@ export function VariableRowList({
           {group.rows.map((row, i) => {
             const rowIndex = starts[groupIndex] + i;
             const active = rowIndex === activeIndex;
+            // With both a sample and the keycap, let the label yield space to the ID.
+            const showBoth = active && !!row.sample;
             return (
               <Flex
                 key={row.id}
@@ -93,24 +95,33 @@ export function VariableRowList({
                 onMouseMove={() => !active && onActiveIndexChange(rowIndex)}
                 onClick={() => onPick(row)}
               >
-                <Text as="span" size="sm" className="shrink-0 truncate max-w-[55%]">
+                <Text as="span" size="sm" className={cn("truncate max-w-[55%]", showBoth ? "min-w-0" : "shrink-0")}>
                   {row.label}
                 </Text>
-                <Text as="span" className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
+                <Text
+                  as="span"
+                  className={cn(
+                    "flex-1 truncate font-mono text-[11px]",
+                    showBoth ? "min-w-[20%]" : "min-w-0",
+                    active ? "text-accent-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {row.id}
                 </Text>
-                {active ? (
-                  <Kbd className="shrink-0 pointer-coarse:hidden" keys={["Enter"]} />
-                ) : (
-                  row.sample && (
-                    <Text
-                      as="span"
-                      className="max-w-[30%] shrink-0 truncate font-mono text-[11px] text-muted-foreground"
-                    >
-                      {row.sample}
-                    </Text>
-                  )
+                {/* Keep the preview or example visible when this row is selected. */}
+                {row.sample && (
+                  <Text
+                    as="span"
+                    data-slot="variable-row-sample"
+                    className={cn(
+                      "max-w-[30%] shrink-0 truncate font-mono text-[11px]",
+                      active ? "text-accent-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {row.sample}
+                  </Text>
                 )}
+                {active && <Kbd className="shrink-0 pointer-coarse:hidden" keys={["Enter"]} />}
               </Flex>
             );
           })}
