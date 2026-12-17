@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "Kaydedildi, ancak başka bir girişle çakışıyor",
     "toastUpdateFailed": "Zamanlama güncellenemedi",
     "entryOtherDisplay": "Bu kayıt {display} üzerinde açıldı. Kaydetmek veya silmek için {display} ekranına geri dönün.",
+    "undoRepairUnavailable": "Artık geri alınamaz: bu düzeltmeden sonra ekranlar değişti. Başlangıç saatini değiştirmek için kaydı açın.",
     "displaysLoading": "Ekranlarınız hâlâ yükleniyor. Birazdan tekrar deneyin.",
     "entryBeingDeleted": "Bu kayıt siliniyor.",
     "discardDraftTitle": "Bu girişteki değişiklikler atılsın mı?",

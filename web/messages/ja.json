@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "保存しましたが、別のエントリと重なっています",
     "toastUpdateFailed": "スケジュールの更新に失敗しました",
     "entryOtherDisplay": "このエントリは {display} で開かれました。保存または削除するには {display} に戻してください。",
+    "undoRepairUnavailable": "元に戻せません。この修正の後にディスプレイが変更されました。開始時刻を変更するにはエントリを開いてください。",
     "displaysLoading": "ディスプレイを読み込み中です。少し待ってからもう一度お試しください。",
     "entryBeingDeleted": "このエントリは削除中です。",
     "discardDraftTitle": "このエントリーの変更を破棄しますか？",

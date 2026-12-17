@@ -43,7 +43,17 @@ import {
 } from "@fiestaboard/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, AlertTriangle, Calendar as CalendarIcon, MapPin, Plus } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { toast } from "sonner";
 
 import { useCurrentBoard } from "@/components/current-board-context";
@@ -255,16 +265,35 @@ export default function SchedulePage() {
     return norm(a) === norm(b);
   };
   const currentBoardNameRef = useRef(currentBoard?.name);
-  // The displays as they are now, for callbacks that outlive a render (the
-  // repair's Undo, review of ecb55bc4).
-  const boardsRef = useRef(boards);
+  /**
+   * What the repair's Undo checks when it is clicked (reviews of ecb55bc4 and
+   * 3b6438a5). Its toast outlives this page (the toast host is app-wide), so
+   * the snapshot is synchronised at commit (a layout effect: no click can land
+   * between a committed display change and this update) and says whether the
+   * page is still mounted; a page that left takes its Undo toasts with it.
+   */
+  const undoLive = useRef({ mounted: false, boards, scoped: effectiveBoardId });
+  const undoToasts = useRef(new Set<string | number>());
+  useLayoutEffect(() => {
+    undoLive.current.boards = boards;
+    undoLive.current.scoped = effectiveBoardId;
+  });
+  useLayoutEffect(() => {
+    const live = undoLive.current;
+    const shown = undoToasts.current;
+    live.mounted = true;
+    return () => {
+      live.mounted = false;
+      for (const id of shown) toast.dismiss(id);
+      shown.clear();
+    };
+  }, []);
   const pendingDeletesRef = useRef(pendingDeletes);
   const editingScheduleRef = useRef(editingSchedule);
   const tRef = useRef(t);
   useEffect(() => {
     effectiveBoardIdRef.current = effectiveBoardId;
     primaryIdRef.current = boards[0]?.id;
-    boardsRef.current = boards;
     editingScheduleRef.current = editingSchedule;
     // A form opened outside openForm (URL prefill: Pages' "Add to Schedule",
     // the AI drawer) belongs to the display selected when it opened: bound
@@ -714,22 +743,16 @@ export default function SchedulePage() {
     // primary changed meanwhile (review of ecb55bc4: the Undo used this
     // render's displays and restored the start on another display's entry).
     const repairedOn = { primary: boards[0]?.id, selected: ownerOf(effectiveBoardId, boards[0]?.id) };
-    const repairedName = (id: string | undefined) => boards.find((item) => item.id === id)?.name ?? "";
-    const undoRefusalNow = (): string | null => {
-      const live = boardsRef.current;
-      if (live.length === 0) return tRef.current("displaysLoading");
+    // A refused Undo says so plainly (not "switch back to … to save or
+    // delete it", which is the entry sheet's message and wrong here).
+    const undoStillValid = (): boolean => {
+      const { boards: live, scoped } = undoLive.current;
+      if (live.length === 0) return false;
       const primaryNow = live[0]?.id;
-      const selectedNow = ownerOf(effectiveBoardIdRef.current, primaryNow);
-      if (selectedNow !== repairedOn.selected) {
-        return tRef.current("entryOtherDisplay", { display: repairedName(repairedOn.selected) });
-      }
-      if (!entry.board_id && primaryNow !== repairedOn.primary) {
-        return tRef.current("entryOtherDisplay", { display: repairedName(repairedOn.primary) });
-      }
-      if (!entry.board_id && live.length > 1 && effectiveBoardIdRef.current !== primaryNow) {
-        return tRef.current("entryOtherDisplay", { display: live[0]?.name ?? "" });
-      }
-      return null;
+      if (ownerOf(scoped, primaryNow) !== repairedOn.selected) return false;
+      if (!entry.board_id && primaryNow !== repairedOn.primary) return false;
+      if (!entry.board_id && live.length > 1 && scoped !== primaryNow) return false;
+      return true;
     };
     const invalidate = () => {
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
@@ -744,14 +767,24 @@ export default function SchedulePage() {
           : {}),
       });
       invalidate();
-      toast.success(tAgenda("repaired"), {
+      // Answered after the page left: say it was repaired, offer no Undo.
+      if (!undoLive.current.mounted) {
+        toast.success(tAgenda("repaired"));
+        return;
+      }
+      const toastId: string | number = toast.success(tAgenda("repaired"), {
         duration: 6000,
+        onDismiss: () => undoToasts.current.delete(toastId),
+        onAutoClose: () => undoToasts.current.delete(toastId),
         action: {
           label: tAgenda("undo"),
           onClick: async () => {
-            const undoRefusal = undoRefusalNow();
-            if (undoRefusal) {
-              toast.error(undoRefusal);
+            undoToasts.current.delete(toastId);
+            // Left the page (its toast was taken away; a click racing that
+            // writes nothing) or the displays changed since the repair.
+            if (!undoLive.current.mounted) return;
+            if (!undoStillValid()) {
+              toast.error(tRef.current("undoRepairUnavailable"));
               return;
             }
             try {
@@ -769,6 +802,7 @@ export default function SchedulePage() {
           },
         },
       });
+      if (toastId != null) undoToasts.current.add(toastId);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : tAgenda("repairFailed"));
     }

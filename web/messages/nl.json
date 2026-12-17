@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "Opgeslagen, maar het overlapt met een ander item",
     "toastUpdateFailed": "Planning bijwerken mislukt",
     "entryOtherDisplay": "Dit item is geopend op {display}. Schakel terug naar {display} om het op te slaan of te verwijderen.",
+    "undoRepairUnavailable": "Ongedaan maken kan niet meer: de displays zijn na deze correctie gewijzigd. Open het item om de begintijd te wijzigen.",
     "displaysLoading": "Je displays worden nog geladen. Probeer het zo opnieuw.",
     "entryBeingDeleted": "Dit item wordt verwijderd.",
     "discardDraftTitle": "Wijzigingen in dit item verwerpen?",
