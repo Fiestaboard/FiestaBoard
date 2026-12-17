@@ -30,11 +30,57 @@ describe("VariablePickerContent keyboard path (X-8)", () => {
     expect(within(row).getByText("Sunny")).toBeInTheDocument();
   });
 
-  it("marks the highlighted row with Enter in place of its sample", async () => {
+  it("keeps the sample beside Enter on the initial highlight", async () => {
     renderPicker();
     const row = await screen.findByRole("option", { name: /Current temperature in configured units/ });
     expect(row).toHaveAttribute("aria-selected", "true");
     expect(within(row).getByText("Enter")).toBeInTheDocument();
+    expect(within(row).getByText("72")).toBeInTheDocument();
+  });
+
+  it("moves only the Enter hint and inserts the variable whose sample is highlighted", async () => {
+    const user = userEvent.setup();
+    const onInsert = renderPicker();
+    const input = await search();
+    await user.click(input);
+    const first = await screen.findByRole("option", { name: /weather\.temperature/ });
+    const next = screen.getByRole("option", { name: /weather\.condition/ });
+    expect(first).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{ArrowDown}");
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-activedescendant", next.id);
+    expect(next).toHaveAttribute("aria-selected", "true");
+    expect(within(first).queryByText("Enter")).toBeNull();
+    expect(within(first).getByText("72")).toBeInTheDocument();
+    expect(within(next).getByText("Enter")).toBeInTheDocument();
+    expect(within(next).getByText("Sunny")).toBeInTheDocument();
+    expect(onInsert).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onInsert).toHaveBeenCalledExactlyOnceWith("{{weather.condition}}");
+  });
+
+  it("inserts the filtered token once when the sample itself is tapped", async () => {
+    const user = userEvent.setup();
+    const onInsert = renderPicker();
+    await user.type(await search(), "condition");
+    const row = await screen.findByRole("option", { name: /weather\.condition/, selected: true });
+    await user.pointer({ keys: "[TouchA]", target: within(row).getByText("Sunny") });
+    expect(onInsert).toHaveBeenCalledExactlyOnceWith("{{weather.condition}}");
+  });
+
+  it("keeps a variable without a sample selectable after filtering", async () => {
+    const user = userEvent.setup();
+    const onInsert = renderPicker();
+    const input = await search();
+    await user.type(input, "condition");
+    await screen.findByRole("option", { name: /weather\.condition/, selected: true });
+    await user.clear(input);
+    await user.type(input, "humidity");
+    const row = await screen.findByRole("option", { name: /weather\.humidity/, selected: true });
+    expect(row).not.toHaveTextContent("Sunny");
+    expect(within(row).getByText("Enter")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(onInsert).toHaveBeenCalledExactlyOnceWith("{{weather.humidity}}");
   });
 
   it("highlights the first match as you type", async () => {
