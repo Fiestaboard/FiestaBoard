@@ -34,7 +34,13 @@ import { server } from "./mocks/server";
 
 vi.unmock("react-router");
 
-const toasts = vi.hoisted(() => ({ success: vi.fn(() => "toast-id"), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }));
+type ToastOptions = { action?: { onClick: () => Promise<void> } } & Record<string, unknown>;
+const toasts = vi.hoisted(() => ({
+  success: vi.fn((_message: unknown, _options?: ToastOptions): string | number => "toast-id"),
+  error: vi.fn(),
+  warning: vi.fn(),
+  dismiss: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast: toasts }));
 
 const board = vi.hoisted(() => ({
@@ -1540,9 +1546,7 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
     fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
   };
-  const undoAction = () => toasts.success.mock.calls.find((args) => args[1]?.action?.onClick)?.[1].action.onClick as
-    | (() => Promise<void>)
-    | undefined;
+  const undoAction = () => toasts.success.mock.calls.find((args) => args[1]?.action?.onClick)?.[1]?.action?.onClick;
   const puts = () => writes.filter((write) => write.method === "PUT");
 
   it("writes nothing for an Undo clicked after leaving Schedule, and takes the Undo away on leaving", async () => {
