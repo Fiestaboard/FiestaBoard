@@ -31,8 +31,10 @@ it("renders calibrated physical LEDs using the monitor density in a smaller brow
   const { rerender } = render(<PanelBoard {...props} />);
   const face = screen.getByTestId("panel-matrix").lastElementChild as HTMLElement;
   const expectedPitch = (Math.hypot(1920, 1080) / (55 * 25.4)) * 4 * 1.1;
-  expect(face.style.transform).toBe(`scale(${expectedPitch / 9})`);
+  // CSSOM may round the serialization, but monitor geometry must remain the same.
+  const readScale = () => Number(face.style.transform.match(/^scale\(([-+\d.eE]+)\)$/)?.[1]);
+  expect(readScale()).toBeCloseTo(expectedPitch / 9, 5);
   expect(parseFloat(face.style.left)).toBeCloseTo((1600 - 192 * expectedPitch) / 2);
   rerender(<PanelBoard {...props} calibration={1} />);
-  expect(face.style.transform).toBe(`scale(${((Math.hypot(1920, 1080) / (55 * 25.4)) * 4) / 9})`);
+  expect(readScale()).toBeCloseTo(((Math.hypot(1920, 1080) / (55 * 25.4)) * 4) / 9, 5);
 });
