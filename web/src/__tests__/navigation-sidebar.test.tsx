@@ -209,15 +209,23 @@ describe("NavigationSidebar bottom nav (below 768px)", () => {
     expect(labels).toEqual(["Home", "Pages", "Schedule", "Displays", "More"]);
   });
 
-  it("lights the Pages tab on /collections, which nests inside Pages", () => {
+  // Review 2026-12: with Collections in More, /collections lit both Pages and
+  // More. One current place: More (its Collections row carries aria-current).
+  it("lights More, not Pages, on /collections, which lives in More", () => {
     mockPathname.mockReturnValue("/collections/c1");
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
-    expect(within(tabBar()).getByRole("link", { name: "Pages" })).toHaveAttribute("aria-current", "page");
+    const pages = within(tabBar()).getByRole("link", { name: "Pages" });
+    expect(pages).not.toHaveAttribute("aria-current");
+    expect(pages).not.toHaveAttribute("data-active");
+    expect(within(tabBar()).getByRole("button", { name: "More" })).toHaveAttribute("data-active");
     expect(within(tabBar()).queryByRole("link", { name: "Collections" })).not.toBeInTheDocument();
   });
 
-  it("opens More with the rest of the IA: Integrations, Staff Picks, Settings, Help & Docs", async () => {
+  // Review 2026-12: below 768px nothing linked to /collections (Pages renders
+  // no Collections entry), so Collections was reachable only by typing its URL.
+  // More now lists it first; the Pages tab still lights on /collections.
+  it("opens More with the rest of the IA: Collections, Integrations, Staff Picks, Settings, Help & Docs", async () => {
     const user = userEvent.setup();
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
@@ -228,7 +236,29 @@ describe("NavigationSidebar bottom nav (below 768px)", () => {
       within(more)
         .getAllByRole("link")
         .map((link) => link.textContent?.trim()),
-    ).toEqual(["Integrations", "Staff Picks", "Settings", "Help & Docs"]);
+    ).toEqual(["Collections", "Integrations", "Staff Picks", "Settings", "Help & Docs"]);
+  });
+
+  it("reaches Collections from More by keyboard, at full width (no rail indent) and lit on /collections", async () => {
+    mockPathname.mockReturnValue("/collections");
+    const user = userEvent.setup();
+    render(<NavigationSidebar />, { wrapper: TestWrapper });
+    within(tabBar()).getByRole("button", { name: "More" }).focus();
+    await user.keyboard("{Enter}");
+    const drawer = await screen.findByRole("dialog", { name: "Navigation menu" });
+    const link = within(within(drawer).getByRole("navigation", { name: "More" })).getByRole("link", {
+      name: "Collections",
+    });
+    expect(link).toHaveAttribute("href", "/collections");
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link.closest("[data-nested]")).toBeNull();
+    // Tab reaches it like any other row.
+    let reached = false;
+    for (let i = 0; i < 20 && !reached; i += 1) {
+      await user.tab();
+      reached = document.activeElement === link;
+    }
+    expect(reached).toBe(true);
   });
 
   it("shows the Settings › Hub group in More, named for the hub, with the hub line at its foot", async () => {

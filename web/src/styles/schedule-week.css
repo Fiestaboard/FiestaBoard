@@ -1,0 +1,59 @@
+/*
+ * Schedule week grid: a scheduled block and a gap must read apart at a glance.
+ * FiestaUI's WeekCalendar paints entries `bg-accent` and gaps `bg-muted`, which
+ * in the dark theme differ by 1% lightness (0.225 vs 0.235), so the grid read
+ * as one wall of identical dark boxes. Scoped to `.schedule-week-grid` and keyed
+ * on the kit's own `data-*` hooks; conflict, off and selected keep the kit's
+ * styling. Upstream candidate for FiestaUI's WeekCalendar.
+ */
+
+/* Scheduled page / collection: a raised surface with a brand edge. */
+.schedule-week-grid [data-slot="week-calendar-entry"][data-kind="entry"]:not([data-conflict]):not([data-off]) {
+  background-color: var(--secondary);
+}
+.schedule-week-grid
+  [data-slot="week-calendar-entry"][data-kind="entry"]:not([data-conflict]):not([data-off]):not([data-selected]) {
+  border-color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  border-left: 3px solid var(--primary);
+}
+.schedule-week-grid [data-kind="entry"] [data-slot="week-calendar-entry-title"] {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Gap: nothing scheduled — recessed, hatched, and quieter text. */
+.schedule-week-grid [data-slot="week-calendar-entry"][data-kind="gap"] {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--muted-foreground) 14%, transparent) 0 1px,
+    transparent 1px 8px
+  );
+}
+.schedule-week-grid [data-kind="gap"] [data-slot="week-calendar-entry-title"] {
+  color: var(--muted-foreground);
+}
+
+@media (forced-colors: active) {
+  .schedule-week-grid [data-slot="week-calendar-entry"][data-kind="gap"] {
+    background-image: none;
+    border-style: dashed;
+  }
+}
+
+/*
+ * Narrow windows scroll the week sideways (schedule-workspace.tsx); the hour
+ * scale stays put so a block late in the week can still be read against it.
+ * `clip`, not the kit's `hidden`: hidden would make the grid itself the
+ * sticky container, and it does not scroll — its wrapper does.
+ */
+.schedule-week-grid {
+  overflow: clip;
+}
+.schedule-week-grid [data-slot="week-calendar-header"] > span:first-child,
+.schedule-week-grid [data-slot="week-calendar-body"] > div[aria-hidden="true"] {
+  position: sticky;
+  left: 0;
+  z-index: 25;
+  background-color: var(--card);
+}

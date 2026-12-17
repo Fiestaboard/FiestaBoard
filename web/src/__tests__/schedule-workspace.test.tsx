@@ -166,3 +166,18 @@ it("reports unavailable solar data while keeping the saved fallback entry editab
     await screen.findByText("Sunrise and sunset times are unavailable. Entries use their saved fallback times."),
   ).toBeInTheDocument();
 });
+
+// Review 2026-12: at ~373px the Week grid squeezed seven columns into ~335px.
+// It keeps a usable minimum width and scrolls sideways inside its own box, and
+// tags the grid so scheduled blocks and gaps can be told apart (schedule-week.css).
+it("keeps the week grid at a usable width in its own sideways scroller", () => {
+  setup([entry], { gaps: [{ start_time: "13:00", end_time: "17:00", days: ["monday"] }] });
+  const grid = screen.getByRole("group", { name: "Week calendar" });
+  expect(grid).toHaveClass("schedule-week-grid", "min-w-[60rem]");
+  const scroller = screen.getByTestId("schedule-week-scroll");
+  expect(scroller).toContainElement(grid);
+  expect(scroller).toHaveClass("overflow-x-auto", "min-w-0");
+  // Every day stays reachable: all seven day groups render inside the scroller.
+  expect(within(grid).getAllByRole("group")).toHaveLength(7);
+  expect(within(grid).getByRole("button", { name: /Gap · Morning page/ })).toHaveAttribute("data-kind", "gap");
+});

@@ -1,3 +1,5 @@
+import "@/styles/schedule-week.css";
+
 import {
   Box,
   Button,
@@ -55,7 +57,11 @@ interface Props {
   onCreate: (start: Date, end: Date) => void;
   onSilenceClick: () => void;
   onRepair?: (entry: ScheduleEntry, startTime: string) => Promise<void>;
-  legacyCalendar?: React.ReactNode;
+  /**
+   * "Move or resize entries". A function is given the week the header names
+   * (its Monday), so the drag grid draws that week and not another.
+   */
+  legacyCalendar?: React.ReactNode | ((weekStart: Date) => React.ReactNode);
   /** The Day/Week/List switcher, led into the one toolbar row (07d `322:9978`). */
   viewSwitcher?: React.ReactNode;
   /** Controls the frame does not draw but the page keeps (default page, issues; DD-W149), at the toolbar's right. */
@@ -351,43 +357,56 @@ export function ScheduleWorkspace({
             {view === "calendar" && schedules.length > 0 ? (
               <>
                 {legacy ? (
-                  legacyCalendar
+                  typeof legacyCalendar === "function" ? (
+                    legacyCalendar(weekStart)
+                  ) : (
+                    legacyCalendar
+                  )
                 ) : (
-                  <WeekCalendar
-                    aria-label={t("calendar")}
-                    days={days.map((day) => ({
-                      id: format(day, "yyyy-MM-dd"),
-                      label: dayLabel(day),
-                      name: day.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }),
-                    }))}
-                    entries={entries}
-                    selectedId={selectedId}
-                    startHour={entries.some((entry) => entry.start < 360) ? 0 : 6}
-                    endHour={entries.some((entry) => entry.end > 1380) ? 24 : 23}
-                    hourHeight={34}
-                    formatTime={time}
-                    // "6 AM", not "6:00 AM" (07d `322:9978`).
-                    formatHour={(hour) =>
-                      new Date(2000, 0, 1, hour).toLocaleTimeString(locale, { hour: "numeric", hour12: true })
-                    }
-                    labels={{ conflict: t("overlap"), off: t("off") }}
-                    now={
-                      days.some((day) => isSameDay(day, today))
-                        ? { day: column(today), minute: today.getHours() * 60 + today.getMinutes() }
-                        : null
-                    }
-                    onSelect={(entry) => {
-                      if (entry.kind === "silence") onSilenceClick();
-                      else if (entry.kind !== "gap") setSelectedId(entry.id);
-                    }}
-                    onCreate={(range) => {
-                      const start = new Date(days[range.day]);
-                      start.setMinutes(range.start);
-                      const end = new Date(days[range.day]);
-                      end.setMinutes(range.end);
-                      onCreate(start, end);
-                    }}
-                  />
+                  // Narrow windows scroll the week sideways rather than squeeze seven
+                  // columns: 60rem keeps a day ~130px, enough for an entry's name
+                  // (at 40rem, 31 of 38 names were cut at 800px). Focusing an entry
+                  // scrolls it in; the hour scale stays pinned (schedule-week.css).
+                  <Box data-testid="schedule-week-scroll" className="min-w-0 overflow-x-auto overscroll-x-contain">
+                    <WeekCalendar
+                      aria-label={t("calendar")}
+                      // Scheduled blocks and gaps read apart (styles/schedule-week.css).
+                      className="schedule-week-grid min-w-[60rem]"
+                      days={days.map((day) => ({
+                        id: format(day, "yyyy-MM-dd"),
+                        label: dayLabel(day),
+                        name: day.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }),
+                      }))}
+                      entries={entries}
+                      selectedId={selectedId}
+                      startHour={entries.some((entry) => entry.start < 360) ? 0 : 6}
+                      endHour={entries.some((entry) => entry.end > 1380) ? 24 : 23}
+                      // 40px an hour leaves an hour-long block room for its name and kind.
+                      hourHeight={40}
+                      formatTime={time}
+                      // "6 AM", not "6:00 AM" (07d `322:9978`).
+                      formatHour={(hour) =>
+                        new Date(2000, 0, 1, hour).toLocaleTimeString(locale, { hour: "numeric", hour12: true })
+                      }
+                      labels={{ conflict: t("overlap"), off: t("off") }}
+                      now={
+                        days.some((day) => isSameDay(day, today))
+                          ? { day: column(today), minute: today.getHours() * 60 + today.getMinutes() }
+                          : null
+                      }
+                      onSelect={(entry) => {
+                        if (entry.kind === "silence") onSilenceClick();
+                        else if (entry.kind !== "gap") setSelectedId(entry.id);
+                      }}
+                      onCreate={(range) => {
+                        const start = new Date(days[range.day]);
+                        start.setMinutes(range.start);
+                        const end = new Date(days[range.day]);
+                        end.setMinutes(range.end);
+                        onCreate(start, end);
+                      }}
+                    />
+                  </Box>
                 )}
                 {legacyCalendar && (
                   <Button variant="ghost" onClick={() => setLegacy(!legacy)}>

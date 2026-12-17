@@ -117,6 +117,22 @@ describe("Collection cards (BB-FP-20)", () => {
     expect(within(await card("Weekend mix")).getByText("Not scheduled")).toBeInTheDocument();
   });
 
+  // Review 2026-12: the meta and schedule lines were 12px muted and hard to read.
+  // They are body size (14px); a running schedule is full-strength, "Not
+  // scheduled" stays muted, so the two read apart without the colour alone.
+  it("sets the meta and schedule lines at body size, with a running schedule at full strength", async () => {
+    renderLibrary();
+    const scheduled = await within(await card("Weekday mornings")).findByText(/^Schedule · /);
+    const unscheduled = within(await card("Weekend mix")).getByText("Not scheduled");
+    const meta = within(await card("Weekend mix")).getByText("3 pages · every 15 min");
+    for (const line of [scheduled, unscheduled, meta]) {
+      expect(line).toHaveClass("text-sm");
+      expect(line).not.toHaveClass("text-xs");
+    }
+    expect(scheduled).not.toHaveClass("text-muted-foreground");
+    expect(unscheduled).toHaveClass("text-muted-foreground");
+  });
+
   it("shows one full-bleed board at the top of the card instead of a stacked inset", async () => {
     renderLibrary();
     const mornings = await card("Weekday mornings");

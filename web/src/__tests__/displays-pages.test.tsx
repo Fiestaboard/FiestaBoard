@@ -292,11 +292,22 @@ describe("/displays", () => {
 
   it("shows each display's status from the status poll", async () => {
     setup([KITCHEN, DESK], {
+      // Online needs the hub to have reached a physical board; "connected" alone
+      // comes from its settings (review 2026-12; see display-connection.test.ts).
       kitchen: {
         configured: true,
         paused: false,
         active_page_id: null,
         output_status: { state: "connected", message: "" },
+        health: {
+          last_connected_at: null,
+          last_update_at: null,
+          latency_ms: 4,
+          last_error_at: null,
+          last_error: null,
+          reachable: true,
+          breaker_open: false,
+        },
       },
       desk: {
         configured: false,
