@@ -11,7 +11,7 @@
  *    effect into an endless retry loop ("Failed to set default page").
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -184,6 +184,32 @@ describe("ActivePageDisplay on a panel's note-array board", () => {
 
     // Selecting a page remains an explicit, board-scoped write, even paused.
     await user.click(screen.getByText("Panel Page"));
+    await waitFor(() => expect(puts).toEqual([{ page_id: "panel-page", board_id: "board-panel" }]));
+  });
+
+  it("keeps note-array preview controls independent of page selection", async () => {
+    const puts = usePanelBoard({
+      pages: [FLAGSHIP_PAGE, PANEL_PAGE],
+      activePageId: null,
+      boardMessage: null,
+      paused: false,
+    });
+    const user = userEvent.setup();
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+
+    await screen.findByTestId("active-display-board-name");
+    await user.click(screen.getByRole("button", { name: /Change Page/i }));
+    const selectPage = await screen.findByRole("button", { name: /Panel Page/i });
+    const dialog = screen.getByRole("dialog");
+    const actualSize = await within(dialog).findByRole("button", { name: "Actual size" });
+
+    expect(selectPage).not.toContainElement(actualSize);
+    await user.click(actualSize);
+    expect(actualSize).toHaveAttribute("aria-pressed", "true");
+    expect(puts).toEqual([]);
+    expect(selectPage).toBeVisible();
+
+    await user.click(selectPage);
     await waitFor(() => expect(puts).toEqual([{ page_id: "panel-page", board_id: "board-panel" }]));
   });
 

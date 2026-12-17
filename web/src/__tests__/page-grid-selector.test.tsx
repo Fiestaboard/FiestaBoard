@@ -287,8 +287,9 @@ describe("PageGridSelector", () => {
     render(<PageGridSelector activePageId="page-2" onSelectPage={vi.fn()} />, { wrapper: TestWrapper });
 
     await waitFor(() => {
-      const button = screen.getByText("Page 2").closest("button");
-      expect(button).toHaveClass("border-brand");
+      const button = screen.getByRole("button", { name: /Page 2/i });
+      expect(button).toHaveAttribute("aria-pressed", "true");
+      expect(button.closest(".page-button-container")).toHaveClass("border-brand");
     });
   });
 
