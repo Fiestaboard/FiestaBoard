@@ -15,8 +15,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { type ComponentType, createRef, useEffect } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { type ComponentType, createRef, useEffect, useLayoutEffect } from "react";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScheduleEntryAdapter } from "@/components/schedule/schedule-entry-adapter";
@@ -35,8 +35,9 @@ import { server } from "./mocks/server";
 vi.unmock("react-router");
 
 type ToastOptions = { action?: { onClick: () => Promise<void> } } & Record<string, unknown>;
+const toastIds = vi.hoisted(() => ({ next: 0 }));
 const toasts = vi.hoisted(() => ({
-  success: vi.fn((_message: unknown, _options?: ToastOptions): string | number => "toast-id"),
+  success: vi.fn((_message: unknown, _options?: ToastOptions): string | number => `toast-${++toastIds.next}`),
   error: vi.fn(),
   warning: vi.fn(),
   dismiss: vi.fn(),
@@ -121,6 +122,7 @@ function hold(id: string) {
 }
 
 beforeEach(() => {
+  toastIds.next = 0;
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-16T12:00:00Z") });
   vi.clearAllMocks();
   dnd.props = null;
@@ -1439,7 +1441,7 @@ describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () 
       expect(found).toBeDefined();
       return found!;
     });
-    return call[1].action.onClick as () => Promise<void>;
+    return call[1]!.action!.onClick;
   };
 
   it("refuses Undo once the primary changed after the repair (the slot entry is now the new primary's)", async () => {
@@ -1558,7 +1560,7 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
       await act(async () => {
         await router.navigate("/other");
       });
-      expect(toasts.dismiss).toHaveBeenCalledWith("toast-id");
+      expect(toasts.dismiss).toHaveBeenCalledWith("toast-1");
       await act(async () => {
         await undoAction()!();
       });
@@ -1603,9 +1605,11 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
         await router.navigate("/other");
       });
       await release();
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      });
+      // The late answer has been handled once its "repaired" toast is shown.
+      await waitFor(() => expect(toasts.success.mock.calls.some((args) => args[0] === "Entry start updated")).toBe(true));
+      const repairedCalls = toasts.success.mock.calls.filter((args) => args[0] === "Entry start updated");
+      expect(repairedCalls).toHaveLength(1);
+      expect(repairedCalls[0][1]?.action).toBeUndefined();
       expect(undoAction()).toBeUndefined();
     } finally {
       restore();
@@ -1628,6 +1632,213 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
       expect(toasts.error).toHaveBeenCalledWith(UNDO_GONE);
       expect(puts()).toHaveLength(1);
     } finally {
+      restore();
+    }
+  });
+});
+
+// Review of the r6 tests (6ec0966d): distinct toast ids, the exact Undo
+// target, an explicit-owner control, an empty display list, and a click that
+// lands after a display change commits but before passive effects run.
+const undoProbe = vi.hoisted(() => ({ undo: null as null | (() => Promise<void>) }));
+/** Clicks a staged Undo from its own layout effect on the commit that promotes Den. */
+function UndoAtCommit() {
+  const { search } = useLocation();
+  useLayoutEffect(() => {
+    if (!search.includes("promoted=den") || !undoProbe.undo) return;
+    const undo = undoProbe.undo;
+    undoProbe.undo = null;
+    void undo();
+  }, [search]);
+  return null;
+}
+
+describe("Schedule r6 review: Undo toasts, targets and the commit window", () => {
+  const UNDO_GONE = "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
+  const setup = (owner: { board_id?: string; selected?: string } = {}) => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    if (owner.selected) {
+      board.currentBoardId = owner.selected;
+      board.currentBoard = board.boards.find((item) => item.id === owner.selected)!;
+    }
+    localStorage.setItem("schedule-view-mode", "calendar");
+    const slot = {
+      ...monday,
+      id: "slot",
+      board_id: owner.board_id,
+      page_id: "page-b",
+      start_time: "12:00",
+      end_time: "15:00",
+      day_pattern: "all",
+      custom_days: null,
+      revision: "slot-r1",
+    };
+    const other = {
+      ...slot,
+      id: "other",
+      board_id: owner.board_id ?? "board-1",
+      page_id: "page-a",
+      start_time: "10:00",
+      end_time: "13:00",
+    };
+    schedules = [slot, other];
+    server.use(
+      http.post("/api/schedules/validate", () =>
+        HttpResponse.json({
+          overlaps: [{ schedule1_id: "slot", schedule2_id: "other", conflict_description: "Weekly overlap" }],
+          gaps: [],
+        }),
+      ),
+    );
+    return () => Object.assign(board, saved);
+  };
+  const clickRepair = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+  };
+  const undoCalls = () => toasts.success.mock.calls.filter((args) => args[1]?.action?.onClick);
+  const puts = () => writes.filter((write) => write.method === "PUT");
+
+  it("takes every one of its Undo toasts away on leaving, each by its own id", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+      await waitFor(() => expect(undoCalls()).toHaveLength(2));
+      await act(async () => {
+        await router.navigate("/other");
+      });
+      expect(toasts.dismiss).toHaveBeenCalledWith("toast-1");
+      expect(toasts.dismiss).toHaveBeenCalledWith("toast-2");
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not take away again an Undo already used; only the remaining one", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+      await waitFor(() => expect(undoCalls()).toHaveLength(2));
+      await act(async () => {
+        await undoCalls()[0][1]!.action!.onClick();
+      });
+      await act(async () => {
+        await router.navigate("/other");
+      });
+      expect(toasts.dismiss).toHaveBeenCalledWith("toast-2");
+      expect(toasts.dismiss).not.toHaveBeenCalledWith("toast-1");
+    } finally {
+      restore();
+    }
+  });
+
+  it("undoes exactly the repaired entry (control): its id, the old start, the repair's revision", async () => {
+    const restore = setup();
+    try {
+      renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      await act(async () => {
+        await undoCalls()[0][1]!.action!.onClick();
+      });
+      expect(puts()).toHaveLength(2);
+      expect(puts()[1].id).toBe("slot");
+      expect(puts()[1].body).toMatchObject({ start_time: "12:00", expected_revision: "slot-r2" });
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("undoes an entry with its own display while that display stays selected (explicit-owner control)", async () => {
+    const savedId = board.currentBoardId;
+    const savedBoard = board.currentBoard;
+    const restore = setup({ board_id: "board-2", selected: "board-2" });
+    try {
+      renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      expect(puts()[0].body).toMatchObject({ board_id: "board-2", start_time: "13:00" });
+      await act(async () => {
+        await undoCalls()[0][1]!.action!.onClick();
+      });
+      expect(puts()).toHaveLength(2);
+      expect(puts()[1].id).toBe("slot");
+      expect(puts()[1].body).toMatchObject({ board_id: "board-2", start_time: "12:00", expected_revision: "slot-r2" });
+      expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      board.currentBoardId = savedId;
+      board.currentBoard = savedBoard;
+      restore();
+    }
+  });
+
+  it("refuses Undo, saying so, while no display is known", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      board.boards = [];
+      await act(async () => {
+        await router.navigate("/schedule?displays=none");
+      });
+      await act(async () => {
+        await undoCalls()[0][1]!.action!.onClick();
+      });
+      expect(toasts.error).toHaveBeenCalledWith(UNDO_GONE);
+      expect(puts()).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses an Undo clicked in the same commit that promoted Den, before passive effects run", async () => {
+    const restore = setup();
+    try {
+      const router = createMemoryRouter(
+        [
+          {
+            path: "/schedule",
+            element: (
+              <>
+                <SchedulePage />
+                <UndoAtCommit />
+              </>
+            ),
+          },
+        ],
+        { initialEntries: ["/schedule"] },
+      );
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <ScheduleEditorBridgeProvider>
+            <RouterProvider router={router} />
+          </ScheduleEditorBridgeProvider>
+        </QueryClientProvider>,
+      );
+      await clickRepair();
+      await waitFor(() => expect(undoCalls()).toHaveLength(1));
+      undoProbe.undo = undoCalls()[0][1]!.action!.onClick;
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?promoted=den");
+      });
+      expect(undoProbe.undo).toBeNull(); // the probe did click
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(UNDO_GONE));
+      expect(puts()).toHaveLength(1);
+    } finally {
+      undoProbe.undo = null;
       restore();
     }
   });
