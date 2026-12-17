@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# page} other {# pages}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Impossible de charger les pages.",
     "selectPageLabel": "SÉLECTIONNER UNE PAGE",
     "loadingPreviewAriaLabel": "Chargement de l'aperçu",
     "loadingPreviewsAriaLabel": "Chargement des aperçus",

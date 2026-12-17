@@ -1709,6 +1709,7 @@
     "pageCount": "{count, plural, one {# page} other {# pages}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Could not load pages.",
     "selectPageLabel": "SELECT PAGE",
     "loadingPreviewAriaLabel": "Loading preview",
     "loadingPreviewsAriaLabel": "Loading previews",

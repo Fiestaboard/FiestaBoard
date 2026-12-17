@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# sayfa} other {# sayfa}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Sayfalar yüklenemedi.",
     "selectPageLabel": "SAYFA SEÇ",
     "loadingPreviewAriaLabel": "Önizleme yükleniyor",
     "loadingPreviewsAriaLabel": "Önizlemeler yükleniyor",
