@@ -560,6 +560,7 @@
     "toastSavedWithOverlap": "Saved, but it overlaps another entry",
     "toastUpdateFailed": "Failed to update schedule",
     "entryOtherDisplay": "This entry was opened on {display}. Switch back to {display} to save or delete it.",
+    "undoRepairUnavailable": "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.",
     "displaysLoading": "Your displays are still loading. Try again in a moment.",
     "entryBeingDeleted": "This entry is being deleted.",
     "discardDraftTitle": "Discard changes to this entry?",

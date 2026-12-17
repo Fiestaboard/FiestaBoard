@@ -34,7 +34,7 @@ import { server } from "./mocks/server";
 
 vi.unmock("react-router");
 
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(() => "toast-id"), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toasts }));
 
 const board = vi.hoisted(() => ({
@@ -1493,6 +1493,136 @@ describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () 
       expect(puts[1].body).toMatchObject({ start_time: "12:00", expected_revision: "slot-r2" });
       expect(puts[1].body).not.toHaveProperty("board_id");
       expect(toasts.error).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+});
+
+// Review of 3b6438a5 (request changes): the Undo toast outlives the Schedule
+// page (the toast host is app-wide), so after leaving the page its refs stop
+// following the displays and a late Undo could still write; a repair answered
+// after leaving still offered an Undo. A refusal also read "switch back to
+// Kitchen to save or delete it", which is wrong for an Undo.
+describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", () => {
+  const UNDO_GONE = "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
+  const setup = () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    localStorage.setItem("schedule-view-mode", "calendar");
+    const slot = {
+      ...monday,
+      id: "slot",
+      board_id: undefined,
+      page_id: "page-b",
+      start_time: "12:00",
+      end_time: "15:00",
+      day_pattern: "all",
+      custom_days: null,
+      revision: "slot-r1",
+    };
+    const other = { ...slot, id: "other", board_id: "board-1", page_id: "page-a", start_time: "10:00", end_time: "13:00" };
+    schedules = [slot, other];
+    server.use(
+      http.post("/api/schedules/validate", () =>
+        HttpResponse.json({
+          overlaps: [{ schedule1_id: "slot", schedule2_id: "other", conflict_description: "Weekly overlap" }],
+          gaps: [],
+        }),
+      ),
+    );
+    return () => Object.assign(board, saved);
+  };
+  const clickRepair = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: /Afternoon page/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Start at 1:00 PM instead" }));
+  };
+  const undoAction = () => toasts.success.mock.calls.find((args) => args[1]?.action?.onClick)?.[1].action.onClick as
+    | (() => Promise<void>)
+    | undefined;
+  const puts = () => writes.filter((write) => write.method === "PUT");
+
+  it("writes nothing for an Undo clicked after leaving Schedule, and takes the Undo away on leaving", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoAction()).toBeDefined());
+      await act(async () => {
+        await router.navigate("/other");
+      });
+      expect(toasts.dismiss).toHaveBeenCalledWith("toast-id");
+      await act(async () => {
+        await undoAction()!();
+      });
+      expect(puts()).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("writes nothing for an Undo after leaving Schedule and selecting another display", async () => {
+    const restore = setup();
+    const savedId = board.currentBoardId;
+    const savedBoard = board.currentBoard;
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoAction()).toBeDefined());
+      await act(async () => {
+        await router.navigate("/other");
+      });
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await undoAction()!();
+      });
+      expect(puts()).toHaveLength(1);
+    } finally {
+      board.currentBoardId = savedId;
+      board.currentBoard = savedBoard;
+      restore();
+    }
+  });
+
+  it("offers no Undo for a repair answered after leaving Schedule", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      const release = hold("slot");
+      await clickRepair();
+      await waitFor(() => expect(puts()).toHaveLength(1));
+      await act(async () => {
+        await router.navigate("/other");
+      });
+      await release();
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(undoAction()).toBeUndefined();
+    } finally {
+      restore();
+    }
+  });
+
+  it("says an Undo is no longer available, not to switch displays, when refused", async () => {
+    const restore = setup();
+    try {
+      const router = renderSchedule();
+      await clickRepair();
+      await waitFor(() => expect(undoAction()).toBeDefined());
+      board.boards = [board.boards[1], board.boards[0]];
+      await act(async () => {
+        await router.navigate("/schedule?promoted=den");
+      });
+      await act(async () => {
+        await undoAction()!();
+      });
+      expect(toasts.error).toHaveBeenCalledWith(UNDO_GONE);
+      expect(puts()).toHaveLength(1);
     } finally {
       restore();
     }

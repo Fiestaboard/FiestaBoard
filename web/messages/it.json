@@ -604,6 +604,7 @@
     "toastSavedWithOverlap": "Salvato, ma si sovrappone a un'altra voce",
     "toastUpdateFailed": "Impossibile aggiornare la programmazione",
     "entryOtherDisplay": "Questa voce è stata aperta su {display}. Torna a {display} per salvarla o eliminarla.",
+    "undoRepairUnavailable": "Non è più possibile annullare: i display sono cambiati dopo questa correzione. Apri la voce per modificarne l’orario di inizio.",
     "displaysLoading": "I tuoi display si stanno ancora caricando. Riprova tra un momento.",
     "entryBeingDeleted": "Questa voce è in fase di eliminazione.",
     "discardDraftTitle": "Scartare le modifiche a questa voce?",
