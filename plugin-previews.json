@@ -129,6 +129,19 @@
         }
       ]
     },
+    "busy_bar": {
+      "teaser": "BUSY BAR",
+      "previews": [
+        {
+          "device_type": "note",
+          "rows": [
+            "   BUSY BAR    ",
+            " ON YOUR DESK  ",
+            "    {63}{64}{65}{66}{67}{68}{69}    "
+          ]
+        }
+      ]
+    },
     "calendar_sub": {
       "teaser": "APR 3 3:30 PM",
       "previews": [
