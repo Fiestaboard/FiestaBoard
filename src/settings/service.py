@@ -1703,10 +1703,17 @@ class SettingsService:
         file_data = self._load_from_file()
         try:
             sections = self._load_sections(file_data)
-        except Exception as exc:
+        except (TypeError, AttributeError, KeyError, ValueError) as exc:
             # A section the loaders cannot read would fail every start (QA:
             # crash loop after a bad restore). Move the file aside and start
             # from the newest loadable pre-restore snapshot, else defaults.
+            # But the loaders also read the environment and legacy config:
+            # when an empty document fails too, the file is not the cause,
+            # so fail as before and leave it in place (FABLE-2733 M2).
+            try:
+                self._load_sections({})
+            except Exception:
+                raise exc from None
             from src.storage.corrupt import quarantine_corrupt_file
 
             recovered = quarantine_corrupt_file(

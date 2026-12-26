@@ -156,3 +156,21 @@ def test_empty_pages_file_is_treated_as_absent_not_quarantined(tmp_path):
     path.write_text("")
     assert PageStorage(str(path)).list_all() == []
     assert _corrupt_files(path) == []
+
+
+def test_env_error_in_a_loader_never_quarantines_a_healthy_settings_file(tmp_path, monkeypatch):
+    # FABLE-2733 M2: the loaders read the environment too. A bad variable is
+    # not a corrupt file: fail as before, with the file left in place.
+    from src.settings.service import SettingsService
+
+    path = tmp_path / "settings.json"
+    SettingsService(str(path)).set_boards([{"id": "b1", "device_type": "flagship", "name": "One"}])
+    data = json.loads(path.read_text())
+    data.pop("mqtt", None)
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    monkeypatch.setenv("MQTT_BROKER_PORT", "abc")
+    with pytest.raises(ValueError):
+        SettingsService(str(path))
+    assert path.read_bytes() == before
+    assert _corrupt_files(path) == []
