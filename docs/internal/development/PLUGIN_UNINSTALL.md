@@ -33,7 +33,7 @@ fetches and the complete install/update load sequence are not one transaction.
 4. Remove the hidden committed cache outside the registry lock. A failure here
    logs a warning and leaves the `.uninstalled-` cache as trash: the plugin is
    logically uninstalled. The next install or uninstall of that id, and every
-   registry initialise, deletes committed trash (best effort, under the
+   registry initialize, deletes committed trash (best effort, under the
    plugin's directory fence). Plugin-authored cleanup is also
    asynchronous; it is never awaited under these locks.
 
