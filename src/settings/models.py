@@ -610,7 +610,9 @@ class DisplaySettingsUpdate(BaseModel):
                     return value
             except ValueError:
                 pass
-        raise ValueError(f"board_flap_speed must be one of: {', '.join(BOARD_FLAP_SPEED_VALUES)}, or a millisecond count")
+        raise ValueError(
+            f"board_flap_speed must be one of: {', '.join(BOARD_FLAP_SPEED_VALUES)}, or a millisecond count"
+        )
 
 
 class LocationSettingsResponse(BaseModel):
