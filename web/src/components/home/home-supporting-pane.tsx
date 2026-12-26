@@ -22,6 +22,7 @@ import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import { formatClock } from "@/components/home/home-status";
 import { nudgeDisplay } from "@/components/home/use-home-data";
+import { useMediaQuery } from "@/components/home/use-media-query";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import Link from "@/components/smart-link";
 import { resolveCode62Glyph, useBoardCurrentMessage, useStatus } from "@/hooks/use-board";
@@ -53,6 +54,8 @@ export function HomeSupportingPane({
   leading,
 }: HomeSupportingPaneProps) {
   const t = useTranslations("home.supporting");
+  // Tailwind's md: the heading names the display only from there up.
+  const wide = useMediaQuery("(min-width: 768px)");
   const locale = useLocale();
   // FABLE-2693: Up next on the hub's clock, as the card above it and Pages say it.
   const hubTimezone = useHubTimezone();
@@ -150,13 +153,10 @@ export function HomeSupportingPane({
           </>
         ) : (
           <>
+            {/* One label, picked by width: a phone and a desktop copy side by
+                side read "Up nextUp next · …" as the heading's text. */}
             <CardTitle className="text-sm font-semibold">
-              <Text as="span" className="md:hidden">
-                {t("upNext")}
-              </Text>
-              <Text as="span" className="hidden md:inline">
-                {board?.name ? t("upNextDisplay", { display: board.name }) : t("upNext")}
-              </Text>
+              {wide && board?.name ? t("upNextDisplay", { display: board.name }) : t("upNext")}
             </CardTitle>
             {upcoming.length > 0 ? (
               <Stack gap="3">

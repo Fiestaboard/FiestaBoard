@@ -43,12 +43,42 @@ function draw(extra: Record<string, unknown> = {}) {
     </QueryClientProvider>,
   );
 }
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+/** md and up (768 px): the heading names the display. */
+function wide(matches = true) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matches && query.includes("min-width: 768"),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+// The heading says its label once: it rendered a phone and a desktop copy
+// side by side, so its text read "Up nextUp next · Office".
+describe("the Up next heading", () => {
+  it("reads once, naming the display, from md up", () => {
+    wide();
+    draw();
+    expect(screen.getByRole("heading", { name: /^Up next/ }).textContent).toBe("Up next · Office");
+  });
+  it("reads once, without the display, on a phone", () => {
+    wide(false);
+    draw();
+    expect(screen.getByRole("heading", { name: /^Up next/ }).textContent).toBe("Up next");
+  });
+});
 describe("Home supporting pane", () => {
   it("shows the one authoritative next event and display name", () => {
+    wide();
     draw();
     expect(screen.getByText("Good night")).toBeInTheDocument();
-    expect(screen.getByText("Up next · Office")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Up next · Office" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View Schedule" })).toHaveAttribute("href", "/schedule");
   });
   // FABLE-2693: Up next says the hub's hour (Los Angeles), as the card above it does; the
