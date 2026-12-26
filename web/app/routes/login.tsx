@@ -54,13 +54,14 @@ import {
   TextLink,
 } from "@fiestaboard/ui";
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
-import { CircleHelp, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
+import { CircleHelp, Info, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { useDeviceOnline } from "@/hooks/use-hub-connection";
 import { useRouter, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import type { AuthStatusResponse } from "@/lib/api";
+import { SIGNED_OUT_PARAM } from "@/lib/api/core";
 import { apiUrl, appUrl } from "@/lib/base-path";
 import { hubLineStatus } from "@/lib/hub-identity";
 import { browserHostname } from "@/lib/network-hint";
@@ -107,6 +108,8 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = safeRedirect(searchParams.get("redirect"));
+  // Sent here by a 401 from a page that was signed in (lib/api/core.ts).
+  const signedOut = searchParams.get(SIGNED_OUT_PARAM) === "1";
   const t = useTranslations("login");
   const tCommon = useTranslations("common");
   const tReset = useTranslations("passwordReset");
@@ -477,6 +480,12 @@ export default function LoginPage() {
   return (
     <CenteredCard tCommon={tCommon} title={t("signInTitle")} subtitle={<LoginHubLine />}>
       <Box as="form" className="space-y-4" onSubmit={handleLogin}>
+        {signedOut && !formError && (
+          <Alert data-testid="login-signed-out">
+            <Info className="size-4" aria-hidden="true" />
+            <AlertDescription>{t("signedOutNotice")}</AlertDescription>
+          </Alert>
+        )}
         {formError && (
           <Alert variant="destructive" id="login-error">
             {wrongCredentials ? (

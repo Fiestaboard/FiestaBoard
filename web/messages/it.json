@@ -1178,7 +1178,7 @@
       "exportFailed": "Backup non scaricato: {error}",
       "importFailed": "Importazione non riuscita: {error}",
       "readFailed": "Impossibile leggere il file: {error}",
-      "invalidJson": "Il file non è un JSON valido: {error}",
+      "invalidJson": "Questo file non può essere letto come backup. Scegli un backup .json esportato da FiestaBoard.",
       "notABackup": "Questo non sembra un file di backup di FiestaBoard.",
       "restoredFiles": "{count, plural, one {# file ripristinato} other {# file ripristinati}}.",
       "reinstalledPlugins": "{count, plural, one {# plugin reinstallato} other {# plugin reinstallati}}.",
@@ -1909,7 +1909,9 @@
     "notesTallLabel": "Notes in altezza",
     "customRangeError": "Ogni dimensione deve essere compresa tra 1 e {max}.",
     "resizeMovedPages": "Pagine adattate alla nuova dimensione della bacheca: {pages}.",
-    "resizeStaleRefs": "La nuova dimensione della bacheca non è più adatta a queste pagine: {pages}. Modificale o non verranno mostrate su questa bacheca."
+    "resizeStaleRefs": "La nuova dimensione della bacheca non è più adatta a queste pagine: {pages}. Modificale o non verranno mostrate su questa bacheca.",
+    "boardRenamed": "Display rinominato",
+    "transitionSaved": "Transizione salvata"
   },
   "displays": {
     "fleet": {
@@ -2547,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — un ribaltamento lento e deliberato per display d'ambiente.",
     "flapSpeedPreviewLabel": "Anteprima",
     "flapSpeedInactive": "Le animazioni del board sono disattivate, quindi la velocità di ribaltamento non ha effetto.",
-    "flapSpeedScreenOnlyNote": "Questa opzione controlla solo l’anteprima del tabellone sullo schermo. Modifica i tempi dell’hardware in Schermi → Riproduzione → Transizioni del tabellone."
+    "flapSpeedScreenOnlyNote": "Questa opzione controlla solo l’anteprima del tabellone sullo schermo. Modifica i tempi dell’hardware in Schermi → Riproduzione → Transizioni del tabellone.",
+    "instanceNameRequired": "Inserisci un nome per questo hub. Non può essere vuoto."
   },
   "monitor": {
     "title": "Monitor",
@@ -3032,7 +3035,8 @@
     "redirectingTitle": "Reindirizzamento…",
     "redirectingDescription": "Un momento…",
     "pageTitle": "Accedi",
-    "forgotPassword": "Password dimenticata? <link>Reimpostala con un codice dall’hub</link>."
+    "forgotPassword": "Password dimenticata? <link>Reimpostala con un codice dall’hub</link>.",
+    "signedOutNotice": "Sei stato disconnesso. Accedi di nuovo per continuare."
   },
   "picks": {
     "title": "Scelte del team",

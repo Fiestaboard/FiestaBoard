@@ -1178,7 +1178,7 @@
       "exportFailed": "Backup não baixado: {error}",
       "importFailed": "Falha na importação: {error}",
       "readFailed": "Não foi possível ler o arquivo: {error}",
-      "invalidJson": "O arquivo não é um JSON válido: {error}",
+      "invalidJson": "Este arquivo não pode ser lido como backup. Escolha um backup .json exportado do FiestaBoard.",
       "notABackup": "Isto não parece um arquivo de backup do FiestaBoard.",
       "restoredFiles": "{count, plural, one {# arquivo restaurado} other {# arquivos restaurados}}.",
       "reinstalledPlugins": "{count, plural, one {# plugin reinstalado} other {# plugins reinstalados}}.",
@@ -1909,7 +1909,9 @@
     "notesTallLabel": "Notes de altura",
     "customRangeError": "Cada dimensão deve estar entre 1 e {max}.",
     "resizeMovedPages": "Páginas ajustadas ao novo tamanho do painel: {pages}.",
-    "resizeStaleRefs": "O novo tamanho do painel não comporta mais estas páginas: {pages}. Edite-as ou elas não serão exibidas neste painel."
+    "resizeStaleRefs": "O novo tamanho do painel não comporta mais estas páginas: {pages}. Edite-as ou elas não serão exibidas neste painel.",
+    "boardRenamed": "Tela renomeada",
+    "transitionSaved": "Transição salva"
   },
   "displays": {
     "fleet": {
@@ -2547,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — uma viragem lenta e deliberada para ecrãs de ambiente.",
     "flapSpeedPreviewLabel": "Pré-visualização",
     "flapSpeedInactive": "As animações do board estão desligadas, por isso a velocidade de viragem não tem efeito.",
-    "flapSpeedScreenOnlyNote": "Esta opção controla apenas a pré-visualização do painel no ecrã. Altere os tempos do dispositivo em Ecrãs → Reprodução → Transições do painel."
+    "flapSpeedScreenOnlyNote": "Esta opção controla apenas a pré-visualização do painel no ecrã. Altere os tempos do dispositivo em Ecrãs → Reprodução → Transições do painel.",
+    "instanceNameRequired": "Digite um nome para este hub. Ele não pode ficar vazio."
   },
   "monitor": {
     "title": "Monitor",
@@ -3032,7 +3035,8 @@
     "redirectingTitle": "A redirecionar…",
     "redirectingDescription": "Um momento…",
     "pageTitle": "Entrar",
-    "forgotPassword": "Esqueceu-se da palavra-passe? <link>Reponha-a com um código do hub</link>."
+    "forgotPassword": "Esqueceu-se da palavra-passe? <link>Reponha-a com um código do hub</link>.",
+    "signedOutNotice": "Sua sessão foi encerrada. Entre novamente para continuar."
   },
   "picks": {
     "title": "Seleções da equipa",

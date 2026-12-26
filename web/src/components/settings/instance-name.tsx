@@ -17,9 +17,13 @@ export function InstanceNameCard() {
   const t = useTranslations("profile");
   const tc = useTranslations("common");
   const countId = useId();
+  const errorId = useId();
   const queryClient = useQueryClient();
 
   const [instanceName, setInstanceName] = useState("");
+  // The wizard will not start without a name; neither does Settings save an
+  // empty one (A20). Shown after a blur, cleared as soon as there is a name.
+  const [emptyError, setEmptyError] = useState(false);
 
   const { data: allSettings, isLoading } = useQuery({
     queryKey: ["all-settings"],
@@ -42,6 +46,10 @@ export function InstanceNameCard() {
 
   const handleBlur = useCallback(() => {
     const current = allSettings?.general?.instance_name ?? "";
+    if (!instanceName.trim()) {
+      setEmptyError(true);
+      return;
+    }
     if (instanceName !== current) {
       updateGeneralMutation.mutate({ instance_name: instanceName });
     }
@@ -63,12 +71,22 @@ export function InstanceNameCard() {
           <Input
             id="instance-name"
             value={instanceName}
-            onChange={(e) => setInstanceName(e.target.value)}
+            onChange={(e) => {
+              setInstanceName(e.target.value);
+              if (e.target.value.trim()) setEmptyError(false);
+            }}
             onBlur={handleBlur}
             placeholder={t("instanceNamePlaceholder")}
             maxLength={HUB_NAME_MAX_LENGTH}
-            aria-describedby={countId}
+            required
+            aria-invalid={emptyError || undefined}
+            aria-describedby={emptyError ? `${errorId} ${countId}` : countId}
           />
+          {emptyError && (
+            <Text id={errorId} size="xs" tone="destructive" role="alert">
+              {t("instanceNameRequired")}
+            </Text>
+          )}
           <Text id={countId} size="xs" tone="muted">
             {tc("characterCount", { count: instanceName.length, max: HUB_NAME_MAX_LENGTH })}
           </Text>

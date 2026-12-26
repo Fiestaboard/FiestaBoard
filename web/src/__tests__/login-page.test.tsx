@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "./mocks/server";
 
@@ -371,5 +371,30 @@ describe("LoginPage setup errors", () => {
     expect(password).toHaveFocus();
     expect(password).toHaveAttribute("aria-invalid", "true");
     expect(password.getAttribute("aria-describedby")).toContain("setup-error");
+  });
+});
+
+describe("LoginPage after an expired session", () => {
+  afterEach(() => stableSearchParams.delete("signed_out"));
+
+  function signInForm() {
+    server.use(
+      http.get("/api/auth/status", () =>
+        HttpResponse.json(makeStatus({ mode: "enabled", first_run: false, setup_required: false })),
+      ),
+    );
+    render(<LoginPage />);
+  }
+
+  it("says the reader was signed out when a 401 sent them here", async () => {
+    stableSearchParams.set("signed_out", "1");
+    signInForm();
+    expect(await screen.findByText("You were signed out. Sign in again to continue.")).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind on an ordinary visit", async () => {
+    signInForm();
+    await screen.findByLabelText("Username");
+    expect(screen.queryByText("You were signed out. Sign in again to continue.")).not.toBeInTheDocument();
   });
 });

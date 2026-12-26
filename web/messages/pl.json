@@ -1178,7 +1178,7 @@
       "exportFailed": "Kopia zapasowa nie została pobrana: {error}",
       "importFailed": "Import nie powiódł się: {error}",
       "readFailed": "Nie można odczytać pliku: {error}",
-      "invalidJson": "Plik nie jest prawidłowym JSON-em: {error}",
+      "invalidJson": "Tego pliku nie można odczytać jako kopii zapasowej. Wybierz kopię .json wyeksportowaną z FiestaBoard.",
       "notABackup": "To nie wygląda na plik kopii zapasowej FiestaBoard.",
       "restoredFiles": "Przywrócono {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.",
       "reinstalledPlugins": "Ponownie zainstalowano {count, plural, one {# wtyczkę} few {# wtyczki} many {# wtyczek} other {# wtyczki}}.",
@@ -1909,7 +1909,9 @@
     "notesTallLabel": "Notes w pionie",
     "customRangeError": "Każdy wymiar musi mieścić się w zakresie od 1 do {max}.",
     "resizeMovedPages": "Strony dopasowano do nowego rozmiaru tablicy: {pages}.",
-    "resizeStaleRefs": "Nowy rozmiar tablicy nie mieści już tych stron: {pages}. Edytuj je, inaczej nie będą wyświetlane na tej tablicy."
+    "resizeStaleRefs": "Nowy rozmiar tablicy nie mieści już tych stron: {pages}. Edytuj je, inaczej nie będą wyświetlane na tej tablicy.",
+    "boardRenamed": "Zmieniono nazwę wyświetlacza",
+    "transitionSaved": "Zapisano przejście"
   },
   "displays": {
     "fleet": {
@@ -2547,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — powolny, wyważony obrót dla wyświetlaczy w tle.",
     "flapSpeedPreviewLabel": "Podgląd",
     "flapSpeedInactive": "Animacje boarda są wyłączone, więc szybkość obrotu nie ma znaczenia.",
-    "flapSpeedScreenOnlyNote": "To ustawienie steruje tylko podglądem tablicy na ekranie. Zmień tempo urządzenia w sekcji Wyświetlacze → Odtwarzanie → Przejścia tablicy."
+    "flapSpeedScreenOnlyNote": "To ustawienie steruje tylko podglądem tablicy na ekranie. Zmień tempo urządzenia w sekcji Wyświetlacze → Odtwarzanie → Przejścia tablicy.",
+    "instanceNameRequired": "Wpisz nazwę tego huba. Nie może być pusta."
   },
   "monitor": {
     "title": "Monitor",
@@ -3032,7 +3035,8 @@
     "redirectingTitle": "Przekierowywanie…",
     "redirectingDescription": "Chwila…",
     "pageTitle": "Zaloguj się",
-    "forgotPassword": "Nie pamiętasz hasła? <link>Zresetuj je kodem z huba</link>."
+    "forgotPassword": "Nie pamiętasz hasła? <link>Zresetuj je kodem z huba</link>.",
+    "signedOutNotice": "Wylogowano Cię. Zaloguj się ponownie, aby kontynuować."
   },
   "picks": {
     "title": "Polecane",
