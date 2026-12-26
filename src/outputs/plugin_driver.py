@@ -67,6 +67,7 @@ from src.send_outcome import WriteResult
 
 from .breaker import DEFAULT_WRITE_TIMEOUT_MS, output_breakers
 from .hooks import ConnectionCheck, DevicePoll, ReadBack
+from .http import device_hosts_in
 from .native_playlist import NativePlaylist
 from .plugin_base import CancelToken, OutputPluginBase, TimedFrame
 from .runtime import OutputRuntime
@@ -264,6 +265,8 @@ class OutputPluginDriver:
 
     def _bind_health(self, runtime: OutputRuntime) -> None:
         self.plugin.http.health = runtime.health
+        # Only the device's answers are its contact, not a vendor cloud's.
+        self.plugin.http.device_hosts = lambda: device_hosts_in(getattr(self.plugin, "config", None))
         runtime.health.breaker = self._breaker_is_open
 
     def set_transition_runner(self, runner: Any | None) -> None:
