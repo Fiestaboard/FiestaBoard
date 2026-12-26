@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { ComposePageDialog } from "./compose-page-dialog";
 
@@ -90,7 +90,10 @@ export const Holding: Story = {
   play: async () => {
     const body = within(document.body);
     await userEvent.type(await body.findByRole("textbox", { name: /message/i }), "GOOD MORNING");
-    await userEvent.click(body.getByTestId("compose-hold"));
+    // Hold is available once the preview has caught up with the typing.
+    const hold = body.getByTestId("compose-hold");
+    await waitFor(() => expect(hold).toBeEnabled(), { timeout: 5000 });
+    await userEvent.click(hold);
     await expect(await body.findByText("Holding…")).toBeVisible();
   },
 };

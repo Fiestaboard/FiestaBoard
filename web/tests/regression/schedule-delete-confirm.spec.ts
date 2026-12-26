@@ -88,6 +88,9 @@ test.describe("regression: schedule.delete-confirm", () => {
     await expect(editorOf(page)).toBeVisible();
     await expectPersisted(schedId, true);
     expect(deletes).toBe(0);
+    // Leaving the untouched entry asks nothing, and the entry is still listed.
+    await editorOf(page).getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(editorOf(page)).toBeHidden();
     await expect(page.getByRole("button", { name: /Sched Page/ }).first()).toBeVisible();
   });
 
