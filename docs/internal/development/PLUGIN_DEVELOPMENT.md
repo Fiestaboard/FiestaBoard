@@ -1987,3 +1987,10 @@ Clients may echo `"***"` to retain a stored private value. Array entries need a
 unique stable `id`, `name`, or `key`, or an unambiguous unchanged public-field
 signature, so restoration cannot transfer a value to another entry. Ambiguous
 masked values must be re-entered. Environment overrides remain runtime-only.
+
+Schema branches the walker in `src/config_manager.py` cannot follow (any keyword
+outside `_WALKABLE_KEYWORDS`, such as `allOf`, `$ref`, `patternProperties`, or a
+list-form `items`) are opaque: every string below them is masked and every echoed
+`"***"` below them is restored or refused, as for a declared secret. A manifest
+whose `settings_schema.properties` is not an object is treated as unavailable.
+Published contract: `docs/development/plugin-guide.md#private-settings`.
