@@ -103,20 +103,22 @@ export function BackupSettings() {
     try {
       text = await file.text();
     } catch (err) {
-      toast.error(t("readFailed", { error: (err as Error).message }));
+      toast.error(t("readFailed", { error: (err as Error).message }), { duration: Infinity });
       return;
     }
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
-    } catch (err) {
-      toast.error(t("invalidJson", { error: (err as Error).message }));
+    } catch {
+      // Our words, not the JSON engine's ("Unexpected token … at position 3"),
+      // and up until dismissed: the reader has to go and find another file (A20).
+      toast.error(t("invalidJson"), { duration: Infinity });
       return;
     }
 
     if (!parsed || typeof parsed !== "object" || !(parsed as Record<string, unknown>).fiestaboard_backup) {
-      toast.error(t("notABackup"));
+      toast.error(t("notABackup"), { duration: Infinity });
       return;
     }
 

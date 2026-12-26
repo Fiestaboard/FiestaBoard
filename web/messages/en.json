@@ -52,7 +52,8 @@
     "unknownError": "Unknown error",
     "opensInNewTab": "(opens in new tab)",
     "notificationsRegionLabel": "Notifications",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} of {max} characters"
   },
   "metadata": {
     "appTitle": "FiestaBoard Control",
@@ -1133,7 +1134,7 @@
       "exportFailed": "Backup not downloaded: {error}",
       "importFailed": "Import failed: {error}",
       "readFailed": "Could not read the file: {error}",
-      "invalidJson": "The file is not valid JSON: {error}",
+      "invalidJson": "This file can't be read as a backup. Choose a .json backup exported from FiestaBoard.",
       "notABackup": "This does not look like a FiestaBoard backup file.",
       "restoredFiles": "Restored {count, plural, one {# file} other {# files}}.",
       "reinstalledPlugins": "Reinstalled {count, plural, one {# plugin} other {# plugins}}.",
@@ -1474,7 +1475,8 @@
       "restore": "Restore from a backup…",
       "start": "Get started",
       "saveFailed": "Could not save the hub settings. Try again.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Enter a name for this hub to continue."
     },
     "connection": {
       "defaultName": "My board",
@@ -1814,7 +1816,9 @@
     "notesTallLabel": "Notes tall",
     "customRangeError": "Each dimension must be between 1 and {max}.",
     "resizeMovedPages": "Pages moved to the board's new size: {pages}.",
-    "resizeStaleRefs": "The board's new size no longer fits these pages: {pages}. Edit them or they won't display on this board."
+    "resizeStaleRefs": "The board's new size no longer fits these pages: {pages}. Edit them or they won't display on this board.",
+    "boardRenamed": "Display renamed",
+    "transitionSaved": "Transition saved"
   },
   "displays": {
     "fleet": {
@@ -2452,7 +2456,8 @@
     "welcomeSent": "Sent!",
     "welcomeSendError": "Failed to send",
     "welcomeDefault": "Leave empty to use the default greeting",
-    "timezoneLabel": "Timezone"
+    "timezoneLabel": "Timezone",
+    "instanceNameRequired": "Enter a name for this hub. It can't be empty."
   },
   "monitor": {
     "title": "Monitor",
@@ -2981,7 +2986,8 @@
     "redirectingTitle": "Redirecting…",
     "redirectingDescription": "One moment…",
     "pageTitle": "Sign in",
-    "forgotPassword": "Forgot your password? <link>Reset it with a code from the hub</link>."
+    "forgotPassword": "Forgot your password? <link>Reset it with a code from the hub</link>.",
+    "signedOutNotice": "You were signed out. Sign in again to continue."
   },
   "picks": {
     "title": "Staff Picks",

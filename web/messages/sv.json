@@ -52,7 +52,8 @@
     "unknownError": "Okänt fel",
     "opensInNewTab": "(öppnas i en ny flik)",
     "notificationsRegionLabel": "Aviseringar",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} av {max} tecken"
   },
   "metadata": {
     "appTitle": "FiestaBoard-styrning",
@@ -1177,7 +1178,7 @@
       "exportFailed": "Säkerhetskopian laddades inte ned: {error}",
       "importFailed": "Importen misslyckades: {error}",
       "readFailed": "Det gick inte att läsa filen: {error}",
-      "invalidJson": "Filen är inte giltig JSON: {error}",
+      "invalidJson": "Den här filen kan inte läsas som en säkerhetskopia. Välj en .json-säkerhetskopia som exporterats från FiestaBoard.",
       "notABackup": "Det här ser inte ut som en säkerhetskopia från FiestaBoard.",
       "restoredFiles": "{count, plural, one {# fil} other {# filer}} återställda.",
       "reinstalledPlugins": "{count, plural, one {# tillägg} other {# tillägg}} installerades om.",
@@ -1518,7 +1519,8 @@
       "restore": "Återställ från en säkerhetskopia…",
       "start": "Kom igång",
       "saveFailed": "Kunde inte spara hubbens inställningar. Försök igen.",
-      "hub": "Hubb"
+      "hub": "Hubb",
+      "nameRequired": "Ange ett namn på den här hubben för att fortsätta."
     },
     "connection": {
       "defaultName": "Min tavla",
@@ -1907,7 +1909,9 @@
     "notesTallLabel": "Notes höga",
     "customRangeError": "Varje dimension måste vara mellan 1 och {max}.",
     "resizeMovedPages": "Sidor flyttade till tavlans nya storlek: {pages}.",
-    "resizeStaleRefs": "Tavlans nya storlek passar inte längre de här sidorna: {pages}. Redigera dem, annars visas de inte på den här tavlan."
+    "resizeStaleRefs": "Tavlans nya storlek passar inte längre de här sidorna: {pages}. Redigera dem, annars visas de inte på den här tavlan.",
+    "boardRenamed": "Skärmen har bytt namn",
+    "transitionSaved": "Övergången har sparats"
   },
   "displays": {
     "fleet": {
@@ -2545,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — en långsam, medveten vändning för stämningsskärmar.",
     "flapSpeedPreviewLabel": "Förhandsvisning",
     "flapSpeedInactive": "Board-animationer är avstängda, så vändhastigheten spelar ingen roll.",
-    "flapSpeedScreenOnlyNote": "Detta styr endast tavelförhandsvisningen på skärmen. Ändra hårdvarans tidsinställningar under Skärmar → Uppspelning → Tavlans övergångar."
+    "flapSpeedScreenOnlyNote": "Detta styr endast tavelförhandsvisningen på skärmen. Ändra hårdvarans tidsinställningar under Skärmar → Uppspelning → Tavlans övergångar.",
+    "instanceNameRequired": "Ange ett namn på den här hubben. Det får inte vara tomt."
   },
   "monitor": {
     "title": "Monitor",
@@ -3030,7 +3035,8 @@
     "redirectingTitle": "Omdirigerar…",
     "redirectingDescription": "Ett ögonblick…",
     "pageTitle": "Logga in",
-    "forgotPassword": "Glömt lösenordet? <link>Återställ det med en kod från hubben</link>."
+    "forgotPassword": "Glömt lösenordet? <link>Återställ det med en kod från hubben</link>.",
+    "signedOutNotice": "Du har loggats ut. Logga in igen för att fortsätta."
   },
   "picks": {
     "title": "Personalens val",

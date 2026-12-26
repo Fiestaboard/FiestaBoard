@@ -52,7 +52,8 @@
     "unknownError": "Onbekende fout",
     "opensInNewTab": "(opent in een nieuw tabblad)",
     "notificationsRegionLabel": "Meldingen",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} van {max} tekens"
   },
   "metadata": {
     "appTitle": "FiestaBoard-bediening",
@@ -1177,7 +1178,7 @@
       "exportFailed": "Back-up niet gedownload: {error}",
       "importFailed": "Importeren mislukt: {error}",
       "readFailed": "Kan het bestand niet lezen: {error}",
-      "invalidJson": "Het bestand is geen geldige JSON: {error}",
+      "invalidJson": "Dit bestand kan niet als back-up worden gelezen. Kies een .json-back-up die uit FiestaBoard is geëxporteerd.",
       "notABackup": "Dit lijkt geen FiestaBoard-back-upbestand.",
       "restoredFiles": "{count, plural, one {# bestand} other {# bestanden}} hersteld.",
       "reinstalledPlugins": "{count, plural, one {# plug-in} other {# plug-ins}} opnieuw geïnstalleerd.",
@@ -1518,7 +1519,8 @@
       "restore": "Herstellen vanuit een back-up…",
       "start": "Aan de slag",
       "saveFailed": "De hubinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Voer een naam voor deze hub in om verder te gaan."
     },
     "connection": {
       "defaultName": "Mijn bord",
@@ -1907,7 +1909,9 @@
     "notesTallLabel": "Notes hoog",
     "customRangeError": "Elke dimensie moet tussen 1 en {max} liggen.",
     "resizeMovedPages": "Pagina's aangepast aan het nieuwe formaat van het bord: {pages}.",
-    "resizeStaleRefs": "Het nieuwe formaat van het bord past niet meer bij deze pagina's: {pages}. Bewerk ze, anders worden ze niet op dit bord getoond."
+    "resizeStaleRefs": "Het nieuwe formaat van het bord past niet meer bij deze pagina's: {pages}. Bewerk ze, anders worden ze niet op dit bord getoond.",
+    "boardRenamed": "Display hernoemd",
+    "transitionSaved": "Overgang opgeslagen"
   },
   "displays": {
     "fleet": {
@@ -2545,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — een traag, bedachtzaam omklappen voor sfeerschermen.",
     "flapSpeedPreviewLabel": "Voorbeeld",
     "flapSpeedInactive": "Board-animaties staan uit, dus de omklapsnelheid heeft geen effect.",
-    "flapSpeedScreenOnlyNote": "Dit regelt alleen het bordvoorbeeld op het scherm. Wijzig de timing van de hardware via Schermen → Afspelen → Bordovergangen."
+    "flapSpeedScreenOnlyNote": "Dit regelt alleen het bordvoorbeeld op het scherm. Wijzig de timing van de hardware via Schermen → Afspelen → Bordovergangen.",
+    "instanceNameRequired": "Voer een naam voor deze hub in. Deze mag niet leeg zijn."
   },
   "monitor": {
     "title": "Monitor",
@@ -3030,7 +3035,8 @@
     "redirectingTitle": "Doorverwijzen…",
     "redirectingDescription": "Een moment…",
     "pageTitle": "Inloggen",
-    "forgotPassword": "Wachtwoord vergeten? <link>Stel het opnieuw in met een code van de hub</link>."
+    "forgotPassword": "Wachtwoord vergeten? <link>Stel het opnieuw in met een code van de hub</link>.",
+    "signedOutNotice": "Je bent uitgelogd. Log opnieuw in om verder te gaan."
   },
   "picks": {
     "title": "Aanbevolen",

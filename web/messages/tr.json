@@ -52,7 +52,8 @@
     "unknownError": "Bilinmeyen hata",
     "opensInNewTab": "(yeni sekmede açılır)",
     "notificationsRegionLabel": "Bildirimler",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max} karakter"
   },
   "metadata": {
     "appTitle": "FiestaBoard Kontrol",
@@ -1177,7 +1178,7 @@
       "exportFailed": "Yedek indirilmedi: {error}",
       "importFailed": "İçe aktarma başarısız: {error}",
       "readFailed": "Dosya okunamadı: {error}",
-      "invalidJson": "Dosya geçerli bir JSON değil: {error}",
+      "invalidJson": "Bu dosya yedek olarak okunamıyor. FiestaBoard'dan dışa aktarılmış bir .json yedeği seçin.",
       "notABackup": "Bu bir FiestaBoard yedek dosyası gibi görünmüyor.",
       "restoredFiles": "{count} dosya geri yüklendi.",
       "reinstalledPlugins": "{count} eklenti yeniden yüklendi.",
@@ -1518,7 +1519,8 @@
       "restore": "Yedekten geri yükle…",
       "start": "Başlayın",
       "saveFailed": "Hub ayarları kaydedilemedi. Tekrar deneyin.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Devam etmek için bu hub'a bir ad girin."
     },
     "connection": {
       "defaultName": "Panom",
@@ -1907,7 +1909,9 @@
     "notesTallLabel": "Note yüksekliği",
     "customRangeError": "Her boyut 1 ile {max} arasında olmalıdır.",
     "resizeMovedPages": "Sayfalar panonun yeni boyutuna taşındı: {pages}.",
-    "resizeStaleRefs": "Panonun yeni boyutu artık bu sayfalara uymuyor: {pages}. Düzenlemezseniz bu panoda gösterilmezler."
+    "resizeStaleRefs": "Panonun yeni boyutu artık bu sayfalara uymuyor: {pages}. Düzenlemezseniz bu panoda gösterilmezler.",
+    "boardRenamed": "Ekran yeniden adlandırıldı",
+    "transitionSaved": "Geçiş kaydedildi"
   },
   "displays": {
     "fleet": {
@@ -2545,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — ortam ekranları için yavaş, ölçülü bir çevirme.",
     "flapSpeedPreviewLabel": "Önizleme",
     "flapSpeedInactive": "Board animasyonları kapalı, bu yüzden çevirme hızının etkisi yok.",
-    "flapSpeedScreenOnlyNote": "Bu yalnızca ekrandaki pano önizlemesini kontrol eder. Donanım zamanlamasını Ekranlar → Oynatma → Pano geçişleri bölümünden değiştirin."
+    "flapSpeedScreenOnlyNote": "Bu yalnızca ekrandaki pano önizlemesini kontrol eder. Donanım zamanlamasını Ekranlar → Oynatma → Pano geçişleri bölümünden değiştirin.",
+    "instanceNameRequired": "Bu hub için bir ad girin. Boş bırakılamaz."
   },
   "monitor": {
     "title": "Monitör",
@@ -3030,7 +3035,8 @@
     "redirectingTitle": "Yönlendiriliyor…",
     "redirectingDescription": "Bir dakika…",
     "pageTitle": "Giriş yap",
-    "forgotPassword": "Parolanızı mı unuttunuz? <link>Hub’dan alacağınız bir kodla sıfırlayın</link>."
+    "forgotPassword": "Parolanızı mı unuttunuz? <link>Hub’dan alacağınız bir kodla sıfırlayın</link>.",
+    "signedOutNotice": "Oturumunuz kapatıldı. Devam etmek için yeniden oturum açın."
   },
   "picks": {
     "title": "Ekip Seçimleri",

@@ -141,6 +141,20 @@ describe("Settings index", () => {
     ]);
   });
 
+  it("keeps a very long hub name on one line in the group label, whole in its tooltip", async () => {
+    const longName = "A".repeat(120);
+    server.use(
+      http.get("/api/settings/all", () =>
+        HttpResponse.json({ general: { timezone: "America/Los_Angeles", instance_name: longName } }),
+      ),
+    );
+    renderAt("/settings");
+    const hub = await screen.findByRole("list", { name: `Hub · ${longName}` });
+    const label = document.getElementById(hub.getAttribute("aria-labelledby")!)!;
+    expect(label).toHaveClass("truncate");
+    expect(label).toHaveAttribute("title", `Hub · ${longName}`);
+  });
+
   it("names the hub in a card at the head of the list, with its version", async () => {
     renderAt("/settings");
     const card = (await screen.findByText("Maya’s FiestaPi")).closest<HTMLElement>('[data-slot="settings-hub-card"]')!;

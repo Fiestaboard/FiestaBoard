@@ -9,7 +9,7 @@ import { AddDisplayDialog } from "@/components/displays/add-display-dialog";
 import { boardGeometry, boardMeta } from "@/components/home/home-board";
 import { SectionShell } from "@/components/section-shell";
 import { useDisplayBoards } from "@/components/settings/display-settings";
-import { AVAILABLE_OUTPUTS_QUERY_KEY, useOutputs } from "@/components/settings/output-boards";
+import { AVAILABLE_OUTPUTS_QUERY_KEY, outputDisplayName, useOutputs } from "@/components/settings/output-boards";
 import type { WizardOutputChoice } from "@/components/wizard/step-output-plugin";
 import { useParams, useRouter, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
@@ -58,7 +58,7 @@ export function DisplaysSection({ children }: { children: React.ReactNode }) {
 
   const board = boardId ? displays.boards.find((b) => b.id === boardId) : undefined;
   const outputId = board?.output ?? "vestaboard";
-  const outputName = outputs?.find((o) => o.id === outputId)?.name ?? outputId;
+  const outputName = outputDisplayName(outputId, outputs);
   const name = board ? board.name || t("unnamed") : undefined;
   // 07d `320:18175`: the mono meta line, "FLAGSHIP 22 × 6 · LOCAL API ·
   // FIESTAPI.LOCAL": the size, how the hub reaches it, and its address
@@ -72,7 +72,7 @@ export function DisplaysSection({ children }: { children: React.ReactNode }) {
         : config.api_mode === "local" || config.host
           ? tMode("local.title")
           : null
-      : outputName !== name
+      : outputName && outputName !== name
         ? outputName
         : null;
   const meta = board

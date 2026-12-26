@@ -13,6 +13,9 @@ import { emitApiSuccess } from "./success-events";
 
 const DEFAULT_TIMEOUT_MS = 30000;
 
+/** The /login query flag a 401 redirect sets, so the page can say why it is there. */
+export const SIGNED_OUT_PARAM = "signed_out";
+
 /**
  * On 401 (not authenticated) or 409 setup-required responses, send the
  * user to /login. The login page handles both cases: an unsigned-in
@@ -53,7 +56,9 @@ export function redirectToLoginIfNeeded(res: globalThis.Response): boolean {
         });
       return false;
     }
-    window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}`));
+    // A 401 means the session this page was using is gone: /login says so
+    // (A20). Setup-required (409, above) carries no such note.
+    window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}&${SIGNED_OUT_PARAM}=1`));
     return true;
   }
   return false;

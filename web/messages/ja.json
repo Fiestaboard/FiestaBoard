@@ -52,7 +52,8 @@
     "unknownError": "不明なエラー",
     "opensInNewTab": "(新しいタブで開きます)",
     "notificationsRegionLabel": "通知",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max} 文字"
   },
   "metadata": {
     "appTitle": "FiestaBoard コントロール",
@@ -1177,7 +1178,7 @@
       "exportFailed": "バックアップをダウンロードできませんでした: {error}",
       "importFailed": "インポートに失敗しました: {error}",
       "readFailed": "ファイルを読み込めませんでした: {error}",
-      "invalidJson": "ファイルが有効な JSON ではありません: {error}",
+      "invalidJson": "このファイルはバックアップとして読み込めません。FiestaBoard から書き出した .json バックアップを選んでください。",
       "notABackup": "FiestaBoard のバックアップファイルではないようです。",
       "restoredFiles": "{count, plural, other {# 個のファイルを復元しました}}。",
       "reinstalledPlugins": "{count, plural, other {# 個のプラグインを再インストールしました}}。",
@@ -1518,7 +1519,8 @@
       "restore": "バックアップから復元…",
       "start": "始める",
       "saveFailed": "ハブの設定を保存できませんでした。再試行してください。",
-      "hub": "ハブ"
+      "hub": "ハブ",
+      "nameRequired": "続行するには、このハブの名前を入力してください。"
     },
     "connection": {
       "defaultName": "マイボード",
@@ -1907,7 +1909,9 @@
     "notesTallLabel": "Note 縦数",
     "customRangeError": "各寸法は 1 ～ {max} の範囲でなければなりません。",
     "resizeMovedPages": "ボードの新しいサイズに合わせてページを移動しました：{pages}。",
-    "resizeStaleRefs": "ボードの新しいサイズにこれらのページが収まらなくなりました：{pages}。編集しないとこのボードに表示されません。"
+    "resizeStaleRefs": "ボードの新しいサイズにこれらのページが収まらなくなりました：{pages}。編集しないとこのボードに表示されません。",
+    "boardRenamed": "ディスプレイの名前を変更しました",
+    "transitionSaved": "トランジションを保存しました"
   },
   "displays": {
     "fleet": {
@@ -2545,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms} ミリ秒 — アンビエント表示向けの、ゆっくりとした反転。",
     "flapSpeedPreviewLabel": "プレビュー",
     "flapSpeedInactive": "ボードアニメーションがオフのため、反転速度は影響しません。",
-    "flapSpeedScreenOnlyNote": "この設定は画面上のボードプレビューにのみ適用されます。実機のタイミングは「ディスプレイ → 再生 → ボードのトランジション」で変更してください。"
+    "flapSpeedScreenOnlyNote": "この設定は画面上のボードプレビューにのみ適用されます。実機のタイミングは「ディスプレイ → 再生 → ボードのトランジション」で変更してください。",
+    "instanceNameRequired": "このハブの名前を入力してください。空にはできません。"
   },
   "monitor": {
     "title": "モニター",
@@ -3030,7 +3035,8 @@
     "redirectingTitle": "リダイレクト中…",
     "redirectingDescription": "少々お待ちください…",
     "pageTitle": "サインイン",
-    "forgotPassword": "パスワードをお忘れですか？<link>ハブで発行するコードでリセット</link>できます。"
+    "forgotPassword": "パスワードをお忘れですか？<link>ハブで発行するコードでリセット</link>できます。",
+    "signedOutNotice": "サインアウトされました。続行するにはもう一度サインインしてください。"
   },
   "picks": {
     "title": "スタッフのおすすめ",

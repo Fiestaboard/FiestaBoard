@@ -52,7 +52,8 @@
     "unknownError": "알 수 없는 오류",
     "opensInNewTab": "(새 탭에서 열림)",
     "notificationsRegionLabel": "알림",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max}자"
   },
   "metadata": {
     "appTitle": "FiestaBoard 컨트롤",
@@ -1177,7 +1178,7 @@
       "exportFailed": "백업이 다운로드되지 않았습니다: {error}",
       "importFailed": "가져오기 실패: {error}",
       "readFailed": "파일을 읽을 수 없습니다: {error}",
-      "invalidJson": "파일이 올바른 JSON이 아닙니다: {error}",
+      "invalidJson": "이 파일은 백업으로 읽을 수 없습니다. FiestaBoard에서 내보낸 .json 백업을 선택하세요.",
       "notABackup": "FiestaBoard 백업 파일이 아닌 것 같습니다.",
       "restoredFiles": "{count, plural, other {파일 #개를 복원했습니다}}.",
       "reinstalledPlugins": "{count, plural, other {플러그인 #개를 다시 설치했습니다}}.",
@@ -1518,7 +1519,8 @@
       "restore": "백업에서 복원…",
       "start": "시작하기",
       "saveFailed": "허브 설정을 저장하지 못했습니다. 다시 시도하세요.",
-      "hub": "허브"
+      "hub": "허브",
+      "nameRequired": "계속하려면 이 허브의 이름을 입력하세요."
     },
     "connection": {
       "defaultName": "내 보드",
@@ -1907,7 +1909,9 @@
     "notesTallLabel": "Note 세로 수",
     "customRangeError": "각 치수는 1에서 {max} 사이여야 합니다.",
     "resizeMovedPages": "보드의 새 크기에 맞게 페이지를 옮겼습니다: {pages}.",
-    "resizeStaleRefs": "보드의 새 크기에 다음 페이지가 더 이상 맞지 않습니다: {pages}. 편집하지 않으면 이 보드에 표시되지 않습니다."
+    "resizeStaleRefs": "보드의 새 크기에 다음 페이지가 더 이상 맞지 않습니다: {pages}. 편집하지 않으면 이 보드에 표시되지 않습니다.",
+    "boardRenamed": "디스플레이 이름을 변경했습니다",
+    "transitionSaved": "전환 효과를 저장했습니다"
   },
   "displays": {
     "fleet": {
@@ -2545,7 +2549,8 @@
     "flapSpeed_relaxedHint": "{ms}ms — 은은한 디스플레이를 위한 느리고 차분한 회전.",
     "flapSpeedPreviewLabel": "미리보기",
     "flapSpeedInactive": "보드 애니메이션이 꺼져 있어 회전 속도는 적용되지 않습니다.",
-    "flapSpeedScreenOnlyNote": "이 설정은 화면의 보드 미리보기에만 적용됩니다. 실제 기기의 타이밍은 디스플레이 → 재생 → 보드 전환에서 변경하세요."
+    "flapSpeedScreenOnlyNote": "이 설정은 화면의 보드 미리보기에만 적용됩니다. 실제 기기의 타이밍은 디스플레이 → 재생 → 보드 전환에서 변경하세요.",
+    "instanceNameRequired": "이 허브의 이름을 입력하세요. 비워 둘 수 없습니다."
   },
   "monitor": {
     "title": "모니터",
@@ -3030,7 +3035,8 @@
     "redirectingTitle": "리디렉션 중…",
     "redirectingDescription": "잠시만 기다려 주세요…",
     "pageTitle": "로그인",
-    "forgotPassword": "비밀번호를 잊으셨나요? <link>허브에서 받은 코드로 재설정하세요</link>."
+    "forgotPassword": "비밀번호를 잊으셨나요? <link>허브에서 받은 코드로 재설정하세요</link>.",
+    "signedOutNotice": "로그아웃되었습니다. 계속하려면 다시 로그인하세요."
   },
   "picks": {
     "title": "스태프 추천",

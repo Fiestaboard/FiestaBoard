@@ -21,7 +21,7 @@ import { useAddDisplay } from "@/components/displays/add-display-context";
 import { DisplayList } from "@/components/displays/display-list";
 import { DisplayMarketplace } from "@/components/displays/display-marketplace";
 import { useDisplayBoards } from "@/components/settings/display-settings";
-import { AVAILABLE_OUTPUTS_QUERY_KEY, useOutputs } from "@/components/settings/output-boards";
+import { AVAILABLE_OUTPUTS_QUERY_KEY, outputDisplayName, useOutputs } from "@/components/settings/output-boards";
 import { useBelowRail } from "@/hooks/use-below-rail";
 import { useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
@@ -50,10 +50,7 @@ export default function DisplaysPage() {
   const displays = useDisplayBoards();
   const { data: outputs } = useOutputs();
   const [tab, setTab] = useState<Tab>(() => (searchParams.get("tab") === "marketplace" ? "marketplace" : "displays"));
-  const outputName = (board: BoardInstance) => {
-    const id = board.output ?? "vestaboard";
-    return outputs?.find((o) => o.id === id)?.name ?? id;
-  };
+  const outputName = (board: BoardInstance) => outputDisplayName(board.output, outputs);
 
   // Shared with the marketplace and the section (same key): the tab's count.
   const available = useQuery({

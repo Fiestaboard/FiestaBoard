@@ -104,6 +104,29 @@ describe("SidebarSettingsMenu trigger", () => {
     localStorage.clear();
   });
 
+  it("keeps the last name on the trigger while auth status loads, never flashing More", async () => {
+    // Signed in on the last visit; this load's /auth/status has not answered.
+    localStorage.setItem("fiestaboard:last-account-name", "casa");
+    server.use(http.get("/api/auth/status", () => new Promise(() => {})));
+    render(<SidebarSettingsMenu />, { wrapper: TestWrapper });
+
+    expect(screen.getByRole("button", { name: "casa" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
+  });
+
+  it("remembers who is signed in, and forgets it once auth is off", async () => {
+    mockAuth(SIGNED_IN);
+    const { unmount } = render(<SidebarSettingsMenu />, { wrapper: TestWrapper });
+    await screen.findByRole("button", { name: "casa" });
+    await waitFor(() => expect(localStorage.getItem("fiestaboard:last-account-name")).toBe("casa"));
+    unmount();
+
+    mockAuth(AUTH_OFF);
+    render(<SidebarSettingsMenu />, { wrapper: TestWrapper });
+    await screen.findByRole("button", { name: "More" });
+    await waitFor(() => expect(localStorage.getItem("fiestaboard:last-account-name")).toBeNull());
+  });
+
   it("names the trigger after the signed-in user", async () => {
     mockAuth(SIGNED_IN);
     render(<SidebarSettingsMenu />, { wrapper: TestWrapper });
