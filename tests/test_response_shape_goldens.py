@@ -27,11 +27,13 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -306,6 +308,20 @@ def _seed_page(client: TestClient, name: str, first_line: str) -> str:
 
 MISSING_ID = "00000000-dead-beef-0000-000000000000"
 
+#: The instant the schedules golden reads as "now". ``GET /schedules/active/page``
+#: answers from the hub's wall clock, and its seeded entry (00:00-23:59, end
+#: exclusive) leaves 23:59 uncovered, so an unpinned clock makes ``page_id``
+#: flip from str to null for one minute a day (CI run 160515987032, 23:59 PT).
+#: Pinned to midday, well inside the entry, on a fixed date.
+GOLDEN_LOCAL_NOW = datetime(2026, 12, 25, 12, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
+
+
+def _frozen_clock() -> Mock:
+    """A time service whose "now" is :data:`GOLDEN_LOCAL_NOW`."""
+    clock = Mock()
+    clock.get_current_time.return_value = GOLDEN_LOCAL_NOW
+    return clock
+
 
 # ---------------------------------------------------------------------------
 # Domain scenarios
@@ -448,9 +464,10 @@ def test_schedules_response_shapes():
     rec.hit("list_schedules", "GET", "/schedules")
     rec.hit("list_schedules_all_boards", "GET", "/schedules", params={"board_id": "*"})
 
-    rec.hit("active_page_disabled", "GET", "/schedules/active/page")
-    rec.hit("set_enabled_ok", "PUT", "/schedules/enabled", json_body={"enabled": True})
-    rec.hit("active_page_enabled", "GET", "/schedules/active/page")
+    with patch("src.schedules.routes.get_time_service", return_value=_frozen_clock()):
+        rec.hit("active_page_disabled", "GET", "/schedules/active/page")
+        rec.hit("set_enabled_ok", "PUT", "/schedules/enabled", json_body={"enabled": True})
+        rec.hit("active_page_enabled", "GET", "/schedules/active/page")
     rec.hit("get_enabled", "GET", "/schedules/enabled")
     rec.hit("set_enabled_invalid", "PUT", "/schedules/enabled", json_body={"enabled": "yes"})
     rec.hit("set_enabled_missing", "PUT", "/schedules/enabled", json_body={})
