@@ -1454,6 +1454,12 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    # ── Windows installer encoding ─────────────────────────────────
+    # Windows PowerShell 5.1 can't parse BOM-less .ps1 files with UTF-8
+    # symbols, which broke scripts/install.ps1 for Windows users.
+    - name: Check PowerShell scripts are ASCII-only
+      run: scripts/ci/check-ps1-ascii.sh
+
     # ── Dependency review ──────────────────────────────────────────
     - name: Review new dependencies
       if: ${{ !cancelled() && env.RUN_DEP_REVIEW == 'true' }}
