@@ -80,6 +80,11 @@ test("Home pauses sends on hub loss, retains Compose, and distinguishes an offli
   await expect(dialog.getByRole("button", { name: "Show now", exact: true })).toBeEnabled({ timeout: 30000 });
   await expect(dialog.getByRole("textbox", { name: "Message", exact: true })).toHaveValue("GOOD LUCK");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  // Cancel with a typed message asks before dropping it (#2717).
+  const discard = page.getByRole("alertdialog", { name: "Discard this message?" });
+  await expect(discard).toBeVisible();
+  await discard.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await context.setOffline(true);
   await expect(page.getByRole("button", { name: "Compose a message", exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Change Page", exact: true })).toBeDisabled();

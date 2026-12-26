@@ -38,8 +38,8 @@ export interface NavItemDef {
   external?: boolean;
   /**
    * A destination that lives inside another (Collections inside Pages). The
-   * rail lists it under its parent; the tab bar has no room for it, so there
-   * it is reached through the parent, and lights the parent's tab.
+   * rail lists it under its parent; the tab bar has no tab for it, so there
+   * it leads More (which lights for it).
    */
   nestedUnder?: NavKey;
   /**
@@ -67,9 +67,20 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
 /** Which chrome is drawing the list: the rail (≥768px) or the phone's tab bar. */
 export type NavChrome = "rail" | "bottom-nav";
 
-/** The items a chrome shows, in order. The tab bar drops nested destinations. */
+/** FiestaUI's tab bar shows the first four items as tabs and the rest in More. */
+const BOTTOM_NAV_TABS = 4;
+
+/**
+ * The items a chrome shows, in order. The tab bar's first four are its tabs
+ * and the rest are More; a nested destination has no tab, so it leads More
+ * (review 2026-12: dropping it left Collections unreachable below 768px —
+ * Pages shows no Collections entry). Its parent's tab still lights for it.
+ */
 export function navItemsFor(chrome: NavChrome): NavItemDef[] {
-  return NAV_ITEMS.filter((item) => chrome === "rail" || !item.nestedUnder);
+  if (chrome === "rail") return [...NAV_ITEMS];
+  const top = NAV_ITEMS.filter((item) => !item.nestedUnder);
+  const nested = NAV_ITEMS.filter((item) => item.nestedUnder);
+  return [...top.slice(0, BOTTOM_NAV_TABS), ...nested, ...top.slice(BOTTOM_NAV_TABS)];
 }
 
 function ownsPath(href: string, pathname: string): boolean {
@@ -77,15 +88,13 @@ function ownsPath(href: string, pathname: string): boolean {
 }
 
 /**
- * Whether `item` is where the reader is. On the tab bar a parent also lights
- * for its nested destinations (Pages on /collections), because the nested
- * one has no tab of its own to light.
+ * Whether `item` is where the reader is. Each destination lights only itself:
+ * a nested one is in More on the tab bar (navItemsFor), so lighting its parent
+ * too showed two current places (review 2026-12).
  */
-export function isNavItemActive(item: NavItemDef, pathname: string, chrome: NavChrome): boolean {
+export function isNavItemActive(item: NavItemDef, pathname: string, _chrome: NavChrome): boolean {
   if (item.external) return false;
-  if (ownsPath(item.href, pathname)) return true;
-  if (chrome !== "bottom-nav") return false;
-  return NAV_ITEMS.some((child) => child.nestedUnder === item.key && !child.external && ownsPath(child.href, pathname));
+  return ownsPath(item.href, pathname);
 }
 
 /**

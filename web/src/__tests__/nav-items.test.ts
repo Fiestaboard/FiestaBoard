@@ -41,11 +41,13 @@ describe("navItemsFor", () => {
     expect(navItemsFor("rail")).toHaveLength(NAV_ITEMS.length);
   });
 
-  it("puts Home, Pages, Schedule and Displays first on the tab bar, and leaves nested Collections out", () => {
+  // Review 2026-12: leaving Collections out stranded it below 768px (Pages
+  // shows no Collections entry). The first four are the tabs; Collections
+  // leads More, where it is reachable.
+  it("puts Home, Pages, Schedule and Displays first on the tab bar, and Collections first in More", () => {
     const keys = navItemsFor("bottom-nav").map((item) => item.key);
     expect(keys.slice(0, 4)).toEqual(["home", "pages", "schedule", "displays"]);
-    expect(keys).not.toContain("collections");
-    expect(keys.slice(4)).toEqual(["integrations", "picks", "settings", "helpDocs"]);
+    expect(keys.slice(4)).toEqual(["collections", "integrations", "picks", "settings", "helpDocs"]);
   });
 });
 
@@ -69,8 +71,11 @@ describe("isNavItemActive", () => {
     expect(isNavItemActive(byKey("pages"), "/collections/c1", "rail")).toBe(false);
   });
 
-  it("lights Pages on /collections on the tab bar, where Collections has no tab", () => {
-    expect(isNavItemActive(byKey("pages"), "/collections/c1", "bottom-nav")).toBe(true);
+  // Review 2026-12: Collections now lives in More on the tab bar, so it lights
+  // there (and More with it); lighting Pages too showed two current places.
+  it("lights Collections, not Pages, on /collections on the tab bar", () => {
+    expect(isNavItemActive(byKey("collections"), "/collections/c1", "bottom-nav")).toBe(true);
+    expect(isNavItemActive(byKey("pages"), "/collections/c1", "bottom-nav")).toBe(false);
     expect(isNavItemActive(byKey("schedule"), "/collections/c1", "bottom-nav")).toBe(false);
   });
 

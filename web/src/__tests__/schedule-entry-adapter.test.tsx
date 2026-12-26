@@ -175,3 +175,36 @@ describe("compact layout (BB-C-5)", () => {
     expect(screen.getByRole("radiogroup", { name: "Start time type" })).toBeInTheDocument();
   });
 });
+
+describe("draft safety", () => {
+  it("reports dirty against what it opened with, and clean again once a change is put back", () => {
+    const onDirtyChange = vi.fn();
+    render(
+      <ScheduleEntryAdapter
+        schedule={{ ...schedule, day_pattern: "weekdays" }}
+        pages={pages}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        onDirtyChange={onDirtyChange}
+      />,
+    );
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole("radio", { name: "Sat–Sun" }));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Mon–Fri" }));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("freezes the fields while a save is in flight, so what is sent is what is shown", async () => {
+    let finish!: () => void;
+    const submit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    render(<ScheduleEntryAdapter schedule={schedule} pages={pages} onSubmit={submit} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("radio", { name: "Sat–Sun" }));
+    expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
+    await act(async () => finish());
+    fireEvent.click(screen.getByRole("radio", { name: "Sat–Sun" }));
+    expect(screen.getByRole("radio", { name: "Sat–Sun" })).toHaveAttribute("aria-checked", "true");
+  });
+});

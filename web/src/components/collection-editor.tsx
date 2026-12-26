@@ -26,6 +26,7 @@ import { useBeforeUnload, useBlocker } from "react-router";
 import { toast } from "sonner";
 
 import { CollectionForm } from "@/components/collection-form";
+import { useCollectionLiveState } from "@/components/collection-live-state";
 import { CollectionPreview } from "@/components/collection-preview";
 import { collectionScheduleSummary, useAllSchedules } from "@/components/collection-schedule";
 import { CollectionShowNow } from "@/components/collection-show-now";
@@ -87,6 +88,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
     staleTime: 15_000,
     refetchInterval: 30_000,
   });
+  const live = useCollectionLiveState(collectionId);
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
@@ -166,7 +168,17 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
             onDirtyChange={onDirtyChange}
             onShowNow={collection ? () => setShowNowOpen(true) : undefined}
             onTestAtTime={collection ? () => setTestOpen(true) : undefined}
-            evaluatedPageId={sameSavedGeneration && !evaluation.isError ? evaluation.data?.page_id : null}
+            // While a display shows it, the list marks the page the display
+            // shows — the same source as the Now panel — not the dry run's pick.
+            evaluatedPageId={
+              !testAt && (live.kind === "live" || live.kind === "override")
+                ? live.kind === "live"
+                  ? (live.current?.pageId ?? null)
+                  : null
+                : sameSavedGeneration && !evaluation.isError
+                  ? evaluation.data?.page_id
+                  : null
+            }
             ruleResults={sameSavedGeneration && !evaluation.isError ? (evaluation.data?.rules ?? undefined) : undefined}
             ruleResultsAt={testAt ? evaluation.data?.at : null}
             preview={
@@ -182,6 +194,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
                       historical={!!testAt}
                       intervalSeconds={interval}
                       schedule={collectionScheduleSummary(collection.id, schedulesData?.schedules, t, tIde, locale)}
+                      live={live}
                     />
                   )
                 : undefined

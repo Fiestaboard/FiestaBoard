@@ -51,6 +51,7 @@ import {
   readOAuthReturn,
 } from "@/components/plugin-settings";
 import { SettingsPanel } from "@/components/settings/settings-panel";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import { useAiSignInConnected, useProviderModels } from "@/hooks/use-provider-models";
 import { useRouter, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
@@ -993,6 +994,17 @@ export function AiSettings() {
   };
 
   const hasDraft = draft !== null;
+  // Unsaved: the fields this page saves differ from what is stored (a draft
+  // edited back to the stored values is clean; a save clears the draft).
+  const editable = (settings: AISettings | undefined | null) =>
+    JSON.stringify({
+      enabled: settings?.enabled ?? false,
+      providers: settings?.providers ?? [],
+      default_provider_id: settings?.default_provider_id ?? null,
+      max_model_calls: settings?.max_model_calls ?? null,
+      max_tool_calls: settings?.max_tool_calls ?? null,
+    });
+  const isDirty = draft !== null && editable(draft) !== editable(data);
 
   if (isLoading) {
     return (
@@ -1024,6 +1036,7 @@ export function AiSettings() {
       }
       contentClassName="space-y-3"
     >
+      <UnsavedSettingsGuard dirty={isDirty} />
       <Alert>
         <AlertDescription className="text-xs">{t("privacyNotice")}</AlertDescription>
       </Alert>

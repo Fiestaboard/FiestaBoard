@@ -43,6 +43,23 @@ function draw(extra: Record<string, unknown> = {}) {
     </QueryClientProvider>,
   );
 }
+async function drawWithOthers() {
+  const { CurrentBoardProvider } = await import("@/components/current-board-context");
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CurrentBoardProvider>
+        <HomeSupportingPane
+          board={board}
+          scheduleEnabled={true}
+          detail={detail()}
+          pageName="Evening"
+          nameOf={(id) => (id === "page-2" ? "Good night" : null)}
+          refresh={refresh}
+        />
+      </CurrentBoardProvider>
+    </QueryClientProvider>,
+  );
+}
 beforeEach(() => vi.clearAllMocks());
 describe("Home supporting pane", () => {
   it("shows the one authoritative next event and display name", () => {
@@ -172,6 +189,77 @@ describe("Other displays", () => {
     expect(screen.queryByRole("button", { name: "Manage Office" })).not.toBeInTheDocument();
     fireEvent.click(other);
     await waitFor(() => expect(screen.getByLabelText("Selected display")).toHaveTextContent("board-3"));
+  });
+
+  // The dot used to be the only cue (and Home's rule differed from Displays'):
+  // a FiestaPanel TV read Online on Displays but grey here, and its mode and
+  // page were hidden from screen readers by the row's aria-label.
+  it("says the Displays list's status and the row's mode to assistive tech", async () => {
+    server.use(
+      http.get("/api/settings/board", () =>
+        HttpResponse.json({ boards: [board, { ...board, id: "board-3", name: "Lobby", output: "fiestapanel" }] }),
+      ),
+      http.get("/api/schedules/active/page", () => HttpResponse.json({ schedule_enabled: false, page_id: "page-2" })),
+      http.get("/api/v1/status", () =>
+        HttpResponse.json({
+          running: true,
+          initialized: true,
+          boards: {
+            "board-3": {
+              configured: true,
+              paused: false,
+              active_page_id: null,
+              output_status: { state: "connected", message: "" },
+              health: {
+                last_connected_at: null,
+                last_update_at: null,
+                latency_ms: null,
+                last_error_at: null,
+                last_error: null,
+                reachable: null,
+                breaker_open: false,
+              },
+            },
+          },
+        }),
+      ),
+    );
+    await drawWithOthers();
+    const other = await screen.findByRole("button", { name: "Manage Lobby" });
+    await waitFor(() => expect(other).toHaveAccessibleDescription("Online, Manual Mode · Good night"));
+  });
+
+  it("says Can't reach for a display the hub cannot reach", async () => {
+    server.use(
+      http.get("/api/settings/board", () =>
+        HttpResponse.json({ boards: [board, { ...board, id: "board-3", name: "Lobby" }] }),
+      ),
+      http.get("/api/v1/status", () =>
+        HttpResponse.json({
+          running: true,
+          initialized: true,
+          boards: {
+            "board-3": {
+              configured: true,
+              paused: false,
+              active_page_id: null,
+              health: {
+                last_connected_at: null,
+                last_update_at: null,
+                latency_ms: null,
+                last_error_at: null,
+                last_error: "timeout",
+                reachable: false,
+                breaker_open: false,
+              },
+            },
+          },
+        }),
+      ),
+    );
+    await drawWithOthers();
+    const other = await screen.findByRole("button", { name: "Manage Lobby" });
+    await waitFor(() => expect(other).toHaveAccessibleDescription(/^Can't reach, Offline$/));
   });
 });
 

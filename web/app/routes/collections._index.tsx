@@ -147,10 +147,17 @@ export default function CollectionsIndex() {
                       </Text>
                       <Badge variant="outline">{modeLabel}</Badge>
                     </Flex>
-                    <Text size="xs" tone="muted" className="mt-1.5">
+                    {/* 14px, not 12px: the facts that tell Collections apart. The
+                        schedule line is full-strength when it runs, muted when not. */}
+                    <Text size="sm" tone="muted" className="mt-1 leading-5" data-testid="collection-card-meta">
                       {meta}
                     </Text>
-                    <Text size="xs" tone="muted" className="mt-1">
+                    <Text
+                      size="sm"
+                      tone={schedule ? "default" : "muted"}
+                      className="leading-5"
+                      data-testid="collection-card-schedule"
+                    >
                       {schedule ? t("cardSchedule", { schedule }) : t("notScheduled")}
                     </Text>
                   </button>
