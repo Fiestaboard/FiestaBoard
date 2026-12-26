@@ -116,7 +116,7 @@ except ImportError:  # pragma: no cover
     ToolAnnotations = None  # type: ignore[assignment,misc]
     logger.warning(
         "mcp package not installed — FiestaBoard MCP server is disabled. "
-        "Add `mcp>=2.0.0` to requirements.txt and rebuild the container."
+        "Add `mcp>=2.0.0` to requirements.in, run scripts/lock_python_deps.sh, and rebuild the container."
     )
 
 

@@ -1,3 +1,9 @@
+# Runtime dependency ranges. Nothing installs this file directly: it is the
+# input to requirements.txt, the lock that pins and hashes every package
+# (direct and transitive) inside these ranges and that the Docker image
+# installs with --require-hashes. After editing this file run
+# scripts/lock_python_deps.sh (see CONTRIBUTING.md).
+
 # Core dependencies
 requests>=2.32.0
 pyyaml>=6.0.3
@@ -15,6 +21,10 @@ fastapi>=0.125.0
 uvicorn[standard]>=0.34.0
 pydantic>=2.10.0
 httpx>=0.28.1
+
+# Process manager: the image's CMD runs supervisord (supervisord.conf), which
+# starts uvicorn and nginx. Installed with the rest so the lock pins it too.
+supervisor>=4.2.5
 
 # Stock market data
 yfinance>=1.7.0

@@ -1,5 +1,9 @@
-# Development dependencies
-# Install with: pip install -r requirements-dev.txt
+# Development dependency ranges: the input to requirements-dev.txt, the hashed
+# lock CI and the dev container install next to requirements.txt. After
+# editing this file run scripts/lock_python_deps.sh (see CONTRIBUTING.md).
+
+# Shared transitive packages stay on the versions the image ships.
+-c requirements.txt
 
 # Testing
 pytest>=8.0.0

@@ -75,6 +75,34 @@ docker compose -f docker-compose.dev.yml exec fiestaboard python scripts/run_plu
 
 CI runs on push/PR; make sure the same commands (or their CI equivalents) pass locally.
 
+### 4. Change Python dependencies
+
+Python dependencies live in two layers:
+
+| File | What it holds | Who installs it |
+|------|---------------|-----------------|
+| `requirements.in` | Version ranges for runtime packages | Nobody: it is the lock's input |
+| `requirements-dev.in` | Ranges for test and lint tools | Nobody: it is the lock's input |
+| `requirements.txt` | Every runtime package, pinned and hashed | The Docker image, CI |
+| `requirements-dev.txt` | Every dev package, pinned and hashed, held to `requirements.txt` | CI, the dev container |
+
+The `.txt` files are generated. Never edit them by hand. They are installed with `pip install --require-hashes`, so a build installs exactly what the lock lists. The locks are universal: environment markers cover every Python from 3.11 (CI) to 3.15 (the image) on linux/amd64 and linux/arm64.
+
+To add, remove, or change a dependency, edit `requirements.in` or `requirements-dev.in`, then regenerate both locks:
+
+```bash
+# Re-lock, keeping every existing pin that still fits the ranges
+scripts/lock_python_deps.sh
+
+# Move one package to the newest version the ranges allow
+scripts/lock_python_deps.sh --upgrade-package fastapi
+
+# Move every package to the newest allowed version
+scripts/lock_python_deps.sh --upgrade
+```
+
+The script runs the resolver (uv) inside a throwaway `python:3.15-slim` container, so it installs nothing on your machine. Commit the `.in` and `.txt` changes together, rebuild the image, and run the full test suite. Dependabot (the `uv` ecosystem) opens weekly PRs that bump the locks with the same `uv pip compile` command, which it reads back from each lock's header.
+
 ---
 
 ## Submitting changes

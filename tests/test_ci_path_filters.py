@@ -82,3 +82,17 @@ def test_dependency_locks_trigger_platform_tests() -> None:
     patterns = _platform_patterns()
     for name in ("package-lock.json", "web/package-lock.json"):
         assert _matches(name, patterns), f"{name} must trigger the developer dependency security guards"
+
+
+def test_python_locks_trigger_platform_tests() -> None:
+    """CI installs from the Python locks, so a lock-only PR (a Dependabot bump)
+    must run the suite against the versions it pins."""
+    patterns = _platform_patterns()
+    for name in (
+        "requirements.txt",
+        "requirements-dev.txt",
+        "requirements.in",
+        "requirements-dev.in",
+        ".github/actions/setup-python-deps/action.yml",
+    ):
+        assert _matches(name, patterns), f"{name} must trigger Platform Tests"
