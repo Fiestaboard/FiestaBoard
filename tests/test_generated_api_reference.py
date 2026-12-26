@@ -203,7 +203,9 @@ def test_literals_with_the_same_members_declare_them_in_one_order(schema, intern
     in ``"5x7"`` order through ``src/panels/models.py``, Docker on 3.15 (no such
     cache) kept ``"3x5"`` from ``src/v1/render_assets.py``, and
     ``test_the_committed_page_matches_the_generator`` could only pass on one.
-    Declaring each value set in one order removes that dependence.
+    Declaring each value set in one order removes that dependence. (The font
+    order follows ``src/v1/render_assets.py``, whose bytes the native-client
+    fixtures in ``tests/fixtures/render-assets-v1`` pin.)
     """
     first_seen: dict[frozenset, tuple[str, list]] = {}
     clashes = []

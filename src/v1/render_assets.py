@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src import fiestaui
 
 Bitmap = list[Annotated[str, Field(pattern=r"^[#.]+$")]]
-FontId = Literal["5x7", "3x5"]
+FontId = Literal["3x5", "5x7"]
 
 
 class AssetModel(BaseModel):

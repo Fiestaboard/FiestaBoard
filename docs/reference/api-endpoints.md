@@ -1420,7 +1420,7 @@ A flattened built-in set, retaining FiestaUI's document field names.
 | `colorSpans` | `boolean` | yes | — |
 | `blockSpans` | `boolean` | yes | — |
 | `extends` | `string` \| `null` | no | — |
-| `font` | `"5x7"` \| `"3x5"` \| `null` | no | — |
+| `font` | `"3x5"` \| `"5x7"` \| `null` | no | — |
 | `code62Glyph` | `"degree"` \| `"heart"` \| `null` | no | — |
 | `glyphs` | object of array of `string` \| `null` | no | — |
 
@@ -1655,7 +1655,7 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `y` | `number` \| `integer` \| `string` | yes | — |
 | `text` | `string` | yes | max length 256 |
 | `color` | `string` | yes | — |
-| `font` | `"5x7"` \| `"3x5"` | no | default `"5x7"` |
+| `font` | `"3x5"` \| `"5x7"` | no | default `"5x7"` |
 | `align` | `"left"` \| `"center"` \| `"right"` | no | default `"left"` |
 
 ### `DrawingFeatures` {#schema-drawingfeatures}

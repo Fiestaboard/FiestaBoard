@@ -428,7 +428,7 @@ class TextShape(_ShapeBase):
     y: Num
     text: str = Field(max_length=MAX_TEXT_LENGTH)
     color: Color
-    font: Literal["5x7", "3x5"] = "5x7"
+    font: Literal["3x5", "5x7"] = "5x7"
     align: Literal["left", "center", "right"] = "left"
 
     @field_validator("align", mode="before")
