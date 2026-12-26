@@ -1519,7 +1519,8 @@
       "restore": "Ripristina da un backup…",
       "start": "Inizia",
       "saveFailed": "Impossibile salvare le impostazioni dell’hub. Riprova.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Inserisci un nome per questo hub per continuare."
     },
     "connection": {
       "defaultName": "Il mio tabellone",

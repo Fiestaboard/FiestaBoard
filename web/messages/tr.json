@@ -1519,7 +1519,8 @@
       "restore": "Yedekten geri yükle…",
       "start": "Başlayın",
       "saveFailed": "Hub ayarları kaydedilemedi. Tekrar deneyin.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Devam etmek için bu hub'a bir ad girin."
     },
     "connection": {
       "defaultName": "Panom",

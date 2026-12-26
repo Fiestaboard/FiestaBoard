@@ -132,11 +132,16 @@ export default function LoginPage() {
   const [wrongCredentials, setWrongCredentials] = useState(false);
   // Where focus goes after this error; set with the error, read by the effect.
   const wrongCredentialsRef = useRef(false);
+  // A setup error that belongs to one field: that field is marked invalid,
+  // described by the alert, and takes focus (A19). `null`: the username.
+  const [setupErrorField, setSetupErrorField] = useState<"password" | "confirm" | null>(null);
+  const setupErrorFieldRef = useRef<"password" | "confirm" | null>(null);
 
   // Refs let us restore focus after a failed submit so the user can retry
   // without re-tabbing past the skip link, sidebar, etc.
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const confirmInputRef = useRef<HTMLInputElement>(null);
 
   // Guard against re-firing the bounce navigation if either `router` or
   // `redirectTo` references change after we've already left. Without it
@@ -222,16 +227,24 @@ export default function LoginPage() {
     async (e: FormEvent) => {
       e.preventDefault();
       setFormError(null);
+      setSetupErrorField(null);
+      setupErrorFieldRef.current = null;
+      // A field's own error: the focus effect below sends focus to it, so
+      // the user can correct it without re-tabbing (WCAG 3.3.1 Error
+      // Identification). Mismatched passwords are the confirmation's error.
+      const fieldError = (field: "password" | "confirm", message: string) => {
+        setupErrorFieldRef.current = field;
+        setSetupErrorField(field);
+        setFormError(message);
+        // Directly too: a repeat of the same message does not re-run the effect.
+        (field === "password" ? passwordInputRef : confirmInputRef).current?.focus();
+      };
       if (password.length < 8) {
-        setFormError(t("passwordTooShort"));
-        // Send focus back to the password field so the user can correct it
-        // without re-tabbing (WCAG 3.3.1 Error Identification).
-        passwordInputRef.current?.focus();
+        fieldError("password", t("passwordTooShort"));
         return;
       }
       if (password !== confirmPassword) {
-        setFormError(t("passwordsDontMatch"));
-        passwordInputRef.current?.focus();
+        fieldError("confirm", t("passwordsDontMatch"));
         return;
       }
       setSubmitting(true);
@@ -280,9 +293,17 @@ export default function LoginPage() {
   // else (lockout, network, setup conflicts) to the username.
   // Keyed on the error and the submit only: anything else changing while the
   // reader retypes must not pull focus away mid-word.
+  // A setup error that names a field (too short, mismatched) goes to it.
   useEffect(() => {
     if (formError && !submitting) {
-      (wrongCredentialsRef.current ? passwordInputRef : usernameInputRef).current?.focus();
+      const field = setupErrorFieldRef.current;
+      const target =
+        wrongCredentialsRef.current || field === "password"
+          ? passwordInputRef
+          : field === "confirm"
+            ? confirmInputRef
+            : usernameInputRef;
+      target.current?.focus();
     }
   }, [formError, submitting]);
 
@@ -407,8 +428,12 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
+              aria-invalid={setupErrorField === "password" || undefined}
+              aria-describedby={
+                setupErrorField === "password" ? "setup-error setup-password-hint" : "setup-password-hint"
+              }
             />
-            <Text size="xs" tone="muted">
+            <Text id="setup-password-hint" size="xs" tone="muted">
               {t("passwordMinHint")}
             </Text>
           </Stack>
@@ -421,13 +446,16 @@ export default function LoginPage() {
               autoComplete="new-password"
               required
               minLength={8}
+              ref={confirmInputRef}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={submitting}
+              aria-invalid={setupErrorField === "confirm" || undefined}
+              aria-describedby={setupErrorField === "confirm" ? "setup-error" : undefined}
             />
           </Stack>
           {formError && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" id="setup-error">
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           )}

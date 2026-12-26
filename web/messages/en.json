@@ -1475,7 +1475,8 @@
       "restore": "Restore from a backup…",
       "start": "Get started",
       "saveFailed": "Could not save the hub settings. Try again.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Enter a name for this hub to continue."
     },
     "connection": {
       "defaultName": "My board",

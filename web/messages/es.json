@@ -1519,7 +1519,8 @@
       "restore": "Restaurar desde una copia de seguridad…",
       "start": "Empezar",
       "saveFailed": "No se pudieron guardar los ajustes del hub. Vuelve a intentarlo.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Escribe un nombre para este hub para continuar."
     },
     "connection": {
       "defaultName": "Mi tablero",

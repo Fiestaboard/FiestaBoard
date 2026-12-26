@@ -1519,7 +1519,8 @@
       "restore": "Restaurar de um backup…",
       "start": "Começar",
       "saveFailed": "Não foi possível salvar as configurações do hub. Tente novamente.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Digite um nome para este hub para continuar."
     },
     "connection": {
       "defaultName": "Meu painel",

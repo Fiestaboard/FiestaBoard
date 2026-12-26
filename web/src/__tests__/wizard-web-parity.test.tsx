@@ -64,6 +64,17 @@ describe("07e setup flow", () => {
     expect(name).toHaveAccessibleDescription(expect.stringContaining("3 of 80 characters"));
   });
 
+  it("says why Get started is off when the hub name is only spaces", async () => {
+    renderFlow();
+    const name = await screen.findByLabelText("Name this hub");
+    await userEvent.clear(name);
+    await userEvent.type(name, "   ");
+    expect(screen.getByRole("button", { name: "Get started" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a name for this hub to continue.");
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription(expect.stringContaining("Enter a name for this hub to continue."));
+  });
+
   it("opens backup settings with one navigation when restoring", async () => {
     renderFlow();
     await userEvent.click(await screen.findByRole("button", { name: "Restore from a backup…" }));

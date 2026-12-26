@@ -1519,7 +1519,8 @@
       "restore": "Przywróć z kopii zapasowej…",
       "start": "Rozpocznij",
       "saveFailed": "Nie udało się zapisać ustawień huba. Spróbuj ponownie.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Wpisz nazwę tego huba, aby kontynuować."
     },
     "connection": {
       "defaultName": "Moja tablica",

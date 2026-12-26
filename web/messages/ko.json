@@ -1519,7 +1519,8 @@
       "restore": "백업에서 복원…",
       "start": "시작하기",
       "saveFailed": "허브 설정을 저장하지 못했습니다. 다시 시도하세요.",
-      "hub": "허브"
+      "hub": "허브",
+      "nameRequired": "계속하려면 이 허브의 이름을 입력하세요."
     },
     "connection": {
       "defaultName": "내 보드",

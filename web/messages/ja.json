@@ -1519,7 +1519,8 @@
       "restore": "バックアップから復元…",
       "start": "始める",
       "saveFailed": "ハブの設定を保存できませんでした。再試行してください。",
-      "hub": "ハブ"
+      "hub": "ハブ",
+      "nameRequired": "続行するには、このハブの名前を入力してください。"
     },
     "connection": {
       "defaultName": "マイボード",

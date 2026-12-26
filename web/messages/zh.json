@@ -1519,7 +1519,8 @@
       "restore": "从备份恢复…",
       "start": "开始",
       "saveFailed": "无法保存中枢设置。请重试。",
-      "hub": "中枢"
+      "hub": "中枢",
+      "nameRequired": "请输入此中枢的名称以继续。"
     },
     "connection": {
       "defaultName": "我的看板",

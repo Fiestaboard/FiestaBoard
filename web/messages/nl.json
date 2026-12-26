@@ -1519,7 +1519,8 @@
       "restore": "Herstellen vanuit een back-up…",
       "start": "Aan de slag",
       "saveFailed": "De hubinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Voer een naam voor deze hub in om verder te gaan."
     },
     "connection": {
       "defaultName": "Mijn bord",

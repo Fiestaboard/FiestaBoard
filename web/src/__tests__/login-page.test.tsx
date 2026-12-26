@@ -323,3 +323,53 @@ it("keeps the docs footnote as one sentence on the first-run picker (BB-C-10)", 
   expect(sentence).toHaveTextContent(/You can change this later — see the authentication docs/);
   expect(sentence?.textContent?.trim().endsWith(".")).toBe(true);
 });
+
+describe("LoginPage setup errors", () => {
+  async function renderSetup() {
+    server.use(
+      http.get("/api/auth/status", () =>
+        HttpResponse.json(makeStatus({ mode: "enabled", first_run: false, setup_required: true })),
+      ),
+    );
+    render(<LoginPage />);
+    const user = userEvent.setup();
+    const username = await screen.findByLabelText("Username");
+    await user.type(username, "maya");
+    return { user, username };
+  }
+
+  it("sends focus to the confirmation, described by the error, when the passwords differ", async () => {
+    const { user, username } = await renderSetup();
+    await user.type(screen.getByLabelText("Password"), "longenough1");
+    const confirm = screen.getByLabelText("Confirm password");
+    await user.type(confirm, "longenough2");
+    await user.click(screen.getByRole("button", { name: /create/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/match/i);
+    await waitFor(() => expect(confirm).toHaveFocus());
+    // Stays there: the focus effect must not then pull it to the username.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(confirm).toHaveFocus();
+    expect(username).not.toHaveFocus();
+    expect(confirm).toHaveAttribute("aria-invalid", "true");
+    expect(confirm).toHaveAccessibleDescription(alert.textContent!);
+  });
+
+  it("sends focus to the password, described by the error, when it is too short", async () => {
+    const { user } = await renderSetup();
+    const password = screen.getByLabelText("Password");
+    await user.type(password, "short");
+    await user.type(screen.getByLabelText("Confirm password"), "short");
+    // minLength would stop a real submit before the handler; jsdom submits.
+    password.removeAttribute("minLength");
+    screen.getByLabelText("Confirm password").removeAttribute("minLength");
+    await user.click(screen.getByRole("button", { name: /create/i }));
+
+    await screen.findByRole("alert");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(password).toHaveFocus();
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password.getAttribute("aria-describedby")).toContain("setup-error");
+  });
+});

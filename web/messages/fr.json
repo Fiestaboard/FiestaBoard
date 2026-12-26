@@ -1519,7 +1519,8 @@
       "restore": "Restaurer une sauvegarde…",
       "start": "Commencer",
       "saveFailed": "Impossible d’enregistrer les paramètres du hub. Réessayez.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Saisissez un nom pour ce hub pour continuer."
     },
     "connection": {
       "defaultName": "Mon tableau",

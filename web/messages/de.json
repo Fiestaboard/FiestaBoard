@@ -1519,7 +1519,8 @@
       "restore": "Aus einer Sicherung wiederherstellen…",
       "start": "Loslegen",
       "saveFailed": "Die Hub-Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Gib einen Namen für diesen Hub ein, um fortzufahren."
     },
     "connection": {
       "defaultName": "Mein Board",

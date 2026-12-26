@@ -66,6 +66,7 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [timezoneDraft, setTimezoneDraft] = useState<string | null>(null);
   const hubName = nameDraft ?? (general.data?.instance_name?.trim() || t("intro.defaultName"));
+  const nameMissing = !hubName.trim();
   const timezone =
     timezoneDraft ??
     saved?.plugins?.date_time?.timezone ??
@@ -226,7 +227,7 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
                 </Button>
               )}
               <Button
-                disabled={isLoading || (currentStep === 0 ? !hubName.trim() : !canProceed)}
+                disabled={isLoading || (currentStep === 0 ? nameMissing : !canProceed)}
                 onClick={() => void next()}
               >
                 {currentStep === 0 ? t("intro.start") : t("continue")}
@@ -246,8 +247,20 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
                 maxLength={HUB_NAME_MAX_LENGTH}
                 value={hubName}
                 onChange={(event) => setNameDraft(event.target.value)}
-                aria-describedby="wizard-hub-name-hint wizard-hub-name-count"
+                required
+                aria-invalid={nameMissing || undefined}
+                aria-describedby={
+                  nameMissing
+                    ? "wizard-hub-name-error wizard-hub-name-hint wizard-hub-name-count"
+                    : "wizard-hub-name-hint wizard-hub-name-count"
+                }
               />
+              {/* Why Get started is off: a name of only spaces is no name (A19). */}
+              {nameMissing && (
+                <Text id="wizard-hub-name-error" size="xs" tone="destructive" role="alert">
+                  {t("intro.nameRequired")}
+                </Text>
+              )}
               <Flex justify="between" gap="2">
                 <Text id="wizard-hub-name-hint" size="xs" tone="muted">
                   {t("intro.nameHint")}

@@ -1519,7 +1519,8 @@
       "restore": "Återställ från en säkerhetskopia…",
       "start": "Kom igång",
       "saveFailed": "Kunde inte spara hubbens inställningar. Försök igen.",
-      "hub": "Hubb"
+      "hub": "Hubb",
+      "nameRequired": "Ange ett namn på den här hubben för att fortsätta."
     },
     "connection": {
       "defaultName": "Min tavla",
