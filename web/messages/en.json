@@ -52,7 +52,8 @@
     "unknownError": "Unknown error",
     "opensInNewTab": "(opens in new tab)",
     "notificationsRegionLabel": "Notifications",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} of {max} characters"
   },
   "metadata": {
     "appTitle": "FiestaBoard Control",

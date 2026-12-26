@@ -52,7 +52,8 @@
     "unknownError": "Erro desconhecido",
     "opensInNewTab": "(abre numa nova aba)",
     "notificationsRegionLabel": "Notificações",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} de {max} caracteres"
   },
   "metadata": {
     "appTitle": "Painel FiestaBoard",

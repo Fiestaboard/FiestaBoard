@@ -52,7 +52,8 @@
     "unknownError": "Onbekende fout",
     "opensInNewTab": "(opent in een nieuw tabblad)",
     "notificationsRegionLabel": "Meldingen",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} van {max} tekens"
   },
   "metadata": {
     "appTitle": "FiestaBoard-bediening",

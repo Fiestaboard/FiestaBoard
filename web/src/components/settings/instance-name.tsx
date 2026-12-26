@@ -1,9 +1,9 @@
 "use client";
 
-import { Input, Label, Skeleton, Stack } from "@fiestaboard/ui";
+import { Input, Label, Skeleton, Stack, Text } from "@fiestaboard/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Tag } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { SettingsPanel } from "@/components/settings/settings-panel";
@@ -11,9 +11,12 @@ import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import { api } from "@/lib/api";
+import { HUB_NAME_MAX_LENGTH } from "@/lib/hub-identity";
 
 export function InstanceNameCard() {
   const t = useTranslations("profile");
+  const tc = useTranslations("common");
+  const countId = useId();
   const queryClient = useQueryClient();
 
   const [instanceName, setInstanceName] = useState("");
@@ -63,8 +66,12 @@ export function InstanceNameCard() {
             onChange={(e) => setInstanceName(e.target.value)}
             onBlur={handleBlur}
             placeholder={t("instanceNamePlaceholder")}
-            maxLength={50}
+            maxLength={HUB_NAME_MAX_LENGTH}
+            aria-describedby={countId}
           />
+          <Text id={countId} size="xs" tone="muted">
+            {tc("characterCount", { count: instanceName.length, max: HUB_NAME_MAX_LENGTH })}
+          </Text>
         </Stack>
       )}
     </SettingsPanel>

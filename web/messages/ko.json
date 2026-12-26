@@ -52,7 +52,8 @@
     "unknownError": "알 수 없는 오류",
     "opensInNewTab": "(새 탭에서 열림)",
     "notificationsRegionLabel": "알림",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max}자"
   },
   "metadata": {
     "appTitle": "FiestaBoard 컨트롤",

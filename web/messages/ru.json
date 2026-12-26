@@ -52,7 +52,8 @@
     "unknownError": "Неизвестная ошибка",
     "opensInNewTab": "(откроется в новой вкладке)",
     "notificationsRegionLabel": "Уведомления",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} из {max} символов"
   },
   "metadata": {
     "appTitle": "Управление FiestaBoard",

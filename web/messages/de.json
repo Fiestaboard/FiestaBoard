@@ -52,7 +52,8 @@
     "unknownError": "Unbekannter Fehler",
     "opensInNewTab": "(wird in einem neuen Tab geöffnet)",
     "notificationsRegionLabel": "Benachrichtigungen",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} von {max} Zeichen"
   },
   "metadata": {
     "appTitle": "FiestaBoard-Steuerung",

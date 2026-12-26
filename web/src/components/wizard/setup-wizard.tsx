@@ -8,6 +8,7 @@ import { TimezonePicker } from "@/components/ui/timezone-picker";
 import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
+import { HUB_NAME_MAX_LENGTH } from "@/lib/hub-identity";
 import { clearWizardProgress, getWizardProgress, markWizardComplete, saveWizardProgress } from "@/lib/setup-detection";
 
 import { type BoardConfig, type BoardSetupHandle, StepBoardSetup } from "./step-board-setup";
@@ -242,13 +243,19 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
               <Label htmlFor="wizard-hub-name">{t("intro.name")}</Label>
               <Input
                 id="wizard-hub-name"
-                maxLength={100}
+                maxLength={HUB_NAME_MAX_LENGTH}
                 value={hubName}
                 onChange={(event) => setNameDraft(event.target.value)}
+                aria-describedby="wizard-hub-name-hint wizard-hub-name-count"
               />
-              <Text size="xs" tone="muted">
-                {t("intro.nameHint")}
-              </Text>
+              <Flex justify="between" gap="2">
+                <Text id="wizard-hub-name-hint" size="xs" tone="muted">
+                  {t("intro.nameHint")}
+                </Text>
+                <Text id="wizard-hub-name-count" size="xs" tone="muted" className="shrink-0">
+                  {tc("characterCount", { count: hubName.length, max: HUB_NAME_MAX_LENGTH })}
+                </Text>
+              </Flex>
             </Grid>
             <Grid gap="1.5">
               <Label htmlFor="wizard-timezone">{t("intro.timezone")}</Label>

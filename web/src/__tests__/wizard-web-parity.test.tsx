@@ -55,6 +55,15 @@ describe("07e setup flow", () => {
     expect(await screen.findByRole("radio", { name: /Vestaboard/ })).toBeChecked();
   });
 
+  it("caps the hub name at 80 characters and counts what is used", async () => {
+    renderFlow();
+    const name = await screen.findByLabelText("Name this hub");
+    expect(name).toHaveAttribute("maxLength", "80");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Den");
+    expect(name).toHaveAccessibleDescription(expect.stringContaining("3 of 80 characters"));
+  });
+
   it("opens backup settings with one navigation when restoring", async () => {
     renderFlow();
     await userEvent.click(await screen.findByRole("button", { name: "Restore from a backup…" }));

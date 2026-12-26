@@ -52,7 +52,8 @@
     "unknownError": "不明なエラー",
     "opensInNewTab": "(新しいタブで開きます)",
     "notificationsRegionLabel": "通知",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max} 文字"
   },
   "metadata": {
     "appTitle": "FiestaBoard コントロール",

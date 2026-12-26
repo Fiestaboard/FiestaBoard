@@ -78,6 +78,18 @@ describe("settings cards mirror server values without an effect", () => {
     });
   });
 
+  describe("InstanceNameCard length limit", () => {
+    it("caps the name at 80 characters and says how many are used", async () => {
+      withAllSettings({ general: { instance_name: "Living Room" } });
+      render(<InstanceNameCard />, { wrapper: TestWrapper });
+
+      const input = await screen.findByLabelText("Instance Name");
+      await waitFor(() => expect(input).toHaveValue("Living Room"));
+      expect(input).toHaveAttribute("maxLength", "80");
+      expect(input).toHaveAccessibleDescription("11 of 80 characters");
+    });
+  });
+
   describe("TimeAndDateCard", () => {
     it("shows the stored time format once settings load", async () => {
       withAllSettings({ general: { timezone: "America/New_York", time_format: "24h", date_format: "YYYY-MM-DD" } });

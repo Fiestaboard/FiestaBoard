@@ -52,7 +52,8 @@
     "unknownError": "未知错误",
     "opensInNewTab": "（在新标签页中打开）",
     "notificationsRegionLabel": "通知",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max} 个字符"
   },
   "metadata": {
     "appTitle": "FiestaBoard 控制台",

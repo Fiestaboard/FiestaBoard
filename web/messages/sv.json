@@ -52,7 +52,8 @@
     "unknownError": "Okänt fel",
     "opensInNewTab": "(öppnas i en ny flik)",
     "notificationsRegionLabel": "Aviseringar",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} av {max} tecken"
   },
   "metadata": {
     "appTitle": "FiestaBoard-styrning",
