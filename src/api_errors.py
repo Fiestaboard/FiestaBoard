@@ -142,25 +142,43 @@ def _safe_loc(loc: Iterable[Any]) -> list[str | int]:
     return [part if isinstance(part, int) and not isinstance(part, bool) else _bounded_text(part) for part in loc]
 
 
-def validation_error_detail(errors: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Reduce pydantic error dicts to ``{loc, msg, type}``.
+def _safe_ctx(ctx: Any) -> dict[str, Any] | None:
+    """The scalar entries of a pydantic ``ctx`` (schema facts such as
+    ``max_length``, or ``canvas_field``'s ``field``/``label`` the canvas
+    editor places its message with). Anything else, such as the exception
+    object a ``value_error`` carries, is dropped."""
+    if not isinstance(ctx, dict):
+        return None
+    safe: dict[str, Any] = {}
+    for key, value in ctx.items():
+        if isinstance(value, bool | int | float) or value is None:
+            safe[str(key)] = value
+        elif isinstance(value, str):
+            safe[str(key)] = _bounded_text(value)
+    return safe or None
 
-    Deliberately drops ``input`` and ``ctx``: ``input`` is the submitted value
-    (a password, a 900 KB string, a structure nested thousands of levels deep),
-    and re-encoding it is what made FastAPI's default handler recurse into a
-    500 (QA C3) and reflect secrets back to the caller (QA C9).
+
+def validation_error_detail(errors: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reduce pydantic error dicts to ``{loc, msg, type}`` plus a scalar ``ctx``.
+
+    Deliberately drops ``input``: it is the submitted value (a password, a
+    900 KB string, a structure nested thousands of levels deep), and
+    re-encoding it is what made FastAPI's default handler recurse into a 500
+    (QA C3) and reflect secrets back to the caller (QA C9).
     """
     detail: list[dict[str, Any]] = []
     for error in errors:
         if len(detail) >= _MAX_VALIDATION_ERRORS:
             break
-        detail.append(
-            {
-                "loc": _safe_loc(error.get("loc", ())),
-                "msg": _bounded_text(error.get("msg", "")),
-                "type": _bounded_text(error.get("type", "")),
-            }
-        )
+        entry: dict[str, Any] = {
+            "loc": _safe_loc(error.get("loc", ())),
+            "msg": _bounded_text(error.get("msg", "")),
+            "type": _bounded_text(error.get("type", "")),
+        }
+        ctx = _safe_ctx(error.get("ctx"))
+        if ctx is not None:
+            entry["ctx"] = ctx
+        detail.append(entry)
     return detail
 
 

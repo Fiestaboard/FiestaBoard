@@ -61,14 +61,23 @@ def test_validation_422_does_not_echo_the_submitted_password(client):
     assert secret not in resp.text
 
 
-def test_validation_422_entries_carry_only_loc_msg_type(client):
+def test_validation_422_entries_never_carry_the_input(client):
     resp = client.post("/auth/login", json={"username": "admin", "password": 12345})
     assert resp.status_code == 422
     detail = resp.json()["detail"]
     assert detail, "expected at least one error entry"
     for entry in detail:
-        assert set(entry) == {"loc", "msg", "type"}
+        assert {"loc", "msg", "type"} <= set(entry) <= {"loc", "msg", "type", "ctx"}
         assert isinstance(entry["loc"], list)
+
+
+def test_validation_422_keeps_scalar_ctx_only(client):
+    # max_length is a schema fact the client can use; the input never rides along.
+    resp = client.post("/auth/login", json={"username": "admin", "password": "x" * 5000})
+    assert resp.status_code == 422
+    (entry,) = resp.json()["detail"]
+    assert entry["ctx"] == {"max_length": 1024}
+    assert "x" * 50 not in resp.text
 
 
 def test_validation_422_keeps_field_locations_for_the_web_client(client):
