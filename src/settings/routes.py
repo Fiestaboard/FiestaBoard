@@ -36,6 +36,7 @@ from datetime import UTC
 
 import requests
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.api_deprecation import deprecation_notice, flat_board_fields_notice
@@ -1300,6 +1301,7 @@ async def update_board_settings(request: BoardSettingsUpdate, http_request: Requ
                         ),
                         status_code=400,
                     )
+            _check_board_entries(provided["boards"], before)
             board = settings_service.set_boards(provided["boards"])
             resized = _resized_boards(before, board.boards)
             # Drop each resized board's old-shape frames BEFORE rebuilding
@@ -1319,6 +1321,43 @@ async def update_board_settings(request: BoardSettingsUpdate, http_request: Requ
         status_code=400,
         detail="One of board_type, devices, or boards is required",
     )
+
+
+def _check_board_entries(boards: list[dict], before: list[dict]) -> None:
+    """422 for a board entry whose identity fields are malformed.
+
+    ``device_type: 12345`` and ``name: null`` used to be accepted, and then
+    every GET /v1/boards/{id} answered 500. Checks only fields that are new or
+    differ from the stored board, so a client echoing every board back can
+    still save around an older odd record. A trimmed name is written back.
+    """
+    from src.outputs.registry import output_registry
+
+    stored = {b.get("id"): b for b in before}
+    errors: list[dict] = []
+
+    def fail(index: int, field: str, msg: str) -> None:
+        errors.append({"loc": ("body", "boards", index, field), "msg": msg, "type": "value_error"})
+
+    for index, entry in enumerate(boards):
+        existing = stored.get(entry.get("id")) or {}
+        changed = [f for f in ("device_type", "name", "output") if f in entry and entry[f] != existing.get(f)]
+        if "device_type" in changed and not (isinstance(entry["device_type"], str) and entry["device_type"].strip()):
+            fail(index, "device_type", "device_type must be a non-empty string")
+        if "name" in changed:
+            name = entry["name"]
+            if not isinstance(name, str) or not name.strip():
+                fail(index, "name", "name must be a non-empty string")
+            else:
+                entry["name"] = name.strip()
+        if "output" in changed:
+            output = entry["output"]
+            if not isinstance(output, str):
+                fail(index, "output", "output must be a string")
+            elif output.strip() and output_registry().get(output.strip()) is None:
+                fail(index, "output", f"output {output.strip()!r} is not installed")
+    if errors:
+        raise RequestValidationError(errors)
 
 
 def _resized_boards(before: list[dict], after: list[dict]) -> list[tuple[dict, dict]]:

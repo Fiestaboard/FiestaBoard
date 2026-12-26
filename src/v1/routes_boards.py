@@ -87,14 +87,25 @@ def _schedule_service():
 
 
 def _summary(board: dict[str, Any], primary_id: str | None) -> BoardSummary:
-    """Project one stored board entry into the consumer view."""
+    """Project one stored board entry into the consumer view.
+
+    Tolerates a malformed stored record (a non-string name or device_type,
+    written before PUT /settings/board validated entries): it is coerced with
+    a warning rather than failing every poll with a 500.
+    """
     settings_service = _settings_service()
-    board_id = board.get("id") or ""
+    board_id = str(board.get("id") or "")
+    name = board.get("name")
+    device_type = board.get("device_type")
+    if not isinstance(name, str) or not isinstance(device_type, (str, type(None))):
+        logger.warning("Board %s has a malformed stored record (name=%r, device_type=%r)", board_id, name, device_type)
+    if not isinstance(device_type, str):
+        board = {**board, "device_type": "flagship"}
     dims = board_dimensions(board)
     profile = board_profile(board)
     return BoardSummary(
         id=board_id,
-        name=board.get("name") or board_id,
+        name=(name.strip() if isinstance(name, str) else "") or board_id,
         device_type=board.get("device_type") or "flagship",
         rows=dims.rows,
         cols=dims.cols,
