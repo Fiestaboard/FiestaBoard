@@ -30,6 +30,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
 logger = logging.getLogger(__name__)
 
 POLICY_ENV = "FIESTABOARD_REQUEST_ADDRESS_POLICY"
@@ -291,3 +294,33 @@ def warn(rejection: Rejection) -> None:
             POLICY_ENV,
             int(_warnings.window // 60),
         )
+
+
+class RequestBoundaryMiddleware:
+    """Apply the request-address policy before any API handler or mounted transport.
+
+    ``off`` passes everything through; ``warn`` serves what ``enforce`` would
+    reject and logs it (rate-limited); ``enforce`` rejects it here.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in {"http", "websocket"}:
+            await self.app(scope, receive, send)
+            return
+        mode = policy_mode()
+        rejection = None if mode == "off" else evaluate(scope)
+        if rejection is None:
+            await self.app(scope, receive, send)
+            return
+        if mode == "warn":
+            warn(rejection)
+            await self.app(scope, receive, send)
+            return
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008})
+            return
+        response = JSONResponse({"detail": "Request address is not allowed."}, status_code=rejection.status)
+        await response(scope, receive, send)
