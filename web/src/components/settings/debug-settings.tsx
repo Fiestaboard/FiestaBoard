@@ -558,7 +558,7 @@ export function DebugSettings() {
                                   {systemInfo.cache_status.has_cached_text
                                     ? t("textCached")
                                     : systemInfo.cache_status.has_cached_characters
-                                      ? "Characters cached"
+                                      ? t("charactersCached")
                                       : t("noCache")}
                                 </Text>
                               </Flex>

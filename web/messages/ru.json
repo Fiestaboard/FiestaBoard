@@ -443,45 +443,45 @@
     "toastCreateFailed": "Не удалось создать карусель",
     "toastUpdateFailed": "Не удалось обновить карусель",
     "toastDeleteFailed": "Не удалось удалить карусель",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "Режим выбора",
+    "selectionModeDescription": "Как выбирается активная страница из этой карусели",
     "modeTimeLabel": "Ротация по времени",
     "modeVariableLabel": "Переменная / выражение",
     "modeRandomLabel": "Случайный выбор",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "Эти страницы могут выбираться вашими правилами ниже.",
     "randomMembershipHint": "Страницы показываются в случайном порядке — порядок здесь не имеет значения.",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "По умолчанию",
+    "variableDefaultDescription": "Показывается, если ни одно правило не подошло.",
+    "variableDefaultPlaceholder": "Выберите резервную страницу",
+    "variableDefaultRequired": "Перед сохранением выберите страницу по умолчанию.",
+    "variableRulesLabel": "Правила",
+    "variableRulesDescription": "Правила проверяются сверху вниз при каждом изменении их значений. Первое истинное правило выбирает страницу; если ни одно не подошло, показывается страница по умолчанию.",
+    "variableNoRules": "Правил пока нет. Пока вы не добавите правило, всегда будет показываться страница по умолчанию.",
+    "variableAddRule": "Добавить правило",
+    "variableRemoveRule": "Удалить правило",
+    "variableExpressionPlaceholder": "например, weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "Показывать эту страницу, когда выражение истинно",
+    "variableRulesIncomplete": "Для каждого правила нужны выражение и целевая страница.",
+    "variableRuleEdit": "Изменить правило {index}",
+    "variableRuleSave": "Сохранить",
+    "variableRuleCancel": "Отменить правку",
+    "variableExpressionEmpty": "(пустое выражение)",
+    "variableExpressionAriaLabel": "Выражение для правила {index}",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "Отменить несохранённые изменения?",
     "variableSaveOrCancelRule": "Сохраните или отмените изменение правила перед сохранением этой коллекции.",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "В этом правиле есть несохранённые изменения. При переключении они будут потеряны.",
+    "variableDiscardConfirm": "Отменить",
+    "variablePollLabel": "Интервал перепроверки",
+    "variablePollDescription": "Как часто перепроверять правила.",
+    "variableRuleEditingLabel": "Редактирование правила {index}",
+    "variableRuleUnknownVars": "Неизвестные переменные: {vars} — опечатка или они ещё не зарегистрированы?",
+    "variableRuleSyntaxHelp": "Показать справку по синтаксису выражений",
+    "variableRuleHelpOperatorsTitle": "Операторы",
+    "variableRuleHelpFunctionsTitle": "Часто используемые функции",
+    "variableRuleHelpExamplesTitle": "Примеры (нажмите, чтобы вставить)",
+    "variableRuleApplyFix": "Исправить",
+    "variableModeBetaNote": "Режим переменных находится в бета-версии — синтаксис выражений, доступные переменные и поведение редактора ещё могут измениться.",
     "libraryCount": "{count, plural, one {Карусели: #} other {Карусели: #}}",
     "removePage": "Убрать {name}",
     "sortLifted": "{name} поднята · позиция {position} из {total} · ↑ ↓ — переместить, Пробел — опустить, Esc — отменить",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "Сегодня: {time}",
       "locationRequired": "Укажите местоположение в Настройках, чтобы использовать расписания восхода/заката",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "Повторение",
+      "recurrenceWeekly": "Еженедельно",
+      "recurrenceWeeklyDescription": "Повторяется в выбранные дни недели",
+      "recurrenceAnnual": "Ежегодная дата",
+      "recurrenceAnnualDescription": "Повторяется каждый год в определённую дату",
+      "recurrenceOneOff": "Конкретная дата",
+      "recurrenceOneOffDescription": "Разовая дата без повторения",
+      "annualDateLabel": "Дата (месяц / день)",
+      "annualEndDateLabel": "Дата окончания (месяц / день)",
+      "oneOffDateLabel": "Дата",
+      "oneOffEndDateLabel": "Дата окончания",
+      "useDateRange": "Использовать диапазон дат",
+      "dateOverrideHint": "Переопределяет любое еженедельное расписание, действующее в этот период.",
+      "validationAnnualDateRequired": "Выберите месяц и день",
+      "validationOneOffDateRequired": "Выберите дату",
+      "validationEndDateBeforeStart": "Дата окончания должна совпадать с датой начала или быть позже неё",
       "collectionSizeWarning": "{count} из {total} страниц в этой коллекции не подходят под размер этой доски и будут пропущены.",
       "incompatiblePageWarning": "Эта страница не подходит под размер этой доски и может отображаться некорректно.",
       "monthAriaLabel": "Месяц",
@@ -661,7 +661,7 @@
     "gapDefaultTooltip": "Страница по умолчанию, отображаемая в пропусках расписания",
     "noDefault": "Нет по умолчанию",
     "collectionSuffix": "(карусель)",
-    "boardFallback": "Board {id}",
+    "boardFallback": "Доска {id}",
     "conflictsCountTooltip": "{count, plural, one {# конфликт расписания} few {# конфликта расписания} many {# конфликтов расписания} other {# конфликтов расписания}}",
     "gapsCountTooltip": "{count, plural, one {# пропуск в расписании} few {# пропуска в расписании} many {# пропусков в расписании} other {# пропусков в расписании}}",
     "scheduleConflictsLabel": "Конфликты расписания",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "Редактировать расписание для {pageName}",
     "deleteScheduleAriaLabel": "Удалить расписание для {pageName}",
     "openLabel": "открыто",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
-    "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceEventTitle": "Тишина",
+    "silenceScheduleListTitle": "Расписание тишины",
+    "silenceEventAriaLabel": "Расписание тишины, {range}, открывает настройки",
+    "silenceModeIndicatorSubtitle": "Индикатор: {text}",
+    "silenceModeFreezeSubtitle": "Табло заморожено",
+    "silenceModePageSubtitle": "Страница: {name}",
     "dayLabels": {
       "allDays": "Все дни",
       "monFri": "Пн-Пт",
@@ -1062,14 +1062,27 @@
       "creating": "Создание...",
       "createAction": "Создать демо-страницу",
       "recreateAction": "Пересоздать демо-страницу",
-      "requirementsWarning": "Настройте обязательные параметры ниже, прежде чем создавать демо-страницу."
+      "requirementsWarning": "Настройте обязательные параметры ниже, прежде чем создавать демо-страницу.",
+      "toastCreated": "Демо-страница для {name} создана",
+      "toastRecreated": "Демо-страница для {name} пересоздана",
+      "toastFailed": "Не удалось создать демо-страницу: {error}"
     },
     "catalogCount": "{count} интеграций",
     "previousResults": "Предыдущие результаты",
     "nextResults": "Следующие результаты",
     "resultsPage": "Страница {current} из {total}",
     "allCategories": "Все категории",
-    "categoryFilter": "Категория интеграции"
+    "categoryFilter": "Категория интеграции",
+    "toastInstanceCreated": "Экземпляр «{label}» для {name} создан",
+    "toastCreateInstanceFailed": "Не удалось создать экземпляр: {error}",
+    "toastInstanceDeleted": "Экземпляр «{label}» удалён",
+    "toastDeleteInstanceFailed": "Не удалось удалить экземпляр: {error}",
+    "instanceLabelPlaceholder": "например, sf, prod, api-2",
+    "uninstallAction": "Удалить",
+    "uninstalling": "Удаление…",
+    "enableAction": "Включить",
+    "disableAction": "Отключить",
+    "creating": "Создание…"
   },
   "settings": {
     "title": "Настройки",
@@ -1158,7 +1171,15 @@
       "addModel": "Добавить модель",
       "refreshModels": "Обновить модели",
       "promptDestination": "Запросы отправляются на {destination}",
-      "savedToast": "Настройки поставщика ИИ сохранены."
+      "savedToast": "Настройки поставщика ИИ сохранены.",
+      "testFailed": "Проверка не удалась",
+      "unnamedProvider": "Безымянный провайдер",
+      "showApiKey": "Показать API-ключ",
+      "hideApiKey": "Скрыть API-ключ",
+      "makeDefaultNeedsModel": "Сначала добавьте хотя бы одну модель",
+      "makeDefaultTitle": "Сделать этого провайдера основным",
+      "presetGroupCloud": "Облако",
+      "presetGroupLocal": "Локально"
     },
     "backup": {
       "cardTitle": "Резервное копирование и восстановление",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "Выберите первый экран. Позже можно добавить другие в разделе «Экраны».",
       "setUpTv": "Телевизор показывает табло на весь экран через приложение FiestaBoard для ТВ или любой браузер.",
       "setUpOutput": "Хаб отправляет обновления на экран по вашей сети.",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "Необязательно: выберите актуальные данные для ваших страниц. Это можно сделать позже.",
       "review": "Вот что будет сохранено. Позже всё можно изменить в разделах «Настройки» и «Экраны»."
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "Створка с сердцем",
       "connectionTestFailed": "Ошибка проверки подключения",
       "connectedSaved": "Подключено! Табло сохранено.",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "Перед проверкой выберите тип и внешний вид доски. «Проверить подключение» сохраняет эти настройки; если вы измените их позже, проверьте снова, прежде чем продолжить."
     },
     "easyPlugins": {
       "description": "Эти функции работают сразу без внешних API-ключей. Включите то, что вам нравится!",
@@ -1346,44 +1367,44 @@
       "previewLabel": "Предпросмотр:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "Дата и время",
+          "description": "Показывайте текущие дату и время на вашем табло."
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "Обратный отсчёт",
+          "description": "Обратный отсчёт до события — выберите его дату в разделе «Интеграции»."
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "Погода",
+          "description": "Добавьте местную погоду, указав местоположение и необходимые учётные данные в разделе «Интеграции»."
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "Котировки акций",
+          "description": "Котировки акций в реальном времени и изменения в процентах."
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "Спортивные результаты",
+          "description": "Свежие результаты матчей NFL, футбола, NHL и не только."
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "Папины шутки",
+          "description": "Случайные «папины» шутки. API-ключ не нужен."
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "Гостевой WiFi",
+          "description": "Показывайте имя и пароль гостевой сети после их настройки в разделе «Интеграции»."
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Цитаты из Star Trek",
+          "description": "Мудрость Федерации. API-ключ не нужен."
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "Условия для сёрфинга",
+          "description": "Высота волн и период зыби на вашем местном споте."
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "Космические запуски",
+          "description": "Отслеживайте обратный отсчёт и статусы предстоящих запусков."
         },
         "calendar_sub": {
           "name": "Календарь",
@@ -1402,11 +1423,11 @@
           "description": "Просмотреть интеграции позже"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "Интеграции дают актуальную информацию, которую можно разместить на странице. Начните с «Даты и времени» или выберите другие ниже. Выбор интеграции пока не добавляет её на страницу.",
+      "configureLaterHint": "Всё это необязательно. Завершите настройку или добавьте другие интеграции позже в разделе «Интеграции».",
+      "readyBadge": "Готово к работе",
+      "configureBadge": "Настроить после установки",
+      "toggleLabel": "Выбрать {name}",
       "selectedCount": "Выбрано: {count}"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "Цитаты из Звёздного пути",
       "guestWifiName": "Гостевой WiFi",
       "displayReady": "{name} ({output}) настроено",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "Всё готово для первой страницы",
+      "reviewDescription": "Настройки дисплея сохранены. Необязательные интеграции сохранятся, когда вы завершите настройку ниже.",
+      "reviewSummary": "Ваша настройка",
+      "pluginSelected": "Выбрано: {name} — сохранится по завершении",
+      "noIntegrationsSelected": "Интеграции не выбраны. Можно создать страницу со своим текстом и добавить актуальные данные позже.",
+      "optionalTestDescription": "Необязательно: отправьте приветственное сообщение, чтобы проверить дисплей. Это изменит то, что он показывает сейчас.",
+      "messageBlocked": "Сообщение не отправлено: дисплей приостановлен или в тихих часах. Можно завершить настройку сейчас или повторить попытку, когда он станет доступен.",
+      "nextTitle": "Дальше: настройте под себя",
+      "nextDescription": "Создайте страницу с сообщением или добавьте информацию из ваших интеграций. Посмотрите её в редакторе, прежде чем отправлять на дисплей.",
       "scheduleHint": "После завершения откроется главная страница. Расписание изначально пустое; добавляйте страницы и выбирайте время показа, когда будете готовы.",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "Некоторые интеграции ещё требуют внимания",
+      "saveRetryHint": "Ваш дисплей и успешно сохранённое не потеряются. Попробуйте завершить ещё раз или перейдите в «Интеграции», чтобы закончить оставшуюся настройку.",
+      "continueToIntegrations": "Продолжить и настроить интеграции позже",
+      "saving": "Сохранение выбранных интеграций…",
+      "createFirstPage": "Сохранить и создать первую страницу",
+      "saveGoToDashboard": "Сохранить и перейти на панель управления"
     },
     "progressDisplay": "Вывод",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "Телевизор или браузер показывает табло",
       "skipTitle": "Пропустить — добавлю дисплей позже",
       "skipDescription": "Осмотритесь и посмотрите страницы прямо сейчас. Добавить дисплей можно в любой момент в разделе «Дисплеи».",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "Дисплеи и страницы",
+      "introDescription": "Страница — это макет из текста, цветов и актуальной информации. Выберите дисплей ниже; его плагин поможет вам с подключением.",
+      "displayHint": "Используете телевизор или браузер? Выберите FiestaPanel. Можно также осмотреться сейчас и добавить дисплей позже.",
+      "empty": "Сейчас нет доступных типов дисплеев. Попробуйте позже в разделе «Дисплеи».",
+      "customPlugin": "Есть URL плагина дисплея?"
     },
     "outputSetup": {
       "installing": "Установка: {name}…",
       "installFailed": "Не удалось установить: {name}",
       "offline": "FiestaBoard не удалось загрузить {name}. Проверьте подключение этого устройства к интернету и повторите попытку.",
       "retry": "Повторить",
-      "created": "{board} is saved.",
+      "created": "Сохранено: {board}.",
       "createFailed": "Не удалось сохранить табло",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "Подключение проверено",
+      "unverified": "Подключение не проверено",
+      "savedUnverified": "Подключение не проверено. Проверить его можно в разделе «Дисплеи».",
+      "verifiedHelp": "Эти настройки подключения прошли проверку плагина. Сохраните дисплей, чтобы продолжить.",
+      "testHelp": "Перед сохранением воспользуйтесь проверкой подключения плагина выше. Можно также сохранить сейчас и подключить позже.",
+      "noTestHelp": "Этот плагин не предоставляет проверку подключения. Сохраните дисплей, а затем проверьте вывод на устройстве.",
+      "rows": "Строки",
+      "columns": "Столбцы",
+      "notesTall": "Note в высоту",
+      "notesWide": "Note в ширину",
+      "sizeHelp": "Задайте сетку символов дисплея или воспользуйтесь определением размера в плагине. Для массивов Note укажите количество Note в каждом направлении.",
+      "sizeRange": "Целое число от {min} до {max}",
       "community": "Модуль вывода от сообщества",
       "communityHint": "Создан сообществом. Сообщайте о проблемах на его странице в разделе «Интеграции».",
       "tc001Untested": "Сообщество · TC001 не проверен на оборудовании. Сообщайте о проблемах на его странице в разделе «Интеграции».",
@@ -1496,7 +1517,7 @@
       "created": "{name} готов",
       "openOnTv": "Откройте этот адрес в браузере телевизора:",
       "failed": "Не удалось создать табло для ТВ",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "Дисплей откроется в новой вкладке. На телевизоре откройте тот же адрес в той же сети и не закрывайте браузер. Если в адресе есть localhost, замените localhost на сетевой адрес этого сервера FiestaBoard.",
       "autoSize": "ТВ {inches} дюймов · автоматический размер табло",
       "autoSizeHint": "Хаб подгоняет табло под размер ТВ. Позже это можно изменить в разделе «Экраны».",
       "howConnects": "Как подключается телевизор",
@@ -1506,7 +1527,7 @@
       "browserHint": "После настройки откройте адрес просмотра этого экрана на ТВ и один раз войдите в систему.",
       "waiting": "Ожидание ТВ · можно завершить настройку и подключить его позже."
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "Превратите свою информацию в страницы для физического дисплея или экрана с браузером.",
     "continue": "Продолжить",
     "intro": {
       "defaultName": "Мой FiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Массив Note",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "Приостановить отправку",
+      "resumeToggle": "Возобновить отправку",
+      "badge": "Приостановлено",
+      "tooltip": "Пока отправка приостановлена, FiestaBoard ничего не отправляет на это табло — запланированные страницы, ручные отправки, триггеры плагинов и команды MQTT блокируются, пока вы её не возобновите."
     },
     "autoRestore": {
       "toggle": "Восстанавливать автоматически",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "Не удалось установить из этого репозитория"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "Поиск дисплеев",
+      "searchPlaceholder": "Поиск по продукту, производителю или модели",
+      "category": "Категория дисплея",
+      "all": "Все дисплеи",
+      "other": "Другие дисплеи",
+      "selected": "Выбрано: {name}",
+      "count": "{count, plural, one {# дисплей} few {# дисплея} many {# дисплеев} other {# дисплея}}",
+      "clear": "Сбросить фильтры",
+      "emptyTitle": "Подходящих дисплеев нет",
+      "emptyBody": "Попробуйте название продукта или модели либо сбросьте фильтры, чтобы увидеть все дисплеи.",
+      "pagination": "Результаты поиска дисплеев",
+      "previous": "Предыдущие результаты",
+      "next": "Следующие результаты",
+      "page": "{current} из {total}",
+      "unavailableTitle": "Marketplace недоступен",
+      "unavailableBody": "Не удалось загрузить каталог Marketplace. Установленные и встроенные дисплеи по-прежнему доступны. Ваш дисплей может появиться после повторной попытки.",
+      "retry": "Повторить загрузку Marketplace"
     },
     "tabOverview": "Обзор",
     "tabSettings": "Настройки",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "Не удалось проверить обновления: {error}",
     "updateNow": "Обновить сейчас",
     "oneClickHint": "Хотите кнопку «Обновить сейчас» одним нажатием? Установите <profile></profile> в вашем <envFile></envFile>, затем выполните <command></command>.",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "Служба обновления не запущена, поэтому обновление одним нажатием недоступно. Подключитесь по SSH и выполните <command></command>, чтобы вернуть её.",
     "dialogTitle": "Обновить FiestaBoard?",
     "dialogDescription": "Это загрузит <version></version> и перезапустит FiestaBoard. Дисплей board остановится примерно на 30 секунд, и эта страница автоматически перезагрузится.",
     "intervalSelectAriaLabel": "Частота проверки обновлений",
     "intervalCardDescription": "Как часто FiestaBoard должен искать новый релиз в фоновом режиме. Когда релиз найдётся, здесь появится баннер.",
-    "lastChecked": "Последняя проверка: {time}"
+    "lastChecked": "Последняя проверка: {time}",
+    "intervalLabels": {
+      "daily": "Каждый день",
+      "weekly": "Каждую неделю",
+      "monthly": "Каждый месяц",
+      "manual": "Только вручную"
+    },
+    "intervalDescriptions": {
+      "daily": "Проверять новые версии раз в день. Лучше всего, если вы хотите получать обновления сразу после выхода.",
+      "weekly": "Проверять раз в неделю. Хороший баланс между актуальностью и отсутствием назойливости.",
+      "monthly": "Проверять раз в месяц. Самый тихий вариант, который всё же периодически напоминает.",
+      "manual": "Без фоновых проверок. Чтобы проверить вручную, нажмите кнопку обновления на этой странице."
+    },
+    "lastCheckedNever": "Никогда"
   },
   "transitionSettings": {
     "unavailablePluginNote": "Этот плагин перехода сейчас недоступен. Выберите другой вариант, чтобы изменить переход.",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "Перенаправление…",
     "redirectingDescription": "Один момент…",
     "pageTitle": "Войти",
-    "forgotPassword": "Забыли пароль? <link>Сбросьте его с помощью кода с хаба</link>."
+    "forgotPassword": "Забыли пароль? <link>Сбросьте его с помощью кода с хаба</link>.",
+    "statusCheckFailed": "Не удалось проверить статус входа"
   },
   "picks": {
     "title": "Подборка команды",
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "IP-адрес доски",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "Введите адрес вручную или найдите доску в своей сети."
             },
             "port": {
               "title": "Порт"
             },
             "local_api_key": {
               "title": "Локальный API-ключ",
-              "placeholder": "Ваш локальный API-ключ"
+              "placeholder": "Ваш локальный API-ключ",
+              "description": "Ключа ещё нет? Используйте «Получить API-ключ с доски» с токеном активации с vestaboard.com/local-api."
             },
             "enabled": {
               "title": "Включено"
+            },
+            "row": {
+              "title": "Строка"
+            },
+            "col": {
+              "title": "Столбец"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "Проверить подключение"
         },
         "discover": {
-          "label": "Сканировать сеть в поисках досок"
+          "label": "Сканировать сеть в поисках досок",
+          "description": "Найти Vestaboard с локальным API в этой сети.",
+          "input": {
+            "timeout": {
+              "title": "Время сканирования (с)"
+            }
+          }
         },
         "test_tile": {
-          "label": "Проверить"
+          "label": "Проверить",
+          "description": "Проверить, что адрес и ключ этого Note дают доступ к его локальному API."
         },
         "identify": {
-          "label": "Определить"
+          "label": "Определить",
+          "description": "Показать на каждой плитке массива Note её позицию."
         },
         "detect_geometry": {
-          "label": "Автоопределение с табло"
+          "label": "Автоопределение с табло",
+          "description": "Считать текущую раскладку табло и установить соответствующие тип и размер."
         },
         "enable_local_api": {
           "label": "Получить API-ключ с доски",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "Проверить подключение"
         }
       }
     }
