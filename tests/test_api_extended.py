@@ -881,7 +881,10 @@ class TestPluginEndpoints:
         assert response.status_code == 200
         data = response.json()
         assert data["id"] == "weather"
-        mock_plugin_registry.set_plugin_config.assert_called_once()
+        # Lifecycle contract (#2725): the save is committed under the registry
+        # lock, then the stored config is applied live.
+        mock_plugin_registry.commit_plugin_config.assert_called_once()
+        mock_plugin_registry.apply_stored_config.assert_called_once()
 
     def test_update_plugin_config_not_found(self, client, mock_plugin_registry, mock_config_manager):
         mock_plugin_registry.get_plugin.return_value = None

@@ -56,6 +56,9 @@ def env(tmp_path, monkeypatch):
     reg.list_instances.return_value = []
     reg.list_plugins.side_effect = lambda: [{"id": "cx_probe", "name": "CX Probe"}]
     reg.set_plugin_config.return_value = []
+    reg.validate_plugin_config.return_value = []
+    reg.apply_stored_config.return_value = []
+    reg.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
     monkeypatch.setattr(pr, "get_plugin_registry", lambda: reg)
     monkeypatch.setattr(pr, "PLUGIN_SYSTEM_AVAILABLE", True)
     monkeypatch.setattr(pr, "reset_display_service", lambda: None)

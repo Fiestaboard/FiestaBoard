@@ -34,6 +34,11 @@ def setup(tmp_path, monkeypatch):
         SimpleNamespace(settings_schema=SCHEMA, plugin_type="data") if key == "probe" else None
     )
     reg.set_plugin_config.return_value = []
+    # Lifecycle contract (#2725): validate, persist under the registry lock,
+    # then apply the stored config live.
+    reg.validate_plugin_config.return_value = []
+    reg.apply_stored_config.return_value = []
+    reg.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
     import src.plugins.registry
 
     monkeypatch.setattr(src.plugins.registry, "_registry", reg)
@@ -81,6 +86,8 @@ def test_unmatched_array_is_rejected_before_save_or_live_apply(setup, rows):
         svc.update_plugin_config("probe", {"rows": rows})
     assert cm.get_plugin_config("probe") == STORED
     reg.set_plugin_config.assert_not_called()
+    reg.commit_plugin_config.assert_not_called()
+    reg.apply_stored_config.assert_not_called()
 
 
 def test_signature_matching_ignores_nested_secret_values(setup):
