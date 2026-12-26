@@ -26,9 +26,12 @@ runs:
 
     - name: Install dependencies
       shell: bash
-      # The locks are universal (environment markers cover 3.11 through the
-      # image's 3.15), so CI resolves nothing: it installs exactly the pinned,
-      # hashed set. Regenerate with scripts/lock_python_deps.sh.
+      # The locks are universal: one resolution whose environment markers
+      # cover 3.11 through the image's 3.15, so CI resolves nothing and
+      # installs only pinned, hashed packages. Where the lock forks on Python
+      # version (today numpy and rpds-py: older releases below 3.12), CI on
+      # 3.11 gets a different pin from the image on 3.15; every other package
+      # matches. Regenerate with scripts/lock_python_deps.sh.
       run: |
         python -m pip install --upgrade pip
         pip install --require-hashes -r requirements.txt -r requirements-dev.txt

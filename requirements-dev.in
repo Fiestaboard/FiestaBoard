@@ -2,7 +2,8 @@
 # lock CI and the dev container install next to requirements.txt. After
 # editing this file run scripts/lock_python_deps.sh (see CONTRIBUTING.md).
 
-# Shared transitive packages stay on the versions the image ships.
+# Packages shared with the runtime lock keep its pins, so the two locks can be
+# installed together.
 -c requirements.txt
 
 # Testing
