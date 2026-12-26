@@ -28,6 +28,7 @@ own quick start as a route that does not exist.
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -219,3 +220,42 @@ def test_literals_with_the_same_members_declare_them_in_one_order(schema, intern
             if seen[1] != values:
                 clashes.append(f"{seen[0]} {seen[1]!r} vs {where} {values!r}")
     assert not clashes, "same members declared in different orders:\n" + "\n".join(sorted(set(clashes)))
+
+
+def _literal_declarations(root: Path):
+    """Every ``Literal[a, b, ...]`` of two or more constants under *root*.
+
+    Yields ``(values, "path:line")``. Read from source with ``ast``, so the
+    result does not depend on which Python runs the test or on import order.
+    """
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Subscript):
+                continue
+            target = node.value
+            name = target.id if isinstance(target, ast.Name) else getattr(target, "attr", None)
+            if name != "Literal":
+                continue
+            elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            if len(elements) < 2 or not all(isinstance(e, ast.Constant) for e in elements):
+                continue
+            yield tuple(e.value for e in elements), f"{path.relative_to(REPO_ROOT)}:{node.lineno}"
+
+
+def test_source_literals_with_the_same_members_declare_them_in_one_order():
+    """The source-level twin of the schema check above.
+
+    On Python 3.11 (CI) the union cache can hand two same-member Literals one
+    order when both are only used as ``X | None``, so the schema check sees
+    nothing while 3.15 (the image, and anyone regenerating the page in Docker)
+    emits two orders. Comparing the declarations themselves has no such blind
+    spot.
+    """
+    first_seen: dict[frozenset, tuple[tuple, str]] = {}
+    clashes = []
+    for values, where in _literal_declarations(REPO_ROOT / "src"):
+        seen = first_seen.setdefault(frozenset(values), (values, where))
+        if seen[0] != values:
+            clashes.append(f"{seen[1]} {seen[0]!r} vs {where} {values!r}")
+    assert not clashes, "Literal members declared in different orders:\n" + "\n".join(clashes)
