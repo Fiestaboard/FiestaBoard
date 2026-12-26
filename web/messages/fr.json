@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Enregistré — « {pageName} » s'affichera quand vous reprendrez le tableau",
     "toastShownNow": "Affichage de « {pageName} » maintenant",
     "toastHeldDiscarded": "Message en attente supprimé",
-    "toastHeldDiscardFailed": "Impossible de supprimer le message en attente"
+    "toastHeldDiscardFailed": "Impossible de supprimer le message en attente",
+    "boardUnavailableTitle": "Impossible de lire ce qu'affiche le tableau",
+    "boardUnavailableBody": "L'écran ne répond pas. FiestaBoard continue de vérifier, moins souvent tant qu'il reste injoignable.",
+    "boardUnavailableRetry": "Réessayer"
   },
   "boardOutOfSync": {
     "title": "Une autre application a modifié ce board",

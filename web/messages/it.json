@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Salvata — “{pageName}” verrà mostrata quando riprendi il tabellone",
     "toastShownNow": "“{pageName}” in mostra ora",
     "toastHeldDiscarded": "Messaggio in attesa scartato",
-    "toastHeldDiscardFailed": "Impossibile scartare il messaggio in attesa"
+    "toastHeldDiscardFailed": "Impossibile scartare il messaggio in attesa",
+    "boardUnavailableTitle": "Impossibile leggere cosa mostra la bacheca",
+    "boardUnavailableBody": "Il display non risponde. FiestaBoard continua a controllare, meno spesso finché resta irraggiungibile.",
+    "boardUnavailableRetry": "Riprova"
   },
   "boardOutOfSync": {
     "title": "Un’altra app ha modificato questo board",

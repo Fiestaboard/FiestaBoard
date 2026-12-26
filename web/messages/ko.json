@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "저장됨 — 보드를 다시 시작하면 \"{pageName}\"이(가) 표시됩니다",
     "toastShownNow": "지금 \"{pageName}\" 표시 중",
     "toastHeldDiscarded": "보류된 메시지를 삭제했습니다",
-    "toastHeldDiscardFailed": "보류된 메시지를 삭제할 수 없습니다"
+    "toastHeldDiscardFailed": "보류된 메시지를 삭제할 수 없습니다",
+    "boardUnavailableTitle": "보드에 표시된 내용을 읽지 못했습니다",
+    "boardUnavailableBody": "디스플레이가 응답하지 않습니다. FiestaBoard는 계속 확인하며, 연결되지 않는 동안에는 확인 간격을 늘립니다.",
+    "boardUnavailableRetry": "다시 시도"
   },
   "boardOutOfSync": {
     "title": "다른 앱에서 이 보드를 변경했습니다",

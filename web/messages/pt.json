@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Salvo — “{pageName}” será exibida quando você retomar o quadro",
     "toastShownNow": "Mostrando “{pageName}” agora",
     "toastHeldDiscarded": "Mensagem retida descartada",
-    "toastHeldDiscardFailed": "Não foi possível descartar a mensagem retida"
+    "toastHeldDiscardFailed": "Não foi possível descartar a mensagem retida",
+    "boardUnavailableTitle": "Não foi possível ler o que o quadro mostra",
+    "boardUnavailableBody": "A tela não está respondendo. O FiestaBoard continua verificando, com menos frequência enquanto ela estiver inacessível.",
+    "boardUnavailableRetry": "Tentar novamente"
   },
   "boardOutOfSync": {
     "title": "Outra aplicação alterou este board",

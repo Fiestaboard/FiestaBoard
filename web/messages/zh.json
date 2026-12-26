@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "已保存——恢复看板后将显示“{pageName}”",
     "toastShownNow": "正在显示“{pageName}”",
     "toastHeldDiscarded": "已丢弃暂存的消息",
-    "toastHeldDiscardFailed": "无法丢弃暂存的消息"
+    "toastHeldDiscardFailed": "无法丢弃暂存的消息",
+    "boardUnavailableTitle": "无法读取面板当前显示的内容",
+    "boardUnavailableBody": "显示屏没有响应。FiestaBoard 会继续检查，在无法连接期间检查频率会降低。",
+    "boardUnavailableRetry": "重试"
   },
   "boardOutOfSync": {
     "title": "另一个应用更改了此 board",

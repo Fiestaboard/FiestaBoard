@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "保存しました — ボードを再開すると「{pageName}」が表示されます",
     "toastShownNow": "「{pageName}」を今すぐ表示しています",
     "toastHeldDiscarded": "保留中のメッセージを破棄しました",
-    "toastHeldDiscardFailed": "保留中のメッセージを破棄できませんでした"
+    "toastHeldDiscardFailed": "保留中のメッセージを破棄できませんでした",
+    "boardUnavailableTitle": "ボードの表示内容を読み取れませんでした",
+    "boardUnavailableBody": "ディスプレイが応答しません。FiestaBoard は確認を続けますが、接続できない間は間隔を広げます。",
+    "boardUnavailableRetry": "再試行"
   },
   "boardOutOfSync": {
     "title": "別のアプリがこのボードを変更しました",

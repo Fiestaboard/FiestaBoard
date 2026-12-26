@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Kaydedildi — panoyu devam ettirdiğinizde “{pageName}” gösterilecek",
     "toastShownNow": "“{pageName}” şimdi gösteriliyor",
     "toastHeldDiscarded": "Bekletilen mesaj atıldı",
-    "toastHeldDiscardFailed": "Bekletilen mesaj atılamadı"
+    "toastHeldDiscardFailed": "Bekletilen mesaj atılamadı",
+    "boardUnavailableTitle": "Panonun ne gösterdiği okunamadı",
+    "boardUnavailableBody": "Ekran yanıt vermiyor. FiestaBoard kontrol etmeye devam ediyor; ulaşılamadığı sürece daha seyrek.",
+    "boardUnavailableRetry": "Tekrar dene"
   },
   "boardOutOfSync": {
     "title": "Başka bir uygulama bu board’u değiştirdi",

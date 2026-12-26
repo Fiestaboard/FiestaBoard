@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Sparat – ”{pageName}” visas när du återupptar tavlan",
     "toastShownNow": "Visar ”{pageName}” nu",
     "toastHeldDiscarded": "Väntande meddelande slängt",
-    "toastHeldDiscardFailed": "Det gick inte att slänga det väntande meddelandet"
+    "toastHeldDiscardFailed": "Det gick inte att slänga det väntande meddelandet",
+    "boardUnavailableTitle": "Kunde inte läsa vad tavlan visar",
+    "boardUnavailableBody": "Skärmen svarar inte. FiestaBoard fortsätter att kontrollera, mer sällan så länge den inte går att nå.",
+    "boardUnavailableRetry": "Försök igen"
   },
   "boardOutOfSync": {
     "title": "En annan app ändrade den här boarden",

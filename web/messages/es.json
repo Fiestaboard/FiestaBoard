@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Guardado: «{pageName}» se mostrará cuando reanudes el tablero",
     "toastShownNow": "Mostrando «{pageName}» ahora",
     "toastHeldDiscarded": "Mensaje retenido descartado",
-    "toastHeldDiscardFailed": "No se pudo descartar el mensaje retenido"
+    "toastHeldDiscardFailed": "No se pudo descartar el mensaje retenido",
+    "boardUnavailableTitle": "No se pudo leer lo que muestra el tablero",
+    "boardUnavailableBody": "La pantalla no responde. FiestaBoard sigue comprobándolo, con menos frecuencia mientras siga sin conexión.",
+    "boardUnavailableRetry": "Reintentar"
   },
   "boardOutOfSync": {
     "title": "Otra aplicación cambió esta pantalla",

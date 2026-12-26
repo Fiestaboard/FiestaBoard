@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Сохранено — «{pageName}» появится, когда вы возобновите табло",
     "toastShownNow": "Сейчас показывается «{pageName}»",
     "toastHeldDiscarded": "Отложенное сообщение удалено",
-    "toastHeldDiscardFailed": "Не удалось удалить отложенное сообщение"
+    "toastHeldDiscardFailed": "Не удалось удалить отложенное сообщение",
+    "boardUnavailableTitle": "Не удалось прочитать, что показывает табло",
+    "boardUnavailableBody": "Дисплей не отвечает. FiestaBoard продолжает проверять, но реже, пока он недоступен.",
+    "boardUnavailableRetry": "Повторить"
   },
   "boardOutOfSync": {
     "title": "Другое приложение изменило этот board",

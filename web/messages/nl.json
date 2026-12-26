@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Opgeslagen — “{pageName}” wordt getoond als je het bord hervat",
     "toastShownNow": "“{pageName}” wordt nu getoond",
     "toastHeldDiscarded": "Vastgehouden bericht verwijderd",
-    "toastHeldDiscardFailed": "Kon het vastgehouden bericht niet verwijderen"
+    "toastHeldDiscardFailed": "Kon het vastgehouden bericht niet verwijderen",
+    "boardUnavailableTitle": "Kan niet lezen wat het bord toont",
+    "boardUnavailableBody": "Het scherm reageert niet. FiestaBoard blijft controleren, minder vaak zolang het onbereikbaar is.",
+    "boardUnavailableRetry": "Opnieuw proberen"
   },
   "boardOutOfSync": {
     "title": "Een andere app heeft dit board gewijzigd",

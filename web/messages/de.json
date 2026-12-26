@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Gespeichert – „{pageName}“ wird angezeigt, wenn du das Board fortsetzt",
     "toastShownNow": "„{pageName}“ wird jetzt angezeigt",
     "toastHeldDiscarded": "Zurückgehaltene Nachricht verworfen",
-    "toastHeldDiscardFailed": "Die zurückgehaltene Nachricht konnte nicht verworfen werden"
+    "toastHeldDiscardFailed": "Die zurückgehaltene Nachricht konnte nicht verworfen werden",
+    "boardUnavailableTitle": "Konnte nicht lesen, was das Board anzeigt",
+    "boardUnavailableBody": "Das Display antwortet nicht. FiestaBoard prüft weiter, seltener, solange es nicht erreichbar ist.",
+    "boardUnavailableRetry": "Erneut versuchen"
   },
   "boardOutOfSync": {
     "title": "Eine andere App hat dieses Board geändert",

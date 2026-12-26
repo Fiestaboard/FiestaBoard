@@ -1550,7 +1550,10 @@
     "toastSwitchPaused": "Saved — “{pageName}” will show when you resume the board",
     "toastShownNow": "Showing “{pageName}” now",
     "toastHeldDiscarded": "Held message discarded",
-    "toastHeldDiscardFailed": "Could not discard the held message"
+    "toastHeldDiscardFailed": "Could not discard the held message",
+    "boardUnavailableTitle": "Couldn't read what the board shows",
+    "boardUnavailableBody": "The display isn't answering. FiestaBoard keeps checking, less often while it stays unreachable.",
+    "boardUnavailableRetry": "Try again"
   },
   "boardOutOfSync": {
     "title": "Another app changed this board",

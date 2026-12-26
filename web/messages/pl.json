@@ -1594,7 +1594,10 @@
     "toastSwitchPaused": "Zapisano — „{pageName}” pojawi się po wznowieniu tablicy",
     "toastShownNow": "Wyświetlanie „{pageName}” teraz",
     "toastHeldDiscarded": "Wstrzymana wiadomość odrzucona",
-    "toastHeldDiscardFailed": "Nie udało się odrzucić wstrzymanej wiadomości"
+    "toastHeldDiscardFailed": "Nie udało się odrzucić wstrzymanej wiadomości",
+    "boardUnavailableTitle": "Nie udało się odczytać, co pokazuje tablica",
+    "boardUnavailableBody": "Wyświetlacz nie odpowiada. FiestaBoard sprawdza dalej, rzadziej, dopóki pozostaje nieosiągalny.",
+    "boardUnavailableRetry": "Spróbuj ponownie"
   },
   "boardOutOfSync": {
     "title": "Inna aplikacja zmieniła ten board",
