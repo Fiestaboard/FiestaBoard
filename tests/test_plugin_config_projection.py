@@ -102,7 +102,8 @@ def client_for(role, monkeypatch):
     return c
 
 
-PATHS = ["/plugins", "/plugins/cx_probe", "/plugins/cx_probe:office", "/v1/plugins/cx_probe", "/config/full"]
+# GET /plugins/{id} retired in v11 (#1941); GET /v1/plugins/{id} is its successor.
+PATHS = ["/plugins", "/v1/plugins/cx_probe", "/v1/plugins/cx_probe:office", "/config/full"]
 
 
 @pytest.mark.parametrize("role", ["admin", "phone", "tv", "off", "guest", "api"])
@@ -126,7 +127,7 @@ def test_read_matrix(env, monkeypatch, role, path):
 @pytest.mark.parametrize("role", ["admin", "phone", "off"])
 @pytest.mark.parametrize(
     "method,path,body",
-    [("put", "/plugins/cx_probe/config", {"config": FAKE}), ("patch", "/v1/plugins/cx_probe", {"enabled": False})],
+    [("patch", "/v1/plugins/cx_probe", {"config": FAKE}), ("patch", "/v1/plugins/cx_probe", {"enabled": False})],
 )
 def test_write_response(env, monkeypatch, role, method, path, body):
     r = getattr(client_for(role, monkeypatch), method)(path, json=body)
@@ -161,9 +162,9 @@ def test_output_schema_masking(env):
 @pytest.mark.parametrize("plugin_id", ["cx_probe", "cx_probe:office"])
 def test_all_declared_passwords_roundtrip_through_rest(env, monkeypatch, plugin_id):
     client = client_for("admin", monkeypatch)
-    config = client.get("/plugins/" + plugin_id).json()["config"]
+    config = client.get("/v1/plugins/" + plugin_id).json()["config"]
     assert all(config[key] == "***" for key in FIELDS)
-    response = client.put("/plugins/" + plugin_id + "/config", json={"config": config})
+    response = client.patch("/v1/plugins/" + plugin_id, json={"config": config})
     assert response.status_code == 200, response.text
     assert all(value not in response.text for value in FAKE.values())
     assert all(

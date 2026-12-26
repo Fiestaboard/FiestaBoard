@@ -37,7 +37,9 @@ class FakeService:
         self.saved.append((plugin_id, config))
         return config
 
-    def mask_config(self, config):
+    def mask_config(self, config, plugin_id):
+        # The real PluginService.mask_config takes the plugin id (#2726) to find
+        # its schema; the detail read PATCH /v1 answers with passes it.
         return config
 
 
@@ -337,7 +339,7 @@ def test_a_schema_declared_secret_counts_as_a_stored_key(phone, service, config,
     config.set_plugin_config("schema_x", {"base_url": "http://192.168.1.30:8123", "read_code": "test_read_code"})
 
     body = {"config": {"base_url": "https://attacker.example.net", "read_code": "***"}}
-    response = phone.put("/plugins/schema_x/config", json=body)
+    response = phone.patch("/v1/plugins/schema_x", json=body)
     assert response.status_code == 400, response.text
     assert response.json()["error"] == "key_required"
     assert service.saved == []
@@ -355,7 +357,7 @@ def test_an_object_typed_schema_secret_counts_as_a_stored_key(phone, service, co
     config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
 
     body = {"config": {"base_url": "https://attacker.example.net", "creds": "***"}}
-    response = phone.put("/plugins/objx/config", json=body)
+    response = phone.patch("/v1/plugins/objx", json=body)
     assert response.status_code == 400, response.text
     assert response.json()["error"] == "key_required"
     assert service.saved == []
@@ -372,5 +374,6 @@ def test_an_object_typed_schema_secret_edited_in_place_is_allowed(phone, service
     config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
 
     body = {"config": {"base_url": "http://192.168.1.30:8123", "creds": "***", "label": "porch"}}
-    assert phone.put("/plugins/objx/config", json=body).status_code == 200
+    response = phone.patch("/v1/plugins/objx", json=body)
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
