@@ -141,6 +141,27 @@ describe("Compose says what the board would cut, before Show now", () => {
     expect(showNow()).toBeDisabled();
   });
 
+  // FABLE-2717 S2: the warning followed the fresh preview, so it unmounted on
+  // each keystroke and remounted as an assertive alert after every pause.
+  it("keeps the cut warning mounted, in a polite status region, while the next preview renders", async () => {
+    draw();
+    await typeMessage("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+    const warning = await screen.findByText(/Line 1 is wider than this board \(22 tiles\)/);
+    expect(warning.closest('[role="status"]')).not.toBeNull();
+    expect(warning.closest('[role="alert"]')).toBeNull();
+    let release!: () => void;
+    holdRender = new Promise((resolve) => (release = resolve));
+    const before = renders.length;
+    await userEvent.setup().type(message(), "X");
+    await waitFor(() => expect(renders.length).toBeGreaterThan(before));
+    // The next render is in flight: the same warning, never taken away.
+    expect(screen.getByText(/Line 1 is wider than this board/)).toBe(warning);
+    holdRender = null;
+    await act(async () => release());
+    await waitFor(() => expect(showNow()).toBeDisabled());
+    expect(screen.getByText(/Line 1 is wider than this board/)).toBe(warning);
+  });
+
   it("enables Show now for a line that fits, once its preview is in", async () => {
     draw();
     await typeMessage("HELLO");

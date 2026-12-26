@@ -363,6 +363,33 @@ export function ComposePageDialog({
         )?.line
       : undefined;
   const fits = previewFresh && !fitUnchecked && cutLine === undefined && clippedLine === undefined;
+  // What the warnings say: the last fresh verdict, held while the next render
+  // is in flight. Tied to previewFresh directly, a warning left on every
+  // keystroke and came back after every pause, announced again each time
+  // (FABLE-2717 S2). Show now still waits on the fresh verdict above.
+  const failedNow = !isEmpty && previewFailed && text === debouncedText;
+  const [shownFit, setShownFit] = useState<{
+    cut?: number;
+    clipped?: number;
+    unchecked: boolean;
+    failed: boolean;
+  }>({ unchecked: false, failed: false });
+  const settledFit = isEmpty
+    ? { unchecked: false, failed: false }
+    : previewFresh
+      ? { cut: cutLine, clipped: clippedLine, unchecked: fitUnchecked, failed: false }
+      : failedNow
+        ? { unchecked: false, failed: true }
+        : null;
+  if (
+    settledFit &&
+    (settledFit.cut !== shownFit.cut ||
+      settledFit.clipped !== shownFit.clipped ||
+      settledFit.unchecked !== shownFit.unchecked ||
+      settledFit.failed !== shownFit.failed)
+  ) {
+    setShownFit(settledFit);
+  }
   // A display chosen in Show on that has since gone: never send elsewhere.
   // Until the displays have loaded there is no target: nothing is sent to the
   // primary by default (round-2b review).
@@ -662,42 +689,46 @@ export function ComposePageDialog({
             {t("tooManyLines", { max: dims.rows })}
           </Text>
         )}
-        {/* Shown in the phone sheet too, which draws no counter. */}
-        {!isOverLimit && cutLine !== undefined && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("lineTooLong", { line: cutLine, width: dims.cols })}
-          </Text>
-        )}
-        {!isOverLimit && clippedLine !== undefined && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("lineDoesNotFit", { line: clippedLine })}
-          </Text>
-        )}
-        {silence?.holds && holdsLiterally && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("holdLiteralTemplate")}
-          </Text>
-        )}
-        {fitUnchecked && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("fitUnchecked")}
-          </Text>
-        )}
-        {targetsLoading && (
-          <Text size="xs" tone="muted" role="status">
-            {t("targetsLoading")}
-          </Text>
-        )}
-        {targetMissing && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("targetMissing")}
-          </Text>
-        )}
-        {!isEmpty && previewFailed && text === debouncedText && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
-            {t("previewFailed")}
-          </Text>
-        )}
+        {/* Shown in the phone sheet too, which draws no counter. One polite
+            region that stays mounted: its warnings change when the hub's
+            verdict does, not on every keystroke (FABLE-2717 S2). */}
+        <Stack gap="1" role="status">
+          {!isOverLimit && shownFit.cut !== undefined && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("lineTooLong", { line: shownFit.cut, width: dims.cols })}
+            </Text>
+          )}
+          {!isOverLimit && shownFit.cut === undefined && shownFit.clipped !== undefined && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("lineDoesNotFit", { line: shownFit.clipped })}
+            </Text>
+          )}
+          {silence?.holds && holdsLiterally && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("holdLiteralTemplate")}
+            </Text>
+          )}
+          {shownFit.unchecked && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("fitUnchecked")}
+            </Text>
+          )}
+          {targetsLoading && (
+            <Text size="xs" tone="muted">
+              {t("targetsLoading")}
+            </Text>
+          )}
+          {targetMissing && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("targetMissing")}
+            </Text>
+          )}
+          {shownFit.failed && (
+            <Text size="xs" className="text-warning font-medium">
+              {t("previewFailed")}
+            </Text>
+          )}
+        </Stack>
       </Stack>
 
       <Stack gap="2">
