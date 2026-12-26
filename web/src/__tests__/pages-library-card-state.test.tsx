@@ -104,7 +104,8 @@ describe("Pages library card state (Z-3)", () => {
       http.get("/api/schedules/active/page", ({ request }) => {
         const board = new URL(request.url).searchParams.get("board_id") ?? "";
         activeCalls.push(board);
-        // Kitchen: Show now holds Evening commute until 21:00. Den: Manual Mode pins Den family.
+        // Kitchen: Show now holds Evening commute until 07:00Z (21:00 on a
+        // Pacific/Kiritimati hub). Den: Manual Mode pins Den family.
         return HttpResponse.json(
           board === "kitchen"
             ? {
@@ -117,7 +118,7 @@ describe("Pages library card state (Z-3)", () => {
                 temporary_override: {
                   active: true,
                   page_id: "live",
-                  expires_at: new Date(2024, 0, 1, 21, 0).toISOString(),
+                  expires_at: "2024-01-01T07:00:00Z",
                   remaining_seconds: 3600,
                 },
               }
@@ -139,9 +140,16 @@ describe("Pages library card state (Z-3)", () => {
   });
 
   it("says Live on the board that shows a page by Show now, with when it ends", async () => {
+    // The end is read on the hub's clock (FABLE-2690 S2), not the browser's:
+    // pin a hub zone far from the runner's so only the hub reading matches.
+    server.use(
+      http.get("/api/settings/all", () =>
+        HttpResponse.json({ general: { timezone: "Pacific/Kiritimati" }, silence_schedule: { config: {} } }),
+      ),
+    );
     renderLibrary();
     await screen.findByText("Evening commute");
-    await waitFor(() => expect(meta("live")).toHaveTextContent(/Live on Kitchen board\s*until 9:00/));
+    await waitFor(() => expect(meta("live")).toHaveTextContent(/Live on Kitchen board\s*until 9:00\s*PM/));
   });
 
   it("says Live on a board whose Manual Mode pins the page, until you change it", async () => {
