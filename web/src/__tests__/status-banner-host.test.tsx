@@ -72,6 +72,22 @@ function setup({
   );
 }
 
+/** Sign-in on: only then does the hub list signed-in TVs (B20). */
+function signInOn() {
+  server.use(
+    http.get(`${API}/auth/status`, () =>
+      HttpResponse.json({
+        enabled: true,
+        setup_required: false,
+        authenticated: true,
+        username: "admin",
+        mode: "enabled",
+        first_run: false,
+      }),
+    ),
+  );
+}
+
 function Wrapper({ children }: { children: React.ReactNode }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return (
@@ -241,6 +257,7 @@ describe("StatusBannerHost", () => {
 
   it("names the TV that last showed a FiestaPanel when no TV shows it now, and Check again re-reads", async () => {
     let sessionReads = 0;
+    signInOn();
     setup({
       boards: [{ id: "living", name: "Living room TV", device_type: "panel", output: "fiestapanel" }],
       status: { living: boardStatus({ health: { ...HEALTHY, reachable: null } }) },
@@ -276,7 +293,10 @@ describe("StatusBannerHost", () => {
     await waitFor(() => expect(sessionReads).toBeGreaterThan(before));
   });
 
-  it("shows no viewer banner when the TV list can't be read (sign-in off)", async () => {
+  // B20: with sign-in off the hub answers 401, so the TV list is never asked
+  // for (it was, on load and every 60 s, each a console error).
+  it("never asks for the TV list with sign-in off, and shows no viewer banner", async () => {
+    let sessionReads = 0;
     setup({
       boards: [{ id: "living", name: "Living room TV", device_type: "panel", output: "fiestapanel" }],
       status: { living: boardStatus({ health: { ...HEALTHY, reachable: null } }) },
@@ -285,11 +305,15 @@ describe("StatusBannerHost", () => {
       http.get(`${API}/panels`, () =>
         HttpResponse.json({ panels: [{ id: "p1", board_id: "living", name: "Living room TV", is_display: false }] }),
       ),
-      http.get(`${API}/auth/sessions`, () => HttpResponse.json({ error: "unauthorized" }, { status: 401 })),
+      http.get(`${API}/auth/sessions`, () => {
+        sessionReads += 1;
+        return HttpResponse.json({ error: "unauthorized" }, { status: 401 });
+      }),
     );
     render(<StatusBannerHost />, { wrapper: Wrapper });
     await settle();
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(sessionReads).toBe(0);
   });
 
   it("on Home (fleet) also names every display that failed to start", async () => {
@@ -341,6 +365,7 @@ describe("StatusBannerHost guarantees", () => {
 
   function countSessions(shownAt?: string) {
     const calls = { n: 0 };
+    signInOn();
     server.use(
       http.get(`${API}/auth/sessions`, () => {
         calls.n += 1;
