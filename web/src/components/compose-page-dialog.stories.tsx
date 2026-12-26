@@ -55,6 +55,32 @@ export const Holding: Story = {
     window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("/message")) return new Promise<Response>(() => {});
+      // Hold waits for a fresh preview that reports every line fits (#2717):
+      // answer the render with the hub's line report.
+      if (url.endsWith("/templates/render")) {
+        const template = (JSON.parse(String(init?.body ?? "{}")).template ?? []) as string[];
+        return Promise.resolve(
+          Response.json({
+            rendered: template.join("\n"),
+            lines: template,
+            line_count: template.length,
+            diagnostics: {
+              formulas: [],
+              lines: template.map((line, i) => ({
+                line: i + 1,
+                first_row: i + 1,
+                rows_wanted: 1,
+                rows_shown: 1,
+                clip: null,
+                clip_line: null,
+                widest: line.length,
+                cut: false,
+                hidden: [],
+              })),
+            },
+          }),
+        );
+      }
       return original(input, init);
     }) as typeof window.fetch;
     return () => {
