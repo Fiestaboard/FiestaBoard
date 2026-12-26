@@ -75,9 +75,9 @@ def _adapt_migration(fn: Callable[[list[dict]], int]) -> Callable[[dict], int]:
     return lambda data: fn(data.get("collections", []))
 
 
-
 def _is_collections_document(data: Any) -> bool:
     return isinstance(data, dict) and isinstance(data.get("collections", []), list)
+
 
 class CollectionStorage:
     """JSON file-based storage for collections."""

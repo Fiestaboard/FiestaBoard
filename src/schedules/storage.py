@@ -103,9 +103,9 @@ class DefaultPageRevisionConflict(PageRevisionConflict):
         )
 
 
-
 def _is_schedules_document(data: Any) -> bool:
     return isinstance(data, dict) and isinstance(data.get("schedules", []), list)
+
 
 class ScheduleStorage:
     """JSON file-based storage for schedule entries.

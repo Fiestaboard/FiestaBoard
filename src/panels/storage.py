@@ -98,9 +98,9 @@ def _adapt_migration(fn: Callable[[list[dict]], int]) -> Callable[[dict], int]:
     return lambda data: fn(data.get("panels", []))
 
 
-
 def _is_panels_document(data: Any) -> bool:
     return isinstance(data, dict) and isinstance(data.get("panels", []), list)
+
 
 class PanelStorage:
     """JSON file-based storage for panels. Thread-safe for basic operations."""

@@ -7,6 +7,7 @@ store now moves the bad file aside (``*.corrupt-<ts>``), falls back to the
 newest valid ``*.pre-restore-*`` snapshot or to defaults, and logs loudly.
 """
 
+import contextlib
 import json
 import logging
 import os
@@ -237,10 +238,8 @@ def test_unreadable_settings_file_is_not_quarantined(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     path.write_text('"not-an-object"')
     monkeypatch.setattr("builtins.open", _unreadable(path))
-    try:
+    with contextlib.suppress(OSError):
         SettingsService(str(path))
-    except OSError:
-        pass
     monkeypatch.undo()
     assert _corrupt_files(path) == []
 
@@ -257,7 +256,9 @@ def _pre_update(path: Path, stamp: str, data: dict) -> Path:
 
 
 def _page_doc(page_id: str) -> str:
-    return json.dumps({"schema_version": 1, "pages": [{"id": page_id, "name": page_id, "type": "template", "template": ["HI"]}]})
+    return json.dumps(
+        {"schema_version": 1, "pages": [{"id": page_id, "name": page_id, "type": "template", "template": ["HI"]}]}
+    )
 
 
 def test_snapshots_are_ordered_by_the_timestamp_in_their_name_not_mtime(tmp_path):
