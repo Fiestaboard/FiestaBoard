@@ -1573,7 +1573,8 @@
       "start": "开始",
       "saveFailed": "无法保存中枢设置。请重试。",
       "hub": "中枢",
-      "nameRequired": "请输入此中枢的名称以继续。"
+      "nameRequired": "请输入此中枢的名称以继续。",
+      "timezoneFallback": "无法使用 {zone}，因此已将中枢设为 UTC。你可以在设置中更改。"
     },
     "connection": {
       "defaultName": "我的看板",

@@ -1573,7 +1573,8 @@
       "start": "Loslegen",
       "saveFailed": "Die Hub-Einstellungen konnten nicht gespeichert werden. Versuchen Sie es erneut.",
       "hub": "Hub",
-      "nameRequired": "Gib einen Namen für diesen Hub ein, um fortzufahren."
+      "nameRequired": "Gib einen Namen für diesen Hub ein, um fortzufahren.",
+      "timezoneFallback": "{zone} konnte nicht verwendet werden, daher ist der Hub auf UTC eingestellt. Sie können das in den Einstellungen ändern."
     },
     "connection": {
       "defaultName": "Mein Board",

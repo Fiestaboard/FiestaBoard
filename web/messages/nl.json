@@ -1573,7 +1573,8 @@
       "start": "Aan de slag",
       "saveFailed": "De hubinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
       "hub": "Hub",
-      "nameRequired": "Voer een naam voor deze hub in om verder te gaan."
+      "nameRequired": "Voer een naam voor deze hub in om verder te gaan.",
+      "timezoneFallback": "We konden {zone} niet gebruiken, dus de hub staat op UTC. Je kunt dit wijzigen in Instellingen."
     },
     "connection": {
       "defaultName": "Mijn bord",

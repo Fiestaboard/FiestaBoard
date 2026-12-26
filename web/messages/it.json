@@ -1573,7 +1573,8 @@
       "start": "Inizia",
       "saveFailed": "Impossibile salvare le impostazioni dell’hub. Riprova.",
       "hub": "Hub",
-      "nameRequired": "Inserisci un nome per questo hub per continuare."
+      "nameRequired": "Inserisci un nome per questo hub per continuare.",
+      "timezoneFallback": "Non è stato possibile usare {zone}, quindi l’hub è impostato su UTC. Puoi cambiarlo nelle Impostazioni."
     },
     "connection": {
       "defaultName": "Il mio tabellone",

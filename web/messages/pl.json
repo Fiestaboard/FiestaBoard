@@ -1573,7 +1573,8 @@
       "start": "Rozpocznij",
       "saveFailed": "Nie udało się zapisać ustawień huba. Spróbuj ponownie.",
       "hub": "Hub",
-      "nameRequired": "Wpisz nazwę tego huba, aby kontynuować."
+      "nameRequired": "Wpisz nazwę tego huba, aby kontynuować.",
+      "timezoneFallback": "Nie udało się użyć strefy {zone}, więc hub ustawiono na UTC. Możesz to zmienić w Ustawieniach."
     },
     "connection": {
       "defaultName": "Moja tablica",

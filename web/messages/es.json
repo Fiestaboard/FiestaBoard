@@ -1573,7 +1573,8 @@
       "start": "Empezar",
       "saveFailed": "No se pudieron guardar los ajustes del hub. Vuelve a intentarlo.",
       "hub": "Hub",
-      "nameRequired": "Escribe un nombre para este hub para continuar."
+      "nameRequired": "Escribe un nombre para este hub para continuar.",
+      "timezoneFallback": "No pudimos usar {zone}, así que el hub está configurado en UTC. Puedes cambiarlo en Configuración."
     },
     "connection": {
       "defaultName": "Mi tablero",

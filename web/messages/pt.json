@@ -1573,7 +1573,8 @@
       "start": "Começar",
       "saveFailed": "Não foi possível salvar as configurações do hub. Tente novamente.",
       "hub": "Hub",
-      "nameRequired": "Digite um nome para este hub para continuar."
+      "nameRequired": "Digite um nome para este hub para continuar.",
+      "timezoneFallback": "Não foi possível usar {zone}, por isso o hub foi definido para UTC. Você pode alterar isso nas Configurações."
     },
     "connection": {
       "defaultName": "Meu painel",

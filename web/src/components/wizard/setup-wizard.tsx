@@ -3,6 +3,7 @@
 import { Alert, AlertDescription, Button, Flex, Grid, Input, Label, Stack, Text } from "@fiestaboard/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { TimezonePicker } from "@/components/ui/timezone-picker";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -127,11 +128,12 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
         } catch (err) {
           // A zone the hub cannot load (an auto-filled browser zone it does
           // not know) must never block setup: save UTC, which the user can
-          // change later in Settings.
+          // change later in Settings. It replaces their choice, so say so.
           if (!isTimezoneRejection(err) || timezone === "UTC") throw err;
           savedZone = "UTC";
           await api.updateGeneralConfig({ instance_name: hubName.trim(), timezone: savedZone });
           setTimezoneDraft(savedZone);
+          toast.warning(t("intro.timezoneFallback", { zone: timezone }), { duration: Infinity });
         }
         void queryClient.invalidateQueries({ queryKey: ["all-settings"] });
         setPluginConfig((config) => ({ ...config, date_time: { ...config.date_time, timezone: savedZone } }));

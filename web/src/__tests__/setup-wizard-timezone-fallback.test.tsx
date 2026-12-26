@@ -10,12 +10,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SetupWizard } from "@/components/wizard";
 import { browserTimeZone } from "@/lib/timezone-utils";
 
 import { server } from "./mocks/server";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
 vi.mock("@/hooks/use-router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
@@ -33,6 +36,7 @@ let writes: Array<Record<string, unknown>> = [];
 beforeEach(() => {
   localStorage.clear();
   writes = [];
+  vi.mocked(toast.warning).mockClear();
 });
 
 afterEach(() => {
@@ -80,7 +84,7 @@ describe("the setup wizard's timezone", () => {
     expect(writes[0].timezone).toBe("UTC");
   });
 
-  it("retries with UTC when the hub refuses the browser's zone, and carries on", async () => {
+  it("retries with UTC when the hub refuses the chosen zone, tells the user, and carries on", async () => {
     browserReports("America/New_York");
     server.use(
       http.put("/api/config/general", async ({ request }) => {
@@ -109,6 +113,11 @@ describe("the setup wizard's timezone", () => {
     expect(writes.map((w) => w.timezone)).toEqual(["America/New_York", "UTC"]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /I'll add a display later/ })).toBeInTheDocument();
+    // The user's choice was replaced, so say so rather than switching silently.
+    expect(toast.warning).toHaveBeenCalledWith(
+      "We couldn't use America/New_York, so the hub is set to UTC. You can change it in Settings.",
+      expect.objectContaining({ duration: Infinity }),
+    );
   });
 
   it("still reports a refusal that is not about the timezone", async () => {

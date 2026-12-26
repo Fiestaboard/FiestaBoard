@@ -1573,7 +1573,8 @@
       "start": "Kom igång",
       "saveFailed": "Kunde inte spara hubbens inställningar. Försök igen.",
       "hub": "Hubb",
-      "nameRequired": "Ange ett namn på den här hubben för att fortsätta."
+      "nameRequired": "Ange ett namn på den här hubben för att fortsätta.",
+      "timezoneFallback": "Vi kunde inte använda {zone}, så hubben är inställd på UTC. Du kan ändra det i Inställningar."
     },
     "connection": {
       "defaultName": "Min tavla",

@@ -1529,7 +1529,8 @@
       "start": "Get started",
       "saveFailed": "Could not save the hub settings. Try again.",
       "hub": "Hub",
-      "nameRequired": "Enter a name for this hub to continue."
+      "nameRequired": "Enter a name for this hub to continue.",
+      "timezoneFallback": "We couldn't use {zone}, so the hub is set to UTC. You can change it in Settings."
     },
     "connection": {
       "defaultName": "My board",

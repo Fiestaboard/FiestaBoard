@@ -1573,7 +1573,8 @@
       "start": "Başlayın",
       "saveFailed": "Hub ayarları kaydedilemedi. Tekrar deneyin.",
       "hub": "Hub",
-      "nameRequired": "Devam etmek için bu hub'a bir ad girin."
+      "nameRequired": "Devam etmek için bu hub'a bir ad girin.",
+      "timezoneFallback": "{zone} kullanılamadı, bu yüzden hub UTC olarak ayarlandı. Bunu Ayarlar'dan değiştirebilirsiniz."
     },
     "connection": {
       "defaultName": "Panom",

@@ -167,6 +167,9 @@ export function getTimezoneOffsetString(timezone: string): string {
   try {
     const now = new Date();
     const offsetMs = getDateFnsTimezoneOffset(timezone, now);
+    // date-fns-tz answers NaN, rather than throwing, for a name that is not a
+    // zone; never let that reach a label as "UTC-NaN:NaN".
+    if (!Number.isFinite(offsetMs)) return "UTC";
     const offsetMinutes = offsetMs / (1000 * 60);
     const hours = Math.floor(Math.abs(offsetMinutes) / 60);
     const minutes = Math.abs(offsetMinutes) % 60;
@@ -182,7 +185,13 @@ export function getTimezoneOffsetString(timezone: string): string {
 }
 
 /**
- * All IANA timezones with their current UTC offsets
+ * The curated IANA zones the pickers offer, with their current UTC offsets.
+ *
+ * Every entry must be a real IANA zone: the hub refuses anything zoneinfo
+ * cannot load. City names that are not zones (Munich, Milan, Barcelona,
+ * Frankfurt, Rio de Janeiro, Mumbai, Delhi) were listed here once; they are
+ * served by Europe/Berlin, Europe/Rome, Europe/Madrid, America/Sao_Paulo and
+ * Asia/Kolkata.
  */
 export const ALL_TIMEZONES = [
   // UTC
@@ -212,7 +221,6 @@ export const ALL_TIMEZONES = [
   "America/Santiago",
   "America/Buenos_Aires",
   "America/Sao_Paulo",
-  "America/Rio_de_Janeiro",
   "America/Caracas",
   "America/La_Paz",
   "America/Guyana",
@@ -225,12 +233,8 @@ export const ALL_TIMEZONES = [
   "Europe/Lisbon",
   "Europe/Paris",
   "Europe/Madrid",
-  "Europe/Barcelona",
   "Europe/Berlin",
-  "Europe/Frankfurt",
-  "Europe/Munich",
   "Europe/Rome",
-  "Europe/Milan",
   "Europe/Vienna",
   "Europe/Zurich",
   "Europe/Amsterdam",
@@ -259,8 +263,6 @@ export const ALL_TIMEZONES = [
   "Asia/Karachi",
   "Asia/Tashkent",
   "Asia/Kolkata",
-  "Asia/Mumbai",
-  "Asia/Delhi",
   "Asia/Colombo",
   "Asia/Kathmandu",
   "Asia/Dhaka",

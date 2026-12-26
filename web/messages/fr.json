@@ -1573,7 +1573,8 @@
       "start": "Commencer",
       "saveFailed": "Impossible d’enregistrer les paramètres du hub. Réessayez.",
       "hub": "Hub",
-      "nameRequired": "Saisissez un nom pour ce hub pour continuer."
+      "nameRequired": "Saisissez un nom pour ce hub pour continuer.",
+      "timezoneFallback": "Impossible d’utiliser {zone} : le hub est donc réglé sur UTC. Vous pouvez le modifier dans les Paramètres."
     },
     "connection": {
       "defaultName": "Mon tableau",
