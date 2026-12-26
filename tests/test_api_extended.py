@@ -1400,16 +1400,16 @@ class TestScheduleEndpoints:
         response = client.get("/schedules/nonexistent")
         assert response.status_code == 404
 
-    def test_update_schedule(self, client, mock_schedule_service):
+    def test_update_schedule(self, client, mock_schedule_service, mock_page_service):
         response = client.put("/schedules/sched1", json={"page_id": "page2"})
         assert response.status_code == 200
 
-    def test_update_schedule_not_found(self, client, mock_schedule_service):
+    def test_update_schedule_not_found(self, client, mock_schedule_service, mock_page_service):
         mock_schedule_service.update_schedule.return_value = None
         response = client.put("/schedules/nonexistent", json={"page_id": "page2"})
         assert response.status_code == 404
 
-    def test_update_schedule_value_error(self, client, mock_schedule_service):
+    def test_update_schedule_value_error(self, client, mock_schedule_service, mock_page_service):
         mock_schedule_service.update_schedule.side_effect = ValueError("Invalid")
         response = client.put("/schedules/sched1", json={"page_id": "bad"})
         assert response.status_code == 400
