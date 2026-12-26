@@ -62,6 +62,7 @@ import { useRouter, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import type { AuthStatusResponse } from "@/lib/api";
 import { apiUrl, appUrl } from "@/lib/base-path";
+import { useDocumentTitle } from "@/lib/document-title";
 import { hubLineStatus } from "@/lib/hub-identity";
 import { browserHostname } from "@/lib/network-hint";
 import { safeRedirect } from "@/lib/safe-redirect";
@@ -108,6 +109,9 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const redirectTo = safeRedirect(searchParams.get("redirect"));
   const t = useTranslations("login");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: tMeta("signIn") }));
   const tCommon = useTranslations("common");
   const tReset = useTranslations("passwordReset");
 

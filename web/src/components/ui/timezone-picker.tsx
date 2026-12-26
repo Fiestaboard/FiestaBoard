@@ -60,7 +60,9 @@ export function TimezonePicker({ value, onChange, className, disabled, onValidat
         timezones={ZONES}
         limit={VISIBLE_MATCHES}
         disabled={disabled}
-        aria-label={t("ariaLabel")}
+        // With an id the caller has a visible <Label htmlFor>, and that label
+        // must name the field: an aria-label would override it (2.5.3).
+        aria-label={id ? undefined : t("ariaLabel")}
         labels={{ placeholder: t("placeholder"), list: t("optionsAriaLabel") }}
         className={cn(!isValid && value && "border-destructive")}
       />

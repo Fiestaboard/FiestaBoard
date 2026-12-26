@@ -20,6 +20,7 @@ import { useTranslations } from "@/i18n/translations";
 import { authApi } from "@/lib/api/auth";
 import { type DeviceInspection, SessionApiError, sessionsApi } from "@/lib/api/sessions";
 import { getBasePath } from "@/lib/base-path";
+import { useDocumentTitle } from "@/lib/document-title";
 
 const normalizeCode = (value: string) => value.toUpperCase().replace(/[\s-]/g, "");
 const BACKDROP_PHRASES = ["WELCOME", "GOOD MORNING", "72 AND CLEAR", "LETS GET STARTED", "HELLO WORLD"];
@@ -27,6 +28,9 @@ type Result = "approved" | "denied" | "expired" | "unavailable";
 
 export default function Activate() {
   const t = useTranslations("deviceSignIn");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: t("title") }));
   const router = useRouter();
   const params = useSearchParams();
   const scannedCode = params.get("user_code") ?? "";

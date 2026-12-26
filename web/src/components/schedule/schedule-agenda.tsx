@@ -1,4 +1,4 @@
-import { AgendaRow, Box, ListItem, ListRowGroup, Stack, Text } from "@fiestaboard/ui";
+import { AgendaRow, Box, Heading, ListItem, ListRowGroup, Stack, Text } from "@fiestaboard/ui";
 import { addDays, isSameDay, startOfDay, startOfWeek } from "date-fns";
 
 import { useLocale, useTranslations } from "@/i18n/translations";
@@ -122,9 +122,11 @@ export function ScheduleAgenda({
   return (
     <Stack gap="2">
       {showDate && (
-        <Text size="xs" tone="muted" className="font-mono uppercase">
+        // Each day is a heading under the Schedule h1, so its rows belong to
+        // it and the days can be reached as headings (1.3.1).
+        <Heading level={2} className="font-mono text-xs font-normal uppercase tracking-normal text-muted-foreground">
           {date.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}
-        </Text>
+        </Heading>
       )}
       {events.length || dayGaps.length || silenceSchedule?.enabled ? (
         <ListRowGroup>

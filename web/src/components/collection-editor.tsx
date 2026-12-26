@@ -34,6 +34,7 @@ import { useViewTransition } from "@/hooks/use-view-transition";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { Collection, CollectionCreate, CollectionUpdate } from "@/lib/api";
 import { api } from "@/lib/api";
+import { focusNextPageHeading } from "@/lib/focus-page-heading";
 
 export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const t = useTranslations("collections");
@@ -118,6 +119,8 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       leavingAfterSave.current = true;
       refresh();
       toast.success(t(collectionId ? "toastUpdated" : "toastCreated"));
+      // The form (and its focused Save) unmounts; land on the library's h1 (2.4.3).
+      focusNextPageHeading();
       push("/collections");
     },
     onError: (cause: Error) => {
@@ -131,6 +134,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       leavingAfterSave.current = true;
       refresh();
       toast.success(t("toastDeleted"));
+      focusNextPageHeading();
       push("/collections");
     },
     onError: (cause: Error) => {
@@ -190,7 +194,6 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
               setError(null);
               await save.mutateAsync(value);
             }}
-            onCancel={() => push("/collections")}
             onDelete={
               collection
                 ? () => {

@@ -58,7 +58,9 @@
     "appTitle": "Panel FiestaBoard",
     "appDescription": "Centrum sterowania wyświetlaczem split-flap",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Nowa strona"
+    "newPage": "Nowa strona",
+    "signIn": "Logowanie",
+    "setup": "Konfiguracja"
   },
   "navigation": {
     "home": "Strona główna",
@@ -986,6 +988,7 @@
     "authorColumn": "Autor",
     "addedColumn": "Dodano",
     "noInstalledMatch": "Żadna zainstalowana wtyczka nie pasuje do „{query}\"",
+    "installedSearchCount": "{count, plural, =0 {Brak pasujących zainstalowanych integracji} one {# pasująca zainstalowana integracja} few {# pasujące zainstalowane integracje} many {# pasujących zainstalowanych integracji} other {# pasującej zainstalowanej integracji}}",
     "noPluginsInstalled": "Nie zainstalowano jeszcze żadnych wtyczek",
     "headToMarketplace": "Przejdź do zakładki Marketplace, aby odkryć i zainstalować wtyczki.",
     "browseMarketplace": "Przeglądaj Marketplace",

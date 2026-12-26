@@ -4,6 +4,7 @@ import { CircleHelp, Home as HomeIcon, Search } from "lucide-react";
 import Link from "@/components/smart-link";
 import { useRailBreakpoint } from "@/hooks/use-below-rail";
 import { useTranslations } from "@/i18n/translations";
+import { useDocumentTitle } from "@/lib/document-title";
 import { HELP_DOCS_URL } from "@/lib/nav-items";
 
 /**
@@ -14,6 +15,9 @@ import { HELP_DOCS_URL } from "@/lib/nav-items";
  */
 export default function NotFound() {
   const t = useTranslations("notFound");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: t("title") }));
   const railBreakpoint = useRailBreakpoint();
   const where = typeof window === "undefined" ? "" : `${window.location.host}${window.location.pathname}`;
   return (
