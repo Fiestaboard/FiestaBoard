@@ -60,7 +60,7 @@ test.describe("Page creator board-size switching", () => {
     await expect
       .poll(
         async () => {
-          const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+          const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
           const data = await res.json();
           const saved = (data.pages ?? []).find((p: { name: string }) => p.name === name);
           return saved?.device_type ?? null;

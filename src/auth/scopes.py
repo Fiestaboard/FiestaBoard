@@ -105,13 +105,11 @@ CONTROL_RULES = (
         # H21s: step up (re-enter the password) for tier-2 actions, read or end it.
         ("GET,POST,DELETE", "/auth/device/elevate"),
         # Home: what each display shows, and its state.
-        ("GET", "/status"),
         ("GET", "/version"),
         ("GET", "/silence-status"),
         ("GET", "/board/current-message"),
         ("DELETE", "/board/external-frame"),
         ("GET", "/displays"),
-        ("GET", "/displays/{}"),
         ("GET,POST,DELETE", "/settings/temporary-override"),
         ("GET", "/settings/temporary-overrides"),
         ("POST", "/settings/temporary-override/undo"),
@@ -138,15 +136,13 @@ CONTROL_RULES = (
         ("GET", "/triggers/active"),
         ("POST", "/triggers/{}/dismiss"),
         # Compose and pages.
-        ("GET,POST", "/pages"),
-        ("GET,PUT,DELETE", "/pages/{}"),
         ("POST", "/pages/{}/preview"),
         ("POST", "/pages/{}/send"),
         ("GET", "/pages/{}/share"),
         ("POST", "/pages/preview/batch"),
         ("GET", "/pages/current-display"),
         # H9a: drafts, saved versions and restore. Page-content writes the phone
-        # already has through PUT /pages/{}; restore writes the draft, never the page.
+        # already has through PUT /v1/pages/{}; restore writes the draft, never the page.
         ("GET", "/pages/drafts"),
         ("GET,PUT,DELETE", "/pages/{}/draft"),
         ("POST", "/pages/{}/draft/publish"),
@@ -155,24 +151,18 @@ CONTROL_RULES = (
         ("POST", "/pages/{}/revisions/{}/restore"),
         # H9b: what happened when the page was sent. Read-only.
         ("GET", "/pages/{}/sends"),
-        # H9c: copy a page for another display (a page create, as POST /pages), and the tag facet.
+        # H9c: copy a page for another display (a page create, as POST /v1/pages), and the tag facet.
         ("POST", "/pages/{}/duplicate"),
         ("GET", "/pages/tags"),
         # Shape collision with POST /pages/{}/preview, listed on purpose: it decodes a
         # share string and saves nothing. POST /pages/import (which saves) stays denied.
         ("POST", "/pages/import/preview"),
-        ("GET,POST", "/collections"),
-        ("GET,PUT,DELETE", "/collections/{}"),
         # H8: the rule tester's dry run. Read-only; stores nothing.
         ("POST", "/collections/{}/dry-run"),
         ("POST", "/templates/render"),
         ("POST", "/templates/render/live"),
         ("POST", "/templates/validate"),
-        ("GET", "/templates/variables"),
-        ("GET", "/templates/formula-functions"),
         # Schedule.
-        ("GET,POST", "/schedules"),
-        ("GET,PUT,DELETE", "/schedules/{}"),
         ("GET", "/schedules/active/page"),
         ("GET,PUT", "/schedules/default-page"),
         ("GET,PUT", "/schedules/enabled"),
@@ -182,17 +172,10 @@ CONTROL_RULES = (
         ("GET", "/plugins"),
         ("GET", "/plugins/errors"),
         ("GET", "/plugins/updates"),
-        ("GET", "/plugins/variables/all"),
-        # Shape collision with GET /plugins/{}, listed on purpose: the read-only
-        # marketplace listing. Installing from it stays denied.
+        # The read-only marketplace listing. Installing from it stays denied.
         ("GET", "/plugins/registry"),
-        ("GET", "/plugins/{}"),
         ("GET", "/plugins/{}/manifest"),
         ("GET", "/plugins/{}/variables"),
-        ("GET", "/plugins/{}/data"),
-        ("PUT", "/plugins/{}/config"),
-        ("POST", "/plugins/{}/enable"),
-        ("POST", "/plugins/{}/disable"),
         ("GET,POST", "/plugins/{}/instances"),
         ("DELETE", "/plugins/{}/instances/{}"),
         ("POST", "/plugins/{}/options/{}"),
@@ -203,17 +186,6 @@ CONTROL_RULES = (
         ("GET,DELETE", "/oauth/connections/{}"),
         ("POST", "/oauth/connections/{}/authorize"),
         ("POST", "/oauth/connections/{}/complete"),
-        # Settings-form helpers that bundled plugins' schemas call.
-        ("GET", "/muni/stops"),
-        ("GET", "/muni/stops/nearby"),
-        ("GET", "/muni/stops/search"),
-        ("GET", "/baywheels/stations"),
-        ("GET", "/baywheels/stations/nearby"),
-        ("GET", "/baywheels/stations/search"),
-        ("GET", "/stocks/search"),
-        ("POST", "/stocks/validate"),
-        ("POST", "/traffic/routes/geocode"),
-        ("POST", "/traffic/routes/validate"),
         # Displays and their outputs: run device actions, not install outputs.
         ("GET", "/outputs"),
         ("GET", "/outputs/available"),

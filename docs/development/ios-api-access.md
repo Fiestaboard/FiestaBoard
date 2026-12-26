@@ -18,7 +18,8 @@ saving when the client explicitly opts in and verifies its support conditions.
 expose a nonempty opaque `revision` and exactly
 `"edit_protocol": "page-revision-v1"` on each stored page. Successful updates
 return `{"page": <stored page>, "incompatible_references": [...]}`. The legacy
-`/pages` routes expose the same model and use the same service and storage.
+`/pages` routes were removed in FiestaBoard 11 and answer `410 Gone` with a
+`successor-version` link to their `/v1/pages` replacement.
 
 `page-revision-v1` identifies this page editing feature contract independently
 of mutable package/build versions. Its bounded native use is a sparse update

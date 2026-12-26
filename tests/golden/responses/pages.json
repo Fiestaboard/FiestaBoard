@@ -4,7 +4,7 @@
     {
       "label": "list_pages",
       "method": "GET",
-      "path_template": "/pages",
+      "path_template": "/v1/pages",
       "status": 200,
       "shape": {
         "pages": [
@@ -81,7 +81,7 @@
     {
       "label": "create_page_ok",
       "method": "POST",
-      "path_template": "/pages",
+      "path_template": "/v1/pages",
       "status": 201,
       "shape": {
         "canvases": "null",
@@ -120,7 +120,7 @@
     {
       "label": "create_page_invalid",
       "method": "POST",
-      "path_template": "/pages",
+      "path_template": "/v1/pages",
       "status": 422,
       "shape": {
         "detail": [
@@ -141,7 +141,7 @@
     {
       "label": "get_page_ok",
       "method": "GET",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 200,
       "shape": {
         "canvases": "null",
@@ -180,7 +180,7 @@
     {
       "label": "get_page_missing",
       "method": "GET",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -189,7 +189,7 @@
     {
       "label": "update_page_ok",
       "method": "PUT",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 200,
       "shape": {
         "incompatible_references": [],
@@ -231,7 +231,7 @@
     {
       "label": "update_page_missing",
       "method": "PUT",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -240,7 +240,7 @@
     {
       "label": "delete_page_ok",
       "method": "DELETE",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 200,
       "shape": {
         "active_page_updated": "bool",
@@ -254,7 +254,7 @@
     {
       "label": "delete_page_missing",
       "method": "DELETE",
-      "path_template": "/pages/{page_id}",
+      "path_template": "/v1/pages/{page_id}",
       "status": 404,
       "shape": {
         "detail": "str"

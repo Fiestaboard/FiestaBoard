@@ -161,11 +161,11 @@ def client(_isolated_data_dir):
 
 def test_validate_route_evaluates_a_candidate(client):
     page = client.post(
-        "/pages",
+        "/v1/pages",
         json={"name": "P", "type": "template", "device_type": "flagship", "template": ["A", "", "", "", "", ""]},
     ).json()["id"]
     saved = client.post(
-        "/schedules", json={"page_id": page, "start_time": "09:00", "end_time": "12:00", "day_pattern": "weekdays"}
+        "/v1/schedules", json={"page_id": page, "start_time": "09:00", "end_time": "12:00", "day_pattern": "weekdays"}
     ).json()
 
     response = client.post(
@@ -181,7 +181,7 @@ def test_validate_route_evaluates_a_candidate(client):
     assert overlap["winner_id"] == CANDIDATE_ID
     assert overlap["days"] == WEEKDAYS
     assert (overlap["start_time"], overlap["end_time"]) == ("10:00", "11:00")
-    assert len(client.get("/schedules").json()["schedules"]) == 1
+    assert len(client.get("/v1/schedules").json()["schedules"]) == 1
 
 
 def test_validate_route_rejects_an_incomplete_candidate(client):

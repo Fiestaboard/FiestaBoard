@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.pages.service import get_page_service
 from src.pages.storage import PageRevisionConflict
@@ -30,7 +29,6 @@ from .models import (
     CollectionDryRunRequest,
     CollectionDryRunResponse,
     CollectionListResponse,
-    CollectionResponse,
     CollectionUpdate,
 )
 from .service import get_collection_service
@@ -87,11 +85,7 @@ def _validate_collection_payload(
             )
 
 
-@router.get(
-    "/collections",
-    response_model=CollectionListResponse,
-    dependencies=[superseded_by_v1("GET /collections")],
-)
+# Behind GET /v1/collections; the old route answers 410 (src/api_retired.py).
 async def list_collections():
     """List all collections."""
     collection_service = get_collection_service()
@@ -99,13 +93,7 @@ async def list_collections():
     return CollectionListResponse(collections=collections, total=len(collections))
 
 
-@router.post(
-    "/collections",
-    response_model=CollectionResponse,
-    status_code=201,
-    responses=errors(400),
-    dependencies=[superseded_by_v1("POST /collections")],
-)
+# Behind POST /v1/collections; the old route answers 410 (src/api_retired.py).
 async def create_collection(data: CollectionCreate):
     """Create a new collection."""
     collection_service = get_collection_service()
@@ -119,12 +107,7 @@ async def create_collection(data: CollectionCreate):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.get(
-    "/collections/{collection_id}",
-    response_model=CollectionResponse,
-    responses=errors(404),
-    dependencies=[superseded_by_v1("GET /collections/{collection_id}")],
-)
+# Behind GET /v1/collections/{collection_id}; the old route answers 410 (src/api_retired.py).
 async def get_collection(collection_id: str):
     """Get a collection by ID."""
     collection_service = get_collection_service()
@@ -188,12 +171,7 @@ async def dry_run_collection(collection_id: str, request: CollectionDryRunReques
     )
 
 
-@router.put(
-    "/collections/{collection_id}",
-    response_model=CollectionResponse,
-    responses=errors(400, 404, 412),
-    dependencies=[superseded_by_v1("PUT /collections/{collection_id}")],
-)
+# Behind PUT /v1/collections/{collection_id}; the old route answers 410 (src/api_retired.py).
 async def update_collection(collection_id: str, data: CollectionUpdate):
     """Update an existing collection."""
     collection_service = get_collection_service()
@@ -212,12 +190,7 @@ async def update_collection(collection_id: str, data: CollectionUpdate):
     return collection
 
 
-@router.delete(
-    "/collections/{collection_id}",
-    response_model=CollectionDeleteResponse,
-    responses=errors(404, 409, 412),
-    dependencies=[superseded_by_v1("DELETE /collections/{collection_id}")],
-)
+# Behind DELETE /v1/collections/{collection_id}; the old route answers 410 (src/api_retired.py).
 async def delete_collection(collection_id: str, expected_revision: str | None = None):
     """Delete a collection."""
     collection_service = get_collection_service()

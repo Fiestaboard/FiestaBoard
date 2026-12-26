@@ -20,7 +20,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.board_guards import _board_is_paused, silence_verdict
 from src.board_send_executor import run_board_send
@@ -36,8 +35,6 @@ from .models import (
     DisplayRawBatchEntry,
     DisplayRawBatchRequest,
     DisplayRawBatchResponse,
-    DisplayRawResponse,
-    DisplayResponse,
     DisplaySendResponse,
 )
 from .service import get_display_service
@@ -64,93 +61,6 @@ async def list_displays():
         displays=[DisplayEntry(**entry) for entry in displays],
         total=len(displays),
         available_count=sum(1 for d in displays if d["available"]),
-    )
-
-
-@router.get(
-    "/displays/{display_type}",
-    response_model=DisplayResponse,
-    responses=errors(400, 503),
-    dependencies=[superseded_by_v1("GET /displays/{display_type}")],
-)
-async def get_display(display_type: str):
-    """
-    Get formatted output for a specific display type.
-
-    Args:
-        display_type: One of: weather, datetime, weather_datetime,
-                      home_assistant, star_trek, guest_wifi
-
-    Returns:
-        Formatted message text ready for display on board.
-    """
-    display_service = get_display_service()
-    # Plugin data fetch — never on the event loop.
-    result = await asyncio.to_thread(display_service.get_display, display_type)
-
-    # Check for invalid display type (will have error message about valid types)
-    if not result.available and result.error and "Unknown display type" in result.error:
-        raise HTTPException(status_code=400, detail=result.error)
-
-    if not result.available and result.error:
-        raise HTTPException(status_code=503, detail=result.error)
-
-    lines = result.formatted.split("\n") if result.formatted else []
-    return DisplayResponse(
-        display_type=result.display_type,
-        message=result.formatted,
-        lines=lines,
-        line_count=len(lines),
-        available=result.available,
-    )
-
-
-# One of the four endpoints that answer "what does this source hold", found by
-# the 2026-09 audit. It is the raw half of the fetch GET /displays/{type}
-# serves formatted, and GET /v1/plugins/{plugin_id}/data serves both halves
-# together, so the two legacy reads name the same successor. Until #1911 this
-# route stamped its own Deprecation/Link pair — no Sunset, and a successor
-# without the /api prefix — so it was the one deprecated route not on the
-# shared clock. It now rides SUPERSEDED_BY_V1 with the rest of the cohort.
-#
-# The endpoint keeps answering exactly as before, including its 503 for an
-# unknown display type where GET /displays/{type} 400s and v1 404s: a
-# deprecated route keeps its historical status codes until it is removed
-# (API_CONVENTIONS.md, "Deprecation, never deletion"). Deletion is gated on
-# the Sunset date and tracked by #1941 — do not delete it here.
-@router.get(
-    "/displays/{display_type}/raw",
-    response_model=DisplayRawResponse,
-    responses=errors(503),
-    deprecated=True,
-    dependencies=[superseded_by_v1("GET /displays/{display_type}/raw")],
-)
-async def get_display_raw(display_type: str):
-    """
-    Deprecated: Use GET /v1/plugins/{plugin_id}/data instead.
-
-    Get raw data from a display source (before formatting).
-
-    This is useful for debugging or building custom displays.
-
-    Args:
-        display_type: Plugin ID (e.g., weather, datetime, stocks)
-
-    Returns:
-        Raw data dictionary from the source.
-    """
-    display_service = get_display_service()
-    # Plugin data fetch — never on the event loop.
-    result = await asyncio.to_thread(display_service.get_display, display_type)
-
-    if not result.available and result.error:
-        raise HTTPException(status_code=503, detail=result.error)
-
-    return DisplayRawResponse(
-        display_type=result.display_type,
-        data=result.raw,
-        available=result.available,
-        error=result.error,
     )
 
 

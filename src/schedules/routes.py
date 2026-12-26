@@ -32,7 +32,6 @@ from datetime import datetime
 
 from fastapi import APIRouter, HTTPException
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.board_guards import _require_board
 from src.collections.models import is_collection_id
@@ -53,11 +52,9 @@ from .models import (
     ScheduleEnabledResponse,
     ScheduleEnabledUpdate,
     ScheduleListResponse,
-    ScheduleResponse,
     ScheduleUpdate,
     ScheduleValidateRequest,
     ScheduleValidationResult,
-    ScheduleWriteResponse,
 )
 from .service import PageRevisionConflict, get_schedule_service
 
@@ -140,11 +137,7 @@ def _with_compat_warnings(response: dict, schedule) -> dict:
     return response
 
 
-@router.get(
-    "/schedules",
-    response_model=ScheduleListResponse,
-    dependencies=[superseded_by_v1("GET /schedules")],
-)
+# Behind GET /v1/schedules; the old route answers 410 (src/api_retired.py).
 async def list_schedules(board_id: str | None = None):
     """List schedule entries, optionally for one board (query: board_id=).
 
@@ -174,13 +167,7 @@ async def list_schedules(board_id: str | None = None):
     )
 
 
-@router.post(
-    "/schedules",
-    response_model=ScheduleWriteResponse,
-    status_code=201,
-    responses=errors(400, 404),
-    dependencies=[superseded_by_v1("POST /schedules")],
-)
+# Behind POST /v1/schedules; the old route answers 410 (src/api_retired.py).
 async def create_schedule(schedule_data: ScheduleCreate):
     """Create a new schedule entry."""
     _validate_board(schedule_data.board_id)
@@ -193,10 +180,6 @@ async def create_schedule(schedule_data: ScheduleCreate):
         raise HTTPException(status_code=400, detail=str(e)) from e
     response = _enrich_schedule_with_sun_times(schedule.model_dump())
     return _with_compat_warnings(response, schedule)
-
-
-# Specific routes must come BEFORE parameterized routes
-# to avoid /schedules/{schedule_id} matching everything
 
 
 @router.get("/schedules/active/page", response_model=ActiveScheduleResponse, responses=errors(422))
@@ -337,15 +320,7 @@ async def set_schedule_settings(request: ScheduleBehaviorUpdate):
     return ScheduleBehaviorResponse(defer_on_reenable=schedule.defer_on_reenable)
 
 
-# Parameterized routes come LAST to avoid matching specific paths
-
-
-@router.get(
-    "/schedules/{schedule_id}",
-    response_model=ScheduleResponse,
-    responses=errors(404),
-    dependencies=[superseded_by_v1("GET /schedules/{schedule_id}")],
-)
+# Behind GET /v1/schedules/{schedule_id}; the old route answers 410 (src/api_retired.py).
 async def get_schedule(schedule_id: str):
     """Get a schedule entry by ID."""
     schedule_service = get_schedule_service()
@@ -357,12 +332,7 @@ async def get_schedule(schedule_id: str):
     return _enrich_schedule_with_sun_times(schedule.model_dump())
 
 
-@router.put(
-    "/schedules/{schedule_id}",
-    response_model=ScheduleWriteResponse,
-    responses=errors(400, 404, 412),
-    dependencies=[superseded_by_v1("PUT /schedules/{schedule_id}")],
-)
+# Behind PUT /v1/schedules/{schedule_id}; the old route answers 410 (src/api_retired.py).
 async def update_schedule(schedule_id: str, schedule_data: ScheduleUpdate):
     """Update an existing schedule entry."""
     _validate_board(schedule_data.board_id)
@@ -381,12 +351,7 @@ async def update_schedule(schedule_id: str, schedule_data: ScheduleUpdate):
     return _with_compat_warnings(response, schedule)
 
 
-@router.delete(
-    "/schedules/{schedule_id}",
-    response_model=ScheduleDeleteResponse,
-    responses=errors(404, 412),
-    dependencies=[superseded_by_v1("DELETE /schedules/{schedule_id}")],
-)
+# Behind DELETE /v1/schedules/{schedule_id}; the old route answers 410 (src/api_retired.py).
 async def delete_schedule(schedule_id: str, expected_revision: str | None = None):
     """Delete a schedule entry."""
     schedule_service = get_schedule_service()

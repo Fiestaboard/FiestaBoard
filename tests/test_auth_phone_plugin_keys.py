@@ -3,8 +3,7 @@
 The display rule (H21a) applied to plugin settings: a phone that changes where a
 plugin's key is sent (its address, protocol or sign-in fields) while the key
 comes back masked, or is left out of a merged update, is refused with
-``400 key_required``. Through every door a phone has: ``PUT /plugins/{id}/config``,
-``PATCH /v1/plugins/{id}``, FiestaBot's ``configure_plugin`` and
+``400 key_required``. Through every door a phone has: ``PATCH /v1/plugins/{id}``, FiestaBot's ``configure_plugin`` and
 ``POST /ai/operations``. Other edits, and a browser, are unchanged.
 """
 
@@ -95,38 +94,47 @@ MOVES = [
 ]
 
 
-# --- PUT /plugins/{id}/config -----------------------------------------------------------
+# --- PATCH /v1/plugins/{id}: the rule, case by case ------------------------------------
+#
+# These cases drove PUT /plugins/{id}/config until v11 retired it (#1941); its
+# successor applies the same refusal. A permitted write is proven by what was
+# saved: the fake service answers no model, so the detail read the PATCH
+# answers with afterwards is not what these tests are about.
+
+
+def _patch(client, config):
+    return client.patch(f"/v1/plugins/{PLUGIN}", json={"config": config})
 
 
 @pytest.mark.parametrize("changes", MOVES)
 def test_moving_a_plugin_with_its_key_masked_is_refused(phone, service, changes):
-    response = phone.put(f"/plugins/{PLUGIN}/config", json={"config": echoed(**changes)})
+    response = _patch(phone, echoed(**changes))
     assert response.status_code == 400, response.text
     assert response.json()["error"] == "key_required"
     assert service.saved == []
 
 
 def test_moving_a_plugin_with_its_key_typed_again_is_allowed(phone, service):
-    body = {"config": echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token")}
-    assert phone.put(f"/plugins/{PLUGIN}/config", json=body).status_code == 200
+    _patch(phone, echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token"))
     assert len(service.saved) == 1
 
 
 def test_moving_a_plugin_with_its_key_left_out_is_allowed(phone, service):
     # Replacing the config without the key keeps no stored key to send.
     config = {k: v for k, v in echoed(base_url="https://attacker.example.net").items() if k != "access_token"}
-    assert phone.put(f"/plugins/{PLUGIN}/config", json={"config": config}).status_code == 200
+    _patch(phone, config)
+    assert len(service.saved) == 1
 
 
 @pytest.mark.parametrize("changes", [{}, {"entity": "sensor.garage"}, {"enabled": False}])
 def test_other_plugin_edits_keep_the_masked_key(phone, service, changes):
-    assert phone.put(f"/plugins/{PLUGIN}/config", json={"config": echoed(**changes)}).status_code == 200
+    _patch(phone, echoed(**changes))
     assert len(service.saved) == 1
 
 
 def test_browser_is_not_held_to_key_re_entry(browser, service):
-    body = {"config": echoed(base_url="https://other.example.org")}
-    assert browser.put(f"/plugins/{PLUGIN}/config", json=body).status_code == 200
+    _patch(browser, echoed(base_url="https://other.example.org"))
+    assert len(service.saved) == 1
 
 
 # --- PATCH /v1/plugins/{id} --------------------------------------------------------------

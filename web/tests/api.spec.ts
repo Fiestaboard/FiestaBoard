@@ -105,7 +105,7 @@ test.describe("API – Settings", () => {
 
 test.describe("API – Pages", () => {
   test("can list pages", async () => {
-    const res = await fetch(`${API()}/pages`);
+    const res = await fetch(`${API()}/v1/pages`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data).toHaveProperty("pages");
@@ -115,7 +115,7 @@ test.describe("API – Pages", () => {
 
   test("can create and delete a page", async () => {
     // Create
-    const createRes = await fetch(`${API()}/pages`, {
+    const createRes = await fetch(`${API()}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -132,7 +132,7 @@ test.describe("API – Pages", () => {
     expect(pageId).toBeTruthy();
 
     // Delete
-    const deleteRes = await fetch(`${API()}/pages/${pageId}`, {
+    const deleteRes = await fetch(`${API()}/v1/pages/${pageId}`, {
       method: "DELETE",
     });
     expect(deleteRes.ok).toBe(true);
@@ -148,7 +148,7 @@ test.describe("API – Pages", () => {
 
 test.describe("API – Schedules", () => {
   test("can list schedules", async () => {
-    const res = await fetch(`${API()}/schedules`);
+    const res = await fetch(`${API()}/v1/schedules`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data).toHaveProperty("schedules");
@@ -161,7 +161,7 @@ test.describe("API – Schedules", () => {
     // flagship, and since #1245 the backend rejects size-incompatible
     // schedule pages — so pick a FLAGSHIP page (pages[0] may be a
     // note/note-array page left behind by another spec).
-    const pagesRes = await fetch(`${API()}/pages`);
+    const pagesRes = await fetch(`${API()}/v1/pages`);
     const pagesData = await pagesRes.json();
     let pageId: string;
 
@@ -172,7 +172,7 @@ test.describe("API – Schedules", () => {
       pageId = flagshipPage.id;
     } else {
       // Create a temporary page
-      const createPageRes = await fetch(`${API()}/pages`, {
+      const createPageRes = await fetch(`${API()}/v1/pages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -186,7 +186,7 @@ test.describe("API – Schedules", () => {
     }
 
     // Create a schedule
-    const createRes = await fetch(`${API()}/schedules`, {
+    const createRes = await fetch(`${API()}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -202,7 +202,7 @@ test.describe("API – Schedules", () => {
     expect(scheduleId).toBeTruthy();
 
     // Delete the schedule
-    const deleteRes = await fetch(`${API()}/schedules/${scheduleId}`, {
+    const deleteRes = await fetch(`${API()}/v1/schedules/${scheduleId}`, {
       method: "DELETE",
     });
     expect(deleteRes.ok).toBe(true);
@@ -239,7 +239,8 @@ test.describe("API – Plugins", () => {
 
 test.describe("API – Templates", () => {
   test("returns template variables", async () => {
-    const res = await fetch(`${API()}/templates/variables`);
+    // GET /v1/variables replaced GET /templates/variables (retired in v11).
+    const res = await fetch(`${API()}/v1/variables`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data).toHaveProperty("variables");
@@ -344,86 +345,82 @@ test.describe("API – Debug", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Deprecation notices on the internal surface
+// Retired routes on the internal surface
 // ---------------------------------------------------------------------------
 
-// These specs are, deliberately, the internal surface's contract tests — the
-// web client itself moved onto /v1 wherever /v1 supersedes (#1934). A test
-// caller does not save an endpoint from deprecation, but it does have to know
-// what the endpoint now says: 25 of these paths carry RFC 9745 `Deprecation`,
-// RFC 8594 `Sunset` and an RFC 8288 `successor-version` link on every
-// successful response (#1941).
+// FiestaBoard 11 retired the 26 internal endpoints /v1 supersedes (#1941) and
+// the eleven plugin-specific helper routes (#1915), on their announced sunset
+// of 2026-12-01. Each one now answers 410 Gone with a JSON body naming its
+// replacement and an RFC 8288 `successor-version` link.
 //
-// This is the only layer that proves the headers survive nginx. The Python
+// This is the only layer that proves that answer survives nginx. The Python
 // suite exercises the ASGI app directly; nginx is what a real caller talks to,
-// and a proxy that dropped these would make the whole notice invisible.
+// and a proxy that dropped the Link header would leave a caller with a bare
+// 410 and no way forward.
 
-const SUNSET = "Tue, 01 Dec 2026 00:00:00 GMT";
-
-/** The v1 operation each of these announces as its replacement. */
-const SUPERSEDED: Array<[string, string]> = [
-  ["/pages", "/api/v1/pages"],
-  ["/collections", "/api/v1/collections"],
-  ["/schedules", "/api/v1/schedules"],
-  ["/status", "/api/v1/status"],
-  ["/templates/variables", "/api/v1/variables"],
-  ["/templates/formula-functions", "/api/v1/functions"],
-  ["/plugins/variables/all", "/api/v1/variables"],
+/** `[method, path, successor]`: a representative sample of the retired set. */
+const RETIRED: Array<[string, string, string]> = [
+  ["GET", "/pages", "/api/v1/pages"],
+  ["POST", "/pages", "/api/v1/pages"],
+  ["DELETE", "/pages/retired-route-check", "/api/v1/pages/{page_id}"],
+  ["GET", "/collections", "/api/v1/collections"],
+  ["GET", "/schedules", "/api/v1/schedules"],
+  ["GET", "/status", "/api/v1/status"],
+  ["GET", "/templates/variables", "/api/v1/variables"],
+  ["GET", "/templates/formula-functions", "/api/v1/functions"],
+  ["GET", "/plugins/variables/all", "/api/v1/variables"],
+  ["PUT", "/plugins/date_time/config", "/api/v1/plugins/{plugin_id}"],
+  ["GET", "/stocks/search", "/api/plugins/stocks/options/{options_id}"],
 ];
 
 /**
- * Endpoints in #1934's inventory of 33 that are deliberately NOT deprecated,
- * because their v1 equivalent still drops something. Asserting the absence is
- * what stops the cohort growing by a sweep instead of by an audit.
+ * Endpoints in #1934's inventory of 33 that were deliberately NOT retired,
+ * because their v1 equivalent still drops something. Asserting they still
+ * answer is what stops the retirement growing by a sweep instead of by an
+ * audit.
  */
-const NOT_SUPERSEDED = ["/displays", "/schedules/enabled", "/schedules/default-page"];
+const KEPT = ["/displays", "/schedules/enabled", "/schedules/default-page"];
 
-test.describe("API – Deprecation notices", () => {
-  for (const [path, successor] of SUPERSEDED) {
-    test(`GET ${path} announces ${successor} on the wire`, async () => {
-      const res = await fetch(`${API()}${path}`);
-      expect(res.ok).toBe(true);
-      expect(res.headers.get("deprecation")).toBe("true");
-      expect(res.headers.get("sunset")).toBe(SUNSET);
+test.describe("API – Retired routes", () => {
+  for (const [method, path, successor] of RETIRED) {
+    test(`${method} ${path} answers 410 and names ${successor}`, async () => {
+      const res = await fetch(`${API()}${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: method === "GET" || method === "DELETE" ? undefined : "{}",
+      });
+      expect(res.status).toBe(410);
       expect(res.headers.get("link")).toBe(`<${successor}>; rel="successor-version"`);
-    });
-  }
-
-  for (const path of NOT_SUPERSEDED) {
-    test(`GET ${path} sends no deprecation notice`, async () => {
-      const res = await fetch(`${API()}${path}`);
-      expect(res.ok).toBe(true);
       expect(res.headers.get("deprecation")).toBeNull();
       expect(res.headers.get("sunset")).toBeNull();
+      const body = await res.json();
+      expect(body.successor).toBe(successor);
+      expect(body.detail).toContain(successor);
     });
   }
 
-  test("the /v1 successors do not announce their own removal", async () => {
+  test("a retired route with no replacement sends no Link", async () => {
+    const res = await fetch(`${API()}/transit/cache/status`);
+    expect(res.status).toBe(410);
+    expect(res.headers.get("link")).toBeNull();
+    const body = await res.json();
+    expect(body.successor).toBeNull();
+    expect(typeof body.detail).toBe("string");
+  });
+
+  for (const path of KEPT) {
+    test(`GET ${path} still answers`, async () => {
+      const res = await fetch(`${API()}${path}`);
+      expect(res.ok).toBe(true);
+    });
+  }
+
+  test("the /v1 successors answer normally", async () => {
     for (const successor of ["/api/v1/pages", "/api/v1/collections", "/api/v1/status"]) {
       // API() already ends in /api, so strip the duplicate prefix.
       const res = await fetch(`${API()}${successor.replace(/^\/api/, "")}`);
       expect(res.ok).toBe(true);
       expect(res.headers.get("deprecation")).toBeNull();
     }
-  });
-
-  test("a deprecated write announces its successor too", async () => {
-    const created = await fetch(`${API()}/pages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: `Deprecation Notice ${Date.now()}`,
-        type: "template",
-        template: ["HELLO"],
-      }),
-    });
-    expect(created.status).toBe(201);
-    expect(created.headers.get("deprecation")).toBe("true");
-    expect(created.headers.get("link")).toBe('</api/v1/pages>; rel="successor-version"');
-
-    const { id } = await created.json();
-    const deleted = await fetch(`${API()}/pages/${id}`, { method: "DELETE" });
-    expect(deleted.ok).toBe(true);
-    expect(deleted.headers.get("link")).toBe('</api/v1/pages/{page_id}>; rel="successor-version"');
   });
 });

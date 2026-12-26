@@ -54,6 +54,7 @@ pre-conversion recording. None was weakened.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 from types import SimpleNamespace
@@ -248,9 +249,14 @@ class _ContractRegistry:
         return list(self.config_errors)
 
     def enable_plugin(self, plugin_id: str) -> bool:
+        # Flip the flag like the real registry does: PATCH /v1/plugins/{id}
+        # answers with the detail read back after the write.
+        if self.enable_ok:
+            self.enabled[plugin_id] = True
         return self.enable_ok
 
     def disable_plugin(self, plugin_id: str) -> bool:
+        self.enabled[plugin_id] = False
         return True
 
     # -- install / update surface -------------------------------------------
@@ -399,12 +405,17 @@ class TestListPlugins:
         assert response.json()["detail"] == "Plugin system is not available."
 
 
-# ── GET /plugins/variables/all ──────────────────────────────────────────────
+# ── get_all_plugin_variables (the plugin half of GET /v1/variables) ─────────
+#
+# The route GET /plugins/variables/all is retired (#1941); its handler lives on
+# as the coroutine GET /v1/variables merges, so it is pinned directly.
 
 
 class TestAllVariables:
     def test_returns_the_registry_variables_and_max_lengths(self, client):
-        body = client.get("/plugins/variables/all").json()
+        from src.plugins import routes as plugins_routes
+
+        body = asyncio.run(plugins_routes.get_all_plugin_variables()).model_dump()
 
         assert body["variables"] == {"alpha": {"value": {"description": "A value", "example": "X"}}}
         assert body["max_lengths"] == {"alpha": {"value": 10}}
@@ -468,12 +479,12 @@ class TestUpdateStatus:
         assert body["blocked"] == {"blocked_plugin": "the incoming manifest needs a newer FiestaBoard core"}
 
 
-# ── GET /plugins/{plugin_id} ────────────────────────────────────────────────
+# ── GET /v1/plugins/{plugin_id} ─────────────────────────────────────────────
 
 
 class TestPluginDetail:
     def test_carries_the_manifest_identity_fields_by_value(self, client):
-        body = client.get("/plugins/alpha").json()
+        body = client.get("/v1/plugins/alpha").json()
 
         assert body["id"] == "alpha"
         assert body["name"] == "Alpha"
@@ -484,14 +495,14 @@ class TestPluginDetail:
         assert body["enabled"] is True
 
     def test_config_is_masked_and_the_stored_secret_never_appears(self, client):
-        body = client.get("/plugins/alpha").json()
+        body = client.get("/v1/plugins/alpha").json()
 
         assert body["config"]["api_key"] == MASK
         assert body["config"]["location"] == "New York, NY"
         assert REAL_SECRET not in json.dumps(body)
 
     def test_reports_the_demo_template_and_instance_topology(self, client):
-        body = client.get("/plugins/alpha").json()
+        body = client.get("/v1/plugins/alpha").json()
 
         assert body["has_demo"] is True
         assert body["demo_page_id"] is None
@@ -500,7 +511,7 @@ class TestPluginDetail:
         assert body["instances"] == [{"label": "work", "key": None, "enabled": False, "has_config": False}]
 
     def test_404_names_the_missing_plugin(self, client):
-        response = client.get("/plugins/missing")
+        response = client.get("/v1/plugins/missing")
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Plugin not found: missing"
@@ -522,13 +533,13 @@ class TestPluginManifest:
         assert response.json()["detail"] == "Plugin not found: missing"
 
 
-# ── PUT /plugins/{plugin_id}/config ─────────────────────────────────────────
+# ── PATCH /v1/plugins/{plugin_id} with config (was PUT /plugins/{id}/config) ─
 
 
 class TestUpdateConfig:
     def test_echoes_the_stored_config_back_masked(self, client):
-        response = client.put(
-            "/plugins/alpha/config",
+        response = client.patch(
+            "/v1/plugins/alpha",
             json={"config": {"api_key": "brand-new-key", "location": "London, UK"}},
         )
 
@@ -537,13 +548,13 @@ class TestUpdateConfig:
         assert response.json()["config"]["location"] == "London, UK"
 
     def test_a_real_new_key_reaches_the_live_plugin_and_the_store(self, client, registry, config_manager):
-        client.put("/plugins/alpha/config", json={"config": {"api_key": "brand-new-key"}})
+        client.patch("/v1/plugins/alpha", json={"config": {"api_key": "brand-new-key"}})
 
         assert registry.applied[-1]["api_key"] == "brand-new-key"
         assert config_manager.configs["alpha"]["api_key"] == "brand-new-key"
 
     def test_404_names_the_missing_plugin(self, client):
-        response = client.put("/plugins/missing/config", json={"config": {}})
+        response = client.patch("/v1/plugins/missing", json={"config": {}})
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Plugin not found: missing"
@@ -551,7 +562,7 @@ class TestUpdateConfig:
     def test_schema_validation_failures_are_reported_per_field(self, client, registry):
         registry.config_errors = ["api_key: does not match the schema"]
 
-        response = client.put("/plugins/alpha/config", json={"config": {"api_key": 5}})
+        response = client.patch("/v1/plugins/alpha", json={"config": {"api_key": 5}})
 
         assert response.status_code == 400
         assert response.json()["detail"]["errors"] == ["api_key: does not match the schema"]
@@ -613,8 +624,8 @@ class TestMaskedSecretRoundTrip:
     """A ``"***"`` posted back must resolve to the STORED secret. Always."""
 
     def test_the_sentinel_is_never_persisted_as_the_literal_mask(self, mask_client, real_config):
-        response = mask_client.put(
-            "/plugins/weather/config",
+        response = mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": MASK, "location": "Chicago, IL"}},
         )
 
@@ -623,24 +634,24 @@ class TestMaskedSecretRoundTrip:
         assert _stored(real_config, "weather")["api_key"] != MASK
 
     def test_the_sentinel_never_reaches_the_live_plugin(self, mask_client, registry):
-        mask_client.put(
-            "/plugins/weather/config",
+        mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": MASK, "location": "Chicago, IL"}},
         )
 
         assert registry.applied[-1]["api_key"] == REAL_SECRET
 
     def test_the_rest_of_the_payload_still_saves(self, mask_client, real_config):
-        mask_client.put(
-            "/plugins/weather/config",
+        mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": MASK, "location": "Chicago, IL"}},
         )
 
         assert _stored(real_config, "weather")["location"] == "Chicago, IL"
 
     def test_a_genuinely_new_secret_still_replaces_the_stored_one(self, mask_client, real_config):
-        mask_client.put(
-            "/plugins/weather/config",
+        mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": "rotated-key", "location": "Chicago, IL"}},
         )
 
@@ -659,7 +670,7 @@ class TestEnvOverrideRoundTrip:
     def test_the_detail_endpoint_serves_the_stored_config_not_the_env_value(self, mask_client, monkeypatch):
         monkeypatch.setenv("WEATHER_API_KEY", self.ENV_VALUE)
 
-        body = mask_client.get("/plugins/weather").json()
+        body = mask_client.get("/v1/plugins/weather").json()
 
         # Masked, so neither value is visible — but the point is that the
         # env value is not what would come back in the next save.
@@ -680,7 +691,7 @@ class TestEnvOverrideRoundTrip:
         """
         monkeypatch.setenv("WEATHER_LOCATION", "Reykjavik, IS")
 
-        body = mask_client.get("/plugins/weather").json()
+        body = mask_client.get("/v1/plugins/weather").json()
 
         assert body["config"]["location"] == "New York, NY"
         assert body["env_overridden_keys"] == ["location"]
@@ -688,7 +699,7 @@ class TestEnvOverrideRoundTrip:
     def test_env_overridden_keys_names_exactly_the_env_controlled_keys(self, mask_client, monkeypatch):
         monkeypatch.setenv("WEATHER_API_KEY", self.ENV_VALUE)
 
-        body = mask_client.get("/plugins/weather").json()
+        body = mask_client.get("/v1/plugins/weather").json()
 
         assert body["env_overridden_keys"] == ["api_key"]
 
@@ -697,8 +708,8 @@ class TestEnvOverrideRoundTrip:
     ):
         monkeypatch.setenv("WEATHER_API_KEY", self.ENV_VALUE)
 
-        mask_client.put(
-            "/plugins/weather/config",
+        mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": MASK, "location": "Chicago, IL"}},
         )
 
@@ -708,8 +719,8 @@ class TestEnvOverrideRoundTrip:
     def test_the_live_plugin_config_keeps_the_env_value_after_the_save(self, mask_client, registry, monkeypatch):
         monkeypatch.setenv("WEATHER_API_KEY", self.ENV_VALUE)
 
-        mask_client.put(
-            "/plugins/weather/config",
+        mask_client.patch(
+            "/v1/plugins/weather",
             json={"config": {"enabled": True, "api_key": MASK, "location": "Chicago, IL"}},
         )
 
@@ -718,29 +729,29 @@ class TestEnvOverrideRoundTrip:
         assert registry.applied[-1]["api_key"] == self.ENV_VALUE
 
     def test_no_env_override_means_no_env_overridden_keys(self, mask_client):
-        body = mask_client.get("/plugins/weather").json()
+        body = mask_client.get("/v1/plugins/weather").json()
 
         assert body["env_overridden_keys"] == []
 
 
-# ── POST /plugins/{plugin_id}/enable and /disable ───────────────────────────
+# ── PATCH /v1/plugins/{plugin_id} with enabled (was POST .../enable|disable) ─
 
 
 class TestEnableDisable:
     def test_enable_reports_the_plugin_enabled(self, client):
-        response = client.post("/plugins/alpha/enable")
+        response = client.patch("/v1/plugins/alpha", json={"enabled": True})
 
         assert response.status_code == 200
-        assert response.json()["plugin_id"] == "alpha"
+        assert response.json()["id"] == "alpha"
         assert response.json()["enabled"] is True
 
     def test_enable_persists_the_flag(self, client, config_manager):
-        client.post("/plugins/alpha/enable")
+        client.patch("/v1/plugins/alpha", json={"enabled": True})
 
         assert config_manager.configs["alpha"]["enabled"] is True
 
     def test_enable_404s_for_a_missing_plugin(self, client):
-        response = client.post("/plugins/missing/enable")
+        response = client.patch("/v1/plugins/missing", json={"enabled": True})
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Plugin not found: missing"
@@ -748,55 +759,49 @@ class TestEnableDisable:
     def test_a_registry_refusal_is_a_400_naming_the_plugin(self, client, registry):
         registry.enable_ok = False
 
-        response = client.post("/plugins/alpha/enable")
+        response = client.patch("/v1/plugins/alpha", json={"enabled": True})
 
         assert response.status_code == 400
         assert response.json()["detail"] == "Failed to enable plugin: alpha"
 
     def test_disable_reports_the_plugin_disabled(self, client, config_manager):
-        response = client.post("/plugins/alpha/disable")
+        response = client.patch("/v1/plugins/alpha", json={"enabled": False})
 
         assert response.status_code == 200
         assert response.json()["enabled"] is False
         assert config_manager.configs["alpha"]["enabled"] is False
 
 
-# ── GET /plugins/{plugin_id}/data ───────────────────────────────────────────
+# ── GET /v1/plugins/{plugin_id}/data (successor of GET /plugins/{id}/data) ──
 
 
 class TestPluginData:
     def test_returns_the_fetched_data_and_formatted_lines(self, client):
-        body = client.get("/plugins/alpha/data").json()
+        body = client.get("/v1/plugins/alpha/data").json()
 
         assert body["plugin_id"] == "alpha"
         assert body["available"] is True
         assert body["data"] == {"value": 42}
-        assert body["formatted_lines"] == ["ALPHA 42"]
+        assert body["lines"] == ["ALPHA 42"]
+        assert body["text"] == "ALPHA 42"
         assert body["error"] is None
 
     def test_404_for_a_plugin_that_is_not_installed(self, client):
-        response = client.get("/plugins/missing/data")
+        response = client.get("/v1/plugins/missing/data")
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Plugin not found: missing"
 
-    def test_400_for_an_installed_but_disabled_plugin(self, client, registry):
-        registry.enabled["alpha"] = False
-
-        response = client.get("/plugins/alpha/data")
-
-        assert response.status_code == 400
-        assert response.json()["detail"] == "Plugin not enabled: alpha"
-
-    def test_503_carries_the_plugin_reason_when_data_is_unavailable(self, client, registry):
+    def test_unavailable_data_is_reported_with_the_plugin_reason(self, client, registry):
         registry.fetch_result = SimpleNamespace(
             available=False, data=None, formatted_lines=None, error="not configured"
         )
 
-        response = client.get("/plugins/alpha/data")
+        response = client.get("/v1/plugins/alpha/data")
 
-        assert response.status_code == 503
-        assert response.json()["detail"] == "not configured"
+        assert response.status_code == 200
+        assert response.json()["available"] is False
+        assert response.json()["error"] == "not configured"
 
 
 # ── GET /plugins/{plugin_id}/variables ──────────────────────────────────────

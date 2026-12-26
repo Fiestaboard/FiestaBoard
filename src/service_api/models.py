@@ -69,7 +69,7 @@ class BoardStatus(BaseModel):
 
 
 class StatusResponse(BaseModel):
-    """``GET /status`` — the display loop's state plus a per-board breakdown."""
+    """``GET /v1/status`` — the display loop's state plus a per-board breakdown."""
 
     running: bool
     initialized: bool

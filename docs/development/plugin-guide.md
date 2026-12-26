@@ -1023,8 +1023,8 @@ docker compose exec fiestaboard python scripts/run_plugin_tests.py --plugin=my_p
 
 # Verify the plugin loads and appears in the API
 curl http://localhost:4420/api/plugins
-curl http://localhost:4420/api/plugins/my_plugin
-curl http://localhost:4420/api/plugins/my_plugin/data
+curl http://localhost:4420/api/v1/plugins/my_plugin
+curl http://localhost:4420/api/v1/plugins/my_plugin/data
 ```
 
 The validator checks:
@@ -1246,21 +1246,21 @@ To get your plugin into the curated registry:
 
 ## Reference: Plugin API Endpoints
 
-These REST endpoints are available for testing and debugging your plugin:
+These REST endpoints are available for testing and debugging your plugin. Paths are relative to `http://localhost:4420/api`.
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/plugins` | GET | List all loaded plugins |
-| `/plugins/{id}` | GET | Get a specific plugin's details |
-| `/plugins/{id}/config` | PUT | Update plugin configuration |
-| `/plugins/{id}/enable` | POST | Enable a plugin |
-| `/plugins/{id}/disable` | POST | Disable a plugin |
-| `/plugins/{id}/data` | GET | Fetch current plugin data |
+| `/v1/plugins/{id}` | GET | Get a specific plugin's details |
+| `/v1/plugins/{id}` | PATCH | Enable or disable a plugin, or update its configuration: send `{"enabled": true}`, `{"enabled": false}` or `{"config": {...}}` |
+| `/v1/plugins/{id}/data` | GET | Fetch current plugin data |
 | `/plugins/{id}/variables` | GET | Get the plugin's variable schema |
 | `/plugins/registry` | GET | List curated registry plugins |
 | `/plugins/registry/{id}/install` | POST | Install a registry plugin |
 | `/plugins/install` | POST | Install a plugin from a git URL |
 | `/plugins/{id}/uninstall` | DELETE | Uninstall an external plugin |
+
+FiestaBoard 11 removed the older `GET /plugins/{id}`, `PUT /plugins/{id}/config`, `POST /plugins/{id}/enable`, `POST /plugins/{id}/disable` and `GET /plugins/{id}/data` routes. They now answer `410 Gone`, with a `Link: <successor>; rel="successor-version"` header naming the `/v1` route to use instead.
 
 ---
 

@@ -88,14 +88,14 @@ The default Docker bridge publishes port 4420 but does not publish its mDNS reco
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/health` | GET | Health check |
-| `/status` | GET | Service status and configuration |
+| `/v1/status` | GET | Service status and configuration |
 | `/config` | GET | Current configuration |
 | `/refresh` | POST | Refresh current display |
 | `/force-refresh` | POST | Force refresh (bypasses cache) |
 | `/dev-mode` | POST | Toggle development mode |
 | `/send-message` | POST | Send a message to the board |
 | `/plugins` | GET | List all plugins |
-| `/plugins/{id}/data` | GET | Get plugin data |
+| `/v1/plugins/{id}/data` | GET | Get plugin data |
 
 See the [API Endpoints](/docs/reference/api-endpoints) reference for the complete list.
 

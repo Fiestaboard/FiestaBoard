@@ -308,7 +308,7 @@ class TestUpdatePageRoute:
     def test_size_change_returns_incompatible_references(self, client, env):
         page = env["flagship_page"]
         schedule = _schedule(env, page.id)
-        response = client.put(f"/pages/{page.id}", json={"device_type": "note"})
+        response = client.put(f"/v1/pages/{page.id}", json={"device_type": "note"})
         assert response.status_code == 200
         body = response.json()
         assert body["page"]["device_type"] == "note"
@@ -323,7 +323,7 @@ class TestUpdatePageRoute:
 
     def test_size_change_without_refs_returns_empty_list(self, client, env):
         page = env["flagship_page"]
-        response = client.put(f"/pages/{page.id}", json={"device_type": "note"})
+        response = client.put(f"/v1/pages/{page.id}", json={"device_type": "note"})
         assert response.status_code == 200
         assert response.json()["incompatible_references"] == []
 
@@ -337,7 +337,7 @@ class TestUpdatePageRoute:
         """
         page = env["flagship_page"]
         _schedule(env, page.id)
-        response = client.put(f"/pages/{page.id}", json={"name": "Renamed"})
+        response = client.put(f"/v1/pages/{page.id}", json={"name": "Renamed"})
         assert response.status_code == 200
         assert response.json()["incompatible_references"] == []
 
@@ -346,7 +346,7 @@ class TestUpdatePageRoute:
         page = env["flagship_page"]
         schedule = _schedule(env, page.id)
         env["active_by_board"]["board-flagship"] = page.id
-        response = client.put(f"/pages/{page.id}", json={"device_type": "note"})
+        response = client.put(f"/v1/pages/{page.id}", json={"device_type": "note"})
         assert response.status_code == 200
         remaining = env["schedule_service"].list_schedules(board_id="*")
         assert [s.id for s in remaining] == [schedule.id]

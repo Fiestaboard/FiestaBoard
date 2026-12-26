@@ -28,7 +28,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.board_guards import (
     _board_dims,
@@ -182,13 +181,7 @@ def _reject_plugin_content_when_beta_off(content: dict) -> None:
     _reject_plugin_strategy_when_beta_off(content.get("transition_strategy"))
 
 
-# No 4xx of its own: an empty instance is an empty list, not an error. See the
-# declared_errors exception in tests/conventions_manifest.json.
-@router.get(
-    "/pages",
-    response_model=PageListResponse,
-    dependencies=[superseded_by_v1("GET /pages")],
-)
+# Behind GET /v1/pages; the old route answers 410 (src/api_retired.py).
 async def list_pages(tag: str | None = None):
     """List all saved pages; ``?tag=`` keeps those carrying that tag (case-insensitive, H9c)."""
     page_service = get_page_service()
@@ -295,13 +288,7 @@ async def get_current_display(board_id: str | None = None):
     )
 
 
-@router.post(
-    "/pages",
-    response_model=PageModel,
-    status_code=201,
-    responses=errors(400),
-    dependencies=[superseded_by_v1("POST /pages")],
-)
+# Behind POST /v1/pages; the old route answers 410 (src/api_retired.py).
 async def create_page(page_data: PageCreate, via: Via = None):
     """
     Create a new page.
@@ -320,12 +307,7 @@ async def create_page(page_data: PageCreate, via: Via = None):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.get(
-    "/pages/{page_id}",
-    response_model=PageModel,
-    responses=errors(404),
-    dependencies=[superseded_by_v1("GET /pages/{page_id}")],
-)
+# Behind GET /v1/pages/{page_id}; the old route answers 410 (src/api_retired.py).
 async def get_page(page_id: str):
     """Get a page by ID."""
     page_service = get_page_service()
@@ -337,12 +319,7 @@ async def get_page(page_id: str):
     return page
 
 
-@router.put(
-    "/pages/{page_id}",
-    response_model=PageUpdateResponse,
-    responses=errors(400, 404, 412),
-    dependencies=[superseded_by_v1("PUT /pages/{page_id}")],
-)
+# Behind PUT /v1/pages/{page_id}; the old route answers 410 (src/api_retired.py).
 async def update_page(page_id: str, page_data: PageUpdate, via: Via = None):
     """Update an existing page.
 
@@ -374,12 +351,7 @@ async def update_page(page_id: str, page_data: PageUpdate, via: Via = None):
     return PageUpdateResponse(page=page, incompatible_references=incompatible)
 
 
-@router.delete(
-    "/pages/{page_id}",
-    response_model=PageDeleteResponse,
-    responses=errors(404, 409, 412),
-    dependencies=[superseded_by_v1("DELETE /pages/{page_id}")],
-)
+# Behind DELETE /v1/pages/{page_id}; the old route answers 410 (src/api_retired.py).
 async def delete_page(page_id: str, expected_revision: str | None = None):
     """Delete a page.
 

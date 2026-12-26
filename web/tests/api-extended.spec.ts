@@ -74,7 +74,7 @@ test.describe("API – Pages (extended)", () => {
   let testPageId: string;
 
   test.beforeAll(async () => {
-    const res = await fetch(`${API()}/pages`, {
+    const res = await fetch(`${API()}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -89,12 +89,12 @@ test.describe("API – Pages (extended)", () => {
 
   test.afterAll(async () => {
     if (testPageId) {
-      await fetch(`${API()}/pages/${testPageId}`, { method: "DELETE" });
+      await fetch(`${API()}/v1/pages/${testPageId}`, { method: "DELETE" });
     }
   });
 
   test("can get a single page by ID", async () => {
-    const res = await fetch(`${API()}/pages/${testPageId}`);
+    const res = await fetch(`${API()}/v1/pages/${testPageId}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.id).toBe(testPageId);
@@ -102,7 +102,7 @@ test.describe("API – Pages (extended)", () => {
   });
 
   test("can update a page", async () => {
-    const res = await fetch(`${API()}/pages/${testPageId}`, {
+    const res = await fetch(`${API()}/v1/pages/${testPageId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Updated Page Name" }),
@@ -159,7 +159,7 @@ test.describe("API – Schedules (extended)", () => {
   let scheduleId: string;
 
   test.beforeAll(async () => {
-    const pRes = await fetch(`${API()}/pages`, {
+    const pRes = await fetch(`${API()}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -171,7 +171,7 @@ test.describe("API – Schedules (extended)", () => {
     const pData = await pRes.json();
     pageId = pData.id;
 
-    const sRes = await fetch(`${API()}/schedules`, {
+    const sRes = await fetch(`${API()}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -186,19 +186,19 @@ test.describe("API – Schedules (extended)", () => {
   });
 
   test.afterAll(async () => {
-    if (scheduleId) await fetch(`${API()}/schedules/${scheduleId}`, { method: "DELETE" });
-    if (pageId) await fetch(`${API()}/pages/${pageId}`, { method: "DELETE" });
+    if (scheduleId) await fetch(`${API()}/v1/schedules/${scheduleId}`, { method: "DELETE" });
+    if (pageId) await fetch(`${API()}/v1/pages/${pageId}`, { method: "DELETE" });
   });
 
   test("can get a single schedule by ID", async () => {
-    const res = await fetch(`${API()}/schedules/${scheduleId}`);
+    const res = await fetch(`${API()}/v1/schedules/${scheduleId}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.id).toBe(scheduleId);
   });
 
   test("can update a schedule", async () => {
-    const res = await fetch(`${API()}/schedules/${scheduleId}`, {
+    const res = await fetch(`${API()}/v1/schedules/${scheduleId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ start_time: "07:00" }),
@@ -263,7 +263,7 @@ test.describe("API – Schedules (extended)", () => {
 
 test.describe("API – Plugins (extended)", () => {
   test("can get a specific plugin by ID", async () => {
-    const res = await fetch(`${API()}/plugins/date_time`);
+    const res = await fetch(`${API()}/v1/plugins/date_time`);
     if (res.ok) {
       const data = await res.json();
       expect(data).toHaveProperty("id", "date_time");
@@ -276,12 +276,22 @@ test.describe("API – Plugins (extended)", () => {
   });
 
   test("can enable and disable a plugin", async () => {
-    const enableRes = await fetch(`${API()}/plugins/date_time/enable`, { method: "POST" });
+    // One PATCH /v1/plugins/{id} replaced POST .../enable and .../disable
+    // (retired in v11); it answers with the plugin's full detail.
+    const enableRes = await fetch(`${API()}/v1/plugins/date_time`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: true }),
+    });
     if (enableRes.ok) {
       const enableData = await enableRes.json();
       expect(enableData.enabled).toBe(true);
 
-      const disableRes = await fetch(`${API()}/plugins/date_time/disable`, { method: "POST" });
+      const disableRes = await fetch(`${API()}/v1/plugins/date_time`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: false }),
+      });
       expect(disableRes.ok).toBe(true);
       const disableData = await disableRes.json();
       expect(disableData.enabled).toBe(false);
@@ -291,16 +301,16 @@ test.describe("API – Plugins (extended)", () => {
   });
 
   test("can update plugin config", async () => {
-    const res = await fetch(`${API()}/plugins/date_time/config`, {
-      method: "PUT",
+    // PATCH /v1/plugins/{id} replaced PUT /plugins/{id}/config (retired in
+    // v11). It answers with the plugin's detail, masked config included.
+    const res = await fetch(`${API()}/v1/plugins/date_time`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ config: { timezone: "UTC" } }),
     });
     if (res.ok) {
       const data = await res.json();
-      // No "status" envelope since the plugins conventions pass; the 200
-      // carries that, and the body is the plugin id plus its masked config.
-      expect(data.plugin_id).toBe("date_time");
+      expect(data.id).toBe("date_time");
       expect(data).toHaveProperty("config");
     } else {
       expect(res.status).toBe(503);
@@ -360,7 +370,7 @@ test.describe("API – Settings (extended)", () => {
   });
 
   test("can get and set active page", async () => {
-    const pRes = await fetch(`${API()}/pages`, {
+    const pRes = await fetch(`${API()}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -384,7 +394,7 @@ test.describe("API – Settings (extended)", () => {
     const getData = await getRes.json();
     expect(getData.page_id).toBe(pageId);
 
-    await fetch(`${API()}/pages/${pageId}`, { method: "DELETE" });
+    await fetch(`${API()}/v1/pages/${pageId}`, { method: "DELETE" });
   });
 
   test("returns board display settings", async () => {
@@ -486,7 +496,7 @@ test.describe("API – Templates (extended)", () => {
 
 test.describe("API – Service Control", () => {
   test("can get service status", async () => {
-    const res = await fetch(`${API()}/status`);
+    const res = await fetch(`${API()}/v1/status`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(typeof data).toBe("object");

@@ -172,21 +172,19 @@ CONTROL_ALLOWED = [
     ("GET", "/v1/boards", None),
     ("GET", "/api/v1/status", None),
     ("GET", "/v1/health", None),
-    ("GET", "/status", None),
-    ("GET", "/api/status", None),
     ("GET", "/version", None),
     ("GET", "/silence-status", None),
     ("GET", "/settings/temporary-override", None),
     ("DELETE", "/settings/temporary-override", None),
     ("GET", "/settings/active-page", None),
     ("POST", "/templates/render/live", {}),
-    ("GET", "/templates/variables", None),
+    ("GET", "/v1/variables", None),
     ("GET", "/outputs", None),
     ("GET", "/oauth/connections", None),
     ("POST", "/schedules/validate", {}),
-    ("GET", "/schedules", None),
-    ("GET", "/pages", None),
-    ("GET", "/collections", None),
+    ("GET", "/v1/schedules", None),
+    ("GET", "/v1/pages", None),
+    ("GET", "/v1/collections", None),
     ("GET", "/plugins", None),
     ("GET", "/plugins/registry", None),
     ("POST", "/pages/import/preview", {}),
@@ -258,8 +256,8 @@ CONTROL_DENIED = [
     ("POST", "/debug/fill", {}),
     ("POST", "/debug/blank", {}),
     # Near-misses of allowed paths.
-    ("GET", "/status/", None),
-    ("GET", "/statusx", None),
+    ("GET", "/version/", None),
+    ("GET", "/versionx", None),
     ("GET", "/v1x", None),
     ("GET", "/panels/a/b", None),
     ("POST", "/version", None),
@@ -274,7 +272,7 @@ def test_control_denies_everything_else(phone, method, path, body):
     assert response.json()["error"] == "forbidden"
 
 
-@pytest.mark.parametrize("path", ["/v1/status", "/status", "/auth/status"])
+@pytest.mark.parametrize("path", ["/v1/status", "/version", "/auth/status"])
 def test_head_is_not_in_any_scope(phone, path):
     client, _ = phone
     assert client.head(path).status_code == 403
@@ -295,7 +293,7 @@ def test_control_works_alongside_a_configured_api_token(phone, monkeypatch):
 
 def test_invalid_mobile_token_is_never_anonymous(auth):
     client = bearer_client("fb_mob_not-a-real-token")
-    for path in ("/v1/status", "/status", "/v1/health", "/auth/status"):
+    for path in ("/v1/status", "/version", "/v1/health", "/auth/status"):
         response = client.get(path)
         assert response.status_code == 401, path
         assert response.json()["error"] == "unauthorized"
@@ -327,7 +325,7 @@ def test_browser_revokes_a_phone(auth, browser, phone):
     assert client.get("/v1/status").status_code == 200
     assert browser.delete("/auth/sessions/" + token["session_id"]).status_code == 200
     assert client.get("/v1/status").status_code == 401
-    assert client.get("/status").status_code == 401
+    assert client.get("/v1/status").status_code == 401
     assert browser.get("/auth/status").json()["authenticated"] is True
 
 

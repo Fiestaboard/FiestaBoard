@@ -142,7 +142,7 @@ test.describe("Draw mode", () => {
     await saveButton.first().click();
     await saveResponse;
 
-    const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+    const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
     const data = await res.json();
     const saved = data.pages.find((p: { name: string }) => p.name === pageName);
     expect(saved).toBeTruthy();
@@ -338,7 +338,7 @@ test.describe("Draw mode", () => {
     });
     expect(boardRes.ok).toBe(true);
 
-    const pageRes = await fetch(`${API_URL}/pages`, {
+    const pageRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({
@@ -395,7 +395,7 @@ test.describe("Draw mode", () => {
     await saveButton.first().click();
     await saveResponse;
 
-    const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+    const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
     const data = await res.json();
     const saved = data.pages.find((p: { name: string }) => p.name === pageName);
     expect(saved).toBeTruthy();
@@ -434,7 +434,7 @@ test.describe("Draw mode", () => {
     });
     expect(boardRes.ok).toBe(true);
 
-    const pageRes = await fetch(`${API_URL}/pages`, {
+    const pageRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({

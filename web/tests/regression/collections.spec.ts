@@ -37,11 +37,11 @@ interface CollectionApi {
 }
 
 async function deleteAllCollections(): Promise<void> {
-  const res = await fetch(`${API_URL}/collections`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/collections`, { headers: authHeaders() });
   if (!res.ok) return;
   const data = (await res.json()) as { collections: CollectionApi[] };
   for (const c of data.collections) {
-    await fetch(`${API_URL}/collections/${c.id}`, {
+    await fetch(`${API_URL}/v1/collections/${c.id}`, {
       method: "DELETE",
       headers: authHeaders(),
     });
@@ -49,7 +49,7 @@ async function deleteAllCollections(): Promise<void> {
 }
 
 async function createCollectionApi(name: string, pageIds: string[], intervalSeconds = 30): Promise<CollectionApi> {
-  const res = await fetch(`${API_URL}/collections`, {
+  const res = await fetch(`${API_URL}/v1/collections`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({

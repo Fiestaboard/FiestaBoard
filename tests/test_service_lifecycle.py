@@ -274,12 +274,12 @@ class TestStatusEndpoint:
             mock_config.get_summary.return_value = {}
 
             api._service_running = True
-            response = client.get("/status")
+            response = client.get("/v1/status")
             assert response.status_code == 200
             assert response.json()["running"] is True
 
             api._service_running = False
-            response = client.get("/status")
+            response = client.get("/v1/status")
             assert response.status_code == 200
             assert response.json()["running"] is False
 
@@ -287,7 +287,7 @@ class TestStatusEndpoint:
 
     def test_status_503_when_no_service(self, client):
         with patch("src.api_server.get_service", return_value=None):
-            response = client.get("/status")
+            response = client.get("/v1/status")
             assert response.status_code == 503
 
 

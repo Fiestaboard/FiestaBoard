@@ -18,7 +18,6 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.board_guards import _board_is_paused, _find_board, _require_board, silence_verdict
 from src.board_send_executor import run_board_preview
@@ -54,15 +53,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["templates"])
 
 
-# No 4xx of its own: it reads the in-process template engine and plugin
-# registry, both of which always exist — an install with no plugins answers
-# empty catalogs. See the declared_errors exception in
-# tests/conventions_manifest.json.
-@router.get(
-    "/templates/variables",
-    response_model=TemplateVariablesResponse,
-    dependencies=[superseded_by_v1("GET /templates/variables")],
-)
+# Behind GET /v1/variables; the old route answers 410 (src/api_retired.py).
 async def get_template_variables():
     """
     Get available template variables by source.
@@ -197,14 +188,7 @@ async def validate_template(request: TemplateValidateRequest):
     )
 
 
-# No 4xx of its own: the function table is a module-level constant, so this
-# route cannot fail on anything the caller controls. See the declared_errors
-# exception in tests/conventions_manifest.json.
-@router.get(
-    "/templates/formula-functions",
-    response_model=FormulaFunctionsResponse,
-    dependencies=[superseded_by_v1("GET /templates/formula-functions")],
-)
+# Behind GET /v1/functions; the old route answers 410 (src/api_retired.py).
 async def get_formula_functions():
     """
     Return metadata for every built-in formula function.
