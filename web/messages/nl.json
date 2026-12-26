@@ -349,6 +349,7 @@
     "noMatches": "Geen overeenkomende pagina’s",
     "searchCount": "{count} van {total} pagina’s",
     "loadError": "Pagina’s konden niet worden geladen. Je zoekopdracht blijft behouden.",
+    "loadErrorNoSearch": "Pagina’s konden niet worden geladen.",
     "retryLoading": "Pagina’s opnieuw laden",
     "cardActions": "Acties voor {name}",
     "duplicate": "Dupliceren",

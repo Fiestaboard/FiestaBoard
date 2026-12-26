@@ -349,6 +349,7 @@
     "noMatches": "Inga matchande sidor",
     "searchCount": "{count} av {total} sidor",
     "loadError": "Kunde inte läsa in sidorna. Din sökning finns kvar.",
+    "loadErrorNoSearch": "Kunde inte läsa in sidorna.",
     "retryLoading": "Försök läsa in sidorna igen",
     "cardActions": "Åtgärder för {name}",
     "duplicate": "Duplicera",

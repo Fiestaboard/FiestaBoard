@@ -349,6 +349,7 @@
     "noMatches": "一致するページがありません",
     "searchCount": "{total} ページ中 {count} ページ",
     "loadError": "ページを読み込めませんでした。検索条件は保持されています。",
+    "loadErrorNoSearch": "ページを読み込めませんでした。",
     "retryLoading": "ページの読み込みを再試行",
     "cardActions": "{name} の操作",
     "duplicate": "複製",

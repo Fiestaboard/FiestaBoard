@@ -349,6 +349,7 @@
     "noMatches": "没有匹配的页面",
     "searchCount": "共 {total} 个页面，显示 {count} 个",
     "loadError": "无法加载页面。搜索条件已保留。",
+    "loadErrorNoSearch": "无法加载页面。",
     "retryLoading": "重试加载页面",
     "cardActions": "{name} 的操作",
     "duplicate": "复制",

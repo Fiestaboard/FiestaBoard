@@ -305,6 +305,7 @@
     "noMatches": "No matching pages",
     "searchCount": "{count} of {total} pages",
     "loadError": "Could not load pages. Your search is kept.",
+    "loadErrorNoSearch": "Could not load pages.",
     "retryLoading": "Retry loading pages",
     "cardActions": "Actions for {name}",
     "duplicate": "Duplicate",

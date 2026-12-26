@@ -349,6 +349,7 @@
     "noMatches": "Brak pasujących stron",
     "searchCount": "{count} z {total} stron",
     "loadError": "Nie udało się wczytać stron. Wyszukiwanie zostało zachowane.",
+    "loadErrorNoSearch": "Nie udało się wczytać stron.",
     "retryLoading": "Ponów wczytywanie stron",
     "cardActions": "Działania dla {name}",
     "duplicate": "Duplikuj",

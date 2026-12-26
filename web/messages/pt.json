@@ -349,6 +349,7 @@
     "noMatches": "Nenhuma página correspondente",
     "searchCount": "{count} de {total} páginas",
     "loadError": "Não foi possível carregar as páginas. A pesquisa foi mantida.",
+    "loadErrorNoSearch": "Não foi possível carregar as páginas.",
     "retryLoading": "Tentar carregar páginas novamente",
     "cardActions": "Ações de {name}",
     "duplicate": "Duplicar",

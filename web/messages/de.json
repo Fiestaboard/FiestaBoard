@@ -349,6 +349,7 @@
     "noMatches": "Keine passenden Seiten",
     "searchCount": "{count} von {total} Seiten",
     "loadError": "Seiten konnten nicht geladen werden. Deine Suche bleibt erhalten.",
+    "loadErrorNoSearch": "Seiten konnten nicht geladen werden.",
     "retryLoading": "Seiten erneut laden",
     "cardActions": "Aktionen für {name}",
     "duplicate": "Duplizieren",
