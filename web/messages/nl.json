@@ -1484,7 +1484,8 @@
       "community": "Uitvoer van de community",
       "communityHint": "Gemaakt door de community. Meld problemen op de bijbehorende Integraties-pagina.",
       "tc001Untested": "Community · TC001 niet getest op hardware. Meld problemen op de bijbehorende Integraties-pagina.",
-      "skipTest": "Verbindingstest overslaan en dit communityscherm ongetest toevoegen"
+      "skipTest": "Verbindingstest overslaan en dit communityscherm ongetest toevoegen",
+      "fixFields": "Controleer de gemarkeerde instellingen en probeer het opnieuw."
     },
     "panelSetup": {
       "nameLabel": "Naam van de tv",
@@ -1555,7 +1556,8 @@
       "updateHint": "Het adres en de sleutel voor dit scherm vervangen.",
       "saveFailed": "Het scherm kon niet worden opgeslagen. Probeer het opnieuw.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Verbindingstest overslaan en dit scherm ongetest toevoegen"
     },
     "review": {
       "display": "Scherm",
@@ -1592,7 +1594,10 @@
     "toastSwitchPaused": "Opgeslagen — “{pageName}” wordt getoond als je het bord hervat",
     "toastShownNow": "“{pageName}” wordt nu getoond",
     "toastHeldDiscarded": "Vastgehouden bericht verwijderd",
-    "toastHeldDiscardFailed": "Kon het vastgehouden bericht niet verwijderen"
+    "toastHeldDiscardFailed": "Kon het vastgehouden bericht niet verwijderen",
+    "boardUnavailableTitle": "Kan niet lezen wat het bord toont",
+    "boardUnavailableBody": "Het scherm reageert niet. FiestaBoard blijft controleren, minder vaak zolang het onbereikbaar is.",
+    "boardUnavailableRetry": "Opnieuw proberen"
   },
   "boardOutOfSync": {
     "title": "Een andere app heeft dit board gewijzigd",
@@ -2383,7 +2388,8 @@
       "button": "Een gebruikersnaam en wachtwoord instellen",
       "submitting": "Inschakelen…",
       "failure": "Kon aanmelden niet inschakelen"
-    }
+    },
+    "passwordIncorrect": "Je huidige wachtwoord klopt niet. Controleer het en probeer het opnieuw."
   },
   "bootGate": {
     "waiting": "Wachten op opstarten…",
@@ -2835,7 +2841,19 @@
     "showSecret": "Waarde tonen",
     "hideSecret": "Waarde verbergen",
     "secretSaved": "••••••••••• (ingesteld)",
-    "fieldRequired": "Verplicht"
+    "fieldRequired": "Verplicht",
+    "errors": {
+      "required": "Vul dit in.",
+      "pattern": "Dit heeft niet de verwachte notatie.",
+      "enum": "Kies een van de vermelde opties.",
+      "maximum": "Gebruik {limit} of minder.",
+      "minimum": "Gebruik {limit} of meer.",
+      "exclusiveMaximum": "Gebruik minder dan {limit}.",
+      "exclusiveMinimum": "Gebruik meer dan {limit}.",
+      "maxLength": "Gebruik maximaal {limit} tekens.",
+      "minLength": "Gebruik minstens {limit} tekens.",
+      "invalid": "Deze waarde is ongeldig."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Geen filters beschikbaar",

@@ -154,6 +154,31 @@ describe("AccountSection", () => {
     });
   });
 
+  // A12: a wrong current password reads in the reader's language, not the server's English detail.
+  it("explains a wrong current password in its own words", async () => {
+    mockAuthStatus(authStatusAuthenticated);
+    server.use(
+      http.post("/api/auth/change-password", () =>
+        HttpResponse.json({ detail: "SERVER ENGLISH: wrong password" }, { status: 401 }),
+      ),
+    );
+
+    render(<AccountSection />, { wrapper: TestWrapper });
+    await screen.findByText("Change password");
+
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText(/Current password/i, { selector: "#account-current-password" }),
+      "not-my-password",
+    );
+    await user.type(screen.getByLabelText(/^New password/i), "brandnewpassword");
+    await user.type(screen.getByLabelText(/Confirm new password/i), "brandnewpassword");
+    await user.click(screen.getByRole("button", { name: /Save password/i }));
+
+    expect(await screen.findByText("Your current password isn't right. Check it and try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/SERVER ENGLISH/)).not.toBeInTheDocument();
+  });
+
   it("rejects new passwords shorter than 8 chars without calling the API", async () => {
     mockAuthStatus(authStatusAuthenticated);
     let called = false;

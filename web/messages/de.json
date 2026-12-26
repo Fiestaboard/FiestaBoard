@@ -1484,7 +1484,8 @@
       "community": "Community-Ausgabe",
       "communityHint": "Von der Community entwickelt. Melde Probleme auf der zugehörigen Integrationen-Seite.",
       "tc001Untested": "Community · TC001 nicht an Hardware getestet. Melde Probleme auf der zugehörigen Integrationen-Seite.",
-      "skipTest": "Verbindungstest überspringen und dieses Community-Display ungetestet hinzufügen"
+      "skipTest": "Verbindungstest überspringen und dieses Community-Display ungetestet hinzufügen",
+      "fixFields": "Prüfe die markierten Einstellungen und versuche es erneut."
     },
     "panelSetup": {
       "nameLabel": "Name des Fernsehers",
@@ -1555,7 +1556,8 @@
       "updateHint": "Adresse und Schlüssel für dieses Display ersetzen.",
       "saveFailed": "Das Display konnte nicht gespeichert werden. Versuche es erneut.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Verbindungstest überspringen und dieses Display ungetestet hinzufügen"
     },
     "review": {
       "display": "Display",
@@ -1592,7 +1594,10 @@
     "toastSwitchPaused": "Gespeichert – „{pageName}“ wird angezeigt, wenn du das Board fortsetzt",
     "toastShownNow": "„{pageName}“ wird jetzt angezeigt",
     "toastHeldDiscarded": "Zurückgehaltene Nachricht verworfen",
-    "toastHeldDiscardFailed": "Die zurückgehaltene Nachricht konnte nicht verworfen werden"
+    "toastHeldDiscardFailed": "Die zurückgehaltene Nachricht konnte nicht verworfen werden",
+    "boardUnavailableTitle": "Konnte nicht lesen, was das Board anzeigt",
+    "boardUnavailableBody": "Das Display antwortet nicht. FiestaBoard prüft weiter, seltener, solange es nicht erreichbar ist.",
+    "boardUnavailableRetry": "Erneut versuchen"
   },
   "boardOutOfSync": {
     "title": "Eine andere App hat dieses Board geändert",
@@ -2383,7 +2388,8 @@
       "button": "Benutzernamen & Passwort einrichten",
       "submitting": "Wird aktiviert…",
       "failure": "Anmeldung konnte nicht aktiviert werden"
-    }
+    },
+    "passwordIncorrect": "Dein aktuelles Passwort ist nicht richtig. Prüfe es und versuche es erneut."
   },
   "bootGate": {
     "waiting": "Warten auf den Start…",
@@ -2835,7 +2841,19 @@
     "showSecret": "Wert anzeigen",
     "hideSecret": "Wert verbergen",
     "secretSaved": "••••••••••• (gesetzt)",
-    "fieldRequired": "Erforderlich"
+    "fieldRequired": "Erforderlich",
+    "errors": {
+      "required": "Bitte ausfüllen.",
+      "pattern": "Das hat nicht das erwartete Format.",
+      "enum": "Wähle eine der aufgeführten Optionen.",
+      "maximum": "Höchstens {limit}.",
+      "minimum": "Mindestens {limit}.",
+      "exclusiveMaximum": "Weniger als {limit}.",
+      "exclusiveMinimum": "Mehr als {limit}.",
+      "maxLength": "Höchstens {limit} Zeichen.",
+      "minLength": "Mindestens {limit} Zeichen.",
+      "invalid": "Dieser Wert ist ungültig."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Keine Filter verfügbar",

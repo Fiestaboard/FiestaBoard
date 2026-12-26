@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 
 import { useBoardSettings } from "@/hooks/use-board";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
+import { useHubSetUp } from "@/hooks/use-hub-set-up";
 import type { BoardInstance } from "@/lib/api";
 import { isChromelessPath } from "@/lib/chromeless";
 
@@ -93,7 +94,10 @@ export function CurrentBoardProvider({ children }: { children: React.ReactNode }
   // this provider is also rendered router-less in tests, and a TV's page
   // lifecycle never client-navigates between panel and app routes.
   const chromeless = typeof window !== "undefined" && isChromelessPath(window.location.pathname);
-  const { data: boardSettings, isLoading } = useBoardSettings({ enabled: !chromeless });
+  const hubSetUp = useHubSetUp({ enabled: !chromeless });
+  const { data: boardSettings, isLoading: boardsLoading } = useBoardSettings({ enabled: !chromeless && hubSetUp });
+  // Waiting on the auth status counts as loading: no boards yet is not "no boards".
+  const isLoading = boardsLoading || (!chromeless && !hubSetUp);
 
   // Memoize so the boards array identity is stable between renders when the
   // query data is unchanged; downstream effects depend on it.

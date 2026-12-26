@@ -625,6 +625,19 @@ describe("DisplaySettings — a Vestaboard's settings screen (from its manifest)
     expect(savedConfig(put)).toMatchObject({ host: "192.168.0.401", local_api_key: "***" });
   });
 
+  // A21: a password field outside a form makes the browser warn and keeps
+  // password managers away.
+  it("keeps the API key field inside a form", async () => {
+    const user = userEvent.setup();
+    setupBoard({ device_type: "flagship", api_mode: "local", host: "192.168.0.40", local_api_key: "***" });
+    const card = await renderAndExpand(user);
+    expect(
+      within(card)
+        .getByLabelText(/Local API Key/)
+        .closest("form"),
+    ).not.toBeNull();
+  });
+
   it("typing over a saved secret replaces it; clearing what was typed restores it", async () => {
     const user = userEvent.setup();
     const put = setupBoard({ device_type: "flagship", api_mode: "local", host: "192.168.0.40", local_api_key: "***" });

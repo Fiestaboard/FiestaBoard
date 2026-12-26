@@ -25,7 +25,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
             networkMode: "online", // Only retry when online
           },
           mutations: {
-            retry: 1, // Retry mutations once on failure
+            // Never retry a write: most are not idempotent, and a retried
+            // backup import (or create) ran twice per click. A mutation that
+            // is safe to repeat can opt in with its own `retry`.
+            retry: 0,
             networkMode: "online",
           },
         },

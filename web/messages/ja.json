@@ -1484,7 +1484,8 @@
       "community": "コミュニティ製の出力",
       "communityHint": "コミュニティが開発しています。問題はその連携ページで報告してください。",
       "tc001Untested": "コミュニティ製 · TC001は実機未検証です。問題はその連携ページで報告してください。",
-      "skipTest": "接続テストをスキップして、このコミュニティ製ディスプレイを未検証のまま追加する"
+      "skipTest": "接続テストをスキップして、このコミュニティ製ディスプレイを未検証のまま追加する",
+      "fixFields": "強調表示された設定を確認して、もう一度お試しください。"
     },
     "panelSetup": {
       "nameLabel": "テレビの名前",
@@ -1555,7 +1556,8 @@
       "updateHint": "このディスプレイのアドレスとキーを置き換えます。",
       "saveFailed": "ディスプレイを保存できませんでした。再試行してください。",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "接続テストをスキップして、このディスプレイを未検証のまま追加する"
     },
     "review": {
       "display": "ディスプレイ",
@@ -1592,7 +1594,10 @@
     "toastSwitchPaused": "保存しました — ボードを再開すると「{pageName}」が表示されます",
     "toastShownNow": "「{pageName}」を今すぐ表示しています",
     "toastHeldDiscarded": "保留中のメッセージを破棄しました",
-    "toastHeldDiscardFailed": "保留中のメッセージを破棄できませんでした"
+    "toastHeldDiscardFailed": "保留中のメッセージを破棄できませんでした",
+    "boardUnavailableTitle": "ボードの表示内容を読み取れませんでした",
+    "boardUnavailableBody": "ディスプレイが応答しません。FiestaBoard は確認を続けますが、接続できない間は間隔を広げます。",
+    "boardUnavailableRetry": "再試行"
   },
   "boardOutOfSync": {
     "title": "別のアプリがこのボードを変更しました",
@@ -2383,7 +2388,8 @@
       "button": "ユーザー名とパスワードを設定",
       "submitting": "有効化中…",
       "failure": "ログインを有効化できませんでした"
-    }
+    },
+    "passwordIncorrect": "現在のパスワードが正しくありません。確認してもう一度お試しください。"
   },
   "bootGate": {
     "waiting": "起動を待機中…",
@@ -2835,7 +2841,19 @@
     "showSecret": "値を表示",
     "hideSecret": "値を非表示",
     "secretSaved": "••••••••••• （設定済み）",
-    "fieldRequired": "必須"
+    "fieldRequired": "必須",
+    "errors": {
+      "required": "入力してください。",
+      "pattern": "想定された形式ではありません。",
+      "enum": "一覧にある選択肢から選んでください。",
+      "maximum": "{limit} 以下にしてください。",
+      "minimum": "{limit} 以上にしてください。",
+      "exclusiveMaximum": "{limit} 未満にしてください。",
+      "exclusiveMinimum": "{limit} より大きくしてください。",
+      "maxLength": "{limit} 文字以内にしてください。",
+      "minLength": "{limit} 文字以上にしてください。",
+      "invalid": "この値は無効です。"
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "利用可能なフィルターがありません",

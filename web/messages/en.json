@@ -1440,7 +1440,8 @@
       "community": "Community output",
       "communityHint": "Built by the community. Report problems on its Integrations page.",
       "tc001Untested": "Community · TC001 untested on hardware. Report problems on its Integrations page.",
-      "skipTest": "Skip the connection test and add this community display untested"
+      "skipTest": "Skip the connection test and add this community display untested",
+      "fixFields": "Check the highlighted settings and try again."
     },
     "panelSetup": {
       "nameLabel": "TV name",
@@ -1511,7 +1512,8 @@
       "updateHint": "Replace the address and key for this display.",
       "saveFailed": "Could not save the display. Try again.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Skip the connection test and add this display untested"
     },
     "review": {
       "display": "Display",
@@ -1548,7 +1550,10 @@
     "toastSwitchPaused": "Saved — “{pageName}” will show when you resume the board",
     "toastShownNow": "Showing “{pageName}” now",
     "toastHeldDiscarded": "Held message discarded",
-    "toastHeldDiscardFailed": "Could not discard the held message"
+    "toastHeldDiscardFailed": "Could not discard the held message",
+    "boardUnavailableTitle": "Couldn't read what the board shows",
+    "boardUnavailableBody": "The display isn't answering. FiestaBoard keeps checking, less often while it stays unreachable.",
+    "boardUnavailableRetry": "Try again"
   },
   "boardOutOfSync": {
     "title": "Another app changed this board",
@@ -2290,7 +2295,8 @@
       "button": "Set up a username & password",
       "submitting": "Enabling…",
       "failure": "Could not enable login"
-    }
+    },
+    "passwordIncorrect": "Your current password isn't right. Check it and try again."
   },
   "bootGate": {
     "waiting": "Waiting to start…",
@@ -2742,7 +2748,19 @@
     "showSecret": "Show value",
     "hideSecret": "Hide value",
     "secretSaved": "••••••••••• (set)",
-    "fieldRequired": "Required"
+    "fieldRequired": "Required",
+    "errors": {
+      "required": "Fill this in.",
+      "pattern": "This isn't in the expected format.",
+      "enum": "Choose one of the listed options.",
+      "maximum": "Use {limit} or less.",
+      "minimum": "Use {limit} or more.",
+      "exclusiveMaximum": "Use less than {limit}.",
+      "exclusiveMinimum": "Use more than {limit}.",
+      "maxLength": "Use at most {limit} characters.",
+      "minLength": "Use at least {limit} characters.",
+      "invalid": "This value isn't valid."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "No filters available",

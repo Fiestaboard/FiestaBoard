@@ -48,7 +48,11 @@ export function MqttSettingsCard() {
 
   const saveMutation = useMutation({
     mutationFn: (updates: Partial<MqttSettings>) => api.updateMqttSettings(updates),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      // Seed the cache with what the server saved before dropping the draft:
+      // clearing it first showed the old values (or the defaults below) until
+      // the refetch landed.
+      queryClient.setQueryData(["mqtt-settings"], saved);
       queryClient.invalidateQueries({ queryKey: ["mqtt-settings"] });
       queryClient.invalidateQueries({ queryKey: ["mqtt-status"] });
       setDraft({});

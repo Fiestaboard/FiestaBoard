@@ -1484,7 +1484,8 @@
       "community": "Utmatning från communityn",
       "communityHint": "Byggd av communityn. Rapportera problem på dess sida under Integrationer.",
       "tc001Untested": "Community · TC001 har inte testats på hårdvara. Rapportera problem på dess sida under Integrationer.",
-      "skipTest": "Hoppa över anslutningstestet och lägg till denna communityskärm utan test"
+      "skipTest": "Hoppa över anslutningstestet och lägg till denna communityskärm utan test",
+      "fixFields": "Kontrollera de markerade inställningarna och försök igen."
     },
     "panelSetup": {
       "nameLabel": "Tv:ns namn",
@@ -1555,7 +1556,8 @@
       "updateHint": "Ersätt adressen och nyckeln för den här skärmen.",
       "saveFailed": "Kunde inte spara skärmen. Försök igen.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Hoppa över anslutningstestet och lägg till denna skärm utan test"
     },
     "review": {
       "display": "Skärm",
@@ -1592,7 +1594,10 @@
     "toastSwitchPaused": "Sparat – ”{pageName}” visas när du återupptar tavlan",
     "toastShownNow": "Visar ”{pageName}” nu",
     "toastHeldDiscarded": "Väntande meddelande slängt",
-    "toastHeldDiscardFailed": "Det gick inte att slänga det väntande meddelandet"
+    "toastHeldDiscardFailed": "Det gick inte att slänga det väntande meddelandet",
+    "boardUnavailableTitle": "Kunde inte läsa vad tavlan visar",
+    "boardUnavailableBody": "Skärmen svarar inte. FiestaBoard fortsätter att kontrollera, mer sällan så länge den inte går att nå.",
+    "boardUnavailableRetry": "Försök igen"
   },
   "boardOutOfSync": {
     "title": "En annan app ändrade den här boarden",
@@ -2383,7 +2388,8 @@
       "button": "Konfigurera ett användarnamn och lösenord",
       "submitting": "Aktiverar…",
       "failure": "Det gick inte att aktivera inloggning"
-    }
+    },
+    "passwordIncorrect": "Ditt nuvarande lösenord stämmer inte. Kontrollera det och försök igen."
   },
   "bootGate": {
     "waiting": "Väntar på start…",
@@ -2835,7 +2841,19 @@
     "showSecret": "Visa värde",
     "hideSecret": "Dölj värde",
     "secretSaved": "••••••••••• (inställd)",
-    "fieldRequired": "Obligatoriskt"
+    "fieldRequired": "Obligatoriskt",
+    "errors": {
+      "required": "Fyll i det här.",
+      "pattern": "Det här har inte det förväntade formatet.",
+      "enum": "Välj ett av de angivna alternativen.",
+      "maximum": "Använd {limit} eller mindre.",
+      "minimum": "Använd {limit} eller mer.",
+      "exclusiveMaximum": "Använd mindre än {limit}.",
+      "exclusiveMinimum": "Använd mer än {limit}.",
+      "maxLength": "Använd högst {limit} tecken.",
+      "minLength": "Använd minst {limit} tecken.",
+      "invalid": "Det här värdet är ogiltigt."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Inga filter tillgängliga",

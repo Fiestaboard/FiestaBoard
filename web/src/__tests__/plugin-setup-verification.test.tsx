@@ -277,3 +277,69 @@ describe("plugin-owned setup requirements", () => {
     expect(bodies).toEqual([{ name: "My Sign", device_model: "fixed", output_config: {} }]);
   });
 });
+
+/*
+ * A6: a create refused by the settings schema showed the raw JSON-schema
+ * text in an alert ("output_config.brightness: 150 is greater than the
+ * maximum of 100"), in English, and it stayed after the value was fixed.
+ */
+describe("plugin settings refused by the schema", () => {
+  function refuse() {
+    setup(false, {
+      settings_schema: {
+        type: "object",
+        properties: {
+          host: { type: "string", title: "Address" },
+          brightness: { type: "integer", title: "Brightness", maximum: 100 },
+        },
+      },
+    });
+    server.use(
+      http.post("/api/outputs/my_sign/boards", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              message: "output_config.brightness: 150 is greater than the maximum of 100",
+              errors: [
+                {
+                  field: "brightness",
+                  keyword: "maximum",
+                  message: "150 is greater than the maximum of 100",
+                  limit: 100,
+                },
+              ],
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+  }
+
+  async function submitBrightness(value: string) {
+    await userEvent.type(await screen.findByLabelText("Brightness"), value);
+    await userEvent.click(screen.getByLabelText("Skip the connection test and add this community display untested"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add board" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Add board" }));
+  }
+
+  it("puts a worded message on the field, not the schema text in an alert", async () => {
+    refuse();
+    await submitBrightness("150");
+    const field = screen.getByLabelText("Brightness");
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
+    expect(field).toHaveAccessibleDescription(expect.stringContaining("Use 100 or less."));
+    expect(screen.queryByText(/is greater than the maximum/)).not.toBeInTheDocument();
+  });
+
+  it("clears the field's message once it is edited", async () => {
+    refuse();
+    await submitBrightness("150");
+    const field = screen.getByLabelText("Brightness");
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
+    await userEvent.clear(field);
+    await userEvent.type(field, "90");
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Use 100 or less.")).not.toBeInTheDocument();
+  });
+});

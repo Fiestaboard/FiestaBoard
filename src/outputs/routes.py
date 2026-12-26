@@ -65,6 +65,10 @@ def _as_http(exc: Exception) -> HTTPException:
     if isinstance(exc, OutputActionError):
         return HTTPException(status_code=exc.status_code, detail=exc.detail)
     status = next(code for kind, code in _STATUS_BY_ERROR.items() if isinstance(exc, kind))
+    if isinstance(exc, InvalidOutputConfigError) and exc.errors:
+        # Structured, as a plugin config's refusal: ``message`` keeps the old
+        # one-line text, ``errors`` pins each failure to its field.
+        return HTTPException(status_code=status, detail={"message": str(exc), "errors": exc.errors})
     return HTTPException(status_code=status, detail=str(exc))
 
 
