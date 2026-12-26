@@ -1651,7 +1651,9 @@
     "showOn": "Tonen op",
     "toastSentNoBoard": "Nu op het bord",
     "notSentYet": "Nog niet verzonden",
-    "notSentYetOn": "Nog niet verzonden · {board}"
+    "notSentYetOn": "Nog niet verzonden · {board}",
+    "lineTooWide": "Regel {line} heeft {length} tekens; dit bord toont er {width}. De rest wordt afgekapt.",
+    "unsupportedChars": "Dit bord kan {chars} niet tonen: ze verschijnen als lege tegels."
   },
   "importFromBoard": {
     "title": "Deze sjabloon vervangen door wat {board} nu toont?",

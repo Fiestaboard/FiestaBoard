@@ -1651,7 +1651,9 @@
     "showOn": "Visa på",
     "toastSentNoBoard": "Nu på tavlan",
     "notSentYet": "Inte skickat än",
-    "notSentYetOn": "Inte skickat än · {board}"
+    "notSentYetOn": "Inte skickat än · {board}",
+    "lineTooWide": "Rad {line} har {length} tecken; den här tavlan visar {width}. Resten klipps bort.",
+    "unsupportedChars": "Den här tavlan kan inte visa {chars}: de visas som tomma rutor."
   },
   "importFromBoard": {
     "title": "Ersätta den här mallen med det {board} visar nu?",

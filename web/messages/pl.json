@@ -1651,7 +1651,9 @@
     "showOn": "Pokaż na",
     "toastSentNoBoard": "Teraz na tablicy",
     "notSentYet": "Jeszcze nie wysłano",
-    "notSentYetOn": "Jeszcze nie wysłano · {board}"
+    "notSentYetOn": "Jeszcze nie wysłano · {board}",
+    "lineTooWide": "Wiersz {line} ma {length} znaków; ta tablica pokazuje {width}. Reszta zostanie ucięta.",
+    "unsupportedChars": "Ta tablica nie może pokazać {chars}: pojawią się jako puste pola."
   },
   "importFromBoard": {
     "title": "Zastąpić ten szablon tym, co {board} pokazuje teraz?",

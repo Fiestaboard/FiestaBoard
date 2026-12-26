@@ -1651,7 +1651,9 @@
     "showOn": "Mostra su",
     "toastSentNoBoard": "Ora sul tabellone",
     "notSentYet": "Non ancora inviato",
-    "notSentYetOn": "Non ancora inviato · {board}"
+    "notSentYetOn": "Non ancora inviato · {board}",
+    "lineTooWide": "La riga {line} ha {length} caratteri; questo tabellone ne mostra {width}. Il resto verrà tagliato.",
+    "unsupportedChars": "Questo tabellone non può mostrare {chars}: appariranno come caselle vuote."
   },
   "importFromBoard": {
     "title": "Sostituire questo modello con ciò che {board} mostra ora?",

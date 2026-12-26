@@ -1651,7 +1651,9 @@
     "showOn": "표시할 위치",
     "toastSentNoBoard": "지금 보드에 표시 중",
     "notSentYet": "아직 보내지 않음",
-    "notSentYetOn": "아직 보내지 않음 · {board}"
+    "notSentYetOn": "아직 보내지 않음 · {board}",
+    "lineTooWide": "{line}번째 줄은 {length}자입니다. 이 보드는 {width}자까지 표시합니다. 나머지는 잘립니다.",
+    "unsupportedChars": "이 보드는 {chars}을(를) 표시할 수 없습니다. 빈 칸으로 표시됩니다."
   },
   "importFromBoard": {
     "title": "이 템플릿을 {board}이(가) 지금 표시하는 내용으로 바꿀까요?",

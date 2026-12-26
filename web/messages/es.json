@@ -1651,7 +1651,9 @@
     "showOn": "Mostrar en",
     "toastSentNoBoard": "Ahora en el tablero",
     "notSentYet": "Aún no enviado",
-    "notSentYetOn": "Aún no enviado · {board}"
+    "notSentYetOn": "Aún no enviado · {board}",
+    "lineTooWide": "La línea {line} tiene {length} caracteres; este tablero muestra {width}. El resto se cortará.",
+    "unsupportedChars": "Este tablero no puede mostrar {chars}: aparecerán como casillas en blanco."
   },
   "importFromBoard": {
     "title": "¿Reemplazar esta plantilla por lo que muestra ahora {board}?",

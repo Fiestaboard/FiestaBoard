@@ -1651,7 +1651,9 @@
     "showOn": "Gösterilecek yer",
     "toastSentNoBoard": "Şu an panoda",
     "notSentYet": "Henüz gönderilmedi",
-    "notSentYetOn": "Henüz gönderilmedi · {board}"
+    "notSentYetOn": "Henüz gönderilmedi · {board}",
+    "lineTooWide": "{line}. satır {length} karakter; bu pano {width} karakter gösterir. Kalanı kesilecek.",
+    "unsupportedChars": "Bu pano {chars} gösteremez: boş kareler olarak görünecekler."
   },
   "importFromBoard": {
     "title": "Bu şablon {board} panosunun şu anda gösterdiğiyle değiştirilsin mi?",

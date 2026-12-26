@@ -1651,7 +1651,9 @@
     "showOn": "表示先",
     "toastSentNoBoard": "ボードに表示中",
     "notSentYet": "未送信",
-    "notSentYetOn": "未送信 · {board}"
+    "notSentYetOn": "未送信 · {board}",
+    "lineTooWide": "{line} 行目は {length} 文字です。このボードに表示できるのは {width} 文字までです。残りは切り捨てられます。",
+    "unsupportedChars": "このボードは {chars} を表示できません。空白のタイルとして表示されます。"
   },
   "importFromBoard": {
     "title": "このテンプレートを {board} の現在の表示で置き換えますか？",

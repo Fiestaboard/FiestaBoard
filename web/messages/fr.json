@@ -1651,7 +1651,9 @@
     "showOn": "Afficher sur",
     "toastSentNoBoard": "Sur le tableau maintenant",
     "notSentYet": "Pas encore envoyé",
-    "notSentYetOn": "Pas encore envoyé · {board}"
+    "notSentYetOn": "Pas encore envoyé · {board}",
+    "lineTooWide": "La ligne {line} fait {length} caractères ; ce tableau en affiche {width}. Le reste sera coupé.",
+    "unsupportedChars": "Ce tableau ne peut pas afficher {chars} : ils apparaîtront comme des cases vides."
   },
   "importFromBoard": {
     "title": "Remplacer ce modèle par ce qu’affiche {board} maintenant ?",

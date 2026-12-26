@@ -1651,7 +1651,9 @@
     "showOn": "Mostrar em",
     "toastSentNoBoard": "Agora no quadro",
     "notSentYet": "Ainda não enviado",
-    "notSentYetOn": "Ainda não enviado · {board}"
+    "notSentYetOn": "Ainda não enviado · {board}",
+    "lineTooWide": "A linha {line} tem {length} caracteres; este painel mostra {width}. O resto será cortado.",
+    "unsupportedChars": "Este painel não consegue mostrar {chars}: aparecerão como espaços em branco."
   },
   "importFromBoard": {
     "title": "Substituir este modelo pelo que {board} mostra agora?",

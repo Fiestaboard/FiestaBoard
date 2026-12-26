@@ -1651,7 +1651,9 @@
     "showOn": "Anzeigen auf",
     "toastSentNoBoard": "Jetzt auf der Tafel",
     "notSentYet": "Noch nicht gesendet",
-    "notSentYetOn": "Noch nicht gesendet · {board}"
+    "notSentYetOn": "Noch nicht gesendet · {board}",
+    "lineTooWide": "Zeile {line} hat {length} Zeichen; diese Tafel zeigt {width}. Der Rest wird abgeschnitten.",
+    "unsupportedChars": "Diese Tafel kann {chars} nicht anzeigen: Sie erscheinen als leere Felder."
   },
   "importFromBoard": {
     "title": "Diese Vorlage durch das ersetzen, was {board} gerade zeigt?",

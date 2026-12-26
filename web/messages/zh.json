@@ -1651,7 +1651,9 @@
     "showOn": "显示位置",
     "toastSentNoBoard": "现在显示在看板上",
     "notSentYet": "尚未发送",
-    "notSentYetOn": "尚未发送 · {board}"
+    "notSentYetOn": "尚未发送 · {board}",
+    "lineTooWide": "第 {line} 行有 {length} 个字符；此看板只显示 {width} 个。其余部分将被截断。",
+    "unsupportedChars": "此看板无法显示 {chars}：它们将显示为空白格。"
   },
   "importFromBoard": {
     "title": "用 {board} 当前显示的内容替换此模板？",

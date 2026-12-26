@@ -1607,7 +1607,9 @@
     "notSentYet": "Not sent yet",
     "notSentYetOn": "Not sent yet · {board}",
     "descriptionNoBoard": "Shows on the board when you choose Show now. Nothing reaches the board before that.",
-    "toastSentNoBoard": "On the board now"
+    "toastSentNoBoard": "On the board now",
+    "lineTooWide": "Line {line} is {length} characters; this board shows {width}. The rest will be cut.",
+    "unsupportedChars": "This board can't show {chars}: they will show as blank tiles."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Cannot reach the app. Check your network or that FiestaBoard is running.",

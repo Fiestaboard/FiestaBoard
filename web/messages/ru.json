@@ -1651,7 +1651,9 @@
     "showOn": "Показать на",
     "toastSentNoBoard": "Сейчас на табло",
     "notSentYet": "Ещё не отправлено",
-    "notSentYetOn": "Ещё не отправлено · {board}"
+    "notSentYetOn": "Ещё не отправлено · {board}",
+    "lineTooWide": "В строке {line} {length} символов; это табло показывает {width}. Остальное будет обрезано.",
+    "unsupportedChars": "Это табло не может показать {chars}: на их месте будут пустые ячейки."
   },
   "importFromBoard": {
     "title": "Заменить этот шаблон тем, что {board} показывает сейчас?",
