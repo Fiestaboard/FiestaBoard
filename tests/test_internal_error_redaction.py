@@ -10,7 +10,7 @@ as ``"500: 400: ..."``.
 from __future__ import annotations
 
 import logging
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 import requests
@@ -76,21 +76,31 @@ def client():
     return TestClient(app, raise_server_exceptions=False)
 
 
-def test_stock_search_failure_does_not_leak_the_upstream_url(client, caplog):
+# GET /stocks/search and GET /transit/cache/status, which these two drove, were
+# retired in v11 (#1915, 410 Gone). The same internal_error() path is pinned
+# through live handlers: an upstream requests error quoting its URL, and an
+# exception whose text must not be echoed.
+
+
+def test_upstream_failure_does_not_leak_the_upstream_url(client, caplog):
     boom = requests.exceptions.HTTPError(f"401 Client Error: Unauthorized for url: {URL}")
+    ha = Mock(base_url="https://api.example.com", headers={}, timeout=5)
     with (
-        patch("src.utils.stocks.StocksSource.search_symbols", side_effect=boom),
+        patch("src.utils.home_assistant.get_home_assistant_source", return_value=ha),
+        patch("requests.get", side_effect=boom),
         caplog.at_level(logging.ERROR),
     ):
-        response = client.get("/stocks/search", params={"query": "goog"})
-    assert response.status_code == 500
+        response = client.get("/home-assistant/entities")
+    assert response.status_code == 503
     assert SECRET not in response.text
     assert "api.example.com" not in response.text
     assert SECRET not in "\n".join(r.getMessage() for r in caplog.records)
 
 
-def test_transit_cache_status_does_not_echo_the_exception(client):
-    with patch("src.utils.transit_cache.get_transit_cache", side_effect=RuntimeError(f"fetch {URL}")):
-        response = client.get("/transit/cache/status")
+def test_cache_status_does_not_echo_the_exception(client):
+    board = Mock()
+    board.get_cache_status.side_effect = RuntimeError(f"fetch {URL}")
+    with patch("src.debug.routes.runtime._get_board_client", return_value=board):
+        response = client.get("/debug/cache-status")
     assert response.status_code == 500
     assert SECRET not in response.text

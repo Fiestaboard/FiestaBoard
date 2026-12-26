@@ -96,17 +96,17 @@ def _page(**extra):
 
 @pytest.mark.parametrize("field", ["display_type", "transition_strategy"])
 def test_page_create_rejects_huge_identifier_strings(client, field):
-    assert client.post("/pages", json=_page(**{field: BIG})).status_code == 422
+    assert client.post("/v1/pages", json=_page(**{field: BIG})).status_code == 422
 
 
 @pytest.mark.parametrize("field", ["display_type", "transition_strategy"])
 def test_page_update_rejects_huge_identifier_strings(client, field):
-    created = client.post("/pages", json=_page())
+    created = client.post("/v1/pages", json=_page())
     assert created.status_code == 201, created.text
     page_id = created.json()["id"]
-    assert client.put(f"/pages/{page_id}", json={field: BIG}).status_code == 422
+    assert client.put(f"/v1/pages/{page_id}", json={field: BIG}).status_code == 422
 
 
 def test_page_create_accepts_a_built_in_transition(client):
-    response = client.post("/pages", json=_page(transition_strategy="column"))
+    response = client.post("/v1/pages", json=_page(transition_strategy="column"))
     assert response.status_code == 201, response.text
