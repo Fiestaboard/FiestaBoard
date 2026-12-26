@@ -135,20 +135,57 @@ Execution model:
 - **Writes run immediately too** (creating a page, adding a schedule,
   changing a setting). The panel shows the call, then the result; the
   change is real, not a draft.
-- **Destructive tools follow the approval mode** (#2021). Every tool the
-  MCP server annotates `destructiveHint` — `delete_page`,
-  `delete_schedule`, `delete_collection`, `delete_plugin_instance`,
-  `uninstall_plugin`, `remove_board`, `delete_panel`,
-  `forget_wifi_network`, `disconnect_wifi` — pauses the turn with an
-  Approve/Deny prompt in **Ask** (the default) and runs without asking in
-  **Auto** (the pill in the panel header, `approval_mode` on
+- **Destructive tools follow the approval mode** (#2021). Every tool in
+  the `approve` tier of `src/ai/tool_policy.py` (the tools the MCP server
+  annotates `destructiveHint`: `delete_page`, `delete_schedule`,
+  `delete_collection`, `delete_plugin_instance`, `uninstall_plugin`,
+  `remove_board`, `delete_panel`, `run_display_action`) pauses the turn
+  with an Approve/Deny prompt in **Ask** (the default) and runs without
+  asking in **Auto** (the pill in the panel header, `approval_mode` on
   `PUT /settings/ai`). "Approve and don't ask again in this chat" on the
   card is Auto for one conversation. Calls that ran unasked are badged
   *auto*.
-- **The system tier always waits** — `restart_system`, `shutdown_system`,
-  `trigger_system_update` (`SYSTEM_GATED` in `src/ops/registry.py`) pause
-  in every mode, and the assistant cannot change the approval mode itself
-  (`update_setting` refuses `approval_mode`).
+- **Some calls always wait**, in every mode
+  (`src.ops.registry.always_pauses`; flagged `system_gated` on the wire):
+  - the system and code tier (`ALWAYS_PAUSE`): `restart_system`,
+    `shutdown_system`, `trigger_system_update`, `disconnect_wifi`,
+    `forget_wifi_network`, `install_plugin`, `update_plugin`,
+    `update_all_plugins`;
+  - `update_setting` for `release_channel`, `auto_update`, `hdmi_kiosk`,
+    `plugins.auto_update`, `ai.providers` and the MQTT broker host/port
+    (`ALWAYS_PAUSE_SETTINGS`);
+  - key-moving arguments (`ALWAYS_PAUSE_ARGS`): `update_board` with
+    `host`/`api_mode`, `configure_display`, `run_display_action` with
+    `output_config`, `configure_plugin` touching an address or sign-in
+    field, and `create_plugin_demo_page(recreate=True)`.
+
+  The assistant cannot change the approval mode itself (`update_setting`
+  refuses `approval_mode`).
+- **The hub keeps the approval, not the browser** (`src/ai/approvals.py`).
+  Each pause is recorded for the caller it was made for (credential kind,
+  scope and user). A `resume: approve` runs only a recorded call, once,
+  with the recorded name and args, within 30 minutes. The store is in
+  memory, so a restart drops every pending approval, and the user asks
+  again. A denial settles the pause too.
+- **Every tool has a chat tier** (`CHAT_TOOL_TIERS` in
+  `src/ai/tool_policy.py`: read, write, approve, system). A tool with no
+  row is neither taught nor run, and a gated tier is taught as
+  destructive whatever its annotations say. `tests/ai/test_approvals_and_policy.py`
+  fails when the table and the tool list drift.
+- **A stored key never follows a new address.** The executors refuse
+  (`code: key_required`) a `configure_plugin`, `update_board`,
+  `configure_display`, `run_display_action` or MQTT broker change that
+  would keep a stored key under a new host; the user makes it in the web
+  UI with the key. This holds for `/mcp` too. A moved AI provider is
+  instead saved without its key.
+- **No Git installs from the chat.** `install_plugin` with `repository`
+  or `branch` is refused and not taught; Integrations → Add from Git
+  remains.
+- **`POST /ai/operations` is outside this policy.** It runs the same
+  executors for a browser session (equal to calling REST), a phone (its
+  own table in `src/ai/phone_tools.py`, with step-up) or anyone on a
+  sign-in-off install (equal to the open REST API). It records no pauses
+  and applies no chat tiers. No web code calls it today.
 - **Questions** — when a request is ambiguous FiestaBot asks (with
   one-click choices where it can) and waits for the answer.
 - **Stop** ends the turn; a tool that was already running finishes so
