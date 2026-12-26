@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+import threading
 import time
 from typing import Literal
 
@@ -168,6 +169,7 @@ def _clear_session_cookie(response: Response) -> None:
 _FAILED_ATTEMPTS: dict = {}
 _LOCKOUT_THRESHOLD = 10
 _LOCKOUT_WINDOW_SECONDS = 60
+_ATTEMPTS_LOCK = threading.Lock()
 
 
 def _client_ip(request: Request) -> str:
@@ -178,24 +180,45 @@ def _client_ip(request: Request) -> str:
     return "unknown"
 
 
-def _check_lockout(ip: str) -> None:
+def _check_lockout(ip: str) -> float:
+    """Reserve one sign-in attempt for ``ip``, or answer 429 if the window is full.
+
+    The check and the reservation happen together under one lock, *before*
+    the slow password hash. Checking first and recording the failure after
+    the hash let concurrent wrong passwords all pass the check while the count
+    was still zero (QA C5: 48 of 60 reached the hash against a limit of 10).
+
+    The reservation counts as a failed attempt. A caller whose attempt
+    succeeds calls :func:`_clear_failures`; one whose request turned out not
+    to be a credential attempt at all calls :func:`_release_attempt` with the
+    returned stamp.
+    """
     now = time.time()
-    attempts = [t for t in _FAILED_ATTEMPTS.get(ip, []) if now - t < _LOCKOUT_WINDOW_SECONDS]
-    _FAILED_ATTEMPTS[ip] = attempts
-    if len(attempts) >= _LOCKOUT_THRESHOLD:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed login attempts. Try again later.",
-            headers={"Retry-After": "60"},
-        )
+    with _ATTEMPTS_LOCK:
+        attempts = [t for t in _FAILED_ATTEMPTS.get(ip, []) if now - t < _LOCKOUT_WINDOW_SECONDS]
+        if len(attempts) >= _LOCKOUT_THRESHOLD:
+            _FAILED_ATTEMPTS[ip] = attempts
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many failed login attempts. Try again later.",
+                headers={"Retry-After": "60"},
+            )
+        attempts.append(now)
+        _FAILED_ATTEMPTS[ip] = attempts
+    return now
 
 
-def _record_failure(ip: str) -> None:
-    _FAILED_ATTEMPTS.setdefault(ip, []).append(time.time())
+def _release_attempt(ip: str, stamp: float) -> None:
+    """Give back a reservation from :func:`_check_lockout` that was not a failed attempt."""
+    with _ATTEMPTS_LOCK:
+        attempts = _FAILED_ATTEMPTS.get(ip)
+        if attempts and stamp in attempts:
+            attempts.remove(stamp)
 
 
 def _clear_failures(ip: str) -> None:
-    _FAILED_ATTEMPTS.pop(ip, None)
+    with _ATTEMPTS_LOCK:
+        _FAILED_ATTEMPTS.pop(ip, None)
 
 
 # --- Stored-MCP-token possession gate --------------------------------------
@@ -349,17 +372,17 @@ def auth_setup(payload: SetupRequest, request: Request, response: Response) -> S
 def auth_login(payload: LoginRequest, request: Request, response: Response) -> SimpleResponse:
     """Verify credentials and issue a session cookie."""
     ip = _client_ip(request)
-    _check_lockout(ip)
+    reservation = _check_lockout(ip)
     svc = get_auth_service()
     try:
         token = svc.authenticate(payload.username, payload.password, remember=payload.remember_me)
     except SetupRequired:
+        _release_attempt(ip, reservation)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="No user has been created. Call /auth/setup first.",
         ) from None
     except InvalidCredentials:
-        _record_failure(ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
@@ -432,7 +455,6 @@ def auth_password_reset(payload: PasswordResetRequest, request: Request) -> Pass
     ip = _client_ip(request)
     _check_lockout(ip)
     if redeem(payload.code, payload.new_password) is None:
-        _record_failure(ip)
         raise AuthFlowError("invalid_grant", "That reset code is invalid or has expired. Run the reset command again.")
     return PasswordResetResponse()
 
