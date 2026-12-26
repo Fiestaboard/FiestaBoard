@@ -80,3 +80,6 @@ class BackupImportResponse(BaseModel):
     plugins: PluginRestoreReport
     #: Services that could not be reloaded in place; a restart clears these.
     reload_errors: list[str] = []
+    #: Data sections in the file this build does not restore (from a newer
+    #: build, or junk). Reported rather than refused or silently dropped.
+    ignored_sections: list[str] = []

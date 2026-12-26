@@ -662,57 +662,74 @@ class ConfigManager:
     def _load_or_create(self) -> None:
         """Load config from file or create with defaults if missing."""
         with self._file_lock:
-            if self._config_path.exists():
-                try:
-                    with self._config_path.open() as f:
-                        self._config = json.load(f)
-                    logger.info(f"Loaded config from {self._config_path}")
+            loaded = self._read_config_or_recover() if self._config_path.exists() else None
+            if loaded is not None:
+                self._config = loaded
+                logger.info(f"Loaded config from {self._config_path}")
 
-                    # Back up the file exactly as found — before the defaults
-                    # merge resaves it and before any migration rewrites it —
-                    # whenever it is behind the current schema version. Doing
-                    # this here rather than in _run_schema_migrations is what
-                    # makes the backup a copy of the *stored* bytes rather
-                    # than of the merged rewrite.
-                    stored_version = self._schema_version_of(self._config)
-                    if stored_version < CURRENT_SCHEMA_VERSION:
-                        self._backup_before_migration(stored_version)
+                # Back up the file exactly as found — before the defaults
+                # merge resaves it and before any migration rewrites it —
+                # whenever it is behind the current schema version. Doing
+                # this here rather than in _run_schema_migrations is what
+                # makes the backup a copy of the *stored* bytes rather
+                # than of the merged rewrite.
+                stored_version = self._schema_version_of(self._config)
+                if stored_version < CURRENT_SCHEMA_VERSION:
+                    self._backup_before_migration(stored_version)
 
-                    # Take a pre-init safety snapshot BEFORE any migration or
-                    # merge touches the loaded data. This covers every upgrade
-                    # path (docker compose pull, FiestaUpdater button, FiestaPi
-                    # button, watchtower, manual swap) — anything that brings
-                    # up a new binary against an existing data dir. See
-                    # issue #948 (integrations lost on upgrade).
-                    self._maybe_snapshot_on_version_change()
+                # Take a pre-init safety snapshot BEFORE any migration or
+                # merge touches the loaded data. This covers every upgrade
+                # path (docker compose pull, FiestaUpdater button, FiestaPi
+                # button, watchtower, manual swap) — anything that brings
+                # up a new binary against an existing data dir. See
+                # issue #948 (integrations lost on upgrade).
+                self._maybe_snapshot_on_version_change()
 
-                    # Snapshot features actually present before merge fills in defaults
-                    self._raw_features = self._deep_copy(self._config.get("features", {}))
+                # Snapshot features actually present before merge fills in defaults
+                self._raw_features = self._deep_copy(self._config.get("features", {}))
 
-                    # Merge with defaults to handle missing keys
-                    self._config = self._merge_with_defaults(self._config)
-                    self._stamp_app_version_seen()
-                    self._save_internal()
-                except json.JSONDecodeError as e:
-                    logger.error(f"Invalid JSON in config file: {e}")
-                    logger.info("Creating new config with defaults")
-                    # Deep copy: a shallow .copy() shares the nested dicts, so
-                    # every later in-place write (env overrides, profile
-                    # defaults) would silently mutate DEFAULT_CONFIG itself.
-                    self._config = self._deep_copy(DEFAULT_CONFIG)
-                    self._apply_profile_defaults()
-                    self._stamp_app_version_seen()
-                    # A config built from defaults has nothing to migrate.
-                    self._stamp_schema_version()
-                    self._save_internal()
+                # Merge with defaults to handle missing keys
+                self._config = self._merge_with_defaults(self._config)
+                self._stamp_app_version_seen()
+                self._save_internal()
             else:
-                logger.info(f"Config file not found, creating defaults at {self._config_path}")
+                if not self._config_path.exists():
+                    logger.info(f"Config file not found, creating defaults at {self._config_path}")
                 self._config = self._deep_copy(DEFAULT_CONFIG)
                 self._apply_profile_defaults()
                 self._stamp_app_version_seen()
                 # A config built from defaults has nothing to migrate.
                 self._stamp_schema_version()
                 self._save_internal()
+
+    def _read_config_or_recover(self) -> dict[str, Any] | None:
+        """The stored config, or what a corrupt file can be recovered to.
+
+        A file that is not a JSON object used to be overwritten with defaults
+        (invalid JSON) or to crash every start (``[1, 2, 3]``). It is now moved
+        aside and replaced by the newest valid pre-restore snapshot; ``None``
+        (no snapshot) means start from defaults. See src/storage/corrupt.py.
+        """
+        try:
+            with self._config_path.open() as f:
+                loaded = json.load(f)
+        except ValueError as e:
+            reason = f"invalid JSON: {e}"
+        else:
+            if isinstance(loaded, dict):
+                return loaded
+            reason = "top level is not a JSON object"
+        from src import __version__ as current_version
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        recovered = quarantine_corrupt_file(self._config_path, label="Config", reason=reason)
+        if recovered is not None:
+            # An old snapshot is not an upgrade: its app_version_seen would
+            # latch version_changed_on_load, and the orphan-plugin reconcile
+            # and post-upgrade auto-restore that follow could reinstall
+            # plugins removed since the snapshot was taken (FABLE-2733 S2).
+            recovered[APP_VERSION_SEEN_KEY] = current_version
+        return recovered
 
     # ── boot-time safety snapshot (issue #948) ──────────────────────────
     #
@@ -1282,11 +1299,10 @@ class ConfigManager:
         renamed = False
         try:
             with self._file_lock:
-                if "general" not in self._config:
-                    self._config["general"] = {}
-                renamed = "instance_name" in settings and settings["instance_name"] != self._config["general"].get(
-                    "instance_name"
-                )
+                had_general = "general" in self._config
+                previous = self._config.get("general", {})
+                updated = self._deep_copy(previous)
+                renamed = "instance_name" in settings and settings["instance_name"] != previous.get("instance_name")
 
                 for key, value in settings.items():
                     if key in DEFAULT_CONFIG.get("general", {}):
@@ -1294,9 +1310,20 @@ class ConfigManager:
                         if key in SENSITIVE_FIELDS and value == "***":
                             logger.debug(f"Preserving existing value for masked field: general.{key}")
                             continue
-                        self._config["general"][key] = value
+                        updated[key] = value
 
-                self._save_internal()
+                self._config["general"] = updated
+                try:
+                    self._save_internal()
+                except Exception:
+                    # Keep rollback inside the reader/writer lock so a rejected
+                    # timezone cannot leak into a later save or suppress the
+                    # TimeService reset on a successful retry.
+                    if had_general:
+                        self._config["general"] = previous
+                    else:
+                        self._config.pop("general", None)
+                    raise
             logger.info("General settings updated")
         except Exception as e:
             logger.error(f"Failed to update general settings: {e}")

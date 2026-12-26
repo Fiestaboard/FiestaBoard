@@ -10,6 +10,7 @@ import logging
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from src.storage.json_store import JsonStore
 
@@ -97,6 +98,10 @@ def _adapt_migration(fn: Callable[[list[dict]], int]) -> Callable[[dict], int]:
     return lambda data: fn(data.get("panels", []))
 
 
+def _is_panels_document(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("panels", []), list)
+
+
 class PanelStorage:
     """JSON file-based storage for panels. Thread-safe for basic operations."""
 
@@ -111,6 +116,9 @@ class PanelStorage:
             current_schema_version=CURRENT_SCHEMA_VERSION,
             migrations=[(version, _adapt_migration(fn)) for version, fn in MIGRATIONS],
             label="Panels",
+            # A corrupt file must not crash startup or be overwritten by the next
+            # save (see src/storage/corrupt.py).
+            recover_corrupt=_is_panels_document,
         )
         self.storage_file = self._store.path
 

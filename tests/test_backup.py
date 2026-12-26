@@ -118,19 +118,20 @@ def test_round_trip_export_then_import(tmp_path):
     assert json.loads((dst_dir / "panels.json").read_text())["panels"][0]["id"] == "abcdefghijkl"
 
 
-def test_reload_services_resets_panel_service_singleton(tmp_path):
-    """After a restore, panel reads must come from the restored panels.json."""
+def test_reload_services_keeps_the_panel_owner_reloaded_during_the_write(tmp_path):
+    """The panel owner is reloaded in place under its lock during the restore
+    (BackupService._reload_owner), so the final reload must not drop it: a
+    request or plugin reinstall may already hold it (FABLE-2733 M1).
+    tests/test_backup_live_config_reload.py covers the restored panels being live."""
     import src.panels.service as panels_service_module
     from src.backup.service import _reload_services
     from src.panels.storage import PanelStorage
 
-    # Reached through the module object rather than a second `from ... import`
-    # of the same module, which the code-quality bot flags as a duplicate.
-    panels_service_module._panel_service = panels_service_module.PanelService(
-        storage=PanelStorage(storage_file=str(tmp_path / "panels.json"))
-    )
-    _reload_services()
-    assert panels_service_module._panel_service is None
+    owner = panels_service_module.PanelService(storage=PanelStorage(storage_file=str(tmp_path / "panels.json")))
+    panels_service_module._panel_service = owner
+    with patch("src.plugins.get_plugin_registry"):
+        _reload_services()
+    assert panels_service_module._panel_service is owner
 
 
 def test_import_preserves_existing_files_as_pre_restore_backup(tmp_path):
