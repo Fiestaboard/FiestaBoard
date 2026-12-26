@@ -1103,7 +1103,8 @@ test.describe("AI", () => {
       await expect(page.getByText(/draft restored/i)).toHaveCount(0);
       const pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       const list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
-      for (const p of list.filter((p) => p.name === "Stopped Page")) await request.delete(`${API_URL}/v1/pages/${p.id}`);
+      for (const p of list.filter((p) => p.name === "Stopped Page"))
+        await request.delete(`${API_URL}/v1/pages/${p.id}`);
     });
   });
 });
