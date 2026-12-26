@@ -23,10 +23,14 @@ FastAPI's own schema-validation failure and publishes
 
 from __future__ import annotations
 
+import logging
+import re
+import traceback
+import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -167,3 +171,45 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
     describe, built without touching the raw input.
     """
     return JSONResponse(status_code=422, content={"detail": validation_error_detail(exc.errors())})
+
+
+# ---------------------------------------------------------------------------
+# 5xx without str(e)
+# ---------------------------------------------------------------------------
+
+_logger = logging.getLogger(__name__)
+
+#: Query parameters whose value is a credential. Upstream ``requests`` errors
+#: quote the full URL, query string included.
+_SECRET_PARAMS = ("api_key", "apikey", "key", "token", "access_token", "client_secret", "secret", "password")
+_SECRET_QUERY = re.compile(
+    r"(?P<name>[?&;](?:" + "|".join(_SECRET_PARAMS) + r")=)[^&;#\s'\"<>)]*",
+    re.IGNORECASE,
+)
+
+
+def redact_secrets(text: str) -> str:
+    """``text`` with the value of every credential query parameter masked."""
+    return _SECRET_QUERY.sub(r"\g<name>***", text)
+
+
+def internal_error(
+    exc: BaseException, what: str, *, status_code: int = 500, logger: logging.Logger | None = None
+) -> HTTPException:
+    """The HTTPException a handler raises for an unexpected failure.
+
+    The body names the operation and a short reference, never ``str(exc)``:
+    an upstream error message carries the URL it called, API key and all
+    (QA C2). The full error, traceback included, goes to the log under the
+    same reference with credential query parameters redacted.
+
+    An ``HTTPException`` (a deliberate 4xx raised inside the handler's
+    ``try``) is returned unchanged, so ``raise internal_error(e, ...)`` in a
+    broad ``except`` never re-wraps it as ``"500: 400: ..."`` (QA C7).
+    """
+    if isinstance(exc, HTTPException):
+        return exc
+    ref = uuid.uuid4().hex[:12]
+    detail = redact_secrets("".join(traceback.format_exception(exc)).rstrip())
+    (logger or _logger).error("%s failed (ref %s): %s", what, ref, detail)
+    return HTTPException(status_code=status_code, detail=f"{what} failed (ref {ref})")

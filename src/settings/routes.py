@@ -39,7 +39,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from src.api_deprecation import deprecation_notice, flat_board_fields_notice
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.auth import phone_policy
 from src.board_send_executor import run_board_send
 from src.collections.service import resolve_active_page_id, resolve_next_check_seconds
@@ -1918,7 +1918,7 @@ async def set_hdmi_kiosk(request: HdmiKioskRequest):
             timeout=10,
         )
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Could not reach the updater sidecar: {e}") from e
+        raise internal_error(e, "Reaching the updater sidecar", status_code=502, logger=logger) from e
     if resp.status_code == 404:
         # Fleet sidecar predates the hdmi verbs. The Pi's boot service pulls
         # the newest sidecar image on every boot, so a reboot upgrades it.

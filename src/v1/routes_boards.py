@@ -23,7 +23,7 @@ from typing import Any
 from fastapi import HTTPException, Response
 
 from src import display_runtime as runtime
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.board_chars import characters_to_message
 from src.board_state import read_board_state
 from src.devices import geometry_of
@@ -773,8 +773,7 @@ async def restore_board(board: str) -> RestoreResponse:
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error restoring board {board_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to restore board {board_id}: {e}") from e
+        raise internal_error(e, f"Restoring board {board_id}", logger=logger) from e
     if error:
         raise HTTPException(status_code=500, detail=f"Failed to restore board {board_id}: {error}")
     return RestoreResponse(
