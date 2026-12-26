@@ -276,9 +276,8 @@ import {
   Zap,
 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import { Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { UNSAFE_DataRouterContext, useBeforeUnload, useBlocker } from "react-router";
 import { toast } from "sonner";
 
 import { IntegrationBoardPreview } from "@/components/integrations/integration-board-preview";
@@ -300,6 +299,7 @@ import {
 } from "@/components/plugin-settings";
 import { SectionLabel } from "@/components/plugin-settings/section-label";
 import { PluginAutoUpdateSwitch, PluginUpdateCheckButton } from "@/components/plugin-updates-control";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import Link from "@/components/smart-link";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useEffectiveBoardColor } from "@/hooks/use-effective-board-color";
@@ -1033,7 +1033,8 @@ interface InstalledPluginRowProps {
   onToggle: (pluginId: string, enabled: boolean) => void;
   isToggling: boolean;
   onConfigUpdate: () => void;
-  onUninstall?: (pluginId: string) => void;
+  /** Resolves `false` when the uninstall failed (the form and its draft stay). */
+  onUninstall?: (pluginId: string) => void | Promise<boolean | void>;
   onUpdate?: (pluginId: string) => void;
   isUninstalling?: boolean;
   isUpdating?: boolean;
@@ -1102,55 +1103,60 @@ function SortHeaderButton({
 }
 
 /**
- * Asks before an integration's page is left with edits that were not saved
- * (BB-C-18). Rendered only on the full-page route inside a data router; the
- * desktop list-detail pane and jsdom tests without one have no blocker.
+ * The desktop list-detail pane's unsaved settings, owned by the list rather
+ * than by each row: a row can unmount (a search hides it, the tab changes)
+ * and its draft must survive and stay guarded. A row reads its draft back
+ * when it mounts again and reports each edit here; Save and Cancel clear it.
+ * The map is a ref so the guard reads it synchronously (a sign-in that saves
+ * and leaves for the provider at once); `dirty` re-renders the row markers.
  */
-function UnsavedSettingsGuard({ dirty, leaving }: { dirty: boolean; leaving: RefObject<boolean> }) {
-  const t = useTranslations("integrations");
-  // `leaving` is set just before a deliberate exit (Save Changes, a guided
-  // sign-in leaving for the provider, Uninstall), in the same tick as the
-  // state that clears `dirty` — too soon for this render to see it.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload(
-    useCallback(
-      (event: BeforeUnloadEvent) => {
-        if (!dirty || leaving.current) return;
-        event.preventDefault();
-        event.returnValue = "";
-      },
-      [dirty, leaving],
-    ),
-  );
-  return (
-    <AlertDialog
-      open={blocker.state === "blocked"}
-      onOpenChange={(open) => {
-        if (!open && blocker.state === "blocked") blocker.reset();
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("discardChangesTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("discardChangesDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
-          <Button
-            onClick={() => {
-              if (blocker.state === "blocked") blocker.proceed();
-            }}
-          >
-            {t("discardAndLeave")}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+/**
+ * How a plugin's last save ended — `ok` only. No submitted value (or digest of
+ * one) is kept: a remounted row was locked for the whole save, so it can only
+ * hold what was sent, and needs to know just whether it landed (28aaaf2
+ * review). Deleted when a remounted row takes it, or when a new save starts.
+ */
+type SaveOutcome = { ok: boolean };
+/**
+ * Rebase a draft made against `base` onto `fresh` (what is stored now): a
+ * field the draft did not change takes the fresh value; a field it changed
+ * keeps the draft, and is a conflict if `fresh` changed it too. Used on every
+ * read, before every save (Save and sign-in) and when a hidden draft comes
+ * back (review of 317743ff).
+ */
+function rebaseDraft(draft: Record<string, unknown>, base: Record<string, unknown>, fresh: Record<string, unknown>) {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const keys = new globalThis.Set([...Object.keys(fresh), ...Object.keys(base), ...Object.keys(draft)]);
+  const rebased: Record<string, unknown> = { ...draft };
+  const conflicts: string[] = [];
+  for (const key of keys) {
+    if (same(draft[key], base[key])) rebased[key] = fresh[key];
+    else if (!same(fresh[key], base[key]) && !same(fresh[key], draft[key])) conflicts.push(key);
+  }
+  return { rebased, conflicts };
 }
+const PaneDrafts = createContext<{
+  drafts: RefObject<Map<string, Record<string, unknown>>>;
+  /** The read each kept draft was made against, so it can be rebased when it comes back. */
+  bases: RefObject<Map<string, Record<string, unknown>>>;
+  dirty: ReadonlySet<string>;
+  report: (pluginId: string, draft: Record<string, unknown> | null, base?: Record<string, unknown>) => void;
+  /**
+   * A save of `submitted` completed: drop the plugin's draft only if it is
+   * still exactly that. A newer draft (typed in a remounted row while the
+   * older save was in flight) is kept and stays guarded.
+   */
+  settle: (pluginId: string, submitted: Record<string, unknown>) => void;
+  /** The plugin was removed: drop its draft and ignore it until the list catches up. */
+  forget: (pluginId: string) => void;
+  /** Plugins with a save in flight: their form stays read-only, even in a remounted row. */
+  saving: ReadonlySet<string>;
+
+  /** `outcome` on the falling edge: whether the save landed, and what it sent. */
+  setSaving: (pluginId: string, saving: boolean, outcome?: SaveOutcome) => void;
+  /** The last finished save per plugin, until a remounted row takes it (in memory, read once). */
+  saveOutcomes: RefObject<Map<string, SaveOutcome>>;
+} | null>(null);
 
 /** The desktop pane's stand-in for Tabs: 07d draws the pane without tabs (BB-FC-9). */
 function PaneBody({ children }: { children?: ReactNode }) {
@@ -1190,6 +1196,15 @@ export function InstalledPluginRow({
     return tab === "variables" || tab === "readme" ? tab : "settings";
   });
   const isConfigOpen = fullPage || (desktop && selected);
+  // Whether this row is still the open one, for a save that completes later:
+  // it must not close (deselect) another plugin the reader has moved to.
+  const stillOpen = useRef(isConfigOpen);
+  useEffect(() => {
+    stillOpen.current = isConfigOpen;
+    return () => {
+      stillOpen.current = false;
+    };
+  }, [isConfigOpen]);
   const setIsConfigOpen = (open: boolean) => {
     if (fullPage && !open) router.push("/integrations?tab=installed");
     else onSelect?.(open ? plugin.id : "");
@@ -1197,14 +1212,26 @@ export function InstalledPluginRow({
   const [configValues, setConfigValues] = useState<Record<string, unknown>>({});
   // What the form held when it loaded or last saved: edits are the difference.
   const [savedValues, setSavedValues] = useState<Record<string, unknown>>({});
+  // What the form holds now, for a save that resolves after further edits.
+  const latestValues = useRef(configValues);
+  useEffect(() => {
+    latestValues.current = configValues;
+  }, [configValues]);
   // The hub's reasons for refusing the last save, per field and otherwise.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const hasDataRouter = useContext(UNSAFE_DataRouterContext) != null;
-  // Set before a deliberate exit so the guard lets it through; any new edit
-  // re-arms the guard.
+  const paneDrafts = useContext(PaneDrafts);
+  // Set before a deliberate exit from the full page so its guard lets it
+  // through; any new edit re-arms the guard. The desktop pane has no such
+  // bypass: its guard reads the list's drafts, so one plugin's save can never
+  // wave through another plugin's draft (independent review 2026-12, P1).
   const leaving = useRef(false);
+  const pane = !fullPage ? paneDrafts : null;
+  // A save for this plugin started in an earlier mount of the row still counts:
+  // two overlapping saves could land out of order (independent review 2026-12-16).
+  const savingElsewhere = !isSaving && !!pane?.saving.has(plugin.id);
+  const formLocked = isSaving || savingElsewhere;
   const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [showDemoConfirm, setShowDemoConfirm] = useState(false);
   const [showAddInstance, setShowAddInstance] = useState(false);
@@ -1268,18 +1295,77 @@ export function InstalledPluginRow({
   // Done during render rather than in an effect, so the config dialog's fields
   // are populated in its first commit instead of flashing empty
   // (react-hooks/set-state-in-effect, issue #1568).
-  if (useDepsChanged([pluginDetails]) && pluginDetails) {
+  const loadedConfig = (details: NonNullable<typeof pluginDetails>) => {
     const defaults: Record<string, unknown> = {};
     for (const [key, prop] of Object.entries(settingsSchema.properties)) {
       if (prop && prop.default !== undefined) {
         defaults[key] = prop.default;
       }
     }
-    const loaded = { ...defaults, ...(pluginDetails.config ?? {}) };
-    setConfigValues(loaded);
+    return { ...defaults, ...(details.config ?? {}) };
+  };
+  // Fields the hub changed under a field this form also changed, since the
+  // last read (shown before Save; the draft is kept).
+  const [remoteConflicts, setRemoteConflicts] = useState<string[]>([]);
+  // A kept pane draft comes back only on this mount's first read (a remount);
+  // later reads never re-apply it over what this mount already holds.
+  const [firstRead, setFirstRead] = useState(true);
+  if (useDepsChanged([pluginDetails]) && pluginDetails) {
+    if (firstRead) setFirstRead(false);
+    const loaded = loadedConfig(pluginDetails);
+    if (JSON.stringify(configValues) === JSON.stringify(savedValues)) {
+      // Clean: show what is stored, or a pane draft kept while unmounted —
+      // rebased from the read it was made against onto this one.
+      const kept = firstRead ? pane?.drafts.current.get(plugin.id) : undefined;
+      const keptBase = pane?.bases.current.get(plugin.id);
+      if (kept && keptBase) {
+        const { rebased, conflicts } = rebaseDraft(kept, keptBase, loaded);
+        setConfigValues(rebased);
+        setRemoteConflicts(conflicts);
+      } else {
+        setConfigValues(kept ?? loaded);
+        setRemoteConflicts([]);
+      }
+    } else {
+      // Dirty: rebase. A field this form did not touch takes the hub's value;
+      // a field it changed keeps the draft — and if the hub changed that same
+      // field too, it is a conflict said before Save (24a5fd1 review). A change
+      // made elsewhere after this read cannot be seen: plugin config has no
+      // revision to check (documented residual).
+      const { rebased, conflicts } = rebaseDraft(configValues, savedValues, loaded);
+      setConfigValues(rebased);
+      setRemoteConflicts(conflicts);
+    }
     setSavedValues(loaded);
   }
+  // A save of this plugin ran in another mount while this row was locked:
+  // nothing here could change meanwhile, so the hub's answer replaces the
+  // form outright (no submitted value, raw secret included, survives here).
+  const [lastSavingElsewhere, setLastSavingElsewhere] = useState(savingElsewhere);
+  if (lastSavingElsewhere !== savingElsewhere) {
+    setLastSavingElsewhere(savingElsewhere);
+    const outcome = pane?.saveOutcomes.current.get(plugin.id);
+    if (lastSavingElsewhere && !savingElsewhere && outcome) {
+      pane?.saveOutcomes.current.delete(plugin.id);
+      // Only a save that landed is adopted, and only over exactly what it
+      // sent; a failed one leaves the draft as it is (ac7c91c0 review).
+      if (outcome.ok && pluginDetails) {
+        const loaded = loadedConfig(pluginDetails);
+        // Locked throughout the save: what it holds is what was sent.
+        setConfigValues(loaded);
+        setSavedValues(loaded);
+        setRemoteConflicts([]);
+      }
+    }
+  }
   const isDirty = JSON.stringify(configValues) !== JSON.stringify(savedValues);
+  // The list keeps (and guards) a pane draft, even one in a plugin switched
+  // away from or hidden by a search. Reported only once the details have
+  // loaded, so a remount's empty first render never clears a kept draft.
+  const detailsLoaded = pluginDetails != null;
+  useEffect(() => {
+    if (pane && detailsLoaded) pane.report(plugin.id, isDirty ? configValues : null, savedValues);
+  }, [pane, detailsLoaded, plugin.id, isDirty, configValues, savedValues]);
 
   // An edit to a field the hub refused clears that field's message.
   const updateConfigValues = (next: Record<string, unknown>) => {
@@ -1321,10 +1407,61 @@ export function InstalledPluginRow({
   // The guided setup's sign-in button saves first, so the Client ID just
   // typed is the one the sign-in uses. Unlike Save Changes it keeps the sheet
   // open and lets the caller report a failure.
+  // The PATCH answers the plugin's full detail as stored (secrets masked as
+  // `***`, src/v1/routes_plugins.py): it is this plugin's read now. A read
+  // started before the save is cancelled so it can never land after it.
+  const adoptStoredDetail = async (stored: Awaited<ReturnType<typeof api.updatePluginConfig>>) => {
+    await queryClient.cancelQueries({ queryKey: ["plugin", plugin.id] });
+    queryClient.setQueryData(["plugin", plugin.id], stored);
+  };
+  /**
+   * Read what is stored now and rebase the draft on it before any save (Save
+   * and the sign-in's save). The fresh read becomes the baseline even if the
+   * PATCH then fails, so a retry never mistakes a remote value for an edit
+   * (review of 317743ff). Returns what to send, or null when a field changed
+   * both here and elsewhere (the save stops; the next one is informed).
+   * Residual: a write between this read and the PATCH is unseen (no config
+   * revision on the hub).
+   */
+  const preflight = async (draft: Record<string, unknown>) => {
+    const fresh = loadedConfig(await api.getPlugin(plugin.id));
+    const { rebased, conflicts } = rebaseDraft(draft, savedValues, fresh);
+    setSavedValues(fresh);
+    setConfigValues(rebased);
+    setRemoteConflicts(conflicts);
+    return conflicts.length > 0 ? null : rebased;
+  };
   const saveConfigForSignIn = async () => {
-    await api.updatePluginConfig(plugin.id, configValues);
-    // Saved, and the sign-in is about to leave for the provider.
-    setSavedValues(configValues);
+    // Never overlaps a Save of the same plugin (two writes could land out of order).
+    if (formLocked) throw new Error(t("saveInProgress"));
+    // No settings read, no write: a sign-in must not replace them blind.
+    if (!pluginDetails) throw new Error(t("settingsNotLoaded"));
+    let submitted = configValues;
+    let saveOk = false;
+    setIsSaving(true);
+    pane?.setSaving(plugin.id, true);
+    try {
+      // Same preflight as Save: no sign-in over a change made elsewhere.
+      const ready = await preflight(submitted);
+      if (!ready) throw new Error(t("remoteConflict", { fields: "" }).trim());
+      submitted = ready;
+      const stored = await api.updatePluginConfig(plugin.id, submitted);
+      saveOk = true;
+      await adoptStoredDetail(stored);
+    } finally {
+      setIsSaving(false);
+      pane?.setSaving(plugin.id, false, { ok: saveOk });
+    }
+    // Saved what was sent. Only if nothing changed meanwhile may the redirect
+    // to the provider leave unguarded; a client ID changed while this saved
+    // stays a draft, so leaving asks first (independent review 2026-12).
+    setSavedValues(submitted);
+    pane?.settle(plugin.id, submitted);
+    // Changed while saving: signing in now would use settings the reader has
+    // since replaced, so the sign-in stops and says why (review 2026-12-16).
+    if (JSON.stringify(latestValues.current) !== JSON.stringify(submitted)) {
+      throw new Error(t("signInChangedWhileSaving"));
+    }
     leaving.current = true;
     onConfigUpdate();
     queryClient.invalidateQueries({ queryKey: ["plugin", plugin.id] });
@@ -1336,14 +1473,36 @@ export function InstalledPluginRow({
     : undefined;
 
   const handleSaveConfig = async () => {
+    // Never a blind replacement: Save needs the plugin's settings as stored.
+    if (!pluginDetails) return;
+    let submitted = configValues;
+    let saveOk = false;
     setIsSaving(true);
+    pane?.setSaving(plugin.id, true);
     setFieldErrors({});
     setSaveError(null);
     try {
-      await api.updatePluginConfig(plugin.id, configValues);
-      // Saved: leaving now must not ask about the edits just written.
-      setSavedValues(configValues);
-      leaving.current = true;
+      // Read what is stored now and rebase on it (P1 reviews of 3bdbb62c and
+      // later): a field this form did not touch takes the stored value, so a
+      // change made elsewhere since this form's read (a hidden draft, another
+      // client) is not overwritten; a field changed both here and there stops
+      // the save and says so — the next Save is an informed choice. Residual:
+      // a write landing between this read and the PATCH is still unseen (the
+      // hub has no config revision to check).
+      const ready = await preflight(submitted);
+      if (!ready) return;
+      submitted = ready;
+      const stored = await api.updatePluginConfig(plugin.id, submitted);
+      saveOk = true;
+      // Saved what was sent. An edit made while it was in flight (a colour
+      // rule, an OAuth field) is still a draft: the form stays open and
+      // guarded instead of closing past it.
+      setSavedValues(submitted);
+      await adoptStoredDetail(stored);
+      const newerEdits = JSON.stringify(latestValues.current) !== JSON.stringify(submitted);
+      pane?.settle(plugin.id, submitted);
+      // Leaving now must not ask about the edits just written.
+      if (!newerEdits) leaving.current = true;
       toast.success(t("toastConfigSaved", { pluginName: plugin.name }));
       onConfigUpdate();
       // The sheet's own details query. Without this the panel keeps serving the
@@ -1356,7 +1515,7 @@ export function InstalledPluginRow({
       queryClient.invalidateQueries({ queryKey: ["plugin-displays-batch"] });
       queryClient.invalidateQueries({ queryKey: ["plugin-data", plugin.id] });
       queryClient.invalidateQueries({ queryKey: ["pagePreview"] });
-      setIsConfigOpen(false);
+      if (!newerEdits && stillOpen.current) setIsConfigOpen(false);
     } catch (error) {
       // Said beside Save, not in a toast that lands on top of it (BB-C-18).
       const messages = pluginConfigErrors(error);
@@ -1378,6 +1537,7 @@ export function InstalledPluginRow({
       }
     } finally {
       setIsSaving(false);
+      pane?.setSaving(plugin.id, false, { ok: saveOk });
     }
   };
 
@@ -1517,6 +1677,10 @@ export function InstalledPluginRow({
     const label = plugin.instance_label ?? "";
     try {
       await api.deletePluginInstance(baseId, label);
+      // Gone: its pane draft (if any) can never be saved or cancelled now,
+      // and the full page leaves without asking about a deleted instance.
+      paneDrafts?.forget(plugin.id);
+      leaving.current = true;
       toast.success(t("toastInstanceDeleted", { label }));
       queryClient.invalidateQueries({ queryKey: ["plugins"] });
       if (fullPage) router.push("/integrations?tab=installed");
@@ -1663,18 +1827,22 @@ export function InstalledPluginRow({
             ) : (
               <>
                 {/* Renders nothing unless the plugin's manifest declares OAuth. */}
-                <OAuthConnectionSection
-                  pluginId={plugin.id}
-                  appFields={{
-                    values: configValues,
-                    onChange: (key, value) => {
-                      leaving.current = false;
-                      setConfigValues((current) => ({ ...current, [key]: value }));
-                    },
-                    save: saveConfigForSignIn,
-                    setupGuideUrl,
-                  }}
-                />
+                {/* The sign-in's app fields lock with the rest while a save is out. */}
+                <fieldset disabled={formLocked} className="contents" data-testid="oauth-app-lock">
+                  <OAuthConnectionSection
+                    pluginId={plugin.id}
+                    appFields={{
+                      values: configValues,
+                      onChange: (key, value) => {
+                        if (formLocked) return;
+                        leaving.current = false;
+                        setConfigValues((current) => ({ ...current, [key]: value }));
+                      },
+                      save: saveConfigForSignIn,
+                      setupGuideUrl,
+                    }}
+                  />
+                </fieldset>
 
                 {/* Settings Section */}
                 {Object.keys(formSchema.properties).length > 0 && (
@@ -1685,7 +1853,7 @@ export function InstalledPluginRow({
                       values={configValues}
                       onChange={updateConfigValues}
                       errors={fieldErrors}
-                      disabled={isSaving}
+                      disabled={formLocked}
                       // Lets `remote-options` fields ask this plugin — and only
                       // this plugin — for their catalogs.
                       pluginId={plugin.id}
@@ -1739,12 +1907,18 @@ export function InstalledPluginRow({
                 )}
 
                 {/* Color Rules Section */}
-                <ColorRulesEditor
-                  pluginId={plugin.id}
-                  colorRules={(configValues.color_rules as ColorRulesConfig) || {}}
-                  onChange={(newRules) => updateConfigValues({ ...configValues, color_rules: newRules })}
-                  onVarCopied={handleVarCopied}
-                />
+                {/* Locked like the schema form while a save of this plugin is out:
+                    the native controls are disabled, not merely ignored. */}
+                <fieldset disabled={formLocked} className="contents" data-testid="color-rules-lock">
+                  <ColorRulesEditor
+                    pluginId={plugin.id}
+                    colorRules={(configValues.color_rules as ColorRulesConfig) || {}}
+                    onChange={(newRules) => {
+                      if (!formLocked) updateConfigValues({ ...configValues, color_rules: newRules });
+                    }}
+                    onVarCopied={handleVarCopied}
+                  />
+                </fieldset>
 
                 {/* No config message */}
                 {(!pluginDetails?.settings_schema ||
@@ -1847,11 +2021,14 @@ export function InstalledPluginRow({
                 variant="destructive"
                 className="sm:mr-auto"
                 size="sm"
-                onClick={() => {
-                  // Uninstalling discards the settings anyway: don't ask.
+                onClick={async () => {
+                  // Only a confirmed uninstall leaves (without asking: the
+                  // settings are gone). A failed one keeps the form, its draft
+                  // and the guard (independent review 2026-12).
+                  const removed = await onUninstall(plugin.id);
+                  if (removed === false) return;
                   leaving.current = true;
-                  setIsConfigOpen(false);
-                  onUninstall(plugin.id);
+                  if (stillOpen.current) setIsConfigOpen(false);
                 }}
                 disabled={isUninstalling}
               >
@@ -1859,10 +2036,37 @@ export function InstalledPluginRow({
                 {isUninstalling ? t("uninstalling") : t("uninstallAction")}
               </Button>
             )}
-            <Button variant="outline" disabled={isSaving} onClick={() => setIsConfigOpen(false)}>
+            {/* Says the form has edits Save would write (polite, once). */}
+            {remoteConflicts.length > 0 && (
+              <Text size="sm" tone="warning" role="alert" className="self-center">
+                {t("remoteConflict", {
+                  fields: remoteConflicts.map((key) => formSchema.properties[key]?.title ?? key).join(", "),
+                })}
+              </Text>
+            )}
+            <Text as="span" size="sm" tone="muted" role="status" className="self-center">
+              {/* Said while any save of this plugin is out, in this row or a
+                  remounted one, so the locked fields are explained. */}
+              {formLocked ? tCommon("saving") : isDirty ? t("unsavedChanges") : ""}
+            </Text>
+            <Button
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => {
+                // The full page asks on its way out; the pane has nowhere to
+                // go, so its Cancel is the discard.
+                if (!fullPage) {
+                  pane?.report(plugin.id, null);
+                  setConfigValues(savedValues);
+                  setFieldErrors({});
+                  setSaveError(null);
+                }
+                setIsConfigOpen(false);
+              }}
+            >
               {tCommon("cancel")}
             </Button>
-            <Button onClick={handleSaveConfig} disabled={isSaving || isLoadingDetails}>
+            <Button onClick={handleSaveConfig} disabled={formLocked || isLoadingDetails || !pluginDetails}>
               {isSaving ? tCommon("saving") : t("saveChanges")}
             </Button>
           </Flex>
@@ -2072,7 +2276,7 @@ export function InstalledPluginRow({
         )}
         {configContent}
       </Card>
-      {fullPage && hasDataRouter && <UnsavedSettingsGuard dirty={isDirty} leaving={leaving} />}
+      {fullPage && <UnsavedSettingsGuard dirty={isDirty} leaving={leaving} />}
     </Stack>
   );
   const configPanel = isConfigOpen && detailTarget ? createPortal(detailContent, detailTarget) : null;
@@ -2116,6 +2320,14 @@ export function InstalledPluginRow({
               t("setupRequiredBadge")
             ) : (
               t("configuredBadge")
+            )}
+            {(isDirty || paneDrafts?.dirty.has(plugin.id)) && !(desktop && selected) && (
+              <>
+                {" · "}
+                <Text as="span" tone="warning" weight="medium">
+                  {t("unsavedBadge")}
+                </Text>
+              </>
             )}
             <Text as="span" className="sr-only">
               {categoryLabel}
@@ -2161,9 +2373,13 @@ export function InstalledPluginRow({
             onClick={
               isInstance
                 ? handleDeleteInstance
-                : () => {
+                : async () => {
                     setShowDeleteConfirm(false);
-                    onUninstall?.(plugin.id);
+                    // As the footer: only a confirmed uninstall leaves the page.
+                    const removed = await onUninstall?.(plugin.id);
+                    if (removed === false) return;
+                    leaving.current = true;
+                    if (fullPage && stillOpen.current) setIsConfigOpen(false);
                   }
             }
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -2450,6 +2666,77 @@ export default function IntegrationsPage() {
   const phone = useMediaQuery("(max-width: 767px)");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailTarget, setDetailTarget] = useState<HTMLElement | null>(null);
+  // Pane drafts by plugin id (see PaneDrafts).
+  // globalThis: this module imports lucide's `Map` icon.
+  const paneDraftMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
+  const paneBaseMap = useRef(new globalThis.Map<string, Record<string, unknown>>());
+  const [savingPlugins, setSavingPlugins] = useState<ReadonlySet<string>>(() => new globalThis.Set());
+  const saveOutcomes = useRef(new globalThis.Map<string, SaveOutcome>());
+  const setPaneSaving = useCallback((pluginId: string, saving: boolean, outcome?: SaveOutcome) => {
+    if (outcome) saveOutcomes.current.set(pluginId, outcome);
+    // A new save of this plugin starts: an earlier unread outcome is stale.
+    else if (saving) saveOutcomes.current.delete(pluginId);
+    setSavingPlugins((current) => {
+      if (current.has(pluginId) === saving) return current;
+      const next = new globalThis.Set(current);
+      if (saving) next.add(pluginId);
+      else next.delete(pluginId);
+      return next;
+    });
+  }, []);
+  const [dirtyPlugins, setDirtyPlugins] = useState<ReadonlySet<string>>(() => new Set());
+  // Plugins confirmed removed, until the list stops listing them: a row still
+  // on screen meanwhile must not re-register its draft for a plugin that is
+  // gone (independent review 2026-12-16).
+  const removedPlugins = useRef(new globalThis.Set<string>());
+  const reportPaneDraft = useCallback(
+    (pluginId: string, draft: Record<string, unknown> | null, base?: Record<string, unknown>) => {
+      if (draft && removedPlugins.current.has(pluginId)) return;
+      if (draft) paneDraftMap.current.set(pluginId, draft);
+      else paneDraftMap.current.delete(pluginId);
+      if (draft && base) paneBaseMap.current.set(pluginId, base);
+      else if (!draft) paneBaseMap.current.delete(pluginId);
+      setDirtyPlugins((current) => {
+        if (current.has(pluginId) === (draft != null)) return current;
+        const next = new Set(current);
+        if (draft) next.add(pluginId);
+        else next.delete(pluginId);
+        return next;
+      });
+    },
+    [],
+  );
+  const settlePaneDraft = useCallback(
+    (pluginId: string, submitted: Record<string, unknown>) => {
+      const stored = paneDraftMap.current.get(pluginId);
+      if (!stored || JSON.stringify(stored) === JSON.stringify(submitted)) reportPaneDraft(pluginId, null);
+    },
+    [reportPaneDraft],
+  );
+  const forgetPaneDraft = useCallback(
+    (pluginId: string) => {
+      removedPlugins.current.add(pluginId);
+      reportPaneDraft(pluginId, null);
+    },
+    [reportPaneDraft],
+  );
+  const paneDrafts = useMemo(
+    () => ({
+      drafts: paneDraftMap,
+      bases: paneBaseMap,
+      dirty: dirtyPlugins,
+      report: reportPaneDraft,
+      settle: settlePaneDraft,
+      forget: forgetPaneDraft,
+      saving: savingPlugins,
+      setSaving: setPaneSaving,
+      saveOutcomes,
+    }),
+    [dirtyPlugins, reportPaneDraft, settlePaneDraft, forgetPaneDraft, savingPlugins, setPaneSaving],
+  );
+  const paneDirty = useCallback(() => paneDraftMap.current.size > 0, []);
+  // A plugin that is gone leaves no draft behind to hold the guard; one whose
+  // uninstall failed keeps its draft (independent re-review 2026-12).
   const { data: connections } = useQuery({
     queryKey: OAUTH_CONNECTIONS_QUERY_KEY,
     queryFn: api.listOAuthConnections,
@@ -2460,6 +2747,12 @@ export default function IntegrationsPage() {
     queryKey: ["plugins"],
     queryFn: api.listPlugins,
   });
+  // The list has caught up with a removal: the id is free again (a reinstall is guarded as usual).
+  useEffect(() => {
+    if (!data) return;
+    const listed = new globalThis.Set(data.plugins.map((plugin) => plugin.id));
+    for (const id of removedPlugins.current) if (!listed.has(id)) removedPlugins.current.delete(id);
+  }, [data]);
 
   // Fetch registry (available but not necessarily installed)
   const { data: registryData } = useQuery({
@@ -2470,6 +2763,17 @@ export default function IntegrationsPage() {
 
   const { toggleMutation, handleToggle, handleUninstall, handleUpdate, uninstallingId, updatingId } =
     useInstalledPluginActions();
+  const uninstallAndDropDraft = useCallback(
+    async (pluginId: string) => {
+      const removed = await handleUninstall(pluginId);
+      if (removed) {
+        removedPlugins.current.add(pluginId);
+        reportPaneDraft(pluginId, null);
+      }
+      return removed;
+    },
+    [handleUninstall, reportPaneDraft],
+  );
 
   const handleInstall = async (pluginId: string) => {
     setInstallingId(pluginId);
@@ -2689,7 +2993,7 @@ export default function IntegrationsPage() {
   // child of PageCard (Tabs wraps it), so it takes the block padding PageCard
   // would have given it itself.
   return (
-    <>
+    <PaneDrafts.Provider value={paneDrafts}>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         {/* PageToolbar via its children escape hatch, not its left/right slots:
             the search field has to take whatever track the tab strip leaves,
@@ -2907,7 +3211,7 @@ export default function IntegrationsPage() {
                                 onToggle={handleToggle}
                                 isToggling={toggleMutation.isPending}
                                 onConfigUpdate={() => queryClient.invalidateQueries({ queryKey: ["plugins"] })}
-                                onUninstall={handleUninstall}
+                                onUninstall={uninstallAndDropDraft}
                                 onUpdate={handleUpdate}
                                 isUninstalling={uninstallingId === plugin.id}
                                 isUpdating={updatingId === plugin.id}
@@ -3075,6 +3379,7 @@ export default function IntegrationsPage() {
       </Tabs>
 
       {gitInstallDialog}
-    </>
+      <UnsavedSettingsGuard dirty={paneDirty} />
+    </PaneDrafts.Provider>
   );
 }

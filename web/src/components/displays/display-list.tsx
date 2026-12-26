@@ -21,12 +21,14 @@ import { useDisplayBoards } from "@/components/settings/display-settings";
 import { isVirtualBoard } from "@/components/settings/output-boards";
 import Link from "@/components/smart-link";
 import { useBelowRail } from "@/hooks/use-below-rail";
-import { queryKeys, usePages } from "@/hooks/use-board";
+import { queryKeys, usePages, useStatus } from "@/hooks/use-board";
+import { VIEWER_SESSIONS_QUERY_KEY } from "@/hooks/use-displays-needing-a-look";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { PANELS_QUERY_KEY } from "@/hooks/use-panel-targets";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, sessionsApi } from "@/lib/api";
-import { isDisplayOffline, panelViewer } from "@/lib/status-banners";
+import { ATTENTION_KINDS, displayConnection, displayConnectionTone, isBoardOutOfSync } from "@/lib/display-connection";
+import { panelViewer } from "@/lib/status-banners";
 
 import { DisplayDetail } from "./display-detail";
 import { DisplayChangePageButton } from "./display-header-actions";
@@ -47,6 +49,8 @@ export function DisplayList({
   const [selection, setSelection] = useState<string | null>(null);
   const selected = displays.boards.find((board) => board.id === selection) ?? displays.boards[0];
   const { data: pages } = usePages();
+  // Same shared poll as `displays.statusFor`: a failed refresh is not evidence now.
+  const { isError: statusFailed } = useStatus();
   const states = useQueries({
     queries: displays.boards.map((board) => ({
       queryKey: queryKeys.boardCurrentMessage(board.id),
@@ -63,7 +67,7 @@ export function DisplayList({
   });
   const { data: panels } = useQuery({ queryKey: PANELS_QUERY_KEY, queryFn: () => api.listPanels() });
   const { data: sessions } = useQuery({
-    queryKey: ["auth-sessions", "viewers"],
+    queryKey: VIEWER_SESSIONS_QUERY_KEY,
     queryFn: () => sessionsApi.listSessions(),
     enabled: displays.boards.some(isVirtualBoard),
     retry: false,
@@ -75,38 +79,21 @@ export function DisplayList({
     return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
   };
   const rows = displays.boards.map((board, index) => {
-    const status = displays.statusFor(board.id);
+    const status = statusFailed ? undefined : displays.statusFor(board.id);
     const health = status?.health;
     const state = states[index].data;
     const detail = details[index].data;
     const panel = panels?.panels.find((item) => item.board_id === board.id);
     const viewer =
       panel && !panel.is_display && sessions ? panelViewer(panel.id, sessions.sessions, Date.now()) : undefined;
-    const offline = isDisplayOffline(health);
-    const outOfSync =
-      Boolean(state?.overwritten_at) ||
-      (state?.characters != null &&
-        state?.expected_characters != null &&
-        JSON.stringify(state.characters) !== JSON.stringify(state.expected_characters));
-    const kind =
-      status?.error || status?.configured === false
-        ? "notConfigured"
-        : offline
-          ? "unreachable"
-          : outOfSync
-            ? "outOfSync"
-            : viewer?.showing === false
-              ? "noViewer"
-              : board.paused || status?.paused
-                ? "paused"
-                : health?.reachable === true || status?.output_status?.state === "connected" || viewer?.showing === true
-                  ? "online"
-                  : "unknown";
-    const group = ["notConfigured", "unreachable", "outOfSync", "noViewer"].includes(kind)
-      ? "attention"
-      : kind === "online"
-        ? "online"
-        : "other";
+    const kind = displayConnection({
+      status,
+      paused: board.paused === true,
+      outOfSync: isBoardOutOfSync(state),
+      viewer,
+      virtual: isVirtualBoard(board),
+    });
+    const group = ATTENTION_KINDS.includes(kind) ? "attention" : kind === "online" ? "online" : "other";
     const last = clock(health?.last_connected_at);
     const until = clock(detail?.next_change_at);
     const next = pageName(detail?.next_page_id);
@@ -171,20 +158,7 @@ export function DisplayList({
                           }}
                         />
                       }
-                      leading={
-                        <StatusDot
-                          size="sm"
-                          status={
-                            kind === "online"
-                              ? "success"
-                              : kind === "noViewer"
-                                ? "warning"
-                                : group === "attention"
-                                  ? "danger"
-                                  : "neutral"
-                          }
-                        />
-                      }
+                      leading={<StatusDot size="sm" status={displayConnectionTone(kind)} />}
                       title={board.name || td("unnamed")}
                       description={
                         <>

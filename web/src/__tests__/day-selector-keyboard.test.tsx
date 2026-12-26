@@ -39,7 +39,16 @@ describe("DaySelector keyboard navigation", () => {
       .find((r) => r.getAttribute("aria-checked") === "true")!
       .focus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(onChange).toHaveBeenCalledWith("custom", ["monday"]);
+    // From All, Custom starts with every day checked (it used to drop to Monday only).
+    expect(onChange).toHaveBeenCalledWith("custom", [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday",
+    ]);
   });
 
   it("ArrowLeft moves selection backward", async () => {
@@ -69,7 +78,15 @@ describe("DaySelector keyboard navigation", () => {
       .find((r) => r.getAttribute("aria-checked") === "true")!
       .focus();
     await userEvent.keyboard("{End}");
-    expect(onChange).toHaveBeenCalledWith("custom", ["monday"]);
+    expect(onChange).toHaveBeenCalledWith("custom", [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday",
+    ]);
   });
 
   it("ignores unrelated keys", async () => {
@@ -103,5 +120,26 @@ describe("DaySelector keyboard navigation", () => {
     const monday = screen.getByRole("checkbox", { name: /monday/i });
     await userEvent.click(monday);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("starts Custom from the preset that was showing: Weekdays checks Mon–Fri", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DaySelector value="weekdays" onChange={onChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: /Custom Days/ }));
+    const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+    expect(onChange).toHaveBeenCalledWith("custom", weekdays);
+    rerender(<DaySelector value="custom" customDays={onChange.mock.calls[0][1]} onChange={onChange} />);
+    const checked = screen
+      .getAllByRole("checkbox")
+      .filter((box) => (box as HTMLInputElement).checked)
+      .map((box) => box.getAttribute("aria-label"));
+    expect(checked).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]);
+  });
+
+  it("starts Custom from Weekends, not from a stale list of an earlier custom rule", async () => {
+    const onChange = vi.fn();
+    render(<DaySelector value="weekends" customDays={["wednesday"]} onChange={onChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: /Custom Days/ }));
+    expect(onChange).toHaveBeenCalledWith("custom", ["saturday", "sunday"]);
   });
 });

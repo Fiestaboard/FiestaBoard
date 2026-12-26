@@ -5,7 +5,7 @@
  *   Staff Picks · Settings · Help & Docs
  *
  * Below 768px a bottom tab bar (Home · Pages · Schedule · Displays · More),
- * from 768px the rail; More holds the rest plus the Settings › Hub group
+ * from 768px the rail; More holds the rest (Collections first, #2717) plus the Settings › Hub group
  * (07a `308:36070`), and Settings is a list-detail (07e §1).
  */
 import type { Page } from "@playwright/test";
@@ -53,11 +53,20 @@ test.describe("Phone (390): bottom nav and More", () => {
     await expect(tabBar(page).getByRole("link", { name: "Schedule" })).toHaveAttribute("aria-current", "page");
   });
 
-  test("the Pages tab stays lit inside Collections", async ({ page }) => {
+  // #2717: Collections has no tab, so it lives in More, and More lights for it
+  // (lighting Pages as well showed two current places).
+  test("inside Collections, More lights and its Collections row is current; Pages does not light", async ({ page }) => {
     await page.goto("/collections");
-    await expect(tabBar(page).getByRole("link", { name: "Pages" })).toHaveAttribute("aria-current", "page", {
-      timeout: 15_000,
-    });
+    const more = tabBar(page).getByRole("button", { name: /^More/ });
+    await expect(more).toHaveAttribute("data-active", "true", { timeout: 15_000 });
+    await expect(tabBar(page).getByRole("link", { name: "Pages" })).not.toHaveAttribute("aria-current");
+    await more.click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Navigation menu" })
+        .getByRole("navigation", { name: "More" })
+        .getByRole("link", { name: "Collections" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   test("More lists the rest of the IA, FiestaBot's row when set up, and the Settings › Hub group", async ({ page }) => {
@@ -66,6 +75,7 @@ test.describe("Phone (390): bottom nav and More", () => {
     const more = page.getByRole("dialog", { name: "Navigation menu" });
     await expect(more).toBeVisible();
     await expect(more.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText([
+      "Collections",
       "Integrations",
       "Staff Picks",
       "Settings",
