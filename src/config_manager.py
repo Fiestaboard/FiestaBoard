@@ -662,57 +662,66 @@ class ConfigManager:
     def _load_or_create(self) -> None:
         """Load config from file or create with defaults if missing."""
         with self._file_lock:
-            if self._config_path.exists():
-                try:
-                    with self._config_path.open() as f:
-                        self._config = json.load(f)
-                    logger.info(f"Loaded config from {self._config_path}")
+            loaded = self._read_config_or_recover() if self._config_path.exists() else None
+            if loaded is not None:
+                self._config = loaded
+                logger.info(f"Loaded config from {self._config_path}")
 
-                    # Back up the file exactly as found — before the defaults
-                    # merge resaves it and before any migration rewrites it —
-                    # whenever it is behind the current schema version. Doing
-                    # this here rather than in _run_schema_migrations is what
-                    # makes the backup a copy of the *stored* bytes rather
-                    # than of the merged rewrite.
-                    stored_version = self._schema_version_of(self._config)
-                    if stored_version < CURRENT_SCHEMA_VERSION:
-                        self._backup_before_migration(stored_version)
+                # Back up the file exactly as found — before the defaults
+                # merge resaves it and before any migration rewrites it —
+                # whenever it is behind the current schema version. Doing
+                # this here rather than in _run_schema_migrations is what
+                # makes the backup a copy of the *stored* bytes rather
+                # than of the merged rewrite.
+                stored_version = self._schema_version_of(self._config)
+                if stored_version < CURRENT_SCHEMA_VERSION:
+                    self._backup_before_migration(stored_version)
 
-                    # Take a pre-init safety snapshot BEFORE any migration or
-                    # merge touches the loaded data. This covers every upgrade
-                    # path (docker compose pull, FiestaUpdater button, FiestaPi
-                    # button, watchtower, manual swap) — anything that brings
-                    # up a new binary against an existing data dir. See
-                    # issue #948 (integrations lost on upgrade).
-                    self._maybe_snapshot_on_version_change()
+                # Take a pre-init safety snapshot BEFORE any migration or
+                # merge touches the loaded data. This covers every upgrade
+                # path (docker compose pull, FiestaUpdater button, FiestaPi
+                # button, watchtower, manual swap) — anything that brings
+                # up a new binary against an existing data dir. See
+                # issue #948 (integrations lost on upgrade).
+                self._maybe_snapshot_on_version_change()
 
-                    # Snapshot features actually present before merge fills in defaults
-                    self._raw_features = self._deep_copy(self._config.get("features", {}))
+                # Snapshot features actually present before merge fills in defaults
+                self._raw_features = self._deep_copy(self._config.get("features", {}))
 
-                    # Merge with defaults to handle missing keys
-                    self._config = self._merge_with_defaults(self._config)
-                    self._stamp_app_version_seen()
-                    self._save_internal()
-                except json.JSONDecodeError as e:
-                    logger.error(f"Invalid JSON in config file: {e}")
-                    logger.info("Creating new config with defaults")
-                    # Deep copy: a shallow .copy() shares the nested dicts, so
-                    # every later in-place write (env overrides, profile
-                    # defaults) would silently mutate DEFAULT_CONFIG itself.
-                    self._config = self._deep_copy(DEFAULT_CONFIG)
-                    self._apply_profile_defaults()
-                    self._stamp_app_version_seen()
-                    # A config built from defaults has nothing to migrate.
-                    self._stamp_schema_version()
-                    self._save_internal()
+                # Merge with defaults to handle missing keys
+                self._config = self._merge_with_defaults(self._config)
+                self._stamp_app_version_seen()
+                self._save_internal()
             else:
-                logger.info(f"Config file not found, creating defaults at {self._config_path}")
+                if not self._config_path.exists():
+                    logger.info(f"Config file not found, creating defaults at {self._config_path}")
                 self._config = self._deep_copy(DEFAULT_CONFIG)
                 self._apply_profile_defaults()
                 self._stamp_app_version_seen()
                 # A config built from defaults has nothing to migrate.
                 self._stamp_schema_version()
                 self._save_internal()
+
+    def _read_config_or_recover(self) -> dict[str, Any] | None:
+        """The stored config, or what a corrupt file can be recovered to.
+
+        A file that is not a JSON object used to be overwritten with defaults
+        (invalid JSON) or to crash every start (``[1, 2, 3]``). It is now moved
+        aside and replaced by the newest valid pre-restore snapshot; ``None``
+        (no snapshot) means start from defaults. See src/storage/corrupt.py.
+        """
+        try:
+            with self._config_path.open() as f:
+                loaded = json.load(f)
+        except ValueError as e:
+            reason = f"invalid JSON: {e}"
+        else:
+            if isinstance(loaded, dict):
+                return loaded
+            reason = "top level is not a JSON object"
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        return quarantine_corrupt_file(self._config_path, label="Config", reason=reason)
 
     # ── boot-time safety snapshot (issue #948) ──────────────────────────
     #

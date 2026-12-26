@@ -1691,6 +1691,7 @@ class SettingsService:
         # subsystem reads, so every _load_* sees fully migrated values. This
         # includes the legacy carousel:->collection: rewrite (folded into the
         # v0->v1 migration) plus per-board active-page / schedule_enabled moves.
+        self._quarantine_if_unparseable()
         self._run_migrations()
 
         # Load initial settings from env/file. settings.json is read and
@@ -1700,19 +1701,24 @@ class SettingsService:
         # migration pass above) — on a 15 KB file that is ~200 KB read and
         # ~185 KB parsed per construction, on the Pi boot path.
         file_data = self._load_from_file()
-        self._output = self._load_output_settings(file_data)
-        self._active_page = self._load_section(file_data, "active_page", ActivePageSettings)
-        self._polling = self._load_section(file_data, "polling", PollingSettings)
-        self._board = self._load_board_settings(file_data)
-        self._schedule = self._load_section(file_data, "schedule", ScheduleSettings)
-        self._mqtt = self._load_mqtt_settings(file_data)
-        self._display = self._load_section(file_data, "display", DisplaySettings)
-        self._location = self._load_section(file_data, "location", LocationSettings)
-        self._plugins = self._load_section(file_data, "plugins", PluginSettings)
-        self._wizard = self._load_section(file_data, "wizard", WizardSettings)
-        # H1: one override per board, keyed by the real board id (or the
-        # primary runtime key when no board exists yet).
-        self._temporary_overrides: dict[str, TemporaryOverride] = self._load_temporary_overrides(file_data)
+        try:
+            sections = self._load_sections(file_data)
+        except Exception as exc:
+            # A section the loaders cannot read would fail every start (QA:
+            # crash loop after a bad restore). Move the file aside and start
+            # from the newest loadable pre-restore snapshot, else defaults.
+            from src.storage.corrupt import quarantine_corrupt_file
+
+            recovered = quarantine_corrupt_file(
+                self.settings_file, label="Settings", reason=f"could not load: {exc!r}", valid=self._is_loadable
+            )
+            if recovered is not None:
+                self._run_migrations()
+                file_data = self._load_from_file()
+            else:
+                file_data = {}
+            sections = self._load_sections(file_data)
+        self.__dict__.update(sections)
 
         if getattr(self, "_needs_seed_save", False):
             try:
@@ -1877,6 +1883,70 @@ class SettingsService:
         """
         self.runtime_revision = str(uuid.uuid4())
         self._store.save(data)
+
+    def _load_sections(self, file_data: dict) -> dict[str, Any]:
+        """Every section parsed from one settings document, keyed by attribute.
+
+        Parsed on a shallow view, in order (later loaders read earlier
+        sections, e.g. the primary board), so a document that fails halfway
+        leaves this live owner untouched.
+        """
+        view = copy.copy(self)
+        loaders = (
+            ("_output", lambda: view._load_output_settings(file_data)),
+            ("_active_page", lambda: view._load_section(file_data, "active_page", ActivePageSettings)),
+            ("_polling", lambda: view._load_section(file_data, "polling", PollingSettings)),
+            ("_board", lambda: view._load_board_settings(file_data)),
+            ("_schedule", lambda: view._load_section(file_data, "schedule", ScheduleSettings)),
+            ("_mqtt", lambda: view._load_mqtt_settings(file_data)),
+            ("_display", lambda: view._load_section(file_data, "display", DisplaySettings)),
+            ("_location", lambda: view._load_section(file_data, "location", LocationSettings)),
+            ("_plugins", lambda: view._load_section(file_data, "plugins", PluginSettings)),
+            ("_wizard", lambda: view._load_section(file_data, "wizard", WizardSettings)),
+            # H1: one override per board, keyed by the real board id (or the
+            # primary runtime key when no board exists yet).
+            ("_temporary_overrides", lambda: view._load_temporary_overrides(file_data)),
+        )
+        sections: dict[str, Any] = {}
+        for name, load in loaders:
+            sections[name] = load()
+            view.__dict__[name] = sections[name]
+        sections["_needs_seed_save"] = getattr(view, "_needs_seed_save", False)
+        return sections
+
+    def _is_loadable(self, data: Any) -> bool:
+        """Whether *data* is a settings document the section loaders can read."""
+        if not isinstance(data, dict):
+            return False
+        try:
+            self._load_sections(data)
+        except Exception:
+            return False
+        return True
+
+    def _quarantine_if_unparseable(self) -> None:
+        """Move aside a settings.json that is not a JSON object (see corrupt.py).
+
+        Before this guard an unparseable file was read as ``{}`` and then
+        silently overwritten by the next save, and a non-object crashed every
+        start. Unreadable (permission) errors are left to the loaders.
+        """
+        try:
+            with open(self.settings_file, encoding="utf-8") as f:  # noqa: PTH123
+                data = json.load(f)
+        except FileNotFoundError:
+            return
+        except ValueError as exc:
+            reason = f"invalid JSON: {exc}"
+        except OSError:
+            return
+        else:
+            if isinstance(data, dict):
+                return
+            reason = "top level is not a JSON object"
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        quarantine_corrupt_file(self.settings_file, label="Settings", reason=reason, valid=self._is_loadable)
 
     def _load_from_file(self) -> dict:
         """Load settings from JSON file."""

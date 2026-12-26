@@ -1,0 +1,158 @@
+"""A corrupt config.json or pages.json must not crash-loop the API at startup.
+
+QA reproduced on v11: after a bad backup import left ``config.json`` as
+``[1, 2, 3]`` and ``pages.json`` as ``"garbage"``, every start died in
+``ConfigManager._schema_version_of`` / ``PageStorage._load_locked``. The
+store now moves the bad file aside (``*.corrupt-<ts>``), falls back to the
+newest valid ``*.pre-restore-*`` snapshot or to defaults, and logs loudly.
+"""
+
+import json
+import logging
+import os
+from pathlib import Path
+
+import pytest
+
+from src.config_manager import ConfigManager
+from src.pages.storage import PageStorage
+
+
+@pytest.fixture
+def fresh_config_manager():
+    ConfigManager._instance = None
+    yield
+    ConfigManager._instance = None
+
+
+def _corrupt_files(path: Path) -> list[Path]:
+    return sorted(path.parent.glob(f"{path.name}.corrupt-*"))
+
+
+def _snapshot(path: Path, suffix: str, contents: str, age: int) -> Path:
+    snap = path.with_name(f"{path.name}.pre-restore-{suffix}")
+    snap.write_text(contents)
+    stamp = 1_700_000_000 + age
+    os.utime(snap, (stamp, stamp))
+    return snap
+
+
+# ── config.json ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bad", ["[1, 2, 3]", '"garbage"', "{not json"])
+def test_corrupt_config_without_snapshot_boots_on_defaults_and_keeps_the_bad_file(
+    tmp_path, fresh_config_manager, caplog, bad
+):
+    path = tmp_path / "config.json"
+    path.write_text(bad)
+    with caplog.at_level(logging.CRITICAL, logger="src.storage.corrupt"):
+        manager = ConfigManager(config_path=str(path))
+    assert isinstance(manager.get_general(), dict)
+    assert isinstance(json.loads(path.read_text()), dict)
+    [aside] = _corrupt_files(path)
+    assert aside.read_text() == bad
+    assert any("corrupt" in r.getMessage() for r in caplog.records if r.levelno >= logging.CRITICAL)
+
+
+def test_corrupt_config_recovers_the_newest_valid_pre_restore_snapshot(tmp_path, fresh_config_manager):
+    path = tmp_path / "config.json"
+    path.write_text("[1, 2, 3]")
+    _snapshot(path, "older", json.dumps({"general": {"timezone": "Europe/London"}}), age=1)
+    _snapshot(path, "newer", json.dumps({"general": {"timezone": "America/New_York"}}), age=2)
+    _snapshot(path, "newest-but-bad", "[4, 5, 6]", age=3)
+    manager = ConfigManager(config_path=str(path))
+    assert manager.get_general()["timezone"] == "America/New_York"
+    assert json.loads(path.read_text())["general"]["timezone"] == "America/New_York"
+    [aside] = _corrupt_files(path)
+    assert aside.read_text() == "[1, 2, 3]"
+
+
+# ── pages.json ──────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bad", ['"garbage"', "[1, 2, 3]", '{"pages": "garbage"}', "{not json"])
+def test_corrupt_pages_without_snapshot_starts_empty_and_keeps_the_bad_file(tmp_path, caplog, bad):
+    path = tmp_path / "pages.json"
+    path.write_text(bad)
+    with caplog.at_level(logging.CRITICAL, logger="src.storage.corrupt"):
+        storage = PageStorage(str(path))
+    assert storage.list_all() == []
+    [aside] = _corrupt_files(path)
+    assert aside.read_text() == bad
+    assert any("corrupt" in r.getMessage() for r in caplog.records if r.levelno >= logging.CRITICAL)
+
+
+def test_corrupt_pages_recovers_the_newest_valid_pre_restore_snapshot(tmp_path):
+    path = tmp_path / "pages.json"
+    path.write_text('"garbage"')
+    good = {"schema_version": 1, "pages": [{"id": "kept", "name": "Kept", "type": "template", "template": ["HI"]}]}
+    _snapshot(path, "good", json.dumps(good), age=1)
+    _snapshot(path, "newer-but-bad", '{"pages": "also garbage"}', age=2)
+    storage = PageStorage(str(path))
+    assert [p.id for p in storage.list_all()] == ["kept"]
+    [aside] = _corrupt_files(path)
+    assert aside.read_text() == '"garbage"'
+    # The recovered document is live on disk, so the next start is clean.
+    assert [p.id for p in PageStorage(str(path)).list_all()] == ["kept"]
+    assert len(_corrupt_files(path)) == 1
+
+
+def test_valid_pages_file_is_untouched(tmp_path):
+    path = tmp_path / "pages.json"
+    PageStorage(str(path))  # writes nothing until a save; seed via create
+    storage = PageStorage(str(path))
+    from src.pages.models import Page
+
+    storage.create(Page(id="p", name="P", type="template", template=["HI"]))
+    before = path.read_bytes()
+    assert [p.id for p in PageStorage(str(path)).list_all()] == ["p"]
+    assert path.read_bytes() == before
+    assert _corrupt_files(path) == []
+
+
+# ── settings.json ───────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("bad", ['"not-an-object"', "[1, 2, 3]", "{not json"])
+def test_corrupt_settings_without_snapshot_boots_on_defaults_and_keeps_the_bad_file(tmp_path, caplog, bad):
+    from src.settings.service import SettingsService
+
+    path = tmp_path / "settings.json"
+    path.write_text(bad)
+    with caplog.at_level(logging.CRITICAL, logger="src.storage.corrupt"):
+        service = SettingsService(str(path))
+    assert service.get_output_settings().target in {"ui", "board", "both"}
+    [aside] = _corrupt_files(path)
+    assert aside.read_text() == bad
+    assert any("corrupt" in r.getMessage() for r in caplog.records if r.levelno >= logging.CRITICAL)
+
+
+def test_settings_section_the_loaders_cannot_read_is_quarantined(tmp_path):
+    from src.settings.service import SettingsService
+
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"schema_version": 1, "board": "not-an-object"}))
+    SettingsService(str(path))
+    assert len(_corrupt_files(path)) == 1
+
+
+def test_corrupt_settings_recovers_the_newest_loadable_pre_restore_snapshot(tmp_path):
+    from src.settings.service import SettingsService
+
+    path = tmp_path / "settings.json"
+    seeded = SettingsService(str(tmp_path / "seed.json"))
+    seeded.set_output_target("ui")
+    _snapshot(path, "good", (tmp_path / "seed.json").read_text(), age=1)
+    _snapshot(path, "newer-but-bad", '"nope"', age=2)
+    path.write_text('"not-an-object"')
+    service = SettingsService(str(path))
+    assert service.get_output_settings().target == "ui"
+    assert isinstance(json.loads(path.read_text()), dict)
+
+
+def test_empty_pages_file_is_treated_as_absent_not_quarantined(tmp_path):
+    path = tmp_path / "pages.json"
+    path.write_text("")
+    assert PageStorage(str(path)).list_all() == []
+    assert _corrupt_files(path) == []

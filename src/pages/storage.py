@@ -11,6 +11,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from src.storage.json_store import JsonStore
 from src.text_utils import extract_alignment_from_line as _extract_alignment_from_line
@@ -269,6 +270,10 @@ class PageRevisionConflict(ValueError):
         super().__init__("Page changed since it was loaded. Reload the page before saving or deleting.")
 
 
+def _is_pages_document(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("pages", []), list)
+
+
 class PageStorage:
     """JSON file-based storage for pages.
 
@@ -287,6 +292,8 @@ class PageStorage:
             current_schema_version=CURRENT_SCHEMA_VERSION,
             migrations=[(version, _adapt_migration(fn)) for version, fn in MIGRATIONS],
             label="Pages",
+            # A bad restore must not crash-loop startup (see src/storage/corrupt.py).
+            recover_corrupt=_is_pages_document,
         )
         self.storage_file = self._store.path
 
