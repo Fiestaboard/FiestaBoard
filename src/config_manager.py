@@ -719,9 +719,17 @@ class ConfigManager:
             if isinstance(loaded, dict):
                 return loaded
             reason = "top level is not a JSON object"
+        from src import __version__ as current_version
         from src.storage.corrupt import quarantine_corrupt_file
 
-        return quarantine_corrupt_file(self._config_path, label="Config", reason=reason)
+        recovered = quarantine_corrupt_file(self._config_path, label="Config", reason=reason)
+        if recovered is not None:
+            # An old snapshot is not an upgrade: its app_version_seen would
+            # latch version_changed_on_load, and the orphan-plugin reconcile
+            # and post-upgrade auto-restore that follow could reinstall
+            # plugins removed since the snapshot was taken (FABLE-2733 S2).
+            recovered[APP_VERSION_SEEN_KEY] = current_version
+        return recovered
 
     # ── boot-time safety snapshot (issue #948) ──────────────────────────
     #
