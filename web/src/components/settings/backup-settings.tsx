@@ -65,7 +65,9 @@ export function BackupSettings() {
       queryClient.invalidateQueries();
     },
     onError: (err: Error) => {
-      toast.error(t("importFailed", { error: err.message }));
+      // Up until dismissed, like the file-level errors below: the reader has
+      // to go and find another file, and the reason is gone in 4 s otherwise.
+      toast.error(t("importFailed", { error: err.message }), { duration: Infinity });
     },
   });
 
