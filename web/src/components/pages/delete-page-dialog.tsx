@@ -265,7 +265,9 @@ export function DeletePageDialog({
               </Text>
               <Text as="span" size="sm" tone="muted" className="grid gap-1">
                 {inUse.map((reason) => (
-                  <span key={reason}>{reason}</span>
+                  <Text as="span" size="sm" tone="muted" key={reason}>
+                    {reason}
+                  </Text>
                 ))}
               </Text>
             </AlertDialogDescription>
