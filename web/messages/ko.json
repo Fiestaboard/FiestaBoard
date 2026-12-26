@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "보드의 새 크기에 다음 페이지가 더 이상 맞지 않습니다: {pages}. 편집하지 않으면 이 보드에 표시되지 않습니다.",
     "boardRenamed": "디스플레이 이름을 변경했습니다",
     "transitionSaved": "전환 효과를 저장했습니다",
-    "boardNameRequired": "이 디스플레이의 이름을 입력하세요. 비워 둘 수 없습니다."
+    "boardNameRequired": "이 디스플레이의 이름을 입력하세요. 비워 둘 수 없습니다.",
+    "notConnectedYet": "아직 연결되지 않음",
+    "offline": "오프라인"
   },
   "displays": {
     "fleet": {

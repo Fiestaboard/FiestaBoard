@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "看板的新尺寸已无法容纳这些页面：{pages}。请编辑它们，否则它们不会在此看板上显示。",
     "boardRenamed": "已重命名显示屏",
     "transitionSaved": "已保存过渡效果",
-    "boardNameRequired": "请输入此显示屏的名称，不能为空。"
+    "boardNameRequired": "请输入此显示屏的名称，不能为空。",
+    "notConnectedYet": "尚未连接",
+    "offline": "离线"
   },
   "displays": {
     "fleet": {

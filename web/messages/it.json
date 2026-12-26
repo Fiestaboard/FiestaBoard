@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "La nuova dimensione della bacheca non è più adatta a queste pagine: {pages}. Modificale o non verranno mostrate su questa bacheca.",
     "boardRenamed": "Display rinominato",
     "transitionSaved": "Transizione salvata",
-    "boardNameRequired": "Inserisci un nome per questo display. Non può essere vuoto."
+    "boardNameRequired": "Inserisci un nome per questo display. Non può essere vuoto.",
+    "notConnectedYet": "Non ancora connesso",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

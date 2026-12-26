@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "El nuevo tamaño del tablero ya no admite estas páginas: {pages}. Edítalas o no se mostrarán en este tablero.",
     "boardRenamed": "Pantalla renombrada",
     "transitionSaved": "Transición guardada",
-    "boardNameRequired": "Escribe un nombre para esta pantalla. No puede estar vacío."
+    "boardNameRequired": "Escribe un nombre para esta pantalla. No puede estar vacío.",
+    "notConnectedYet": "Aún no conectado",
+    "offline": "Sin conexión"
   },
   "displays": {
     "fleet": {

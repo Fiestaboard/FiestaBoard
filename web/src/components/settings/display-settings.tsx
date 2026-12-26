@@ -49,6 +49,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Check,
+  Clock,
   LayoutGrid,
   Monitor,
   Pause,
@@ -56,6 +57,7 @@ import {
   Smartphone,
   Trash2,
   Tv,
+  WifiOff,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -67,6 +69,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { ActionGeometry, BoardInstance, BoardStatus, Code62Glyph, DeviceType } from "@/lib/api";
 import { api } from "@/lib/api";
 import { MAX_BOARD_NAME_LENGTH, MAX_NOTES_PER_AXIS, NOTE_ARRAY_PRESETS } from "@/lib/board-dimensions";
+import { isDisplayOffline } from "@/lib/status-banners";
 
 import { isPluginOutputBoard, isVirtualBoard, OutputBoardSettings, toV4Write } from "./output-boards";
 
@@ -312,6 +315,19 @@ export function BoardStatusBadges({ board, status }: { board: BoardInstance; sta
   // Connected / Not configured is the board's output's own summary of its
   // settings (plan D13 `status`); an output with nothing to say shows none.
   const outputStatus = status?.output_status ?? null;
+  // The output says "connected" once a client is configured, before the hub
+  // has ever reached the board (a display added with "skip the connection
+  // test"). Green is earned by contact: never reached reads "Not connected
+  // yet", reached before but failing now reads "Offline". A hub without
+  // health (older) keeps the output's word.
+  const health = status?.health ?? null;
+  const contact: "connected" | "never_connected" | "offline" = !health
+    ? "connected"
+    : !health.last_connected_at && health.reachable !== true
+      ? "never_connected"
+      : isDisplayOffline(health)
+        ? "offline"
+        : "connected";
   return (
     <Flex align="center" gap="1.5" wrap className="flex-shrink-0">
       {initError && (
@@ -340,6 +356,21 @@ export function BoardStatusBadges({ board, status }: { board: BoardInstance; sta
         <BadgeUI variant="secondary" className="text-[10px] h-5" data-testid="board-virtual-badge">
           <Tv className="h-2.5 w-2.5 mr-0.5" />
           {t("virtualBadge")}
+        </BadgeUI>
+      ) : outputStatus?.state === "connected" && contact !== "connected" ? (
+        <BadgeUI
+          variant={contact === "offline" ? "destructive" : "secondary"}
+          className="text-[10px] h-5"
+          data-testid="board-status-badge"
+          data-state={contact}
+          title={outputStatus.message || undefined}
+        >
+          {contact === "offline" ? (
+            <WifiOff className="h-2.5 w-2.5 mr-0.5" />
+          ) : (
+            <Clock className="h-2.5 w-2.5 mr-0.5" />
+          )}
+          {contact === "offline" ? t("offline") : t("notConnectedYet")}
         </BadgeUI>
       ) : outputStatus?.state === "connected" ? (
         <BadgeUI

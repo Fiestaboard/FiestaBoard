@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "ボードの新しいサイズにこれらのページが収まらなくなりました：{pages}。編集しないとこのボードに表示されません。",
     "boardRenamed": "ディスプレイの名前を変更しました",
     "transitionSaved": "トランジションを保存しました",
-    "boardNameRequired": "このディスプレイの名前を入力してください。空欄にはできません。"
+    "boardNameRequired": "このディスプレイの名前を入力してください。空欄にはできません。",
+    "notConnectedYet": "未接続",
+    "offline": "オフライン"
   },
   "displays": {
     "fleet": {

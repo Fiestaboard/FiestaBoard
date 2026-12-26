@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "Die neue Größe des Boards passt nicht mehr zu diesen Seiten: {pages}. Bearbeiten Sie sie, sonst werden sie auf diesem Board nicht angezeigt.",
     "boardRenamed": "Display umbenannt",
     "transitionSaved": "Übergang gespeichert",
-    "boardNameRequired": "Geben Sie einen Namen für dieses Display ein. Er darf nicht leer sein."
+    "boardNameRequired": "Geben Sie einen Namen für dieses Display ein. Er darf nicht leer sein.",
+    "notConnectedYet": "Noch nicht verbunden",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

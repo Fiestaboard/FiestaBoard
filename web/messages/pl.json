@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "Nowy rozmiar tablicy nie mieści już tych stron: {pages}. Edytuj je, inaczej nie będą wyświetlane na tej tablicy.",
     "boardRenamed": "Zmieniono nazwę wyświetlacza",
     "transitionSaved": "Zapisano przejście",
-    "boardNameRequired": "Wpisz nazwę tego wyświetlacza. Nie może być pusta."
+    "boardNameRequired": "Wpisz nazwę tego wyświetlacza. Nie może być pusta.",
+    "notConnectedYet": "Jeszcze nie połączono",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "La nouvelle taille du tableau ne convient plus à ces pages : {pages}. Modifiez-les, sinon elles ne s'afficheront pas sur ce tableau.",
     "boardRenamed": "Écran renommé",
     "transitionSaved": "Transition enregistrée",
-    "boardNameRequired": "Saisissez un nom pour cet écran. Il ne peut pas être vide."
+    "boardNameRequired": "Saisissez un nom pour cet écran. Il ne peut pas être vide.",
+    "notConnectedYet": "Pas encore connecté",
+    "offline": "Hors ligne"
   },
   "displays": {
     "fleet": {

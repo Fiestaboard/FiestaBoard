@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "Tavlans nya storlek passar inte längre de här sidorna: {pages}. Redigera dem, annars visas de inte på den här tavlan.",
     "boardRenamed": "Skärmen har bytt namn",
     "transitionSaved": "Övergången har sparats",
-    "boardNameRequired": "Ange ett namn för den här skärmen. Det får inte vara tomt."
+    "boardNameRequired": "Ange ett namn för den här skärmen. Det får inte vara tomt.",
+    "notConnectedYet": "Inte ansluten än",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

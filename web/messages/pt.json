@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "O novo tamanho do painel não comporta mais estas páginas: {pages}. Edite-as ou elas não serão exibidas neste painel.",
     "boardRenamed": "Tela renomeada",
     "transitionSaved": "Transição salva",
-    "boardNameRequired": "Digite um nome para esta tela. Ele não pode ficar vazio."
+    "boardNameRequired": "Digite um nome para esta tela. Ele não pode ficar vazio.",
+    "notConnectedYet": "Ainda não ligado",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

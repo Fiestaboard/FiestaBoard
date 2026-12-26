@@ -148,7 +148,10 @@ function storedBoard(board: BoardOverride): BoardRecord {
 }
 
 /** `options.others` adds more boards after the rendered one (give each an `id`). */
-function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?: BoardOverride[] } = {}) {
+function setupBoard(
+  board: BoardOverride,
+  options: { status?: StatusFor; others?: BoardOverride[]; health?: Record<string, unknown> } = {},
+) {
   const state: { boards: BoardRecord[] } = {
     boards: [storedBoard(board), ...(options.others ?? []).map(storedBoard)],
   };
@@ -174,6 +177,7 @@ function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?
               active_page_id: null,
               error: null,
               output_status: status ? status(b) : null,
+              ...(options.health ? { health: options.health } : {}),
             },
           ]),
         ),
@@ -1089,6 +1093,65 @@ describe("DisplaySettings — the board card's badge is its output's status", ()
     await blurAndSave(user, put);
 
     await waitFor(() => expect(within(card).getByTestId("board-status-badge")).toHaveTextContent("Connected"));
+  });
+
+  describe("Connected only once the hub has reached the board", () => {
+    const configured: StatusFor = () => ({ state: "connected", message: "" });
+    const health = (overrides: Record<string, unknown>) => ({
+      last_connected_at: null,
+      last_update_at: null,
+      latency_ms: null,
+      last_error_at: null,
+      last_error: null,
+      reachable: null,
+      breaker_open: false,
+      ...overrides,
+    });
+    const board = { device_type: "flagship", api_mode: "local", local_api_key: "***", host: "192.0.2.11" };
+
+    it("says Not connected yet for a board added without a connection test", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, { status: configured, health: health({}) });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Not connected yet");
+      expect(badge).toHaveAttribute("data-state", "never_connected");
+      expect(within(card).queryByText("Connected")).not.toBeInTheDocument();
+    });
+
+    it("says Not connected yet, not Connected, when the first attempt failed", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: false, last_error: "unreachable", last_error_at: "2026-12-26T09:00:00Z" }),
+      });
+      const card = await renderAndExpand(user);
+      expect(await within(card).findByTestId("board-status-badge")).toHaveTextContent("Not connected yet");
+    });
+
+    it("says Offline for a board the hub reached before but not now", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: false, last_connected_at: "2026-12-26T08:00:00Z", last_error: "timeout" }),
+      });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Offline");
+      expect(badge).toHaveAttribute("data-state", "offline");
+    });
+
+    it("says Connected once the hub has reached it", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: true, last_connected_at: "2026-12-26T09:00:00Z" }),
+      });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Connected");
+      expect(badge).toHaveAttribute("data-state", "connected");
+    });
   });
 
   it("no badge when the output has nothing to say", async () => {

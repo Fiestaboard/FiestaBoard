@@ -1893,7 +1893,9 @@
     "resizeStaleRefs": "The board's new size no longer fits these pages: {pages}. Edit them or they won't display on this board.",
     "boardRenamed": "Display renamed",
     "transitionSaved": "Transition saved",
-    "boardNameRequired": "Enter a name for this display. It can't be empty."
+    "boardNameRequired": "Enter a name for this display. It can't be empty.",
+    "notConnectedYet": "Not connected yet",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {

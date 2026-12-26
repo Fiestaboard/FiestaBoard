@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "Panonun yeni boyutu artık bu sayfalara uymuyor: {pages}. Düzenlemezseniz bu panoda gösterilmezler.",
     "boardRenamed": "Ekran yeniden adlandırıldı",
     "transitionSaved": "Geçiş kaydedildi",
-    "boardNameRequired": "Bu ekran için bir ad girin. Boş bırakılamaz."
+    "boardNameRequired": "Bu ekran için bir ad girin. Boş bırakılamaz.",
+    "notConnectedYet": "Henüz bağlanmadı",
+    "offline": "Çevrimdışı"
   },
   "displays": {
     "fleet": {

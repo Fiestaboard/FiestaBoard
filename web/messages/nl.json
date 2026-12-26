@@ -1986,7 +1986,9 @@
     "resizeStaleRefs": "Het nieuwe formaat van het bord past niet meer bij deze pagina's: {pages}. Bewerk ze, anders worden ze niet op dit bord getoond.",
     "boardRenamed": "Display hernoemd",
     "transitionSaved": "Overgang opgeslagen",
-    "boardNameRequired": "Voer een naam in voor dit display. Die mag niet leeg zijn."
+    "boardNameRequired": "Voer een naam in voor dit display. Die mag niet leeg zijn.",
+    "notConnectedYet": "Nog niet verbonden",
+    "offline": "Offline"
   },
   "displays": {
     "fleet": {
