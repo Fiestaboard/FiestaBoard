@@ -48,7 +48,7 @@ interface Member {
   shape: string | null;
 }
 
-/** "Flagship", "Note", "Note Array 2×2", "Panel 12×29": the row's meta (07 `57:66920`). */
+/** "Flagship", "Note", "Note Array 2×2", "Panel 29 × 12" (cols × rows, as the library and Home say it, B13): the row's meta (07 `57:66920`). */
 /** A page's board shape for a Collection row or picker ("Flagship", "Note 2 × 1"). */
 export function pageShapeLabel(page: Page | undefined, t: Translate): string | null {
   switch (page?.device_type) {
