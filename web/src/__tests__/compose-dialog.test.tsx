@@ -329,7 +329,11 @@ describe("ComposePageDialog", () => {
   it("warns that a line wider than the board will be cut, and does not send it (B5)", async () => {
     renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
     typeMessage("A".repeat(67));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/line 1 is 67 characters.*29.*cut/i));
+    const warning = await screen.findByText(/line 1 is 67 characters.*29.*cut/i);
+    // Said in Compose's one polite status region (#2717 S2), not as an alert.
+    expect(warning.closest('[role="status"]')).not.toBeNull();
+    expect(warning.closest('[role="alert"]')).toBeNull();
+    expect(warning).toHaveClass("text-hue-yellow");
     expect(screen.getByRole("button", { name: /^show now$/i })).toBeDisabled();
   });
 
