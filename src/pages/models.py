@@ -42,6 +42,10 @@ from src.settings.service import VALID_OUTPUT_TARGETS
 
 PageType = Literal["single", "composite", "template"]
 
+#: Write-side cap on identifier-sized page strings (display_type and a
+#: ``plugin:<id>`` transition_strategy).
+PAGE_IDENTIFIER_MAX = 200
+
 
 def _require_panel_grid(device_type, grid_rows, grid_cols) -> None:
     """A panel page has no implied size: both grid axes must be given."""
@@ -307,13 +311,16 @@ class PageContent(ExtensibleDocument):
     name: str = Field(min_length=1, max_length=100)
     type: PageType
     device_type: DeviceType = Field(default=DEFAULT_DEVICE_TYPE)
-    display_type: str | None = None
+    # Identifier-sized strings are bounded on write (QA C6: 900 KB values
+    # were stored). Page, the stored model, stays unbounded so nothing on
+    # disk stops loading.
+    display_type: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     rows: list[RowConfig] | None = None
     template: list[str] | None = None
     line_metadata: list[LineMetadata] | None = None
     duration_seconds: int = Field(default=300, ge=10, le=3600)
     # Transition settings (per-page override)
-    transition_strategy: str | None = None
+    transition_strategy: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     transition_interval_ms: int | None = Field(default=None, ge=0, le=MAX_TRANSITION_STEP_INTERVAL_MS)
     transition_step_size: int | None = Field(default=None, ge=1)
     # Plugin demo page tracking
@@ -385,13 +392,13 @@ class PageUpdate(BaseModel):
     # lossy (content that doesn't fit is truncated at render time) — the
     # editor confirms shrinking retargets before saving.
     device_type: DeviceType | None = None
-    display_type: str | None = None
+    display_type: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     rows: list[RowConfig] | None = None
     template: list[str] | None = None
     line_metadata: list[LineMetadata] | None = None
     duration_seconds: int | None = Field(default=None, ge=10, le=3600)
     # Transition settings (per-page override, use ... sentinel to leave unchanged)
-    transition_strategy: str | None = None
+    transition_strategy: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     transition_interval_ms: int | None = Field(default=None, ge=0, le=MAX_TRANSITION_STEP_INTERVAL_MS)
     transition_step_size: int | None = Field(default=None, ge=1)
     # Note-array dimensions (only used when device_type is "note_array")

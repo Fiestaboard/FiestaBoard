@@ -554,7 +554,7 @@ class TestConfigEndpoints:
 
     def test_update_general_config_failure(self, client, mock_config_manager):
         mock_config_manager.set_general.return_value = False
-        response = client.put("/config/general", json={"timezone": "Invalid/TZ"})
+        response = client.put("/config/general", json={"timezone": "Europe/Paris"})
         assert response.status_code == 500
 
 
