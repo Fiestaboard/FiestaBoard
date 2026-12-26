@@ -291,6 +291,20 @@ describe("/displays", () => {
     expect(cards[1]).toHaveAttribute("href", "/displays/desk");
   });
 
+  it("never shows a raw output id or a dangling separator while the outputs load", async () => {
+    setup([KITCHEN, DESK]);
+    server.use(http.get(`${API}/outputs`, () => new Promise(() => {})));
+    renderWith(<DisplaysPage />);
+    const cards = await screen.findAllByTestId("display-card");
+    // A built-in has its name already; a plugin's waits, with no " · " for it.
+    expect(within(cards[0]).getByTestId("display-output")).toHaveTextContent("Vestaboard");
+    expect(cards[0]).not.toHaveTextContent("vestaboard");
+    expect(within(cards[1]).queryByTestId("display-output")).not.toBeInTheDocument();
+    expect(cards[1]).not.toHaveTextContent("divoom_pixoo");
+    const description = cards[1].querySelector('[data-slot="list-row-description"]')!;
+    expect(description.textContent?.trim().startsWith("·")).toBe(false);
+  });
+
   it("shows each display's status from the status poll", async () => {
     setup([KITCHEN, DESK], {
       kitchen: {

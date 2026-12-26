@@ -189,10 +189,16 @@ export function DisplayList({
                       description={
                         <>
                           <Text as="span" size="sm" tone="muted" className={compact ? "sr-only" : undefined}>
-                            <Text as="span" data-testid="display-output" size="xs">
-                              {outputName(board)}
-                            </Text>
-                            {" · "}
+                            {/* No name yet (a plugin's, while the outputs load):
+                                no empty part and no separator for it (A22). */}
+                            {outputName(board) && (
+                              <>
+                                <Text as="span" data-testid="display-output" size="xs">
+                                  {outputName(board)}
+                                </Text>
+                                {" · "}
+                              </>
+                            )}
                             <BoardSizeIndicator
                               deviceType={board.device_type}
                               notesWide={board.notes_wide}

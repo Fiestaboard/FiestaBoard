@@ -1,6 +1,12 @@
 "use client";
 
-import { BoardSelector, Sidebar, type SidebarLinkProps, type SidebarNavItem } from "@fiestaboard/ui";
+import {
+  BoardSelector,
+  type BoardSelectorHubStatus,
+  Sidebar,
+  type SidebarLinkProps,
+  type SidebarNavItem,
+} from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -24,6 +30,28 @@ import { type AISettings, api } from "@/lib/api";
 import { isChromelessPath, isPageEditorPath } from "@/lib/chromeless";
 import { MAX_APP_WIDTH, SIDEBAR_INSET } from "@/lib/layout-constants";
 import { integrationsNeedingAttention, isNavItemActive, type NavItemDef, navItemsFor } from "@/lib/nav-items";
+
+type SwitcherWords = Record<BoardSelectorHubStatus, string>;
+
+/**
+ * The status the switcher's line draws, and the words for it. The kit's line
+ * knows only hub states, so a selected display that needs a look borrows the
+ * danger state with its own words ("Needs a look").
+ */
+export function switcherLine({
+  hubStatus,
+  selectedNeedsALook,
+  words,
+  needsALookWord,
+}: {
+  hubStatus: BoardSelectorHubStatus | undefined;
+  selectedNeedsALook: boolean;
+  words: SwitcherWords;
+  needsALookWord: string;
+}): { status: BoardSelectorHubStatus | undefined; words: SwitcherWords } {
+  if (!selectedNeedsALook || hubStatus === "unreachable") return { status: hubStatus, words };
+  return { status: "unreachable", words: { ...words, unreachable: needsALookWord } };
+}
 
 /**
  * App wiring around the design system's presentational <Sidebar> — routes,
@@ -163,12 +191,22 @@ export function NavigationSidebar() {
     <ViewTransitionLink {...props}>{children}</ViewTransitionLink>
   );
 
+  // The line under the switcher and the dot on its trigger read one source
+  // (A22): while the selected display needs a look, the line says so with
+  // the danger dot instead of a green "host · Online" under a red dot. A hub
+  // that cannot be reached still says that first: it is the bigger trouble.
+  const line = switcherLine({
+    hubStatus,
+    selectedNeedsALook: !noDisplays && needsALook.has(currentBoardId),
+    words: { online: tHub("hubOnline"), remote: tHub("hubRemote"), unreachable: tHub("hubUnreachable") },
+    needsALookWord: tFleet("attention"),
+  });
   const boardSelectorLabels = {
     boardSelector: t("boardSelector"),
     selectBoard: t("selectBoard"),
     unnamedBoard: t("unnamedBoard"),
     boardError: tFleet("attention"),
-    hubStatus: { online: tHub("hubOnline"), remote: tHub("hubRemote"), unreachable: tHub("hubUnreachable") },
+    hubStatus: line.words,
   };
 
   return (
@@ -209,7 +247,7 @@ export function NavigationSidebar() {
             labels={boardSelectorLabels}
             collapsed={collapsed}
             host={hubHost}
-            status={hubStatus}
+            status={line.status}
           />
         ) : undefined
       }
@@ -222,7 +260,7 @@ export function NavigationSidebar() {
             labels={boardSelectorLabels}
             variant="mobileHeader"
             host={hubHost}
-            status={hubStatus}
+            status={line.status}
           />
         ) : undefined
       }
