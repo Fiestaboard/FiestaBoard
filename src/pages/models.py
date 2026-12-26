@@ -8,12 +8,13 @@ Pages can be:
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     Field,
     FieldSerializationInfo,
+    StringConstraints,
     computed_field,
     field_serializer,
     field_validator,
@@ -41,6 +42,11 @@ from src.pages.tags import clean_tags
 from src.settings.service import VALID_OUTPUT_TARGETS
 
 PageType = Literal["single", "composite", "template"]
+
+#: A page name on write: trimmed, then 1-100 characters. ``min_length``
+#: alone counted spaces, so "   " made a nameless page (QA B6). Page, the
+#: stored model, keeps the plain constraint so a stored name still loads.
+PageName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 #: Write-side cap on identifier-sized page strings (display_type and a
 #: ``plugin:<id>`` transition_strategy).
@@ -308,7 +314,7 @@ class PageContent(ExtensibleDocument):
             return {k: v for k, v in value.items() if k not in PAGE_SHARE_EXCLUDED}
         return value
 
-    name: str = Field(min_length=1, max_length=100)
+    name: PageName
     type: PageType
     device_type: DeviceType = Field(default=DEFAULT_DEVICE_TYPE)
     # Identifier-sized strings are bounded on write (QA C6: 900 KB values
@@ -387,7 +393,7 @@ class PageUpdate(BaseModel):
     """
 
     expected_revision: str | None = Field(default=None, min_length=1, max_length=128)
-    name: str | None = Field(default=None, min_length=1, max_length=100)
+    name: PageName | None = None
     # Device/size retarget (issue #1250). Converting between geometries is
     # lossy (content that doesn't fit is truncated at render time) — the
     # editor confirms shrinking retargets before saving.
