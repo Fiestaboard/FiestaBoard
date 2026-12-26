@@ -344,7 +344,17 @@ describe("ComposePageDialog", () => {
     renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
     typeMessage("PARTY 🎉");
     await waitFor(() => expect(screen.getByText(/can.t show.*🎉.*blank/iu)).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled();
+    // Show now still waits for the fresh preview and its fit report (#2717); the warning does not block it.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+  });
+
+  it("leaves a line with template syntax to the hub's fit report, not the typed width", async () => {
+    renderDialog({ deviceType: "note" });
+    // `{wrap}` is a directive, not six tiles; the line wraps onto the next row.
+    typeMessage("{wrap}ABCDEFGHIJKLMN");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/will be cut/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/can.t show/i)).not.toBeInTheDocument();
   });
 
   it("does not call lowercase unsupported: the board shows it in capitals", async () => {

@@ -271,10 +271,13 @@ export function ComposePageDialog({
   const isOverLimit = lines.length > dims.rows;
   // Width in tiles, not characters: `{red}` is one flap (B5). A line wider
   // than the board is cut, which loses text just as too many lines does, so
-  // it blocks Show now the same way.
+  // it blocks Show now the same way. Only for literal lines (text and colour
+  // markers): a variable, formula or directive such as `{wrap}` is not its
+  // typed width, so those lines are left to the hub's fit report below.
+  const literal = useMemo(() => lines.map((line) => !holdDiffersFromPreview(line)), [lines]);
   const lineWidths = useMemo(() => lines.map((line) => parseLine(line).length), [lines]);
-  const longest = lineWidths.reduce((m, w) => Math.max(m, w), 0);
-  const firstWideLine = lineWidths.findIndex((w) => w > dims.cols);
+  const longest = lineWidths.reduce((m, w, i) => (literal[i] ? Math.max(m, w) : m), 0);
+  const firstWideLine = lineWidths.findIndex((w, i) => literal[i] && w > dims.cols);
   // Characters the destination's set cannot draw show as blank tiles (an
   // emoji, an accented letter on a flap board). Only one cell is lost, so this
   // warns without blocking, as the page editor does. Lowercase is not one of
@@ -283,8 +286,15 @@ export function ComposePageDialog({
     if (text === "") return [];
     const set = model ? characterSetForModel(model, code62Glyph) : characterSetForDevice(deviceType, code62Glyph);
     const issues = drawnDifferently(validateMessage(text, set).issues as Parameters<typeof drawnDifferently>[0], lines);
-    return [...new Set(issues.filter((i) => i.reason === "char" && i.token.value).map((i) => i.token.value as string))];
-  }, [text, lines, model, code62Glyph, deviceType]);
+    return [
+      ...new Set(
+        issues
+          // Template syntax is not drawn as typed: its braces are not blank tiles.
+          .filter((i) => i.reason === "char" && i.token.value && literal[i.row])
+          .map((i) => i.token.value as string),
+      ),
+    ];
+  }, [text, lines, literal, model, code62Glyph, deviceType]);
   const canSend = !isEmpty && !isOverLimit && firstWideLine === -1;
 
   useEffect(() => {
