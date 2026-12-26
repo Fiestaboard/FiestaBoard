@@ -81,6 +81,8 @@ future request.
 | `FIESTABOARD_REMEMBER_ME_TTL_SECONDS` | `2592000` (30d) | Lifetime when "Keep me signed in on this browser" is checked, in seconds. Sets both the persistent cookie's `Max-Age` and the token expiry. |
 | `FIESTABOARD_MCP_TOKEN` | *(unset)* | Pre-shared bearer token for `/api/mcp/`. Takes precedence over a token stored from **Settings → AI**, and disables the UI's rotate/revoke buttons. See [MCP clients and the bearer token](#mcp-clients-and-the-bearer-token). |
 | `FIESTABOARD_CORS_ORIGINS` | *(unset, no credentialed cross-origin access)* | Comma-separated list of exact origins allowed to send credentials on cross-origin browser requests. See [Cross-origin browser access](#cross-origin-browser-access-cors). |
+| `FIESTABOARD_REQUEST_ADDRESS_POLICY` | `warn` | `off`, `warn` or `enforce`: whether requests from an undeclared hostname or browser origin are served, logged, or refused. See [Request addresses](#request-addresses). |
+| `FIESTABOARD_ALLOWED_HOSTS` | *(unset)* | Comma-separated extra hostnames this hub answers to, for custom DNS names and reverse proxies. Exact names, no wildcards. See [Request addresses](#request-addresses). |
 
 ## Public endpoints
 
@@ -170,6 +172,64 @@ be combined.
 
 MCP clients such as Claude Desktop and Claude Code are not browsers, so
 CORS never applies to them.
+
+## Request addresses
+
+Before any API route, `/api/mcp/` or the service API runs, FiestaBoard
+checks two addresses on the request:
+
+- **Host.** The hostname the request was sent to must be one this hub
+  answers to. IP addresses, `localhost`, `fiestaboard`, `fiestapi`, their
+  `.local` names, the container hostname and `MDNS_HOSTNAME` (with its
+  `.local` name) work by default, as do the hostnames of
+  `FIESTABOARD_CORS_ORIGINS` and `FIESTABOARD_EXTERNAL_URL`.
+- **Origin.** A browser request from a page must come from this hub's own
+  address or an origin listed in `FIESTABOARD_CORS_ORIGINS`. The finder at
+  `https://fiestaboard.app` may still read `GET /api/discover`, and the
+  OAuth sign-in return to `/api/oauth/callback` still works; neither
+  exception applies to other routes.
+
+This stops a web page you visit, or a hostname that merely points at your
+network, from driving your board. It does not replace sign-in: with sign-in
+off, anything that can reach the hub at an accepted address can still
+administer it.
+
+### Choosing a mode
+
+`FIESTABOARD_REQUEST_ADDRESS_POLICY` decides what happens to a request the
+check would refuse:
+
+| Mode | What happens |
+| --- | --- |
+| `off` | No check. |
+| `warn` *(default)* | The request is served, and a warning is logged that names the address and the setting that would allow it. Each address is logged at most once an hour, and at most 256 addresses an hour are named; past that, one line says the rest are suppressed. |
+| `enforce` | The request is refused: `400` for an unknown hostname, `403` for an unlisted origin. Anonymous cross-origin reads from unlisted origins stop too, so CORS grants only the origins you list. |
+
+`warn` is the default so that upgrading never locks you out of a board you
+reach through a reverse proxy, Home Assistant or a custom DNS name.
+
+### Moving to enforce
+
+1. Use the board the way you normally do: the web UI from every address
+   you use, Home Assistant, dashboards, MCP clients.
+2. Look in the logs for lines starting with `Request address policy:`. Each
+   one ends with what would allow that request, for example:
+
+   ```bash
+   FIESTABOARD_ALLOWED_HOSTS=board.example,homeassistant.local
+   FIESTABOARD_CORS_ORIGINS=https://dashboard.example
+   FIESTABOARD_EXTERNAL_URL=https://board.example:8443
+   ```
+
+3. Add those settings, then set
+   `FIESTABOARD_REQUEST_ADDRESS_POLICY=enforce` and restart.
+
+Entries are exact names, without wildcards; a `*` grants nothing. An
+external URL also supplies the browser origin when a proxy terminates TLS.
+Home Assistant ingress must preserve the browser's Host and scheme, or
+declare its public origin in `FIESTABOARD_CORS_ORIGINS` and its upstream
+hostname in `FIESTABOARD_ALLOWED_HOSTS`. Ingress headers alone never grant
+access. Restart the service after changing any of these variables.
 
 ## Managing your account
 

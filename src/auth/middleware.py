@@ -1,6 +1,10 @@
-"""ASGI middleware that gates the API behind a session cookie.
+"""ASGI request-address boundary and optional session-cookie gate.
 
-Activated only when ``FIESTABOARD_AUTH_ENABLED`` is truthy — otherwise it
+:class:`RequestBoundaryMiddleware` applies the shared request-address policy
+(``src/auth/request_boundary.py``) before every handler and mounted transport,
+in the mode ``FIESTABOARD_REQUEST_ADDRESS_POLICY`` selects.
+
+The session gate is activated only when ``FIESTABOARD_AUTH_ENABLED`` is truthy — otherwise it
 short-circuits to a no-op so existing local-only installs are unaffected.
 
 Public paths (no auth required):
@@ -53,7 +57,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
+from . import request_boundary
 from .device_models import AuthFlowError
 from .device_service import MOBILE_TOKEN_PREFIX, TV_TOKEN_PREFIX, DeviceService
 from .scopes import CONTROL, TV_PANELS, permits, requires_step_up
@@ -344,3 +350,33 @@ class AuthMiddleware(BaseHTTPMiddleware):
         request.scope["auth_user"] = session.username
         request.scope["auth_session_id"] = session.id
         return await call_next(request)
+
+
+class RequestBoundaryMiddleware:
+    """Apply the request-address policy before any API handler or mounted transport.
+
+    ``off`` passes everything through; ``warn`` serves what ``enforce`` would
+    reject and logs it (rate-limited); ``enforce`` rejects it here.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in {"http", "websocket"}:
+            await self.app(scope, receive, send)
+            return
+        mode = request_boundary.policy_mode()
+        rejection = None if mode == "off" else request_boundary.evaluate(scope)
+        if rejection is None:
+            await self.app(scope, receive, send)
+            return
+        if mode == "warn":
+            request_boundary.warn(rejection)
+            await self.app(scope, receive, send)
+            return
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008})
+            return
+        response = JSONResponse({"detail": "Request address is not allowed."}, status_code=rejection.status)
+        await response(scope, receive, send)
