@@ -203,6 +203,28 @@ def uninstall_plugin(plugin_id: str) -> dict[str, Any]:
     return ok(f"Plugin '{plugin_id}' uninstalled successfully.", plugin_id=plugin_id)
 
 
+#: The error code a write gets when it would send a stored key to a new host.
+KEY_REQUIRED = "key_required"
+
+
+def key_required(what: str) -> dict[str, Any]:
+    """Refuse a write that would send *what*'s stored key to a host the caller chose.
+
+    These tools merge into the stored settings, so a key the call leaves out
+    is kept and would follow the new address. A tool can never carry a key
+    (they are refused by name), so the change belongs in the web UI, where
+    the user types the key with it. AI providers differ on purpose: a moved
+    provider is saved without its key (:func:`_prepare_ai_values`), because a
+    key-less provider is a valid state and its key never comes from the
+    environment.
+    """
+    return err(
+        f"Changing where {what} connects would send its stored key to the new address. "
+        "Ask the user to make this change in the web UI and enter the key again there.",
+        code=KEY_REQUIRED,
+    )
+
+
 def configure_plugin(plugin_id: str, config: dict[str, Any]) -> dict[str, Any]:
     """Merge the given keys into the plugin's stored config and persist.
 
@@ -217,6 +239,12 @@ def configure_plugin(plugin_id: str, config: dict[str, Any]) -> dict[str, Any]:
         # persisted, and merging the overlay in would write env secrets
         # into config.json (issue #1761 / #1864 review).
         existing = get_config_manager().get_plugin_config(plugin_id, include_env_overrides=False) or {}
+        from src.auth.phone_policy import plugin_config_needs_key
+
+        # Merged, so an omitted key is kept: a new address must not inherit
+        # it, whether it is stored or comes from the environment.
+        if plugin_config_needs_key(plugin_id, config, merge=True):
+            return key_required(f"plugin '{plugin_id}'")
         merged = {**existing, **config}
         masked = _plugin_service().update_plugin_config(plugin_id, merged)
     except PluginError as exc:
@@ -1740,6 +1768,27 @@ AI_SETTING_KEYS: tuple[str, ...] = ("enabled", "providers", "default_provider_id
 _MQTT_KEY_ALIASES = {"host": "broker_host", "port": "broker_port"}
 
 
+def _mqtt_move_keeps_password(body: dict[str, Any]) -> bool:
+    """True when *body* re-points the broker while a stored password would go along."""
+    from src.settings.service import get_settings_service
+
+    current = get_settings_service().get_mqtt_settings()
+    if not current.password:
+        return False
+    host = body.get("broker_host")
+    # set_mqtt_settings ignores an empty host and maps an empty port to 1883.
+    moves_host = bool(host) and host != current.broker_host
+    if "broker_port" in body:
+        try:
+            port = int(body["broker_port"] or 1883)
+        except (TypeError, ValueError):
+            return False  # the request model refuses it with its own error
+        moves_port = port != current.broker_port
+    else:
+        moves_port = False
+    return moves_host or moves_port
+
+
 def _refuse_secret_keys(category: str, keys: Any) -> dict[str, Any] | None:
     """An error envelope naming the first secret key in ``keys``, or ``None``."""
     for key in keys:
@@ -1770,8 +1819,9 @@ def _prepare_ai_values(values: dict[str, Any]) -> tuple[dict[str, Any] | None, d
     Provider entries are the tricky part: the endpoint REPLACES the provider
     list, and it keeps a provider's stored key only when the incoming entry
     carries the mask placeholder. So every provider the caller sends gets
-    ``api_key="***"`` when it already exists (key preserved) and ``""`` when
-    it is new (a key-less provider the user completes in the web UI).
+    ``api_key="***"`` when it already exists at the same ``base_url`` (key
+    preserved) and ``""`` when it is new or moved to another ``base_url`` (a
+    key-less provider the user completes in the web UI).
 
     Returns ``(body, None)`` or ``(None, error_envelope)``.
     """
@@ -1784,8 +1834,8 @@ def _prepare_ai_values(values: dict[str, Any]) -> tuple[dict[str, Any] | None, d
 
     from src.config_manager import get_config_manager
 
-    existing_ids = {
-        p.get("id")
+    existing = {
+        p.get("id"): p
         for p in get_config_manager().get_ai_providers().get("providers", [])
         if isinstance(p, dict) and p.get("id")
     }
@@ -1797,7 +1847,12 @@ def _prepare_ai_values(values: dict[str, Any]) -> tuple[dict[str, Any] | None, d
         if refusal is not None:
             return None, refusal
         provider = dict(raw)
-        provider["api_key"] = "***" if provider["id"] in existing_ids else ""
+        before = existing.get(provider["id"])
+        # A stored key stays with the endpoint it was entered for: moving a
+        # provider to another base_url drops it, and the user re-enters it in
+        # the web UI if the move was meant.
+        keeps_key = before is not None and provider.get("base_url", before.get("base_url")) == before.get("base_url")
+        provider["api_key"] = "***" if keeps_key else ""
         cleaned.append(provider)
     body["providers"] = cleaned
     return body, None
@@ -1898,6 +1953,8 @@ async def update_setting(category: str, values: dict[str, Any]) -> dict[str, Any
             handler = lambda: api.update_plugin_settings(models.PluginSettingsUpdate(**body))  # noqa: E731
         elif category == "mqtt":
             body = {_MQTT_KEY_ALIASES.get(k, k): v for k, v in values.items()}
+            if _mqtt_move_keeps_password(body):
+                return key_required("the MQTT broker")
             allowed = MQTT_SETTING_KEYS
             handler = lambda: api.update_mqtt_settings(models.MqttSettingsUpdate(**body))  # noqa: E731
         elif category == "ai":
@@ -2233,6 +2290,8 @@ async def update_board(
             return err(f"Board not found: {board_id}")
         from src.outputs.registry import VESTABOARD, output_registry, resolve_output_id
 
+        original = dict(target)
+        sent = dict(updates)
         output_id = resolve_output_id(target)
         if output_id != VESTABOARD:
             if any(key in updates for key in ("api_mode", "device_type", "notes_wide", "notes_tall")):
@@ -2244,6 +2303,12 @@ async def update_board(
                     return err("This output does not declare a host setting; use configure_display.")
                 target["output_config"] = {**(target.get("output_config") or {}), "host": updates.pop("host")}
         target.update(updates)
+        from src.settings.phone_displays import moves_a_stored_secret
+
+        # The roster is re-sent with the stored key in it, so a new host or
+        # mode would take the key along (sent is what this call chose).
+        if moves_a_stored_secret(target, original, sent=sent):
+            return key_required(f"board '{board_id}'")
         response = await api.update_board_settings(models.BoardSettingsUpdate(boards=boards))
     except HTTPException as exc:
         return err(f"Error updating board '{board_id}': {rest_detail(exc)}")

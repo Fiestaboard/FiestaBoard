@@ -532,26 +532,44 @@ browser drawer ──POST /pages/ai/chat (SSE)──► src/ai/agent.py (server-
   operation; MCP tools call them. `src/ops/teaching.py` generates the
   instruction text from the defining modules so it cannot rot.
 
-The MCP tool **annotations** decide policy, not a list in the chat:
-`readOnlyHint` tools run freely mid-turn; `destructiveHint` tools
-(`delete_*`, `uninstall_plugin`, `remove_board`, `delete_panel`, the Wi-Fi
-disconnect/forget tools and the system actions `trigger_system_update` / `restart_system` /
-`shutdown_system`)
-end the stream with `done{reason: "awaiting_approval"}` and run only when the
-client re-POSTs a `resume` approving them. `ask_user` ends it with
-`awaiting_input`. `tests/test_mcp_annotations.py` pins the sets.
+The chat's tool policy is `src/ai/tool_policy.py`: `CHAT_TOOL_TIERS` gives
+every MCP and chat-only tool a tier (read, write, approve, system), and a tool
+with no row is neither taught nor run. The tiers can only be stricter than the
+MCP **annotations**: `readOnlyHint` tools run freely mid-turn, while
+`approve`/`system` tools (every `destructiveHint` tool, plus anything the table
+gates) end the stream with `done{reason: "awaiting_approval"}` and run only
+when the client re-POSTs a `resume` approving them. `ask_user` ends it with
+`awaiting_input`. `tests/test_mcp_annotations.py` pins the annotation sets and
+`tests/ai/test_approvals_and_policy.py` pins the tier table.
 
-Two switches relax that pause (#2021): the install's `approval_mode`
+**Approvals live on the hub** (`src/ai/approvals.py`). The transcript is the
+client's copy and proves nothing: each pause is recorded for the caller it was
+made for (credential kind, scope and user), and `approve` runs the recorded
+name and args, once, within 30 minutes, only if the transcript's pending call
+matches. The store is in memory (one uvicorn worker), so a restart drops
+pending approvals.
+
+Two switches relax the pause (#2021): the install's `approval_mode`
 setting on the AI block (`PUT /settings/ai`, `"ask"` | `"auto"`) and the
 request's `approval.auto_approve_destructive` flag (the conversation's
 "don't ask again"). Either lets a destructive call run without pausing —
 its `tool_call` frame then carries `auto_approved: true` — except for the
-**system tier**, `SYSTEM_GATED` in `src/ops/registry.py` (`restart_system`,
-`shutdown_system`, `trigger_system_update`), which pauses in every mode and
-is flagged `system_gated: true` on the wire so the client can hide the
+calls `src.ops.registry.always_pauses` names: the system and code tier
+(`ALWAYS_PAUSE`: restart, shutdown, system update, Wi-Fi disconnect/forget,
+plugin install/update), the system and credential setting categories
+(`ALWAYS_PAUSE_SETTINGS`) and key-moving arguments (`ALWAYS_PAUSE_ARGS`,
+plus `configure_plugin` touching an address). They pause in every mode
+and are flagged `system_gated: true` on the wire so the client can hide the
 "don't ask again" action. The `update_setting` executor refuses
 `approval_mode` outright: the assistant cannot change its own approval
-policy.
+policy. Independently of the chat, the executors refuse (`key_required`) any
+plugin, board, display or MQTT change that would send a stored key to a new
+host, on `/mcp` too.
+
+`POST /ai/operations` runs the same executors but sits outside the chat
+policy: it records no pauses and applies no tiers. Its callers are a browser
+session or the open API on a sign-in-off install (both equal to REST) and
+phones (their own table, `src/ai/phone_tools.py`).
 
 The previous design — a hand-written chat op grammar, six browser-side ops
 (`replace_page`, `apply_patch`, `navigate_to_*`, …) and `POST /ai/operations`

@@ -3,8 +3,10 @@
 A phone (``control`` scope) may add, change and remove displays. Changing a
 saved display's *connection* (a host, port or mode, its own or a tile's)
 must not carry the stored key along: the stored key would then be sent to a
-host the phone picked. The browser keeps today's rule (an echoed ``"***"``
-keeps the stored secret), so this check runs for phones only.
+host the phone picked. On the REST routes the browser keeps today's rule (an
+echoed ``"***"`` keeps the stored secret), so there this check runs for phones
+only; the tool executors (``update_board``, ``configure_display``,
+``run_display_action``) apply it to every caller.
 
 How: the write is simulated with the same pure steps ``set_boards`` uses
 (restore echoed masks, merge the two shapes, normalise). A stored secret
