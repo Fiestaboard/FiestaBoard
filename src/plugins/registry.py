@@ -2530,7 +2530,10 @@ def get_plugin_settings_schema(plugin_id: str, registry: Any = None) -> dict[str
         return None
     manifest = registry.get_manifest(plugin_id.split(":", 1)[0])
     schema = getattr(manifest, "settings_schema", None)
-    return schema if isinstance(schema, dict) else None
+    if not isinstance(schema, dict) or not isinstance(schema.get("properties", {}), dict):
+        # Malformed manifests fail closed: their settings are withheld.
+        return None
+    return schema
 
 
 def get_plugin_registry() -> PluginRegistry:

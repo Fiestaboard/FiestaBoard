@@ -616,6 +616,73 @@ def _match_stored_element(item: Any, stored_list: list[Any], schema: Any = None)
     return matches[0] if len(matches) == 1 else _UNMATCHED
 
 
+# A schema branch the walker cannot follow (``allOf``, ``$ref``,
+# ``patternProperties``, tuple ``items``, a malformed ``properties``...). It
+# could declare a secret anywhere below it, so everything below it is treated
+# as secret: every string is masked on the way out and every echoed ``"***"``
+# under it is restored (or refused), the same as a declared secret.
+_OPAQUE: dict[str, Any] = {"secret": True}
+
+# Keywords the walker understands, plus annotations and value constraints that
+# cannot introduce a schema branch. Any other keyword makes its node opaque.
+_WALKABLE_KEYWORDS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "$anchor",
+        "$comment",
+        "title",
+        "description",
+        "type",
+        "default",
+        "examples",
+        "enum",
+        "enumNames",
+        "const",
+        "required",
+        "readOnly",
+        "writeOnly",
+        "deprecated",
+        "format",
+        "pattern",
+        "minLength",
+        "maxLength",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "minProperties",
+        "maxProperties",
+        "properties",
+        "items",
+        "additionalProperties",
+        "secret",
+    }
+)
+
+
+def _resolve_schema(schema: Any) -> Any:
+    """*schema* when the walker can follow it, else :data:`_OPAQUE` (fail closed)."""
+    if schema is None or schema is _OPAQUE:
+        return schema
+    if not isinstance(schema, dict):
+        return {}
+    for keyword in schema:
+        if keyword not in _WALKABLE_KEYWORDS and not keyword.startswith(("ui:", "x-")):
+            return _OPAQUE
+    if not isinstance(schema.get("properties", {}), dict):
+        return _OPAQUE
+    if not isinstance(schema.get("items", {}), (dict, bool)):
+        return _OPAQUE
+    if not isinstance(schema.get("additionalProperties", {}), (dict, bool)):
+        return _OPAQUE
+    return schema
+
+
 def _secret_schema(schema: Any, key: str = "") -> bool:
     return key in SENSITIVE_FIELDS or (
         isinstance(schema, dict) and (schema.get("secret") is True or schema.get("ui:widget") == "password")
@@ -623,13 +690,30 @@ def _secret_schema(schema: Any, key: str = "") -> bool:
 
 
 def _property_schema(schema: Any, key: str) -> Any:
+    schema = _resolve_schema(schema)
+    if schema is _OPAQUE:
+        return _OPAQUE
     if not isinstance(schema, dict):
         return {}
-    return schema.get("properties", {}).get(key, schema.get("additionalProperties", {}))
+    additional = schema.get("additionalProperties", {})
+    return _resolve_schema(schema.get("properties", {}).get(key, additional if isinstance(additional, dict) else {}))
 
 
 def _item_schema(schema: Any) -> Any:
-    return schema.get("items", {}) if isinstance(schema, dict) else {}
+    schema = _resolve_schema(schema)
+    if schema is _OPAQUE:
+        return _OPAQUE
+    items = schema.get("items", {}) if isinstance(schema, dict) else {}
+    return _resolve_schema(items if isinstance(items, dict) else {})
+
+
+def _mask_opaque(obj: Any) -> Any:
+    """Every non-empty string under an opaque schema branch, masked; structure kept."""
+    if isinstance(obj, dict):
+        return {key: _mask_opaque(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [_mask_opaque(item) for item in obj]
+    return MASKED_VALUE if isinstance(obj, str) and obj else obj
 
 
 def _non_sensitive_keys(element: Any, schema: Any = None) -> Any:
@@ -651,6 +735,7 @@ def _non_sensitive_keys(element: Any, schema: Any = None) -> Any:
 
 def _unmask_node(value: Any, stored: Any, schema: Any = None, key: str = "") -> Any:
     """Restore only confidently identified stored secrets, never an env overlay."""
+    schema = _resolve_schema(schema)
     if _secret_schema(schema, key) and value == MASKED_VALUE:
         return MASKED_VALUE if stored is _UNMATCHED else stored if stored is not None else ""
     if isinstance(value, dict):
@@ -675,6 +760,7 @@ def _unmask_node(value: Any, stored: Any, schema: Any = None, key: str = "") -> 
 
 def has_masked_placeholder(value: Any, schema: Any = None, key: str = "") -> bool:
     """Detect unresolved secret sentinels, conservatively when schema is unknown."""
+    schema = _resolve_schema(schema)
     if value == MASKED_VALUE and (schema is None or _secret_schema(schema, key)):
         return True
     if isinstance(value, dict):
@@ -1254,16 +1340,24 @@ class ConfigManager:
         return masked if isinstance(masked, dict) else {}
 
     def _mask_sensitive(self, obj: Any, path: str = "", schema: Any = None) -> Any:
-        """Recursively mask schema-declared secrets and legacy sensitive names."""
+        """Recursively mask schema-declared secrets and legacy sensitive names.
+
+        A branch the schema walker cannot follow has every string masked.
+        """
+        schema = _resolve_schema(schema)
+        if schema is _OPAQUE:
+            return _mask_opaque(obj)
         if _secret_schema(schema):
             return MASKED_VALUE if obj else obj
         if isinstance(obj, dict):
-            return {
-                key: (MASKED_VALUE if value else value)
-                if _secret_schema(_property_schema(schema, key), key)
-                else self._mask_sensitive(value, schema=_property_schema(schema, key))
-                for key, value in obj.items()
-            }
+            result = {}
+            for key, value in obj.items():
+                child = _property_schema(schema, key)
+                if child is not _OPAQUE and _secret_schema(child, key):
+                    result[key] = MASKED_VALUE if value else value
+                else:
+                    result[key] = self._mask_sensitive(value, schema=child)
+            return result
         if isinstance(obj, list):
             return [self._mask_sensitive(item, schema=_item_schema(schema)) for item in obj]
         return obj

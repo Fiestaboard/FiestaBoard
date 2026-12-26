@@ -181,3 +181,55 @@ def test_schema_secret_identity_cannot_select_another_rows_secret(setup):
     masked["rows"].reverse()
     svc.update_plugin_config("probe", masked)
     assert cm.get_plugin_config("probe")["rows"] == list(reversed(rows))
+
+
+COMPOSITE_SCHEMAS = {
+    "allOf": {"properties": {"opaque": {"allOf": [{"type": "string"}, {"secret": True}]}}},
+    "ref": {"$defs": {"private": {"secret": True}}, "properties": {"opaque": {"$ref": "#/$defs/private"}}},
+    "patternProperties": {"properties": {"tokens": {"type": "object", "patternProperties": {".*": {"secret": True}}}}},
+    "root_oneOf": {"oneOf": [{"properties": {"opaque": {"secret": True}}}]},
+    "tuple_items": {"properties": {"pair": {"type": "array", "items": [{"type": "string"}, {"secret": True}]}}},
+}
+COMPOSITE_STORED = {
+    "allOf": {"opaque": "cx-FAKE-composite", "visible": "hello"},
+    "ref": {"opaque": "cx-FAKE-composite", "visible": "hello"},
+    "patternProperties": {"tokens": {"one": "cx-FAKE-pattern"}, "visible": "hello"},
+    "root_oneOf": {"opaque": "cx-FAKE-composite", "visible": "hello"},
+    "tuple_items": {"pair": ["label", "cx-FAKE-tuple"], "visible": "hello"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(COMPOSITE_SCHEMAS))
+def test_secrets_under_unsupported_schema_keywords_are_masked_on_every_read(setup, name):
+    cm, reg, svc = setup
+    schema = COMPOSITE_SCHEMAS[name]
+    reg.get_manifest.side_effect = lambda key: SimpleNamespace(settings_schema=schema, plugin_type="data")
+    cm.set_plugin_config("probe", deepcopy(COMPOSITE_STORED[name]))
+    for projection in (
+        svc.mask_config(cm.get_plugin_config("probe"), "probe"),
+        cm.get_all_masked()["plugins"]["probe"],
+        cm.get_all_plugin_configs_masked()["probe"],
+    ):
+        assert "cx-FAKE" not in repr(projection), projection
+
+
+@pytest.mark.parametrize("name", ["allOf", "ref", "patternProperties", "root_oneOf"])
+def test_masked_values_under_unsupported_schema_keywords_round_trip(setup, name):
+    cm, reg, svc = setup
+    schema = COMPOSITE_SCHEMAS[name]
+    reg.get_manifest.side_effect = lambda key: SimpleNamespace(settings_schema=schema, plugin_type="data")
+    cm.set_plugin_config("probe", deepcopy(COMPOSITE_STORED[name]))
+    svc.update_plugin_config("probe", svc.mask_config(cm.get_plugin_config("probe"), "probe"))
+    assert cm.get_plugin_config("probe", include_env_overrides=False) == COMPOSITE_STORED[name]
+
+
+@pytest.mark.parametrize("properties", [None, [], "text"])
+def test_a_malformed_manifest_schema_withholds_the_config(setup, properties):
+    cm, reg, svc = setup
+    reg.get_manifest.side_effect = lambda key: SimpleNamespace(
+        settings_schema={"type": "object", "properties": properties}, plugin_type="data"
+    )
+    cm._config.setdefault("plugins", {})["probe"] = {"anything": "cx-FAKE-malformed"}
+    assert svc.mask_config(cm.get_plugin_config("probe"), "probe") == {}
+    assert cm.get_all_masked()["plugins"]["probe"] == {}
+    assert cm.get_all_plugin_configs_masked()["probe"] == {}
