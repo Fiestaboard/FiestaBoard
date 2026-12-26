@@ -12,7 +12,7 @@ import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import { api, type BoardInstance, type BoardSettings, type PollingSettings } from "@/lib/api";
 
-import { isPluginOutputBoard, isVirtualBoard } from "./output-boards";
+import { isPluginOutputBoard, isVirtualBoard, useOutputs } from "./output-boards";
 
 type IntervalFieldName = keyof PollingSettings;
 
@@ -102,12 +102,21 @@ function BoardUpdateIntervals({ board, showIcon }: { board: BoardInstance; showI
   ] as const;
 
   const readMode = board.output_config?.api_mode ?? board.api_mode;
+  const { data: outputs } = useOutputs();
+  // An output plugin reads back only if its manifest says so; its api_mode
+  // compatibility field does not describe that capability. The read's cost
+  // picks the interval core uses (src/main.py `_board_read_interval_for`).
+  // Until the outputs load, nothing is offered rather than a wrong field.
+  const pluginReadBack = isPluginOutputBoard(board)
+    ? outputs?.find((output) => output.id === board.output)?.capabilities.read_back
+    : undefined;
   const visibleFields = fields.filter(({ field }) => {
     if (field === "interval_seconds") return true;
     if (isVirtualBoard(board)) return false;
-    // An output plugin can read back through its own transport; its api_mode
-    // compatibility field does not describe that capability.
-    if (isPluginOutputBoard(board)) return true;
+    if (isPluginOutputBoard(board)) {
+      if (!pluginReadBack?.supported) return false;
+      return field === (pluginReadBack.cost === "network" ? "board_read_interval_cloud" : "board_read_interval_local");
+    }
     if (readMode === "cloud") return field === "board_read_interval_cloud";
     if (readMode === "local") return field === "board_read_interval_local";
     return true;

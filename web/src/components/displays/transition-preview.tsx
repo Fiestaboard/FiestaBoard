@@ -124,6 +124,10 @@ export function TransitionPreview({
           size={2}
           glow={false}
           message={message}
+          // The whole message, not the kit's default label: that is built
+          // from the text clipped to the grid, so a narrow LED panel read
+          // "LED matrix preview: FIESTA BOA" (A15).
+          previewLabel={t("previewLabel", { name: message })}
           transition={reduced ? "none" : (spec ?? "none")}
         />
       ) : (

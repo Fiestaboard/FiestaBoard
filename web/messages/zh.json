@@ -52,7 +52,8 @@
     "unknownError": "未知错误",
     "opensInNewTab": "（在新标签页中打开）",
     "notificationsRegionLabel": "通知",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} / {max} 个字符"
   },
   "metadata": {
     "appTitle": "FiestaBoard 控制台",
@@ -1198,7 +1199,7 @@
       "exportFailed": "备份未下载：{error}",
       "importFailed": "导入失败：{error}",
       "readFailed": "无法读取文件：{error}",
-      "invalidJson": "文件不是有效的 JSON：{error}",
+      "invalidJson": "无法将此文件读取为备份。请选择从 FiestaBoard 导出的 .json 备份。",
       "notABackup": "这看起来不是 FiestaBoard 备份文件。",
       "restoredFiles": "已恢复 {count} 个文件。",
       "reinstalledPlugins": "已重新安装 {count} 个插件。",
@@ -1539,7 +1540,8 @@
       "restore": "从备份恢复…",
       "start": "开始",
       "saveFailed": "无法保存中枢设置。请重试。",
-      "hub": "中枢"
+      "hub": "中枢",
+      "nameRequired": "请输入此中枢的名称以继续。"
     },
     "connection": {
       "defaultName": "我的看板",
@@ -1928,7 +1930,9 @@
     "notesTallLabel": "Note 高度",
     "customRangeError": "每个尺寸必须介于 1 和 {max} 之间。",
     "resizeMovedPages": "已将页面调整为看板的新尺寸：{pages}。",
-    "resizeStaleRefs": "看板的新尺寸已无法容纳这些页面：{pages}。请编辑它们，否则它们不会在此看板上显示。"
+    "resizeStaleRefs": "看板的新尺寸已无法容纳这些页面：{pages}。请编辑它们，否则它们不会在此看板上显示。",
+    "boardRenamed": "已重命名显示屏",
+    "transitionSaved": "已保存过渡效果"
   },
   "displays": {
     "fleet": {
@@ -2579,7 +2583,8 @@
     "flapSpeed_relaxedHint": "{ms} 毫秒 — 缓慢而从容的翻转，适合氛围展示。",
     "flapSpeedPreviewLabel": "预览",
     "flapSpeedInactive": "board 动画已关闭，因此翻转速度不起作用。",
-    "flapSpeedScreenOnlyNote": "此设置仅控制屏幕上的看板预览。要更改实际设备的时间设置，请前往显示设备 → 播放 → 看板过渡。"
+    "flapSpeedScreenOnlyNote": "此设置仅控制屏幕上的看板预览。要更改实际设备的时间设置，请前往显示设备 → 播放 → 看板过渡。",
+    "instanceNameRequired": "请输入此中枢的名称，名称不能为空。"
   },
   "monitor": {
     "title": "监视器",
@@ -3065,6 +3070,7 @@
     "redirectingDescription": "请稍候…",
     "pageTitle": "登录",
     "forgotPassword": "忘记密码？<link>使用中枢生成的代码重置</link>。",
+    "signedOutNotice": "你已退出登录。请重新登录以继续。",
     "statusCheckFailed": "无法检查登录状态"
   },
   "picks": {

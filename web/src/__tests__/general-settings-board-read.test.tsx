@@ -25,8 +25,11 @@ vi.mock("@/hooks/use-router", () => ({
 import { GeneralSettings } from "@/components/general-settings";
 import type { BoardInstance } from "@/lib/api";
 
+// A board shows the refresh field its read-back uses: a local Vestaboard the
+// local one, a cloud Vestaboard the cloud one (A15: an output plugin shows
+// one only when its manifest declares read-back).
 const board = {
-  output: "custom-display",
+  output: "vestaboard",
   id: "default",
   name: "Flagship",
   device_type: "flagship",
@@ -40,6 +43,7 @@ const board = {
   board_read_interval_local: 30,
   board_read_interval_cloud: 180,
 } satisfies BoardInstance;
+const cloudBoard = { ...board, api_mode: "cloud" } satisfies BoardInstance;
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   const queryClient = new QueryClient({
@@ -64,16 +68,15 @@ describe("GeneralSettings — board read intervals", () => {
   });
 
   it("renders board-read-local and board-read-cloud inputs with values from API", async () => {
-    render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
-
-    await waitFor(() => {
-      expect(document.getElementById("board-read-local")).toBeInTheDocument();
-      expect(document.getElementById("board-read-cloud")).toBeInTheDocument();
-    });
-
+    const { unmount } = render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
+    await waitFor(() => expect(document.getElementById("board-read-local")).toBeInTheDocument());
     const localInput = document.getElementById("board-read-local") as HTMLInputElement;
-    const cloudInput = document.getElementById("board-read-cloud") as HTMLInputElement;
     expect(parseInt(localInput.value, 10)).toBe(30);
+    unmount();
+
+    render(<GeneralSettings board={cloudBoard} />, { wrapper: TestWrapper });
+    await waitFor(() => expect(document.getElementById("board-read-cloud")).toBeInTheDocument());
+    const cloudInput = document.getElementById("board-read-cloud") as HTMLInputElement;
     expect(parseInt(cloudInput.value, 10)).toBe(180);
   });
 
@@ -102,7 +105,7 @@ describe("GeneralSettings — board read intervals", () => {
   });
 
   it("onChange updates cloud interval when value is a valid number", async () => {
-    render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
+    render(<GeneralSettings board={cloudBoard} />, { wrapper: TestWrapper });
 
     // Wait for the input AND for useDeferredValue to settle on the API value (180)
     // before firing the change, so a late deferred update can't overwrite it.
@@ -125,7 +128,7 @@ describe("GeneralSettings — board read intervals", () => {
   });
 
   it("shows warning when cloud interval is below 60 seconds", async () => {
-    render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
+    render(<GeneralSettings board={cloudBoard} />, { wrapper: TestWrapper });
 
     // Wait for the API value to load (180) before firing the change,
     // then flush deferred updates so a late React re-render can't overwrite it.
@@ -147,7 +150,7 @@ describe("GeneralSettings — board read intervals", () => {
   });
 
   it("does not show warning when cloud interval is 60 or above", async () => {
-    render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
+    render(<GeneralSettings board={cloudBoard} />, { wrapper: TestWrapper });
 
     await waitFor(() => expect(document.getElementById("board-read-cloud")).toBeInTheDocument());
 
@@ -201,7 +204,7 @@ describe("GeneralSettings — board read intervals", () => {
       }),
     );
 
-    render(<GeneralSettings board={board} />, { wrapper: TestWrapper });
+    render(<GeneralSettings board={cloudBoard} />, { wrapper: TestWrapper });
 
     await waitFor(() => expect(document.getElementById("board-read-cloud")).toBeInTheDocument());
 

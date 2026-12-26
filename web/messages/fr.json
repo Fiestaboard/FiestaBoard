@@ -52,7 +52,8 @@
     "unknownError": "Erreur inconnue",
     "opensInNewTab": "(ouvre dans un nouvel onglet)",
     "notificationsRegionLabel": "Notifications",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} sur {max} caractères"
   },
   "metadata": {
     "appTitle": "Panneau FiestaBoard",
@@ -1198,7 +1199,7 @@
       "exportFailed": "Sauvegarde non téléchargée : {error}",
       "importFailed": "Échec de l’importation : {error}",
       "readFailed": "Impossible de lire le fichier : {error}",
-      "invalidJson": "Le fichier n’est pas un JSON valide : {error}",
+      "invalidJson": "Ce fichier ne peut pas être lu comme une sauvegarde. Choisissez une sauvegarde .json exportée depuis FiestaBoard.",
       "notABackup": "Ce fichier ne ressemble pas à une sauvegarde FiestaBoard.",
       "restoredFiles": "{count, plural, one {# fichier restauré} other {# fichiers restaurés}}.",
       "reinstalledPlugins": "{count, plural, one {# plugin réinstallé} other {# plugins réinstallés}}.",
@@ -1539,7 +1540,8 @@
       "restore": "Restaurer une sauvegarde…",
       "start": "Commencer",
       "saveFailed": "Impossible d’enregistrer les paramètres du hub. Réessayez.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Saisissez un nom pour ce hub pour continuer."
     },
     "connection": {
       "defaultName": "Mon tableau",
@@ -1928,7 +1930,9 @@
     "notesTallLabel": "Notes en hauteur",
     "customRangeError": "Chaque dimension doit être comprise entre 1 et {max}.",
     "resizeMovedPages": "Pages adaptées à la nouvelle taille du tableau : {pages}.",
-    "resizeStaleRefs": "La nouvelle taille du tableau ne convient plus à ces pages : {pages}. Modifiez-les, sinon elles ne s'afficheront pas sur ce tableau."
+    "resizeStaleRefs": "La nouvelle taille du tableau ne convient plus à ces pages : {pages}. Modifiez-les, sinon elles ne s'afficheront pas sur ce tableau.",
+    "boardRenamed": "Écran renommé",
+    "transitionSaved": "Transition enregistrée"
   },
   "displays": {
     "fleet": {
@@ -2579,7 +2583,8 @@
     "flapSpeed_relaxedHint": "{ms} ms — un basculement lent et posé pour les affichages d'ambiance.",
     "flapSpeedPreviewLabel": "Aperçu",
     "flapSpeedInactive": "Les animations du board sont désactivées : la vitesse de basculement n'a aucun effet.",
-    "flapSpeedScreenOnlyNote": "Ce réglage contrôle uniquement l’aperçu du tableau à l’écran. Modifiez la cadence du matériel dans Écrans → Lecture → Transitions du tableau."
+    "flapSpeedScreenOnlyNote": "Ce réglage contrôle uniquement l’aperçu du tableau à l’écran. Modifiez la cadence du matériel dans Écrans → Lecture → Transitions du tableau.",
+    "instanceNameRequired": "Saisissez un nom pour ce hub. Il ne peut pas être vide."
   },
   "monitor": {
     "title": "Moniteur",
@@ -3065,6 +3070,7 @@
     "redirectingDescription": "Un instant…",
     "pageTitle": "Se connecter",
     "forgotPassword": "Mot de passe oublié ? <link>Réinitialisez-le avec un code du hub</link>.",
+    "signedOutNotice": "Vous avez été déconnecté. Reconnectez-vous pour continuer.",
     "statusCheckFailed": "Impossible de vérifier l’état de connexion"
   },
   "picks": {

@@ -168,9 +168,14 @@ export function useDisplayBoards() {
   };
 
   const updateMutation = useMutation({
-    mutationFn: (updates: { board_type?: "black" | "white" | null; boards?: BoardInstance[] }) =>
-      api.updateBoardSettings(updates),
-    onSuccess: (result) => {
+    mutationFn: ({
+      updates,
+    }: {
+      updates: { board_type?: "black" | "white" | null; boards?: BoardInstance[] };
+      /** What a success says, for a save the user made without a Save button. */
+      savedToast?: string;
+    }) => api.updateBoardSettings(updates),
+    onSuccess: (result, { savedToast }) => {
       invalidate();
       // A save that resized a board in place (an LED board's text size)
       // moved the pages sized for its old grid with it, and may leave
@@ -182,6 +187,8 @@ export function useDisplayBoards() {
       if (moved) toast.info(t("resizeMovedPages", { pages: moved }), { duration: 10000 });
       const stale = pageNames(result.incompatible_references);
       if (stale) toast.warning(t("resizeStaleRefs", { pages: stale }), { duration: 10000 });
+      // An autosave (a rename, a transition) has no button to say it worked (A20).
+      if (savedToast && !moved && !stale) toast.success(savedToast);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -231,9 +238,9 @@ export function useDisplayBoards() {
      * `output_config` only (the flat fields the API still answers with are a
      * compatibility view for other clients).
      */
-    updateBoard: (boardId: string, updates: Partial<BoardInstance>) => {
+    updateBoard: (boardId: string, updates: Partial<BoardInstance>, options?: { savedToast?: string }) => {
       const updated = boards.map((b) => toV4Write(b.id === boardId ? { ...b, ...updates } : b));
-      updateMutation.mutate({ boards: updated });
+      updateMutation.mutate({ updates: { boards: updated }, savedToast: options?.savedToast });
     },
     /** Remove a board; the last one stays. Resolves true once it is gone. */
     removeBoard: async (boardId: string): Promise<boolean> => {
@@ -507,7 +514,12 @@ export function BoardEditor({
 
       {/* Board name (issue #1792). Trimmed on save; clearing it saves "" and
           the backend restores its default name. */}
-      {!hideName && <BoardNameField board={board} onRename={(name) => update({ name })} />}
+      {!hideName && (
+        <BoardNameField
+          board={board}
+          onRename={(name) => updateBoard(board.id, { name }, { savedToast: t("boardRenamed") })}
+        />
+      )}
 
       {/* Pause / Resume row (issue #970) */}
       <Flex

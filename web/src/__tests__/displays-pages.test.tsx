@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DisplaysSection } from "../../app/routes/displays";
@@ -288,6 +289,20 @@ describe("/displays", () => {
     expect(within(cards[0]).getByRole("img", { name: "22 columns by 6 rows" })).toHaveTextContent("22 × 6");
     expect(within(cards[1]).getByRole("img", { name: "10 columns by 8 rows, Panel" })).toHaveTextContent("10 × 8");
     expect(cards[1]).toHaveAttribute("href", "/displays/desk");
+  });
+
+  it("never shows a raw output id or a dangling separator while the outputs load", async () => {
+    setup([KITCHEN, DESK]);
+    server.use(http.get(`${API}/outputs`, () => new Promise(() => {})));
+    renderWith(<DisplaysPage />);
+    const cards = await screen.findAllByTestId("display-card");
+    // A built-in has its name already; a plugin's waits, with no " · " for it.
+    expect(within(cards[0]).getByTestId("display-output")).toHaveTextContent("Vestaboard");
+    expect(cards[0]).not.toHaveTextContent("vestaboard");
+    expect(within(cards[1]).queryByTestId("display-output")).not.toBeInTheDocument();
+    expect(cards[1]).not.toHaveTextContent("divoom_pixoo");
+    const description = cards[1].querySelector('[data-slot="list-row-description"]')!;
+    expect(description.textContent?.trim().startsWith("·")).toBe(false);
   });
 
   it("shows each display's status from the status poll", async () => {
@@ -667,6 +682,32 @@ describe("/displays/:boardId", () => {
     expect(push).toHaveBeenCalledWith("/displays");
   });
 
+  it("says the display was removed", async () => {
+    setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "desk";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Board" }));
+    const confirmation = await screen.findByRole("alertdialog", { name: "Remove Desk Pixoo?" });
+    await userEvent.click(within(confirmation).getByRole("button", { name: "Remove Board" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Board removed"));
+  });
+
+  it("says a rename was saved, since the name saves on its own", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Galley");
+    await userEvent.tab();
+    await waitFor(() => expect(calls.put).toHaveLength(1));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Display renamed"));
+  });
+
   it("groups playback controls in a named region for the route display", async () => {
     setup([KITCHEN, DESK]);
     params.boardId = "desk";
@@ -742,6 +783,19 @@ describe("/displays/:boardId", () => {
     expect(boards.find((b) => b.id === "kitchen")?.transition).toBe("diagonal");
     // Only that display's choice changes.
     expect(boards.find((b) => b.id === "desk")?.transition).toBeUndefined();
+  });
+
+  it("says a transition was saved, since it saves on its own", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Playback" }));
+    const section = await screen.findByTestId("display-transition");
+    await userEvent.click(within(section).getByRole("combobox", { name: "Transition" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Diagonal" }));
+    await waitFor(() => expect(calls.put).toHaveLength(1));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Transition saved"));
   });
 
   it("None is saved as the display's choice", async () => {

@@ -46,6 +46,7 @@ import { useTranslations } from "@/i18n/translations";
 export function DisplayDetail({ boardId, embedded = false }: { boardId: string; embedded?: boolean }) {
   const t = useTranslations("displays");
   const tf = useTranslations("displays.fleet");
+  const tSettings = useTranslations("displaySettings");
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedSection = searchParams.get("section");
@@ -186,7 +187,9 @@ export function DisplayDetail({ boardId, embedded = false }: { boardId: string; 
                 <BoardNameField
                   board={board}
                   disabled={pending || displays.saving}
-                  onRename={(name) => displays.updateBoard(board.id, { name })}
+                  onRename={(name) =>
+                    displays.updateBoard(board.id, { name }, { savedToast: tSettings("boardRenamed") })
+                  }
                 />
               )}
             />
@@ -227,7 +230,9 @@ export function DisplayDetail({ boardId, embedded = false }: { boardId: string; 
               <DisplayTransition
                 board={board}
                 disabled={displays.saving}
-                onChange={(updates) => displays.updateBoard(board.id, updates)}
+                onChange={(updates) =>
+                  displays.updateBoard(board.id, updates, { savedToast: tSettings("transitionSaved") })
+                }
                 showIcon={false}
               />
             </Card>

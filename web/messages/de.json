@@ -52,7 +52,8 @@
     "unknownError": "Unbekannter Fehler",
     "opensInNewTab": "(wird in einem neuen Tab geöffnet)",
     "notificationsRegionLabel": "Benachrichtigungen",
-    "versionShort": "v{version}"
+    "versionShort": "v{version}",
+    "characterCount": "{count} von {max} Zeichen"
   },
   "metadata": {
     "appTitle": "FiestaBoard-Steuerung",
@@ -1198,7 +1199,7 @@
       "exportFailed": "Sicherung nicht heruntergeladen: {error}",
       "importFailed": "Import fehlgeschlagen: {error}",
       "readFailed": "Die Datei konnte nicht gelesen werden: {error}",
-      "invalidJson": "Die Datei ist kein gültiges JSON: {error}",
+      "invalidJson": "Diese Datei kann nicht als Sicherung gelesen werden. Wähle eine aus FiestaBoard exportierte .json-Sicherung.",
       "notABackup": "Das sieht nicht nach einer FiestaBoard-Sicherungsdatei aus.",
       "restoredFiles": "{count, plural, one {# Datei} other {# Dateien}} wiederhergestellt.",
       "reinstalledPlugins": "{count, plural, one {# Plugin} other {# Plugins}} neu installiert.",
@@ -1539,7 +1540,8 @@
       "restore": "Aus einer Sicherung wiederherstellen…",
       "start": "Loslegen",
       "saveFailed": "Die Hub-Einstellungen konnten nicht gespeichert werden. Versuchen Sie es erneut.",
-      "hub": "Hub"
+      "hub": "Hub",
+      "nameRequired": "Gib einen Namen für diesen Hub ein, um fortzufahren."
     },
     "connection": {
       "defaultName": "Mein Board",
@@ -1928,7 +1930,9 @@
     "notesTallLabel": "Notes hoch",
     "customRangeError": "Jede Dimension muss zwischen 1 und {max} liegen.",
     "resizeMovedPages": "Seiten an die neue Größe des Boards angepasst: {pages}.",
-    "resizeStaleRefs": "Die neue Größe des Boards passt nicht mehr zu diesen Seiten: {pages}. Bearbeiten Sie sie, sonst werden sie auf diesem Board nicht angezeigt."
+    "resizeStaleRefs": "Die neue Größe des Boards passt nicht mehr zu diesen Seiten: {pages}. Bearbeiten Sie sie, sonst werden sie auf diesem Board nicht angezeigt.",
+    "boardRenamed": "Display umbenannt",
+    "transitionSaved": "Übergang gespeichert"
   },
   "displays": {
     "fleet": {
@@ -2579,7 +2583,8 @@
     "flapSpeed_relaxedHint": "{ms} ms – ein langsames, bewusstes Umklappen für ruhige Displays.",
     "flapSpeedPreviewLabel": "Vorschau",
     "flapSpeedInactive": "Board-Animationen sind aus, die Umklappgeschwindigkeit hat daher keine Wirkung.",
-    "flapSpeedScreenOnlyNote": "Dies steuert nur die Tafelvorschau auf dem Bildschirm. Ändern Sie das Timing der Hardware unter Displays → Wiedergabe → Tafelübergänge."
+    "flapSpeedScreenOnlyNote": "Dies steuert nur die Tafelvorschau auf dem Bildschirm. Ändern Sie das Timing der Hardware unter Displays → Wiedergabe → Tafelübergänge.",
+    "instanceNameRequired": "Gib einen Namen für diesen Hub ein. Er darf nicht leer sein."
   },
   "monitor": {
     "title": "Monitor",
@@ -3065,6 +3070,7 @@
     "redirectingDescription": "Einen Moment…",
     "pageTitle": "Anmelden",
     "forgotPassword": "Passwort vergessen? <link>Setzen Sie es mit einem Code vom Hub zurück</link>.",
+    "signedOutNotice": "Du wurdest abgemeldet. Melde dich erneut an, um fortzufahren.",
     "statusCheckFailed": "Anmeldestatus konnte nicht geprüft werden"
   },
   "picks": {
