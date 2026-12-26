@@ -20,6 +20,11 @@ RecurrenceType = Literal["weekly", "annual_date", "one_off_date"]
 MMDD_PATTERN = r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
 YYYYMMDD_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
 
+#: Write-side bound on a sunrise/sunset offset: twelve hours either way. Without
+#: it 99999 minutes was accepted (QA B7). ScheduleEntry, the stored model, is
+#: unbounded so an older stored value still loads.
+MAX_SUN_OFFSET_MINUTES = 720
+
 VALID_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"]
@@ -266,9 +271,9 @@ class ScheduleCreate(BaseModel):
     one_off_date: str | None = Field(default=None, pattern=YYYYMMDD_PATTERN)
     one_off_end_date: str | None = Field(default=None, pattern=YYYYMMDD_PATTERN)
     start_type: TimeType = "fixed"
-    start_sun_offset: int = 0
+    start_sun_offset: int = Field(default=0, ge=-MAX_SUN_OFFSET_MINUTES, le=MAX_SUN_OFFSET_MINUTES)
     end_type: TimeType = "fixed"
-    end_sun_offset: int = 0
+    end_sun_offset: int = Field(default=0, ge=-MAX_SUN_OFFSET_MINUTES, le=MAX_SUN_OFFSET_MINUTES)
 
 
 class ScheduleUpdate(BaseModel):
@@ -289,9 +294,9 @@ class ScheduleUpdate(BaseModel):
     one_off_date: str | None = Field(default=None, pattern=YYYYMMDD_PATTERN)
     one_off_end_date: str | None = Field(default=None, pattern=YYYYMMDD_PATTERN)
     start_type: TimeType | None = None
-    start_sun_offset: int | None = None
+    start_sun_offset: int | None = Field(default=None, ge=-MAX_SUN_OFFSET_MINUTES, le=MAX_SUN_OFFSET_MINUTES)
     end_type: TimeType | None = None
-    end_sun_offset: int | None = None
+    end_sun_offset: int | None = Field(default=None, ge=-MAX_SUN_OFFSET_MINUTES, le=MAX_SUN_OFFSET_MINUTES)
 
 
 class ScheduleValidateRequest(BaseModel):
