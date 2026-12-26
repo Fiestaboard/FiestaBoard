@@ -19,8 +19,10 @@ import { ChevronRight, ChevronsLeftRight } from "lucide-react";
 import React from "react";
 
 import { useTranslations } from "@/i18n/translations";
-import { FIESTABOARD_COLORS } from "@/lib/board-colors";
+import { FIESTABOARD_COLORS, shownColorName } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
+
+import { useBoardType } from "../board-type-context";
 
 interface FormattingOption {
   name: string;
@@ -48,6 +50,7 @@ const COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "violet", "whit
 
 export function FormattingPickerContent({ formatting, onInsert }: FormattingPickerContentProps) {
   const t = useTranslations("formattingPicker");
+  const boardType = useBoardType();
   const [showRepeatColorPicker, setShowRepeatColorPicker] = React.useState(false);
   const [customChar, setCustomChar] = React.useState("");
 
@@ -107,7 +110,9 @@ export function FormattingPickerContent({ formatting, onInsert }: FormattingPick
 
           <Grid cols="4" gap="2" className="mb-3">
             {COLOR_ORDER.map((colorName) => {
-              const colorInfo = COLOR_MAP[colorName];
+              // Drawn and named as the board shows it; the token inserted is unchanged.
+              const shownColor = shownColorName(colorName, boardType);
+              const colorInfo = COLOR_MAP[shownColor];
               if (!colorInfo) return null;
 
               return (
@@ -122,13 +127,13 @@ export function FormattingPickerContent({ formatting, onInsert }: FormattingPick
                         "flex items-center justify-center",
                         colorInfo.needsDarkText ? "text-black/80" : "text-white/90",
                       )}
-                      aria-label={`${colorName} color`}
+                      aria-label={`${shownColor} color`}
                     >
-                      {colorName}
+                      {shownColor}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <Text>{colorName}</Text>
+                    <Text>{shownColor}</Text>
                   </TooltipContent>
                 </Tooltip>
               );

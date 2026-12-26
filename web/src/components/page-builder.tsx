@@ -74,6 +74,7 @@ import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { PlainTextEditor } from "@/components/plain-text-editor";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { BoardTypeContext } from "@/components/tiptap-template-editor/board-type-context";
 import type {
   DrawHistoryEvent,
   TipTapTemplateEditorHandle,
@@ -2583,41 +2584,43 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                               syncFromBoardPending={syncFromBoardMutation.isPending}
                             />
                           ) : (
-                            <TipTapTemplateEditor
-                              ref={tipTapRef}
-                              value={templateLines.join("\n")}
-                              onChange={handleRichEditorChange}
-                              lineAlignments={lineAlignments}
-                              lineWrapEnabled={lineWrapEnabled}
-                              onLineAlignmentChange={(lineIndex, alignment) => {
-                                setLineAlignments((prev) => {
-                                  const newAlignments = [...prev];
-                                  newAlignments[lineIndex] = alignment;
-                                  return newAlignments;
-                                });
-                              }}
-                              onLineWrapChange={(lineIndex, wrapEnabled) => {
-                                setLineWrapEnabled((prev) => {
-                                  const newWrapStates = [...prev];
-                                  newWrapStates[lineIndex] = wrapEnabled;
-                                  return newWrapStates;
-                                });
-                              }}
-                              placeholder={t("richEditorPlaceholder")}
-                              showAlignmentControls={true}
-                              showToolbar={true}
-                              boardWidth={dims.cols}
-                              boardLines={numLines}
-                              deviceType={deviceType}
-                              code62Glyph={effectiveCode62Glyph}
-                              onSyncFromBoard={!pageId ? () => syncFromBoardMutation.mutate() : undefined}
-                              syncFromBoardPending={syncFromBoardMutation.isPending}
-                              drawMode={drawMode}
-                              onDrawModeToggle={() => setDrawMode((v) => !v)}
-                              drawBrush={drawBrush}
-                              onDrawBrushChange={setDrawBrush}
-                              onDrawHistoryEvent={handleDrawHistoryEvent}
-                            />
+                            <BoardTypeContext.Provider value={effectiveBoardColor}>
+                              <TipTapTemplateEditor
+                                ref={tipTapRef}
+                                value={templateLines.join("\n")}
+                                onChange={handleRichEditorChange}
+                                lineAlignments={lineAlignments}
+                                lineWrapEnabled={lineWrapEnabled}
+                                onLineAlignmentChange={(lineIndex, alignment) => {
+                                  setLineAlignments((prev) => {
+                                    const newAlignments = [...prev];
+                                    newAlignments[lineIndex] = alignment;
+                                    return newAlignments;
+                                  });
+                                }}
+                                onLineWrapChange={(lineIndex, wrapEnabled) => {
+                                  setLineWrapEnabled((prev) => {
+                                    const newWrapStates = [...prev];
+                                    newWrapStates[lineIndex] = wrapEnabled;
+                                    return newWrapStates;
+                                  });
+                                }}
+                                placeholder={t("richEditorPlaceholder")}
+                                showAlignmentControls={true}
+                                showToolbar={true}
+                                boardWidth={dims.cols}
+                                boardLines={numLines}
+                                deviceType={deviceType}
+                                code62Glyph={effectiveCode62Glyph}
+                                onSyncFromBoard={!pageId ? () => syncFromBoardMutation.mutate() : undefined}
+                                syncFromBoardPending={syncFromBoardMutation.isPending}
+                                drawMode={drawMode}
+                                onDrawModeToggle={() => setDrawMode((v) => !v)}
+                                drawBrush={drawBrush}
+                                onDrawBrushChange={setDrawBrush}
+                                onDrawHistoryEvent={handleDrawHistoryEvent}
+                              />
+                            </BoardTypeContext.Provider>
                           )}
                         </Suspense>
                       </Box>

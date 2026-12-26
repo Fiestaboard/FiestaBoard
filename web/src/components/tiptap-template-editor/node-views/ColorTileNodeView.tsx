@@ -9,8 +9,10 @@ import { NodeViewWrapper } from "@tiptap/react";
 import React from "react";
 
 import { useTranslations } from "@/i18n/translations";
-import { FIESTABOARD_COLORS, getBoardColor } from "@/lib/board-colors";
+import { FIESTABOARD_COLORS, getBoardColor, shownColorName } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
+
+import { useBoardType } from "../board-type-context";
 
 /** Attributes ColorTileNode declares (see extensions/color-tile-node.ts). */
 interface ColorTileAttrs {
@@ -21,7 +23,9 @@ interface ColorTileAttrs {
 export function ColorTileNodeView({ node }: ReactNodeViewProps) {
   const t = useTranslations("templateEditor");
   const { color, code } = node.attrs as ColorTileAttrs;
-  const colorKey = color.toLowerCase() as keyof typeof FIESTABOARD_COLORS;
+  // What the board shows, which on a white board is not what the token says.
+  const shownColor = shownColorName(color.toLowerCase(), useBoardType());
+  const colorKey = shownColor as keyof typeof FIESTABOARD_COLORS;
   // `filled` (code 71) is not a palette key — it has no hex of its own. Resolve
   // by code so it renders as its closest flap (black) instead of the red
   // fallback (issue #2359); getBoardColor also returns black for anything else
@@ -84,7 +88,7 @@ export function ColorTileNodeView({ node }: ReactNodeViewProps) {
           transparent-until-selected geometry. Correctness over coverage. */}
             {/* eslint-disable-next-line react/forbid-elements -- selection-anchor span in TipTap contentEditable with all-inline styling; Text would inject classes that disturb the transparent-until-selected geometry */}
             <span
-              aria-label={`${color} color tile`}
+              aria-label={`${shownColor} color tile`}
               style={{
                 position: "absolute",
                 inset: 0,
@@ -100,7 +104,7 @@ export function ColorTileNodeView({ node }: ReactNodeViewProps) {
           </NodeViewWrapper>
         </TooltipTrigger>
         <TooltipContent>
-          <Text>{t("colorTileTooltip", { color, code })}</Text>
+          <Text>{t("colorTileTooltip", { color: shownColor, code })}</Text>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

@@ -37,6 +37,22 @@ export {
 };
 export type { BoardColorName };
 
+/** The physical colour of a board. */
+export type BoardType = "black" | "white";
+
+/**
+ * The colour a board shows for the colour token *name*. White hardware swaps
+ * `white` (69) and `black` (70); every other colour is drawn as named. This is
+ * the name counterpart of the design system's `resolveColorCode`.
+ */
+export function shownColorName<T extends string>(name: T, boardType: BoardType): T | "white" | "black" {
+  if (boardType === "white") {
+    if (name === "white") return "black";
+    if (name === "black") return "white";
+  }
+  return name;
+}
+
 // Backward compatibility aliases (pre-3.0 names, not exported by @fiestaboard/ui).
 export const FIESTABOARD_COLORS = BOARD_COLORS;
 export const getFiestaboardColor = getBoardColor;
