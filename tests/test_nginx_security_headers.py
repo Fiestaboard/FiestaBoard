@@ -14,10 +14,12 @@ the wire. Only the API / Vite upstream is a loopback stand-in.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import threading
 import time
@@ -60,8 +62,16 @@ DEV_PATHS = {
 }
 
 
-def _get(port: int, path: str) -> tuple[int, http.client.HTTPMessage, bytes]:
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+def _get(port: int, path: str, *, tls: bool = False) -> tuple[int, http.client.HTTPMessage, bytes]:
+    if tls:
+        # Certificate validation is test_hub_tls_handshake's job; this only
+        # needs the headers the TLS listener sends.
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=3, context=context)
+    else:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
     try:
         connection.request("GET", path, headers={"Host": f"localhost:{port}"})
         response = connection.getresponse()
@@ -115,8 +125,24 @@ def _render_frame_headers(snippets: Path, env: dict[str, str]) -> str:
                 "add_header Content-Security-Policy \"frame-ancestors 'none'\" always;",
             ],
         ),
+        # Values are case-insensitive: mixed case still gets the matching CSP.
+        (
+            {"FIESTABOARD_X_FRAME_OPTIONS": "SameOrigin"},
+            [
+                'add_header X-Frame-Options "SAMEORIGIN" always;',
+                "add_header Content-Security-Policy \"frame-ancestors 'self'\" always;",
+            ],
+        ),
+        (
+            {"FIESTABOARD_X_FRAME_OPTIONS": "deny"},
+            [
+                'add_header X-Frame-Options "DENY" always;',
+                "add_header Content-Security-Policy \"frame-ancestors 'none'\" always;",
+            ],
+        ),
         # The opt-out the HA ingress CI job uses: no framing restriction at all.
         ({"FIESTABOARD_X_FRAME_OPTIONS": "OFF"}, []),
+        ({"FIESTABOARD_X_FRAME_OPTIONS": "off"}, []),
         (
             {"FIESTABOARD_X_FRAME_OPTIONS": "OFF", "FIESTABOARD_FRAME_ANCESTORS": "'self' https://ha.example.com"},
             ["add_header Content-Security-Policy \"frame-ancestors 'self' https://ha.example.com\" always;"],
@@ -129,7 +155,16 @@ def _render_frame_headers(snippets: Path, env: dict[str, str]) -> str:
             ],
         ),
     ],
-    ids=["default", "deny", "off", "off-with-ancestors", "explicit-ancestors"],
+    ids=[
+        "default",
+        "deny",
+        "mixed-case-sameorigin",
+        "lowercase-deny",
+        "off",
+        "lowercase-off",
+        "off-with-ancestors",
+        "explicit-ancestors",
+    ],
 )
 def test_frame_header_snippet_defaults_to_frame_ancestors_matching_x_frame_options(tmp_path, env, expected):
     """Modern browsers honour frame-ancestors; the default mirrors SAMEORIGIN."""
@@ -159,18 +194,34 @@ def test_no_location_declares_its_own_add_header(config_name):
 @dataclass
 class _Nginx:
     port: int
+    tls_port: int
     config_name: str
-    backend: ThreadingHTTPServer
 
 
-@pytest.fixture(scope="module", params=CONFIGS)
-def nginx(request, tmp_path_factory):
+def _free_ports(count: int) -> list[int]:
+    sockets = [socket.socket() for _ in range(count)]
+    try:
+        for sock in sockets:
+            sock.bind(("127.0.0.1", 0))
+        return [sock.getsockname()[1] for sock in sockets]
+    finally:
+        for sock in sockets:
+            sock.close()
+
+
+@contextlib.contextmanager
+def _serve(config_name: str, root: Path, *, api_up: bool = True):
+    """Run a shipped nginx config, with its real TLS listener, under `root`.
+
+    With api_up=False the API upstream (127.0.0.1:8000) points at a closed
+    port, reproducing the boot race that serves the "starting up" fallback.
+    """
+    from src.system.tls import configure_tls
+
     # Fail rather than skip, as test_hub_tls_handshake does: CI installs nginx.
     binary = shutil.which("nginx")
     assert binary, "The nginx header tests require nginx in the test image / CI runner."
 
-    config_name = request.param
-    root = tmp_path_factory.mktemp("nginx-headers")
     snippets = root / "etc/nginx/fiestaboard"
     (snippets / "location-root").mkdir(parents=True)
     _render_frame_headers(snippets, {})
@@ -192,19 +243,29 @@ def nginx(request, tmp_path_factory):
         "types { text/html html; application/javascript js; application/json json; image/png png; }\n"
     )
 
+    port, tls_port, dead_port = _free_ports(3)
+    # The generated TLS listener snippet lives in the same server block.
+    configure_tls(
+        {"FIESTABOARD_TLS_MODE": "self-signed", "FIESTABOARD_TLS_HOSTS": "localhost,127.0.0.1"},
+        data_dir=root / "data",
+        snippet_dir=snippets,
+    )
+    tls_snippet = snippets / "tls.conf"
+    generated = tls_snippet.read_text()
+    generated = generated.replace("listen 3443 ssl;", f"listen 127.0.0.1:{tls_port} ssl;")
+    generated = generated.replace("listen [::]:3443 ssl;", "")
+    tls_snippet.write_text(generated)
+
     backend = ThreadingHTTPServer(("127.0.0.1", 0), _Backend)
     thread = threading.Thread(target=backend.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
     thread.start()
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
 
     config = (REPO_ROOT / config_name).read_text()
     for prefix in ("/etc/nginx", "/var/lib/nginx", "/var/log/nginx", "/app"):
         config = config.replace(prefix, str(root / prefix.lstrip("/")))
     config = config.replace("listen 3000;", f"listen 127.0.0.1:{port};")
     config = config.replace("listen [::]:3000;", "")
-    config = config.replace("127.0.0.1:8000", f"127.0.0.1:{backend.server_port}")
+    config = config.replace("127.0.0.1:8000", f"127.0.0.1:{backend.server_port if api_up else dead_port}")
     config = config.replace("127.0.0.1:3001", f"127.0.0.1:{backend.server_port}")
     version = subprocess.run([binary, "-v"], capture_output=True, text=True, check=True, timeout=5)
     found = re.search(r"nginx/(\d+)\.(\d+)\.(\d+)", version.stderr)
@@ -223,13 +284,13 @@ def nginx(request, tmp_path_factory):
         while True:
             assert process.poll() is None, (root / "var/log/nginx/error.log").read_text()
             try:
-                _get(port, "/api/probe")
+                _get(port, "/sw.js")
                 break
             except OSError:
                 if time.monotonic() >= deadline:
                     pytest.fail((root / "var/log/nginx/error.log").read_text())
                 time.sleep(0.02)
-        yield _Nginx(port, config_name, backend)
+        yield _Nginx(port, tls_port, config_name)
     finally:
         process.terminate()
         try:
@@ -240,6 +301,12 @@ def nginx(request, tmp_path_factory):
         backend.shutdown()
         backend.server_close()
         thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module", params=CONFIGS)
+def nginx(request, tmp_path_factory):
+    with _serve(request.param, tmp_path_factory.mktemp("nginx-headers")) as running:
+        yield running
 
 
 def _paths(nginx: _Nginx) -> dict[str, str | None]:
@@ -289,3 +356,21 @@ def test_upstream_referrer_policy_is_not_overridden(nginx):
     """The OAuth callback sends no-referrer; nginx must not append a weaker one."""
     _, headers, _ = _get(nginx.port, "/api/oauth-probe")
     assert headers.get_all("referrer-policy") == ["no-referrer"]
+
+
+def test_tls_listener_sends_the_security_headers(nginx):
+    """The opt-in HTTPS listener shares the server block, so the same headers."""
+    for path in _paths(nginx):
+        status, headers, _ = _get(nginx.tls_port, path, tls=True)
+        assert status == 200, f"https {path}: {status}"
+        _assert_security_headers(f"https {path}", headers)
+
+
+@pytest.mark.parametrize("config_name", CONFIGS)
+def test_api_starting_responses_send_the_security_headers(config_name, tmp_path):
+    """While the API is still booting, the 503 fallback carries the headers too."""
+    with _serve(config_name, tmp_path, api_up=False) as running:
+        status, headers, body = _get(running.port, "/api/probe")
+        assert status == 503, status
+        assert b"Service is starting up" in body
+        _assert_security_headers("/api/probe (API down)", headers)

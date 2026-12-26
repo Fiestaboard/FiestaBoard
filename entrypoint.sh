@@ -74,7 +74,9 @@ configure_frame_headers() {
         return 0
     fi
 
-    XFO="${FIESTABOARD_X_FRAME_OPTIONS-SAMEORIGIN}"
+    # Header values are case-insensitive, so normalise: "SameOrigin" and
+    # "off" must behave exactly like SAMEORIGIN and OFF.
+    XFO="$(printf '%s' "${FIESTABOARD_X_FRAME_OPTIONS-SAMEORIGIN}" | tr '[:lower:]' '[:upper:]')"
 
     : > "$SNIPPET"
     if [ -n "$XFO" ] && [ "$XFO" != "OFF" ]; then
@@ -86,8 +88,8 @@ configure_frame_headers() {
     ANCESTORS="${FIESTABOARD_FRAME_ANCESTORS:-}"
     if [ -z "$ANCESTORS" ]; then
         case "$XFO" in
-            SAMEORIGIN|sameorigin) ANCESTORS="'self'" ;;
-            DENY|deny) ANCESTORS="'none'" ;;
+            SAMEORIGIN) ANCESTORS="'self'" ;;
+            DENY) ANCESTORS="'none'" ;;
         esac
     fi
     if [ -n "$ANCESTORS" ]; then

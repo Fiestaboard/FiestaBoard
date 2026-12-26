@@ -41,15 +41,28 @@ def _matches(path: str, patterns: list[str]) -> bool:
     return any(fnmatch.fnmatch(path, pat) for pat in patterns)
 
 
-def _root_json_read_by_tests() -> set[str]:
-    root_json = {p.name for p in REPO_ROOT.glob("*.json")}
+def _root_files_read_by_tests(names: set[str]) -> set[str]:
     referenced: set[str] = set()
     for test_file in TESTS_DIR.rglob("*.py"):
         text = test_file.read_text(encoding="utf-8")
-        for name in root_json:
+        for name in names:
             if re.search(r"['\"/]" + re.escape(name) + r"['\"]", text):
                 referenced.add(name)
     return referenced
+
+
+def _root_json_read_by_tests() -> set[str]:
+    return _root_files_read_by_tests({p.name for p in REPO_ROOT.glob("*.json")})
+
+
+def _root_config_read_by_tests() -> set[str]:
+    """Repo-root nginx/supervisord/compose/shell config files tests read."""
+    names = {
+        p.name
+        for p in REPO_ROOT.iterdir()
+        if p.is_file() and (p.suffix in {".conf", ".sh", ".yml"} or p.name == "Dockerfile")
+    }
+    return _root_files_read_by_tests(names)
 
 
 def test_platform_tests_gate_matches_its_own_job_condition() -> None:
@@ -82,3 +95,20 @@ def test_dependency_locks_trigger_platform_tests() -> None:
     patterns = _platform_patterns()
     for name in ("package-lock.json", "web/package-lock.json"):
         assert _matches(name, patterns), f"{name} must trigger the developer dependency security guards"
+
+
+def test_every_root_config_read_by_tests_triggers_platform_tests() -> None:
+    """nginx.conf / entrypoint.sh changes must run the tests that pin them.
+
+    tests/test_nginx_security_headers.py runs both nginx configs and the
+    entrypoint's frame-header function; without these in a Platform Tests
+    filter, a PR touching only them skipped that guard.
+    """
+    patterns = _platform_patterns()
+    referenced = _root_config_read_by_tests()
+    assert {"nginx.conf", "nginx-dev.conf", "entrypoint.sh"} <= referenced  # sanity: the scan works
+    missing = sorted(n for n in referenced if not _matches(n, patterns))
+    assert not missing, (
+        f"Tests read {missing} but no Platform Tests path filter "
+        f"({', '.join(PLATFORM_FILTERS)}) in ci.yml matches them. Add them to the `api` filter."
+    )
