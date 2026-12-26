@@ -819,10 +819,14 @@ async def install_external_plugin(request: ExternalPluginInstallRequest) -> Plug
 )
 @plugin_errors_to_http
 async def uninstall_external_plugin(plugin_id: str) -> PluginUninstallResponse:
-    """Uninstall an external plugin. Built-ins cannot be uninstalled."""
+    """Uninstall an external plugin. Built-ins cannot be uninstalled.
+
+    Runs in a worker thread: it waits on the plugin's directory lock, which an
+    update of the same plugin holds across its git fetch (up to 120 s).
+    """
     _require_plugin_system()
 
-    _plugin_service().uninstall(plugin_id)
+    await asyncio.to_thread(_plugin_service().uninstall, plugin_id)
     return PluginUninstallResponse(plugin_id=plugin_id, message=f"Plugin '{plugin_id}' has been uninstalled.")
 
 

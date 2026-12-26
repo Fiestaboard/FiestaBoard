@@ -74,6 +74,7 @@ chat: a rule written there is a rule the model never reads.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import json
@@ -933,7 +934,9 @@ def _build_mcp_server() -> Any:
         Args:
             plugin_id: The plugin identifier (from list_installed_plugins()).
         """
-        return ops_executors.uninstall_plugin(plugin_id)
+        # Off the event loop: uninstall waits on the plugin's directory lock,
+        # which an update holds across its git fetch.
+        return await asyncio.to_thread(ops_executors.uninstall_plugin, plugin_id)
 
     @_tool(destructive=False, idempotent=True)
     async def configure_plugin(plugin_id: str, config: dict[str, Any]) -> dict[str, Any]:

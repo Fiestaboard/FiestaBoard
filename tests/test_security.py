@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api_server import app
+from tests.plugin_lifecycle_helpers import support_lifecycle_persistence
 
 
 def _make_addr_info(ip: str, port: int = 80):
@@ -343,9 +344,11 @@ class TestPluginEnableDisableAPI:
         """PATCH /v1/plugins/{id} enabling a known plugin enables it and answers its detail."""
         reg = _registry_that_can_describe("date_time", enabled=True)
         reg.enable_plugin.return_value = True
+        support_lifecycle_persistence(reg)
+        cm = _config_manager_without_config()
         with (
             patch("src.plugins.routes.get_plugin_registry", return_value=reg),
-            patch("src.plugins.routes.get_config_manager", return_value=_config_manager_without_config()),
+            patch("src.plugins.routes.get_config_manager", return_value=cm),
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.reset_display_service"),
             patch("src.plugins.routes.reset_template_engine"),
@@ -355,15 +358,22 @@ class TestPluginEnableDisableAPI:
             data = response.json()
             assert data["id"] == "date_time"
             assert data["enabled"] is True
-            reg.enable_plugin.assert_called_once_with("date_time")
+            # The live change is fenced by a durable write (#2725): the
+            # registry receives a before_change callback that persists it.
+            reg.enable_plugin.assert_called_once()
+            assert reg.enable_plugin.call_args.args == ("date_time",)
+            assert callable(reg.enable_plugin.call_args.kwargs["before_change"])
+            cm.enable_plugin.assert_called_once_with("date_time")
 
     def test_disable_plugin_success_returns_correct_shape(self, client):
         """PATCH /v1/plugins/{id} disabling a known plugin disables it and answers its detail."""
         reg = _registry_that_can_describe("date_time", enabled=False)
         reg.disable_plugin.return_value = True
+        support_lifecycle_persistence(reg)
+        cm = _config_manager_without_config()
         with (
             patch("src.plugins.routes.get_plugin_registry", return_value=reg),
-            patch("src.plugins.routes.get_config_manager", return_value=_config_manager_without_config()),
+            patch("src.plugins.routes.get_config_manager", return_value=cm),
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.reset_display_service"),
             patch("src.plugins.routes.reset_template_engine"),
@@ -373,7 +383,12 @@ class TestPluginEnableDisableAPI:
             data = response.json()
             assert data["id"] == "date_time"
             assert data["enabled"] is False
-            reg.disable_plugin.assert_called_once_with("date_time")
+            # The live change is fenced by a durable write (#2725): the
+            # registry receives a before_change callback that persists it.
+            reg.disable_plugin.assert_called_once()
+            assert reg.disable_plugin.call_args.args == ("date_time",)
+            assert callable(reg.disable_plugin.call_args.kwargs["before_change"])
+            cm.disable_plugin.assert_called_once_with("date_time")
 
     def test_enable_plugin_registry_failure_returns_400(self, client):
         """PATCH /v1/plugins/{id} enabling when the registry returns False gives 400."""
@@ -464,7 +479,7 @@ class TestRefreshSecondsBypass:
         ):
             reg = Mock()
             reg.get_plugin.return_value = Mock()
-            reg.set_plugin_config.return_value = ["Refresh interval must be at least 30 seconds"]
+            reg.validate_plugin_config.return_value = ["Refresh interval must be at least 30 seconds"]
             mock_reg_get.return_value = reg
 
             response = client.patch(
@@ -485,7 +500,9 @@ class TestRefreshSecondsBypass:
             patch("src.plugins.routes.reset_template_engine"),
         ):
             reg = _registry_that_can_describe("some_plugin", enabled=True)
+            reg.validate_plugin_config.return_value = []
             reg.set_plugin_config.return_value = []
+            reg.apply_stored_config.return_value = []
             mock_reg_get.return_value = reg
 
             cm = Mock()

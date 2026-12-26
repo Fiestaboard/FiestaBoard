@@ -84,7 +84,10 @@ def mask_env(tmp_path):
     registry.is_enabled.return_value = True
     registry.parse_instance_key.side_effect = lambda key: tuple(key.split(":", 1)) if ":" in key else (key, None)
     registry.list_instances.return_value = []
-    registry.set_plugin_config.side_effect = lambda _pid, config: applied.append(copy.deepcopy(config)) or []
+    registry.validate_plugin_config.return_value = []
+    registry.apply_stored_config.side_effect = lambda _pid, config: applied.append(copy.deepcopy(config)) or []
+    registry.set_plugin_config.side_effect = registry.apply_stored_config.side_effect
+    registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
 
     with (
         patch("src.plugins.routes.get_plugin_registry", return_value=registry),
