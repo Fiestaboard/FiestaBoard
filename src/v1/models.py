@@ -146,8 +146,12 @@ class BoardDetail(BoardSummary):
             "a collection that cannot rotate."
         ),
     )
-    source: Literal["schedule", "manual", "none"] = Field(
-        description="Where ``resolved_page_id`` came from.",
+    source: Literal["override", "manual", "schedule", "none"] = Field(
+        description=(
+            "Where ``resolved_page_id`` came from, by the display engine's own order: a running timed message "
+            "(``override``; ``resolved_page_id`` is null for composed text), the schedule while Schedule Mode is "
+            "on, else the page pinned by hand (``manual``)."
+        ),
     )
     default_page_id: str | None = Field(
         default=None,
