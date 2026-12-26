@@ -65,6 +65,12 @@ def test_failure_after_first_write_restores_every_written_store():
     root = get_data_dir()
     root.mkdir(parents=True, exist_ok=True)
     before = _seed(root)
+    # The live ConfigManager is reloaded in place during a restore and its
+    # load normalises config.json; start from its normalised form.
+    from src.config_manager import get_config_manager
+
+    get_config_manager().reload()
+    before["config.json"] = (root / "config.json").read_bytes()
     body = {
         BACKUP_FILE_MARKER: True,
         "schema_version": BACKUP_SCHEMA_VERSION,

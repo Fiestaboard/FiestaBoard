@@ -350,8 +350,26 @@ class BackupService:
     # ── helpers ─────────────────────────────────────────────────────────
 
     def _reload_owner(self, filename: str) -> None:
-        """Refresh an existing live owner after a restore or compensation."""
-        if filename == "pages.json":
+        """Refresh an existing live owner after a restore or compensation.
+
+        Runs under the owner's lock, right after its file is written. Every
+        owner saves its whole document from memory, so one left holding the
+        pre-restore document would put it back on disk at its next save (for
+        config, the plugin reinstall's tombstone clear does exactly that).
+        """
+        if filename == "config.json":
+            from src.config_manager import get_config_manager
+
+            manager = get_config_manager()
+            if manager._config_path.resolve() == (self.data_dir / filename).resolve():
+                manager.reload()
+        elif filename == "panels.json":
+            from src.panels.service import get_panel_service
+
+            panels = get_panel_service().storage
+            if panels.storage_file.resolve() == (self.data_dir / filename).resolve():
+                panels._load()
+        elif filename == "pages.json":
             # Keep the SAME live owner: requests already holding
             # this service must not save its pre-restore cache back
             # over the restored file. Reload also rotates every
@@ -826,31 +844,11 @@ def _reload_services() -> list[str]:
     """
     errors: list[str] = []
 
-    # Config manager: re-read config.json from disk.
-    try:
-        from src.config_manager import get_config_manager
-
-        get_config_manager().reload()
-    except Exception:  # pragma: no cover - defensive
-        logger.exception("Failed to reload config manager")
-        errors.append("config: reload failed (see server logs)")
-
-    # Pages were reloaded in place under their owning lock during the write.
-    # Never drop that owner: in-flight requests can still hold its service.
-    # Collections and schedules likewise retain the owner reloaded during the
-    # locked write. Old service references must observe the restored cache.
-    # Settings is also reloaded in place, keeping cross-store lock identity
-    # stable for requests already holding a service while restore completes.
-    for module_path, attr in (("src.panels.service", "_panel_service"),):
-        try:
-            import importlib
-
-            mod = importlib.import_module(module_path)
-            if hasattr(mod, attr):
-                setattr(mod, attr, None)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("Failed to reset %s.%s", module_path, attr)
-            errors.append(f"{module_path}: reset failed (see server logs)")
+    # Every store owner (config, settings, pages, collections, schedules,
+    # panels) was reloaded in place under its lock during the write
+    # (BackupService._reload_owner). Never drop an owner here: in-flight
+    # requests can still hold it, and the plugin reinstall that ran since may
+    # already have saved through it.
 
     # Plugin registry: live plugin objects still hold the pre-restore
     # configuration. A restore rewrites config.json wholesale, so this is one
