@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useStatus } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
 import { isDisplayOffline } from "@/lib/status-banners";
+import { cn } from "@/lib/utils";
 
 function timeLabel(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -26,7 +27,16 @@ function timeLabel(iso: string | null | undefined): string | null {
  * plain opacity utility on a wrapper until a board-level prop lands (status
  * gap G4 in program/status/web-2.3.md).
  */
-export function LastKnownBoard({ boardId, children }: { boardId: string; children: ReactNode }) {
+export function LastKnownBoard({
+  boardId,
+  children,
+  metaClassName,
+}: {
+  boardId: string;
+  children: ReactNode;
+  /** Extra classes for the badge row, e.g. an inset where the caller bleeds the board to the screen edges. */
+  metaClassName?: string;
+}) {
   const t = useTranslations("statusBanners");
   const { data: status } = useStatus();
   const health = status?.boards?.[boardId]?.health;
@@ -35,7 +45,13 @@ export function LastKnownBoard({ boardId, children }: { boardId: string; childre
   const time = timeLabel(health?.last_connected_at);
   return (
     <Flex direction="col" align="center" className="w-full" data-slot="last-known-board" data-state="offline">
-      <Flex align="center" gap="2" wrap className="mb-3 self-start">
+      <Flex
+        align="center"
+        gap="2"
+        wrap
+        className={cn("mb-3 self-start", metaClassName)}
+        data-slot="last-known-board-meta"
+      >
         <Badge variant="destructive">{t("offlineBadge")}</Badge>
         <Text as="span" size="sm" tone="muted">
           {time ? t("offlineMeta", { time }) : t("offlineMetaNever")}

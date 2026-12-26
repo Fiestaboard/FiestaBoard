@@ -385,6 +385,18 @@ describe("/displays", () => {
     expect(within(pane).getByTestId("display-health-summary")).toHaveTextContent("42 ms");
   });
 
+  it("insets an offline display's status row on a phone, where the board bleeds to the edges", async () => {
+    // The board preview is pulled out to the screen edges on phones
+    // (-mx-4); the Offline pill and its meta line must not be (walk S-c).
+    setup([KITCHEN], {
+      kitchen: { configured: true, paused: false, health: { reachable: false, breaker_open: false } },
+    });
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    const pill = await screen.findByText("Offline", { selector: "[data-slot=last-known-board-meta] *" });
+    expect(pill.closest("[data-slot=last-known-board-meta]")).toHaveClass("max-md:px-4");
+  });
+
   it("compares actual and expected frames in Diagnostics when readback exists", async () => {
     setup([KITCHEN]);
     server.use(

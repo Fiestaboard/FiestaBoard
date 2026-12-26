@@ -144,7 +144,8 @@ export function DisplayDetail({ boardId, embedded = false }: { boardId: string; 
               className="w-full min-w-0 overflow-x-hidden max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:px-2 [&_[data-slot=last-known-board-preview]]:w-full [&_[data-slot=last-known-board-preview]]:min-w-0 [&_[data-slot=last-known-board-preview]:has([data-slot=board-viewport])]:opacity-100 [&_[data-slot=last-known-board-preview]_[data-slot=board-viewport-bezel]]:opacity-60"
               style={{ contain: "layout style paint" }}
             >
-              <LastKnownBoard boardId={board.id}>
+              {/* The board bleeds to the screen edges on phones; its Offline row must not. */}
+              <LastKnownBoard boardId={board.id} metaClassName="max-md:px-4">
                 <DisplayLivePreview board={board} size="md" layout={phone ? "phone-hero" : undefined} />
               </LastKnownBoard>
             </Flex>
