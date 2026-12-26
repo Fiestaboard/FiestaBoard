@@ -9,6 +9,7 @@ import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { clearWizardProgress, getWizardProgress, markWizardComplete, saveWizardProgress } from "@/lib/setup-detection";
+import { browserTimeZone, isTimezoneRejection } from "@/lib/timezone-utils";
 
 import { type BoardConfig, type BoardSetupHandle, StepBoardSetup } from "./step-board-setup";
 import { StepChooseOutput } from "./step-choose-output";
@@ -56,7 +57,7 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
     code62_glyph: saved?.boardConfig?.code62_glyph ?? "degree",
   }));
   const [pluginConfig, setPluginConfig] = useState<WizardPluginConfig>(() => ({
-    date_time: { enabled: false, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" },
+    date_time: { enabled: false, timezone: browserTimeZone() },
     registry_selected: [],
     ...saved?.plugins,
   }));
@@ -111,9 +112,20 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
     try {
       if (currentStep === 0) {
         setIsLoading(true);
-        await api.updateGeneralConfig({ instance_name: hubName.trim(), timezone });
+        let savedZone = timezone;
+        try {
+          await api.updateGeneralConfig({ instance_name: hubName.trim(), timezone });
+        } catch (err) {
+          // A zone the hub cannot load (an auto-filled browser zone it does
+          // not know) must never block setup: save UTC, which the user can
+          // change later in Settings.
+          if (!isTimezoneRejection(err) || timezone === "UTC") throw err;
+          savedZone = "UTC";
+          await api.updateGeneralConfig({ instance_name: hubName.trim(), timezone: savedZone });
+          setTimezoneDraft(savedZone);
+        }
         void queryClient.invalidateQueries({ queryKey: ["all-settings"] });
-        setPluginConfig((config) => ({ ...config, date_time: { ...config.date_time, timezone } }));
+        setPluginConfig((config) => ({ ...config, date_time: { ...config.date_time, timezone: savedZone } }));
       }
       if (currentStep === 2) {
         if (output?.id === "vestaboard") {

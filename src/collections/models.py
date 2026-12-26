@@ -20,9 +20,9 @@ Selection modes:
 import random as _random
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, computed_field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, computed_field, model_validator
 
 from src.templates.models import RenderPreview
 
@@ -216,10 +216,16 @@ class Collection(BaseModel):
         return self.page_ids[self.current_page_index_random(now_unix)]
 
 
+#: A collection name on write: trimmed, then 1-100 characters. ``min_length``
+#: alone counted spaces, so "  " made a nameless collection (QA B6).
+#: Collection, the stored model, keeps the plain constraint.
+CollectionName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
 class CollectionCreate(BaseModel):
     """Request model for creating a new collection."""
 
-    name: str = Field(min_length=1, max_length=100)
+    name: CollectionName
     page_ids: list[str] = Field(min_length=1)
     selection_mode: SelectionMode = "time"
     time: TimeModeConfig = Field(default_factory=TimeModeConfig)
@@ -232,7 +238,7 @@ class CollectionUpdate(BaseModel):
 
     expected_revision: str | None = Field(default=None, min_length=1, max_length=128)
 
-    name: str | None = Field(default=None, min_length=1, max_length=100)
+    name: CollectionName | None = None
     page_ids: list[str] | None = Field(default=None, min_length=1)
     selection_mode: SelectionMode | None = None
     time: TimeModeConfig | None = None

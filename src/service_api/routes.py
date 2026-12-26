@@ -39,7 +39,7 @@ from fastapi import APIRouter, HTTPException, Response
 from src import __version__
 from src import display_runtime as runtime
 from src.api_deprecation import V1_BOARD_MESSAGE_SUCCESSOR, deprecation_notice, superseded_by_v1
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.board_guards import _require_board, silence_timing
 from src.board_send_executor import run_board_send
 from src.config import Config
@@ -313,8 +313,7 @@ async def refresh_display(board_id: str | None = None, payload: RefreshRequest |
                 "check_and_send_active_page",
             )
         except Exception as e:
-            logger.error(f"Error refreshing display: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to refresh display: {e!s}") from e
+            raise internal_error(e, "Refreshing the display", logger=logger) from e
         # Outside the try on purpose: inside it, this raise was caught by the
         # handler's own `except Exception` and re-raised as
         # HTTPException(500, str(e)) — and str(HTTPException) is
@@ -342,8 +341,7 @@ async def refresh_display(board_id: str | None = None, payload: RefreshRequest |
             board=board,
         )
     except Exception as e:
-        logger.error(f"Error refreshing board {board_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to refresh display: {e!s}") from e
+        raise internal_error(e, "Refreshing the board", logger=logger) from e
     if error:
         raise HTTPException(status_code=500, detail=f"Failed to refresh board {board_id}: {error}")
     return RefreshResponse(message=f"Board {board_id} refreshed successfully", board_id=board_id, sent=sent)

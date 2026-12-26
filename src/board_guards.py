@@ -196,7 +196,7 @@ class SilenceTiming:
     next_change_utc: str
     #: Wall-clock seconds to that boundary; ``None`` when silence is disabled.
     seconds_until_next_change: int | None
-    #: ISO-8601 instant of that boundary (now + seconds); ``None`` when disabled.
+    #: ISO-8601 instant of that boundary, on its configured minute; ``None`` when disabled.
     next_change_at: str | None
 
 
@@ -223,13 +223,15 @@ def silence_timing(silence_config: dict) -> SilenceTiming:
         current_utc = time_service.get_current_utc()
         next_change_dt = time_service.parse_iso_time(next_change_utc)
         if next_change_dt is not None:
-            delta_seconds = int((next_change_dt - current_utc).total_seconds())
-            # next_change_dt is anchored to "today" in UTC, so a negative value
-            # means the boundary already passed today and will recur tomorrow.
-            if delta_seconds < 0:
-                delta_seconds += 86_400
-            seconds = delta_seconds
-            at = (current_utc + timedelta(seconds=delta_seconds)).isoformat()
+            # next_change_dt is anchored to "today" in UTC, so a boundary that
+            # is already behind now passed today and recurs tomorrow.
+            if next_change_dt < current_utc:
+                next_change_dt += timedelta(days=1)
+            seconds = int((next_change_dt - current_utc).total_seconds())
+            # The boundary itself, not now + whole seconds: that kept now's
+            # microseconds and landed up to a second early, so 07:00 read
+            # "until 6:59" (QA A9).
+            at = next_change_dt.isoformat()
     return SilenceTiming(
         active=active, next_change_utc=next_change_utc, seconds_until_next_change=seconds, next_change_at=at
     )

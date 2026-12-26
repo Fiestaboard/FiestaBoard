@@ -53,6 +53,20 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["templates"])
 
+_LOG_EXCERPT_CHARS = 200
+
+
+def _log_excerpt(template: object) -> str:
+    """A bounded, escaped excerpt of a user template for the log.
+
+    ``repr`` escapes newlines and control characters, so a template cannot
+    forge log lines (QA C8), and the cut keeps a large template out of the log.
+    """
+    text = repr(template)
+    if len(text) <= _LOG_EXCERPT_CHARS:
+        return text
+    return f"{text[:_LOG_EXCERPT_CHARS]}... ({len(text)} chars)"
+
 
 # No 4xx of its own: it reads the in-process template engine and plugin
 # registry, both of which always exist — an install with no plugins answers
@@ -321,7 +335,7 @@ async def _render_template(request: TemplateRenderRequest) -> TemplateRenderChec
         # on the event loop. The engine's own fetch is demand-driven, so a
         # template naming four variables fetches four plugins, not every one.
         if isinstance(template, list):
-            logger.info(f"Rendering template lines: {template}")
+            logger.debug("Rendering template lines: %s", _log_excerpt(template))
             rendered = await asyncio.to_thread(
                 template_engine.render_lines,
                 template,
@@ -337,7 +351,7 @@ async def _render_template(request: TemplateRenderRequest) -> TemplateRenderChec
                 **check.lines_kw,
             )
         else:
-            logger.info(f"Rendering template string: {template}")
+            logger.debug("Rendering template string: %s", _log_excerpt(template))
             rendered = await asyncio.to_thread(
                 template_engine.render, template, report=report, preview=preview, **check.render_kw
             )

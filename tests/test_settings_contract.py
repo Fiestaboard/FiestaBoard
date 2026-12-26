@@ -521,13 +521,23 @@ class TestBoardSettings:
         # CHANGED (conventions, bare bodies): the bare BoardSettings.
         assert [b["id"] for b in response.json()["boards"]] == [added["boards"][0]["id"]]
 
-    def test_delete_400s_for_an_unknown_board(self, client):
-        # A second board first: with only one board the "last board" guard
-        # fires before the id is ever looked up.
+    def test_delete_404s_for_an_unknown_board(self, client):
+        # CHANGED (QA C7): an unknown board is "not found", not a bad request;
+        # this was a 400, so deleting an already-deleted board read as a
+        # malformed request. A second board first: with only one board the
+        # "last board" guard fires before the id is ever looked up.
         client.post("/settings/board/add", json={"device_type": "note"})
         response = client.delete("/settings/board/nope")
-        assert response.status_code == 400
+        assert response.status_code == 404
         assert response.json() == {"detail": "Board with ID 'nope' not found"}
+
+    def test_deleting_an_already_deleted_board_404s(self, client):
+        added = client.post("/settings/board/add", json={"device_type": "note"}).json()
+        client.post("/settings/board/add", json={"device_type": "note"})
+        board_id = added["boards"][1]["id"]
+        assert client.delete(f"/settings/board/{board_id}").status_code == 200
+        again = client.delete(f"/settings/board/{board_id}")
+        assert again.status_code == 404
 
     def test_delete_400s_on_the_last_remaining_board(self, client):
         response = client.delete(f"/settings/board/{_primary_board_id(client)}")

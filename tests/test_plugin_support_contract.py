@@ -121,7 +121,12 @@ def test_entities_is_503_when_home_assistant_cannot_be_reached(client):
     with patch(HA_SOURCE, return_value=_ha_source()), patch("requests.get", side_effect=OSError("refused")):
         resp = client.get("/home-assistant/entities")
     assert resp.status_code == 503
-    assert resp.json()["detail"].startswith("Failed to fetch entities:")
+    # CHANGED (QA C2): was "Failed to fetch entities: <exception text>"; the
+    # exception (which can quote the Home Assistant URL) now goes to the log
+    # under the reference instead of into the body.
+    detail = resp.json()["detail"]
+    assert detail.startswith("Fetching Home Assistant entities failed (ref ")
+    assert "refused" not in detail
 
 
 # ===========================================================================
