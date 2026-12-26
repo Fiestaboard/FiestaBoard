@@ -399,6 +399,24 @@ describe("UpdateProvider server discovery", () => {
     expect(screen.getByText("Pulling the latest image from Docker Hub…")).toBeInTheDocument();
   });
 
+  it.each(["/login", "/reset-password", "/activate"])(
+    "does not poll the update status while signed out on %s",
+    async (pathname) => {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...window.location, pathname, reload },
+      });
+      const getStatus = vi.spyOn(api, "getUpdateStatus").mockResolvedValue(status({ last_update_status: "success" }));
+      render(
+        <UpdateProvider>
+          <span>Application</span>
+        </UpdateProvider>,
+      );
+      await advance(90_000);
+      expect(getStatus).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not open an overlay when an outstanding discovery completes after unmount", async () => {
     let resolveStatus!: (value: UpdateStatusResponse) => void;
     const pendingStatus = new Promise<UpdateStatusResponse>((resolve) => {

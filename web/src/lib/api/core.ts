@@ -8,7 +8,7 @@
 // redirectToLoginIfNeeded so streaming 401/409s land on /login too.
 
 import { apiUrl, appUrl, stripBasePath } from "../base-path";
-import { isPanelPath } from "../chromeless";
+import { isPanelPath, isPublicAuthPath } from "../chromeless";
 import { emitApiSuccess } from "./success-events";
 
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -29,7 +29,9 @@ export function redirectToLoginIfNeeded(res: globalThis.Response): boolean {
   if (typeof window === "undefined") return false;
   // Compare app-relative routes: under HA Ingress the raw pathname is
   // "<prefix>/login", which a bare "/login" check would miss and loop.
-  if (stripBasePath(window.location.pathname).startsWith("/login")) return false;
+  // Every public auth route is exempt, not only /login: a signed-out visitor
+  // on /reset-password or /activate would lose the code they were typing.
+  if (isPublicAuthPath(window.location.pathname)) return false;
   // The FiestaPanel viewer runs on TVs with no session; a stray 401/409
   // from a background query must never bounce the wall display to /login.
   if (isPanelPath(window.location.pathname)) return false;
