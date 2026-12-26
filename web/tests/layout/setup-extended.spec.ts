@@ -63,6 +63,17 @@ async function setup(page: Page, width: number) {
     if (path === "/api/config/board/existing") json = { existing: [] };
     else if (path === "/api/config/validate") json = { valid: true, is_first_run: false, missing_fields: [] };
     else if (path === "/api/settings/wizard") json = { state: null };
+    // The app-wide providers ask whether the hub has its first account before
+    // reading any settings (A21). Auth off: they go straight on.
+    else if (path === "/api/auth/status")
+      json = {
+        enabled: false,
+        setup_required: false,
+        authenticated: false,
+        username: null,
+        mode: "disabled",
+        first_run: false,
+      };
     else if (path === "/api/settings/board") json = { boards: [], active_board_id: "" };
     else if (path === "/api/v1/status") json = { running: true, initialized: true, boards: {} };
     else if (path === "/api/config/general") json = { instance_name: "Example FiestaPi", timezone: "UTC" };
