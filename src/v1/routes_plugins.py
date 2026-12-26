@@ -10,6 +10,8 @@ v1 serves one catalogue and one ``PATCH``.
 
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import HTTPException, Request
 
 from src.api_errors import errors
@@ -146,7 +148,8 @@ async def get_plugin_data(plugin_id: str) -> PluginData:
         # formatted_lines of its own still has a board rendering — the display
         # service falls back to its data's "formatted" key — and GET
         # /displays/{type} is where that used to be readable.
-        display = get_display_service().get_display(plugin_id)
+        # A plugin fetch: never on the event loop.
+        display = await asyncio.to_thread(get_display_service().get_display, plugin_id)
         if display.available and display.formatted:
             lines = display.formatted.split("\n")
 

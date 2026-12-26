@@ -1201,7 +1201,7 @@ describe("status row and header actions", () => {
     const calls = mockHub();
     const pagePuts: unknown[] = [];
     server.use(
-      http.put(`/api/pages/${PAGE}`, async ({ request }) => {
+      http.put(`/api/v1/pages/${PAGE}`, async ({ request }) => {
         pagePuts.push(await request.json());
         return HttpResponse.json({});
       }),

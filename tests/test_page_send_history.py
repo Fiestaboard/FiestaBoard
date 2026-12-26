@@ -253,7 +253,7 @@ def test_deleting_the_page_forgets_its_history(client, boards, page, board, _iso
     primary, _ = boards
     _seed_page(client, "Keep one")
     _show_now(client, page, primary)
-    assert client.delete(f"/pages/{page}").status_code == 200
+    assert client.delete(f"/v1/pages/{page}").status_code == 200
     assert send_history().sends(page) == []
     stored = json.loads((_isolated_data_dir / "page_sends.json").read_text())
     assert page not in stored["pages"]

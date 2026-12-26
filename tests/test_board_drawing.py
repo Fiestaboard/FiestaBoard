@@ -188,6 +188,6 @@ def test_patch_answers_with_drawing_but_the_list_and_status_do_not(client):
     listed = client.get("/v1/boards").json()["boards"]
     assert all("drawing" not in entry for entry in listed)
 
-    status = client.get("/status").json()
+    status = client.get("/v1/status").json()
     for entry in (status.get("boards") or {}).values():
         assert "drawing" not in entry

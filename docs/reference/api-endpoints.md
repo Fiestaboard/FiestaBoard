@@ -371,7 +371,13 @@ While the board is silenced the page is pinned but not shown: `sent` is false, `
 
 **List saved pages**
 
-Every page saved on this install. A page is a reusable board layout — literal text, plugin variables, or rows composed from other sources — that a schedule, a collection or `POST /v1/boards/{board}/message` can refer to by id.
+Every page saved on this install. A page is a reusable board layout — literal text, plugin variables, or rows composed from other sources — that a schedule, a collection or `POST /v1/boards/{board}/message` can refer to by id. `?tag=` keeps only the pages carrying that tag (case-insensitive).
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+|------|----|------|----------|-------------|
+| `tag` | query | `string` \| `null` | no | — |
 
 **Responses**
 
@@ -383,6 +389,7 @@ Every page saved on this install. A page is a reusable board layout — literal 
 
 | Status | Body | Meaning |
 |--------|------|---------|
+| `422` | [`HTTPValidationError`](#schema-httpvalidationerror) | Validation Error |
 | `503` | [`ErrorResponse`](#schema-errorresponse) | A required dependency is unavailable. |
 
 ### `POST /v1/pages` {#post-v1-pages}
@@ -1469,7 +1476,7 @@ Request model for creating a new collection.
 
 ### `CollectionDeleteResponse` {#schema-collectiondeleteresponse}
 
-Body of `DELETE /collections/{collection_id}`.
+Body of `DELETE /v1/collections/{collection_id}`.
 
 Per `docs/internal/reference/API_CONVENTIONS.md` a delete answers 200
 with the deleted resource id (this domain's choice) — not a
@@ -1481,7 +1488,7 @@ with the deleted resource id (this domain's choice) — not a
 
 ### `CollectionListResponse` {#schema-collectionlistresponse}
 
-Body of `GET /collections`.
+Body of `GET /v1/collections`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1707,7 +1714,7 @@ One built-in formula function, as the function picker lists it.
 
 ### `FormulaFunctionsResponse` {#schema-formulafunctionsresponse}
 
-`GET /templates/formula-functions`.
+`GET /v1/functions`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1726,7 +1733,7 @@ gate all use.
 
 ### `HealthSummary` {#schema-healthsummary}
 
-A display's health, as `GET /status` and `GET /v1/boards/{board}` report it.
+A display's health, as `GET /v1/status` and `GET /v1/boards/{board}` report it.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1942,7 +1949,7 @@ Create author content; server-assigned identity and timestamps are ignored.
 
 ### `PageDeleteResponse` {#schema-pagedeleteresponse}
 
-`DELETE /pages/{page_id}` — the deleted id plus what else moved.
+`DELETE /v1/pages/{page_id}` — the deleted id plus what else moved.
 
 Deleting the last page auto-creates a default welcome page, and deleting
 the active page re-points the active reference; both are reported here so
@@ -1959,7 +1966,7 @@ the client can follow without re-fetching everything.
 
 ### `PageListResponse` {#schema-pagelistresponse}
 
-`GET /pages` — every saved page, plus the count.
+`GET /v1/pages` — every saved page, plus the count.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1996,7 +2003,7 @@ merged by position or guessed identity.
 
 ### `PageUpdateResponse` {#schema-pageupdateresponse}
 
-`PUT /pages/{page_id}` — the updated page and its stale references.
+`PUT /v1/pages/{page_id}` — the updated page and its stale references.
 
 Not a bare `Page` because the retarget warning is genuine payload, not
 an envelope: the editor shows it to the user after a size change.
@@ -2040,13 +2047,13 @@ the same content again retries only those.
 | `plugin_id` | `string` | yes | — |
 | `available` | `boolean` | yes | False when the plugin is disabled, unconfigured, or its fetch failed. |
 | `data` | `object` \| `null` | no | The plugin's own variable payload. |
-| `lines` | array of `string` | no | The plugin's board-ready lines, as GET /displays/`{type}` served them. |
+| `lines` | array of `string` | no | The plugin's board-ready lines. |
 | `text` | `string` | no | `lines` joined with newlines. (default `""`) |
 | `error` | `string` \| `null` | no | Why the data is unavailable, when it is. |
 
 ### `PluginDetail` {#schema-plugindetail}
 
-`GET /plugins/{plugin_id}` — derived, masked, and its own model.
+`GET /v1/plugins/{plugin_id}` — derived, masked, and its own model.
 
 `config` is the **stored** configuration with sensitive values masked,
 deliberately _without_ the env-var overlay: this response feeds the
@@ -2141,10 +2148,8 @@ acked.
 
 `PATCH /v1/plugins/{plugin}`.
 
-Collapses `POST /plugins/{plugin_id}/enable`,
-`POST /plugins/{plugin_id}/disable` and `PUT /plugins/{plugin_id}/config`
-into one call. `config` stays a free-form map on purpose: a typed body would
-reject the `"***"` sentinel the API serves in place of a stored secret,
+Enable, disable and reconfigure a plugin in one call. `config` stays a
+free-form map on purpose: a typed body would reject the `"***"` sentinel the API serves in place of a stored secret,
 which is what a client round-trips when it edits one field of a form.
 
 | Field | Type | Required | Description |
@@ -2278,7 +2283,7 @@ The id of the schedule that was deleted.
 
 ### `ScheduleListResponse` {#schema-schedulelistresponse}
 
-What `GET /schedules` answers with.
+What `GET /v1/schedules` answers with.
 
 `default_page_id` and `enabled` are per-board, so both are `null` on
 the cross-board listing (`board_id=*`) — that listing has no single board
@@ -2405,7 +2410,7 @@ a status code, not a flag.
 
 ### `StatusResponse` {#schema-statusresponse}
 
-`GET /status` — the display loop's state plus a per-board breakdown.
+`GET /v1/status` — the display loop's state plus a per-board breakdown.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -2466,10 +2471,9 @@ One predicted change on a board (`BoardDetail.upcoming_changes`).
 
 `GET /v1/variables` — every name a template may use, from both sources.
 
-Merges `GET /templates/variables` (the engine's vocabulary plus the
-static colour, symbol and filter tables) with `GET
-/plugins/variables/all` (what installed plugins contribute). They were
-two endpoints answering one question.
+Merges the engine's vocabulary (plus the static colour, symbol and filter
+tables) with what installed plugins contribute. Those were two endpoints
+answering one question until FiestaBoard 11 retired both.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

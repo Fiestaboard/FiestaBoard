@@ -285,7 +285,7 @@ def test_backup_restore_reloads_live_storage_before_releasing_owner_lock(storage
     assert json.loads(storage.storage_file.read_text())["pages"][0]["name"] == "Original"
 
 
-@pytest.mark.parametrize("prefix", ["", "/v1"])
+@pytest.mark.parametrize("prefix", ["/v1"])
 def test_http_update_and_delete_reject_stale_revision(prefix, storage, page, monkeypatch):
     from src.api_server import app
 
@@ -303,7 +303,7 @@ def test_http_update_and_delete_reject_stale_revision(prefix, storage, page, mon
     assert client.get(f"{prefix}/pages/{page.id}").json()["name"] == "first"
 
 
-@pytest.mark.parametrize("prefix", ["", "/v1"])
+@pytest.mark.parametrize("prefix", ["/v1"])
 def test_http_reads_and_save_receipts_advertise_exact_edit_protocol(prefix, storage, page, monkeypatch):
     from src.api_server import app
 
@@ -331,7 +331,7 @@ def test_http_reads_and_save_receipts_advertise_exact_edit_protocol(prefix, stor
     assert saved.json()["incompatible_references"] == []
 
 
-@pytest.mark.parametrize("prefix", ["", "/v1"])
+@pytest.mark.parametrize("prefix", ["/v1"])
 def test_http_sparse_page_put_preserves_untouched_fields_without_hardware_delivery(prefix, storage, monkeypatch):
     from src.api_server import app
 

@@ -114,15 +114,14 @@ def test_the_published_document_is_not_trivially_empty(published):
 #: on ``next``; none of them is "some 2xx".
 HIDDEN_ROUTES_AND_THEIR_ANSWERS = [
     ("GET", "/health", 200),
-    ("GET", "/status", 200),
-    ("GET", "/pages", 200),
+    ("GET", "/silence-status", 200),
+    ("GET", "/pages/tags", 200),
     ("GET", "/settings/board", 200),
     ("GET", "/plugins", 200),
     ("GET", "/config/general", 200),
-    ("GET", "/schedules", 200),
-    ("GET", "/collections", 200),
-    ("GET", "/templates/formula-functions", 200),
-    ("GET", "/pages/no-such-page", 404),
+    ("GET", "/schedules/settings", 200),
+    ("GET", "/displays", 200),
+    ("GET", "/pages/no-such-page/revisions", 404),
 ]
 
 
@@ -140,11 +139,11 @@ def test_every_route_this_file_calls_is_actually_hidden(published, method, path,
 
 def test_a_hidden_route_returns_the_same_body_it_documents(client, internal):
     """A hidden route's *shape* is unchanged, not merely its status code."""
-    body = client.get("/templates/formula-functions").json()
+    body = client.get("/plugins").json()
     assert isinstance(body, dict)
-    assert "functions" in body
-    assert body["functions"], "the function catalogue must not have come back empty"
-    assert "/templates/formula-functions" in internal["paths"]
+    assert "plugins" in body
+    assert body["plugins"], "the plugin list must not have come back empty"
+    assert "/plugins" in internal["paths"]
 
 
 # ---------------------------------------------------------------------------

@@ -310,7 +310,7 @@ test.describe("Multi-board output isolation", () => {
     const s3 = await createSchedule(pageC, "06:00", "18:00", "all", board2Id);
 
     const list = async (boardId: string) => {
-      const res = await fetch(`${API_URL}/schedules?board_id=${boardId}`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/v1/schedules?board_id=${boardId}`, { headers: authHeaders() });
       return res.json();
     };
 
@@ -378,7 +378,7 @@ test.describe("Multi-board output isolation", () => {
     expect(res.ok).toBe(true);
 
     // The surviving board's schedule list must not contain the ghost.
-    const listRes = await fetch(`${API_URL}/schedules?board_id=${board1Id}`, { headers: authHeaders() });
+    const listRes = await fetch(`${API_URL}/v1/schedules?board_id=${board1Id}`, { headers: authHeaders() });
     const list = await listRes.json();
     const pageIds = list.schedules.map((s: { page_id: string }) => s.page_id);
     expect(pageIds).toContain(page1);

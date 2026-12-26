@@ -54,7 +54,7 @@ function uniq(prefix: string): string {
 /** Create a Flagship (6x22) page and return its id. */
 async function createFlagshipPage(name: string, token: string): Promise<string> {
   const template = ["", token, "", "", "", ""];
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ name, type: "template", template }),
@@ -67,7 +67,7 @@ async function createFlagshipPage(name: string, token: string): Promise<string> 
 /** Create a note_array page sized to ARRAY_NOTES_WIDE x ARRAY_NOTES_TALL and return its id. */
 async function createArrayPage(name: string, token: string): Promise<string> {
   const template = Array.from({ length: ARRAY_ROWS }, (_, i) => (i === 0 ? token : ""));
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
@@ -308,13 +308,13 @@ test.describe("regression: multi-board — mixed fleet through the real UI", () 
     await expect(page.getByRole("dialog").getByRole("link", { name: "Open the copy" })).toBeVisible();
 
     // The copy is a note-array page of Office's size; the original keeps its size and stays live on Kitchen.
-    const saved = await (await fetch(`${API_URL}/pages/${copy.id}`, { headers: authHeaders() })).json();
+    const saved = await (await fetch(`${API_URL}/v1/pages/${copy.id}`, { headers: authHeaders() })).json();
     expect(saved).toMatchObject({
       device_type: "note_array",
       notes_wide: ARRAY_NOTES_WIDE,
       notes_tall: ARRAY_NOTES_TALL,
     });
-    const original = await (await fetch(`${API_URL}/pages/${pageId}`, { headers: authHeaders() })).json();
+    const original = await (await fetch(`${API_URL}/v1/pages/${pageId}`, { headers: authHeaders() })).json();
     expect(original.device_type).toBe("flagship");
     const kitchen = await (await fetch(`${API_URL}/v1/boards/${kitchenId}`, { headers: authHeaders() })).json();
     expect(kitchen.active_page_id).toBe(pageId);

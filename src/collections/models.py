@@ -258,14 +258,14 @@ CollectionResponse = Collection
 
 
 class CollectionListResponse(BaseModel):
-    """Body of ``GET /collections``."""
+    """Body of ``GET /v1/collections``."""
 
     collections: list[Collection]
     total: int
 
 
 class CollectionDeleteResponse(BaseModel):
-    """Body of ``DELETE /collections/{collection_id}``.
+    """Body of ``DELETE /v1/collections/{collection_id}``.
 
     Per ``docs/internal/reference/API_CONVENTIONS.md`` a delete answers 200
     with the deleted resource id (this domain's choice) — not a

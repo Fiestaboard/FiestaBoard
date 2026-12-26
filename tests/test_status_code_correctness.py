@@ -245,43 +245,6 @@ class TestEnableLocalApiUnexpectedErrors:
 
 
 # ---------------------------------------------------------------------------
-# POST /traffic/routes/validate
-# ---------------------------------------------------------------------------
-
-
-class TestValidateTrafficRoute:
-    @staticmethod
-    def _config_manager():
-        cm = Mock()
-        cm.get_plugin_config.return_value = {"api_key": "test_key"}
-        return cm
-
-    def test_upstream_returning_no_data_is_502(self, client):
-        source = Mock()
-        source.fetch_traffic_data.return_value = None
-        with (
-            patch("src.api_server.get_config_manager", return_value=self._config_manager()),
-            patch("src.utils.traffic.TrafficSource", return_value=source),
-        ):
-            response = client.post(
-                "/traffic/routes/validate",
-                json={"origin": "40.7128,-74.0060", "destination": "40.7580,-73.9855"},
-            )
-        assert response.status_code == 502
-
-    def test_unexpected_exception_is_500(self, client):
-        with (
-            patch("src.api_server.get_config_manager", return_value=self._config_manager()),
-            patch("src.utils.traffic.TrafficSource", side_effect=RuntimeError("boom")),
-        ):
-            response = client.post(
-                "/traffic/routes/validate",
-                json={"origin": "40.7128,-74.0060", "destination": "40.7580,-73.9855"},
-            )
-        assert response.status_code == 500
-
-
-# ---------------------------------------------------------------------------
 # POST /debug/test-connection
 # ---------------------------------------------------------------------------
 

@@ -364,7 +364,7 @@ class ScheduleWriteResponse(ScheduleResponse):
 
 
 class ScheduleListResponse(BaseModel):
-    """What ``GET /schedules`` answers with.
+    """What ``GET /v1/schedules`` answers with.
 
     ``default_page_id`` and ``enabled`` are per-board, so both are ``null`` on
     the cross-board listing (``board_id=*``) — that listing has no single board

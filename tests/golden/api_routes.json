@@ -372,26 +372,29 @@
     {
       "path": "/baywheels/stations",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "list_all_baywheels_stations",
-      "kind": "APIRoute"
+      "name": "retired GET /baywheels/stations",
+      "kind": "Route"
     },
     {
       "path": "/baywheels/stations/nearby",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "find_nearby_baywheels_stations",
-      "kind": "APIRoute"
+      "name": "retired GET /baywheels/stations/nearby",
+      "kind": "Route"
     },
     {
       "path": "/baywheels/stations/search",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "search_baywheels_stations_by_address",
-      "kind": "APIRoute"
+      "name": "retired GET /baywheels/stations/search",
+      "kind": "Route"
     },
     {
       "path": "/board/current-message",
@@ -436,42 +439,44 @@
     {
       "path": "/collections",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "list_collections",
-      "kind": "APIRoute"
+      "name": "retired GET /collections",
+      "kind": "Route"
     },
     {
       "path": "/collections",
       "methods": [
         "POST"
       ],
-      "name": "create_collection",
-      "kind": "APIRoute"
+      "name": "retired POST /collections",
+      "kind": "Route"
     },
     {
       "path": "/collections/{collection_id}",
       "methods": [
         "DELETE"
       ],
-      "name": "delete_collection",
-      "kind": "APIRoute"
+      "name": "retired DELETE /collections/{collection_id}",
+      "kind": "Route"
     },
     {
       "path": "/collections/{collection_id}",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_collection",
-      "kind": "APIRoute"
+      "name": "retired GET /collections/{collection_id}",
+      "kind": "Route"
     },
     {
       "path": "/collections/{collection_id}",
       "methods": [
         "PUT"
       ],
-      "name": "update_collection",
-      "kind": "APIRoute"
+      "name": "retired PUT /collections/{collection_id}",
+      "kind": "Route"
     },
     {
       "path": "/collections/{collection_id}/dry-run",
@@ -668,18 +673,20 @@
     {
       "path": "/displays/{display_type}",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_display",
-      "kind": "APIRoute"
+      "name": "retired GET /displays/{display_type}",
+      "kind": "Route"
     },
     {
       "path": "/displays/{display_type}/raw",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_display_raw",
-      "kind": "APIRoute"
+      "name": "retired GET /displays/{display_type}/raw",
+      "kind": "Route"
     },
     {
       "path": "/displays/{display_type}/send",
@@ -789,26 +796,29 @@
     {
       "path": "/muni/stops",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "list_all_muni_stops",
-      "kind": "APIRoute"
+      "name": "retired GET /muni/stops",
+      "kind": "Route"
     },
     {
       "path": "/muni/stops/nearby",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "find_nearby_muni_stops",
-      "kind": "APIRoute"
+      "name": "retired GET /muni/stops/nearby",
+      "kind": "Route"
     },
     {
       "path": "/muni/stops/search",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "search_muni_stops_by_address",
-      "kind": "APIRoute"
+      "name": "retired GET /muni/stops/search",
+      "kind": "Route"
     },
     {
       "path": "/network/wifi/capability",
@@ -984,8 +994,8 @@
       "methods": [
         "POST"
       ],
-      "name": "create_page",
-      "kind": "APIRoute"
+      "name": "retired POST /pages",
+      "kind": "Route"
     },
     {
       "path": "/pages/ai/chat",
@@ -1080,24 +1090,25 @@
       "methods": [
         "DELETE"
       ],
-      "name": "delete_page",
-      "kind": "APIRoute"
+      "name": "retired DELETE /pages/{page_id}",
+      "kind": "Route"
     },
     {
       "path": "/pages/{page_id}",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_page",
-      "kind": "APIRoute"
+      "name": "retired GET /pages/{page_id}",
+      "kind": "Route"
     },
     {
       "path": "/pages/{page_id}",
       "methods": [
         "PUT"
       ],
-      "name": "update_page",
-      "kind": "APIRoute"
+      "name": "retired PUT /pages/{page_id}",
+      "kind": "Route"
     },
     {
       "path": "/pages/{page_id}/draft",
@@ -1318,34 +1329,37 @@
     {
       "path": "/plugins/variables/all",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_all_plugin_variables",
-      "kind": "APIRoute"
+      "name": "retired GET /plugins/variables/all",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_plugin",
-      "kind": "APIRoute"
+      "name": "retired GET /plugins/{plugin_id}",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}/config",
       "methods": [
         "PUT"
       ],
-      "name": "update_plugin_config",
-      "kind": "APIRoute"
+      "name": "retired PUT /plugins/{plugin_id}/config",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}/data",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_plugin_data",
-      "kind": "APIRoute"
+      "name": "retired GET /plugins/{plugin_id}/data",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}/demo-page",
@@ -1368,16 +1382,16 @@
       "methods": [
         "POST"
       ],
-      "name": "disable_plugin",
-      "kind": "APIRoute"
+      "name": "retired POST /plugins/{plugin_id}/disable",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}/enable",
       "methods": [
         "POST"
       ],
-      "name": "enable_plugin",
-      "kind": "APIRoute"
+      "name": "retired POST /plugins/{plugin_id}/enable",
+      "kind": "Route"
     },
     {
       "path": "/plugins/{plugin_id}/instances",
@@ -1511,18 +1525,19 @@
     {
       "path": "/schedules",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "list_schedules",
-      "kind": "APIRoute"
+      "name": "retired GET /schedules",
+      "kind": "Route"
     },
     {
       "path": "/schedules",
       "methods": [
         "POST"
       ],
-      "name": "create_schedule",
-      "kind": "APIRoute"
+      "name": "retired POST /schedules",
+      "kind": "Route"
     },
     {
       "path": "/schedules/active/page",
@@ -1593,24 +1608,25 @@
       "methods": [
         "DELETE"
       ],
-      "name": "delete_schedule",
-      "kind": "APIRoute"
+      "name": "retired DELETE /schedules/{schedule_id}",
+      "kind": "Route"
     },
     {
       "path": "/schedules/{schedule_id}",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_schedule",
-      "kind": "APIRoute"
+      "name": "retired GET /schedules/{schedule_id}",
+      "kind": "Route"
     },
     {
       "path": "/schedules/{schedule_id}",
       "methods": [
         "PUT"
       ],
-      "name": "update_schedule",
-      "kind": "APIRoute"
+      "name": "retired PUT /schedules/{schedule_id}",
+      "kind": "Route"
     },
     {
       "path": "/send-message",
@@ -2023,26 +2039,28 @@
     {
       "path": "/status",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_status",
-      "kind": "APIRoute"
+      "name": "retired GET /status",
+      "kind": "Route"
     },
     {
       "path": "/stocks/search",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "search_stock_symbols",
-      "kind": "APIRoute"
+      "name": "retired GET /stocks/search",
+      "kind": "Route"
     },
     {
       "path": "/stocks/validate",
       "methods": [
         "POST"
       ],
-      "name": "validate_stock_symbol",
-      "kind": "APIRoute"
+      "name": "retired POST /stocks/validate",
+      "kind": "Route"
     },
     {
       "path": "/stop",
@@ -2143,10 +2161,11 @@
     {
       "path": "/templates/formula-functions",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_formula_functions",
-      "kind": "APIRoute"
+      "name": "retired GET /templates/formula-functions",
+      "kind": "Route"
     },
     {
       "path": "/templates/render",
@@ -2175,34 +2194,36 @@
     {
       "path": "/templates/variables",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_template_variables",
-      "kind": "APIRoute"
+      "name": "retired GET /templates/variables",
+      "kind": "Route"
     },
     {
       "path": "/traffic/routes/geocode",
       "methods": [
         "POST"
       ],
-      "name": "geocode_address",
-      "kind": "APIRoute"
+      "name": "retired POST /traffic/routes/geocode",
+      "kind": "Route"
     },
     {
       "path": "/traffic/routes/validate",
       "methods": [
         "POST"
       ],
-      "name": "validate_traffic_route",
-      "kind": "APIRoute"
+      "name": "retired POST /traffic/routes/validate",
+      "kind": "Route"
     },
     {
       "path": "/transit/cache/status",
       "methods": [
-        "GET"
+        "GET",
+        "HEAD"
       ],
-      "name": "get_transit_cache_status",
-      "kind": "APIRoute"
+      "name": "retired GET /transit/cache/status",
+      "kind": "Route"
     },
     {
       "path": "/triggers",

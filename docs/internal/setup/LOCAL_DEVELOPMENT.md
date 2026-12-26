@@ -98,7 +98,7 @@ the fence. Tests that need the real network by design are marked
 curl http://localhost:4420/api/health
 
 # Service status
-curl http://localhost:4420/api/status
+curl http://localhost:4420/api/v1/status
 
 # Start the display service
 curl -X POST http://localhost:4420/api/start
@@ -219,7 +219,7 @@ docker compose -f docker-compose.dev.yml up --build
 
 ### API Can't Connect to Board
 
-- Check `http://localhost:4420/api/status` for service status.
+- Check `http://localhost:4420/api/v1/status` for service status.
 - Verify `.env` has valid board credentials (see `env.example`).
 - Confirm the container can reach your board's network. The default dev compose seeds `BOARD_API_MODE=local`, `BOARD_HOST=fiestaboard-mock-board`, and `BOARD_LOCAL_API_KEY=mock-dev-key` so a fresh install talks to the bundled mock board instead of stranding the UI on a spinner. Real-board settings in `data/config.json` always win over those seeds.
 

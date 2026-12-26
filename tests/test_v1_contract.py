@@ -468,7 +468,7 @@ def test_the_gap_page_set_on_the_primary_reads_back_without_a_board_id(client, b
 
     assert client.patch("/v1/boards/primary", json={"default_page_id": page_id}).status_code == 200
 
-    assert client.get("/schedules").json()["default_page_id"] == page_id
+    assert client.get("/v1/schedules").json()["default_page_id"] == page_id
     assert client.get("/schedules/default-page").json()["default_page_id"] == page_id
 
 
@@ -481,7 +481,7 @@ def test_clearing_the_primarys_gap_page_does_not_resurrect_a_legacy_one(client, 
     response = client.patch("/v1/boards/primary", json={"default_page_id": None})
 
     assert response.json()["default_page_id"] is None
-    assert client.get("/schedules").json()["default_page_id"] is None
+    assert client.get("/v1/schedules").json()["default_page_id"] is None
 
 
 def test_patch_with_an_unknown_default_page_is_a_404(client, boards):

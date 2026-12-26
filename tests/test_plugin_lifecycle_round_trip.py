@@ -276,12 +276,12 @@ def _stored_config(config_path: Path, plugin_id: str) -> dict[str, Any] | None:
 
 
 def _enable(client: TestClient, plugin_id: str) -> None:
-    response = client.post(f"/plugins/{plugin_id}/enable")
+    response = client.patch(f"/v1/plugins/{plugin_id}", json={"enabled": True})
     assert response.status_code == 200, response.text
 
 
 def _put_config(client: TestClient, plugin_id: str, config: dict[str, Any]) -> dict[str, Any]:
-    response = client.put(f"/plugins/{plugin_id}/config", json={"config": config})
+    response = client.patch(f"/v1/plugins/{plugin_id}", json={"config": config})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -328,9 +328,13 @@ def test_a_raising_plugin_is_reported_unavailable_on_its_own_data_endpoint(clien
     """The failure is surfaced where it belongs, not silently reported OK."""
     _enable(client, RAISING)
 
-    response = client.get(f"/plugins/{RAISING}/data")
+    response = client.get(f"/v1/plugins/{RAISING}/data")
 
-    assert response.status_code == 503, response.text
+    # v1 reports an unavailable plugin as a 200 with available=false and the
+    # reason in error; the retired GET /plugins/{id}/data refused it with 503.
+    assert response.status_code == 200, response.text
+    assert response.json()["available"] is False
+    assert response.json()["error"]
 
 
 def test_a_healthy_plugin_still_serves_its_own_data_endpoint_alongside_a_raising_one(client):
@@ -338,7 +342,7 @@ def test_a_healthy_plugin_still_serves_its_own_data_endpoint_alongside_a_raising
     _enable(client, HEALTHY)
     _enable(client, RAISING)
 
-    response = client.get(f"/plugins/{HEALTHY}/data")
+    response = client.get(f"/v1/plugins/{HEALTHY}/data")
 
     assert response.status_code == 200, response.text
     assert response.json()["data"]["value"] == HEALTHY_VALUE
@@ -358,7 +362,7 @@ def test_a_stored_api_key_is_masked_on_the_plugin_detail_endpoint(client):
     """The single-plugin route masks too — not just the list."""
     _put_config(client, HEALTHY, {"label": "primary", "api_key": SECRET})
 
-    response = client.get(f"/plugins/{HEALTHY}")
+    response = client.get(f"/v1/plugins/{HEALTHY}")
 
     assert response.status_code == 200, response.text
     assert response.json()["config"]["api_key"] == MASK
@@ -445,7 +449,7 @@ def test_an_instance_secret_is_masked_independently_of_the_base(client):
     assert client.post(f"/plugins/{HEALTHY}/instances", json={"label": "sf"}).status_code == 201
     _put_config(client, instance, {"api_key": SECRET})
 
-    response = client.get(f"/plugins/{instance}")
+    response = client.get(f"/v1/plugins/{instance}")
 
     assert response.status_code == 200, response.text
     assert response.json()["config"]["api_key"] == MASK
@@ -502,7 +506,7 @@ def test_uninstalling_removes_the_plugin_from_the_listing(client):
     uninstalled = client.delete(f"/plugins/{EXTERNAL}/uninstall")
     assert uninstalled.status_code == 200, uninstalled.text
 
-    assert client.get(f"/plugins/{EXTERNAL}").status_code == 404
+    assert client.get(f"/v1/plugins/{EXTERNAL}").status_code == 404
 
 
 def test_uninstalling_purges_the_plugin_config(client, plugin_env):
@@ -654,7 +658,7 @@ class TestEnvOverlayRoundTrip:
         """
         registry = plugin_env["registry"]
 
-        response = client.put(f"/plugins/{HEALTHY}/config", json={"config": {"label": "Kitchen"}})
+        response = client.patch(f"/v1/plugins/{HEALTHY}", json={"config": {"label": "Kitchen"}})
         assert response.status_code == 200, response.text
 
         live = registry.get_plugin_config(HEALTHY)
@@ -675,7 +679,7 @@ class TestEnvOverlayRoundTrip:
         cm = ConfigManager()
         cm.set_plugin_config(HEALTHY, {"enabled": True, "api_key": "stored_base_key"})
 
-        response = client.put(f"/plugins/{HEALTHY}/config", json={"config": {"api_key": MASK, "label": "Desk"}})
+        response = client.patch(f"/v1/plugins/{HEALTHY}", json={"config": {"api_key": MASK, "label": "Desk"}})
         assert response.status_code == 200, response.text
 
         stored = _stored_config(plugin_env["config_path"], HEALTHY)
@@ -686,7 +690,7 @@ class TestEnvOverlayRoundTrip:
     def test_get_plugin_serves_stored_config_not_the_overlay(self, client, plugin_env, monkeypatch):
         """The settings form must see STORED values, not env-effective ones.
 
-        GET /plugins/{id} feeds the settings form; serving the overlay-laced
+        GET /v1/plugins/{id} feeds the settings form; serving the overlay-laced
         config means any save freezes a non-sensitive env value (e.g. a
         location) into config.json, falsifying "never persisted / unset
         reverts". Effective-value hints belong in env_overridden_keys.
@@ -698,7 +702,7 @@ class TestEnvOverlayRoundTrip:
         cm = ConfigManager()
         cm.set_plugin_config(HEALTHY, {"enabled": True, "label": "Stored Label", "api_key": SECRET})
 
-        body = client.get(f"/plugins/{HEALTHY}").json()
+        body = client.get(f"/v1/plugins/{HEALTHY}").json()
 
         assert body["config"]["label"] == "Stored Label", "GET served the env overlay to the settings form"
         assert body["config"]["api_key"] == MASK

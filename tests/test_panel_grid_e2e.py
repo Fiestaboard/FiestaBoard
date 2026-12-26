@@ -29,7 +29,7 @@ def panel(client) -> dict:
 
 def _panel_page(client, panel: dict, template: list[str]) -> dict:
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Wall",
             "type": "template",
@@ -85,7 +85,7 @@ def test_a_page_sized_to_the_panel_is_compatible_with_its_board(client, panel):
 
 def test_a_page_for_a_different_panel_size_is_refused_by_the_panel_board(client, panel):
     page = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Other TV",
             "type": "template",
@@ -102,7 +102,7 @@ def test_a_page_for_a_different_panel_size_is_refused_by_the_panel_board(client,
 
 def test_a_panel_page_without_a_grid_is_rejected(client):
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={"name": "No grid", "type": "template", "template": ["HI"], "device_type": "panel"},
     )
     assert response.status_code == 422
@@ -186,7 +186,7 @@ def test_a_one_off_override_cannot_exceed_the_panel_rows(client):
 
 def test_a_page_for_an_8x10_led_board_is_accepted(client):
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Large",
             "type": "template",
@@ -203,7 +203,7 @@ def test_a_page_for_an_8x10_led_board_is_accepted(client):
 @pytest.mark.parametrize(("rows", "cols"), [(0, 10), (3, 4)])
 def test_a_page_below_1x5_is_refused(client, rows, cols):
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Tiny",
             "type": "template",

@@ -56,7 +56,7 @@ def test_delete_creates_compatible_fallback_when_only_other_sizes_remain(content
 
 @pytest.mark.parametrize("kind", ["page", "collection"])
 @pytest.mark.parametrize("dependency", ["schedule", "default", "silence", "silence_default"])
-@pytest.mark.parametrize("prefix", ["/api", "/api/v1"])
+@pytest.mark.parametrize("prefix", ["/api/v1"])
 def test_referenced_content_delete_returns_actionable_conflict_without_mutation(content, kind, dependency, prefix):
     from src.api_server import app
     from src.paths import get_data_dir
