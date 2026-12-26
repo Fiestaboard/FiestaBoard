@@ -341,3 +341,42 @@ export const ALL_TIMEZONES = [
 
 // Keep COMMON_TIMEZONES as an alias for backwards compatibility
 export const COMMON_TIMEZONES = ALL_TIMEZONES;
+
+/**
+ * The browser's IANA zone, or `fallback` when it is not one this browser
+ * lists (`Intl.supportedValuesOf`) or the app's curated list.
+ *
+ * Some browsers report "Etc/Unknown" (or nothing) when they cannot tell; the
+ * hub refuses a zone its tz database cannot load, which would otherwise block
+ * a save that merely auto-filled the browser's zone.
+ */
+export function browserTimeZone(fallback = "UTC"): string {
+  let zone: string | undefined;
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return fallback;
+  }
+  if (!zone || zone === "Etc/Unknown") return fallback;
+  if (ALL_TIMEZONES.some((tz) => tz.value === zone)) return zone;
+  const supported = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
+  if (typeof supported !== "function") return zone;
+  try {
+    return supported("timeZone").includes(zone) ? zone : fallback;
+  } catch {
+    return zone;
+  }
+}
+
+/**
+ * Whether an API error is the hub's 422 refusing a `timezone` field, so a
+ * caller that auto-filled the zone can retry with a safe one.
+ */
+export function isTimezoneRejection(error: unknown): boolean {
+  const { status, detail } = (error ?? {}) as { status?: unknown; detail?: unknown };
+  if (status !== 422 || !Array.isArray(detail)) return false;
+  return detail.some(
+    (entry) =>
+      Array.isArray((entry as { loc?: unknown })?.loc) && (entry as { loc: unknown[] }).loc.includes("timezone"),
+  );
+}

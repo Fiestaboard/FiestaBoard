@@ -66,6 +66,17 @@ def test_general_config_accepts_what_the_ui_sends(client, body):
         assert response.json()[key] == value
 
 
+@pytest.mark.parametrize("zone", ["Asia/Calcutta", "US/Pacific", "Europe/Kiev", "Asia/Saigon", "GMT", "Etc/UTC"])
+def test_general_config_accepts_legacy_zone_aliases(client, zone):
+    # Browsers (Chrome's ICU in particular) still report legacy names like
+    # Asia/Calcutta. Debian's slim tzdata dropped these links (tzdata-legacy);
+    # they load from the pip ``tzdata`` package, today a transitive
+    # requirement (icalendar, python-dateutil). This pins that they load.
+    response = client.put("/config/general", json={"timezone": zone})
+    assert response.status_code == 200, response.text
+    assert response.json()["timezone"] == zone
+
+
 def test_a_bad_timezone_already_stored_still_reads(client):
     from src.config_manager import get_config_manager
 
