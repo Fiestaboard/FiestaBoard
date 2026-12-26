@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -817,27 +817,35 @@ describe("NavigationSidebar board selector (issue #1246)", () => {
     localStorage.clear();
   });
 
-  function mockBoards(boards: Array<{ id: string; name: string }>) {
+  function mockBoards(boards: Array<{ id: string; name: string; output_config?: Record<string, unknown> }>) {
+    const served = { count: 0 };
     server.use(
-      http.get(`${API_BASE}/settings/board`, () =>
-        HttpResponse.json({
+      http.get(`${API_BASE}/settings/board`, () => {
+        served.count += 1;
+        return HttpResponse.json({
           board_type: "black",
           boards: boards.map((b) => ({ ...b, device_type: "flagship", board_color: "black" })),
           devices: ["flagship"],
-        }),
-      ),
+        });
+      }),
     );
+    return served;
   }
 
   it("hides the selector for single-board installs", async () => {
-    mockBoards([{ id: "default", name: "Flagship" }]);
+    // A real, connected display. An untouched placeholder is "No displays yet",
+    // which keeps the switcher (BB-FH-10).
+    const served = mockBoards([
+      { id: "default", name: "Flagship", output_config: { host: "192.0.2.10", local_api_key: "example_key" } },
+    ]);
 
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
-    // Give the board-settings query time to resolve, then assert absence.
-    await waitFor(() => {
-      expect(screen.getAllByLabelText("Primary navigation").length).toBeGreaterThan(0);
-    });
+    // Let the board list arrive and render before asserting absence: before
+    // it loads the selector is absent whatever the install looks like.
+    await waitFor(() => expect(served.count).toBeGreaterThan(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getAllByLabelText("Primary navigation").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Select board to manage")).not.toBeInTheDocument();
   });
 
