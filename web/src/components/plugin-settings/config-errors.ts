@@ -61,3 +61,80 @@ export function mapConfigErrors(
   }
   return { fields, general };
 }
+
+/** One failure of a display's settings against its output's schema (`src/outputs/output_config.py`). */
+export interface OutputConfigFieldError {
+  /** Dotted path inside `output_config`; a missing required property names that property. */
+  field: string;
+  /** The JSON-schema rule that failed: `maximum`, `required`, `pattern`, … */
+  keyword: string;
+  /** The server's English text, for logs; the UI words its own. */
+  message: string;
+  /** The bound of a bound rule (`maximum`, `minLength`, …). */
+  limit?: number;
+}
+
+/**
+ * The per-field failures of a display create the hub refused by the output's
+ * settings schema (`detail: {message, errors: [{field, keyword, message}]}`),
+ * or null when the failure was something else.
+ */
+export function outputConfigFieldErrors(error: unknown): OutputConfigFieldError[] | null {
+  if (!(error instanceof ApiError)) return null;
+  const detail = error.detail as { errors?: unknown } | undefined;
+  if (!detail || typeof detail !== "object" || !Array.isArray(detail.errors)) return null;
+  const found = detail.errors.filter(
+    (item): item is OutputConfigFieldError =>
+      !!item && typeof item === "object" && typeof item.field === "string" && typeof item.keyword === "string",
+  );
+  return found.length > 0 ? found : null;
+}
+
+/** The rules worded in `schemaForm.errors`; those that read a bound need `limit`. */
+const WORDED_RULES: Record<string, boolean> = {
+  required: false,
+  pattern: false,
+  format: false,
+  enum: false,
+  maximum: true,
+  minimum: true,
+  exclusiveMaximum: true,
+  exclusiveMinimum: true,
+  maxLength: true,
+  minLength: true,
+};
+
+/**
+ * Pin schema failures to the form's top-level fields, each worded in the
+ * reader's language by `word(key, values)` (a `schemaForm.errors`
+ * translator). A failure on a field the form does not show goes to
+ * `general`, in the same words after its path.
+ */
+export function mapOutputConfigErrors(
+  errors: OutputConfigFieldError[],
+  properties: Record<string, unknown>,
+  word: (key: string, values?: Record<string, number>) => string,
+): MappedConfigErrors {
+  const fields: Record<string, string[]> = {};
+  const general: string[] = [];
+  for (const error of errors) {
+    const needsLimit = WORDED_RULES[error.keyword];
+    const text =
+      needsLimit === undefined || (needsLimit && typeof error.limit !== "number")
+        ? word("invalid")
+        : word(
+            error.keyword === "format" ? "pattern" : error.keyword,
+            needsLimit ? { limit: error.limit! } : undefined,
+          );
+    const key = error.field.split(".")[0];
+    if (key && key in properties) {
+      const list = (fields[key] ??= []);
+      if (!list.includes(text)) list.push(text);
+    } else {
+      // A field the form does not draw: name it, as the words alone point nowhere.
+      const named = error.field ? `${error.field}: ${text}` : text;
+      if (!general.includes(named)) general.push(named);
+    }
+  }
+  return { fields, general };
+}

@@ -1530,7 +1530,8 @@
       "community": "Salida de la comunidad",
       "communityHint": "Creada por la comunidad. Informa de los problemas en su página de Integraciones.",
       "tc001Untested": "Comunidad · TC001 sin probar en hardware. Informa de los problemas en su página de Integraciones.",
-      "skipTest": "Omitir la prueba de conexión y añadir esta pantalla de la comunidad sin probar"
+      "skipTest": "Omitir la prueba de conexión y añadir esta pantalla de la comunidad sin probar",
+      "fixFields": "Revisa los ajustes resaltados e inténtalo de nuevo."
     },
     "panelSetup": {
       "nameLabel": "Nombre del televisor",
@@ -1602,7 +1603,8 @@
       "updateHint": "Sustituir la dirección y la clave de esta pantalla.",
       "saveFailed": "No se pudo guardar la pantalla. Vuelve a intentarlo.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Omitir la prueba de conexión y añadir esta pantalla sin probar"
     },
     "review": {
       "display": "Pantalla",
@@ -1639,7 +1641,10 @@
     "toastSwitchPaused": "Guardado: «{pageName}» se mostrará cuando reanudes el tablero",
     "toastShownNow": "Mostrando «{pageName}» ahora",
     "toastHeldDiscarded": "Mensaje retenido descartado",
-    "toastHeldDiscardFailed": "No se pudo descartar el mensaje retenido"
+    "toastHeldDiscardFailed": "No se pudo descartar el mensaje retenido",
+    "boardUnavailableTitle": "No se pudo leer lo que muestra el tablero",
+    "boardUnavailableBody": "La pantalla no responde. FiestaBoard sigue comprobándolo, con menos frecuencia mientras siga sin conexión.",
+    "boardUnavailableRetry": "Reintentar"
   },
   "boardOutOfSync": {
     "title": "Otra aplicación cambió esta pantalla",
@@ -2458,7 +2463,8 @@
       "button": "Configurar un nombre de usuario y contraseña",
       "submitting": "Activando…",
       "failure": "No se pudo activar el inicio de sesión"
-    }
+    },
+    "passwordIncorrect": "Tu contraseña actual no es correcta. Revísala e inténtalo de nuevo."
   },
   "bootGate": {
     "waiting": "Esperando para iniciar…",
@@ -2912,7 +2918,19 @@
     "showSecret": "Mostrar valor",
     "hideSecret": "Ocultar valor",
     "secretSaved": "••••••••••• (establecida)",
-    "fieldRequired": "Obligatorio"
+    "fieldRequired": "Obligatorio",
+    "errors": {
+      "required": "Rellena este campo.",
+      "pattern": "No tiene el formato esperado.",
+      "enum": "Elige una de las opciones de la lista.",
+      "maximum": "Usa {limit} o menos.",
+      "minimum": "Usa {limit} o más.",
+      "exclusiveMaximum": "Usa menos de {limit}.",
+      "exclusiveMinimum": "Usa más de {limit}.",
+      "maxLength": "Usa como máximo {limit} caracteres.",
+      "minLength": "Usa al menos {limit} caracteres.",
+      "invalid": "Este valor no es válido."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "No hay filtros disponibles",

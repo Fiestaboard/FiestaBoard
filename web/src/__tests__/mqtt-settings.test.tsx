@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -140,5 +141,36 @@ describe("MqttSettingsCard", () => {
 
     expect(screen.queryByText("Connected")).not.toBeInTheDocument();
     expect(screen.queryByText("Disconnected")).not.toBeInTheDocument();
+  });
+
+  // A8: Save cleared the draft before the refetch landed, so the form fell
+  // back to the old values (or the built-in defaults) until a reload.
+  it("keeps showing what was saved while the settings refetch is in flight", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_BASE}/settings/mqtt`, async () => {
+        reads += 1;
+        // The refetch after the save never lands within the test.
+        if (reads > 1) await new Promise(() => undefined);
+        return HttpResponse.json({
+          enabled: false,
+          broker_host: "localhost",
+          broker_port: 1883,
+          username: "",
+          password: "",
+          external_url: "",
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<MqttSettingsCard />, { wrapper: TestWrapper });
+    await user.click(await screen.findByText("Broker configuration"));
+    const host = screen.getByLabelText("Broker Host");
+    await user.clear(host);
+    await user.type(host, "broker.example.com");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Broker Host")).toHaveValue("broker.example.com");
   });
 });

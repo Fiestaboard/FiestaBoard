@@ -7,6 +7,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useRef, us
 
 import { useTranslations } from "@/i18n/translations";
 import { api, type UpdateAttemptStatus } from "@/lib/api";
+import { isPublicAuthPath } from "@/lib/chromeless";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
@@ -162,6 +163,13 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const discover = async () => {
+      // A public auth page (/login, /reset-password, /activate) is visited
+      // signed out: the status read would 401 there. Skip the tick, keep the
+      // loop, so discovery resumes once the user signs in and navigates on.
+      if (isPublicAuthPath(window.location.pathname)) {
+        if (!cancelled) timer = setTimeout(discover, DISCOVERY_INTERVAL_MS);
+        return;
+      }
       try {
         const status = await api.getUpdateStatus();
         if (cancelled) return;

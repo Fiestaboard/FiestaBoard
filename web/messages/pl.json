@@ -1530,7 +1530,8 @@
       "community": "Wyjście społecznościowe",
       "communityHint": "Stworzone przez społeczność. Zgłaszaj problemy na stronie tej integracji.",
       "tc001Untested": "Społeczność · TC001 nieprzetestowany na sprzęcie. Zgłaszaj problemy na stronie tej integracji.",
-      "skipTest": "Pomiń test połączenia i dodaj ten ekran społecznościowy bez testowania"
+      "skipTest": "Pomiń test połączenia i dodaj ten ekran społecznościowy bez testowania",
+      "fixFields": "Sprawdź zaznaczone ustawienia i spróbuj ponownie."
     },
     "panelSetup": {
       "nameLabel": "Nazwa telewizora",
@@ -1602,7 +1603,8 @@
       "updateHint": "Zastąp adres i klucz tego ekranu.",
       "saveFailed": "Nie udało się zapisać ekranu. Spróbuj ponownie.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Pomiń test połączenia i dodaj ten ekran bez testowania"
     },
     "review": {
       "display": "Ekran",
@@ -1639,7 +1641,10 @@
     "toastSwitchPaused": "Zapisano — „{pageName}” pojawi się po wznowieniu tablicy",
     "toastShownNow": "Wyświetlanie „{pageName}” teraz",
     "toastHeldDiscarded": "Wstrzymana wiadomość odrzucona",
-    "toastHeldDiscardFailed": "Nie udało się odrzucić wstrzymanej wiadomości"
+    "toastHeldDiscardFailed": "Nie udało się odrzucić wstrzymanej wiadomości",
+    "boardUnavailableTitle": "Nie udało się odczytać, co pokazuje tablica",
+    "boardUnavailableBody": "Wyświetlacz nie odpowiada. FiestaBoard sprawdza dalej, rzadziej, dopóki pozostaje nieosiągalny.",
+    "boardUnavailableRetry": "Spróbuj ponownie"
   },
   "boardOutOfSync": {
     "title": "Inna aplikacja zmieniła ten board",
@@ -2458,7 +2463,8 @@
       "button": "Skonfiguruj nazwę użytkownika i hasło",
       "submitting": "Włączanie…",
       "failure": "Nie udało się włączyć logowania"
-    }
+    },
+    "passwordIncorrect": "Bieżące hasło jest nieprawidłowe. Sprawdź je i spróbuj ponownie."
   },
   "bootGate": {
     "waiting": "Oczekiwanie na uruchomienie…",
@@ -2912,7 +2918,19 @@
     "showSecret": "Pokaż wartość",
     "hideSecret": "Ukryj wartość",
     "secretSaved": "••••••••••• (ustawiony)",
-    "fieldRequired": "Wymagane"
+    "fieldRequired": "Wymagane",
+    "errors": {
+      "required": "Wypełnij to pole.",
+      "pattern": "To nie ma oczekiwanego formatu.",
+      "enum": "Wybierz jedną z dostępnych opcji.",
+      "maximum": "Podaj {limit} lub mniej.",
+      "minimum": "Podaj {limit} lub więcej.",
+      "exclusiveMaximum": "Podaj mniej niż {limit}.",
+      "exclusiveMinimum": "Podaj więcej niż {limit}.",
+      "maxLength": "Użyj najwyżej {limit} znaków.",
+      "minLength": "Użyj co najmniej {limit} znaków.",
+      "invalid": "Ta wartość jest nieprawidłowa."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Brak dostępnych filtrów",

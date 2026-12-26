@@ -43,7 +43,7 @@ import { toast } from "sonner";
 import { SignedInDevices } from "@/components/settings/signed-in-devices";
 import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { clearAccountDataOnDevice } from "@/lib/pwa/sign-out";
 
 export function AccountSection() {
@@ -173,6 +173,17 @@ export function AccountSection() {
   );
 }
 
+/**
+ * What a refused credential change says. A 401 is a wrong current password
+ * (the session itself is checked first), worded in the reader's language
+ * rather than the server's English `detail`; other refusals (a taken
+ * username, a too-weak password) keep the server's specific reason.
+ */
+function credentialError(err: unknown, fallback: string, wrongPassword: string): string {
+  if (err instanceof ApiError && err.status === 401) return wrongPassword;
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 function ChangeUsernameForm({ currentUsername }: { currentUsername: string }) {
   const t = useTranslations("accountSection");
   const queryClient = useQueryClient();
@@ -190,7 +201,7 @@ function ChangeUsernameForm({ currentUsername }: { currentUsername: string }) {
       toast.success(t("changeUsername.success"));
       queryClient.invalidateQueries({ queryKey: ["auth-status"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("changeUsername.failure"));
+      toast.error(credentialError(err, t("changeUsername.failure"), t("passwordIncorrect")));
     } finally {
       setSubmitting(false);
     }
@@ -258,7 +269,7 @@ function ChangePasswordForm() {
       setConfirm("");
       toast.success(t("changePassword.success"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("changePassword.failure"));
+      setError(credentialError(err, t("changePassword.failure"), t("passwordIncorrect")));
     } finally {
       setSubmitting(false);
     }
@@ -344,7 +355,7 @@ function DisableAuthDialog({ username }: { username: string }) {
       queryClient.removeQueries({ queryKey: ["auth-status"] });
       router.replace("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("disableLogin.failure"));
+      setError(credentialError(err, t("disableLogin.failure"), t("passwordIncorrect")));
     } finally {
       setSubmitting(false);
     }

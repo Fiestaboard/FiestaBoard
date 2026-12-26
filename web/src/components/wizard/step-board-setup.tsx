@@ -4,7 +4,9 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Box,
   Button,
+  Checkbox,
   Flex,
   Grid,
   Input,
@@ -70,6 +72,12 @@ interface StepBoardSetupProps {
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
   requireTest?: boolean;
+  /**
+   * With `requireTest`, offer an explicit "add it untested" checkbox, as an
+   * output plugin's setup does (Displays → Add a display). The wizard has its
+   * own "Skip for now" instead.
+   */
+  allowSkipTest?: boolean;
   replacePlaceholder?: boolean;
   createdBoardId?: string;
   /** Told when an already connected board is found, so the caller can label its primary action. */
@@ -85,6 +93,7 @@ export function StepBoardSetup({
   isLoading,
   setIsLoading,
   requireTest = false,
+  allowSkipTest = false,
   replacePlaceholder = true,
   createdBoardId,
   onExistingChange,
@@ -100,6 +109,7 @@ export function StepBoardSetup({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [knownSelection, setKnownSelection] = useState<{ boardId: string; value: string } | null>(null);
+  const [skipTest, setSkipTest] = useState(false);
   const busy = useRef(false);
   const revision = useRef(0);
   const alive = useRef(true);
@@ -155,10 +165,12 @@ export function StepBoardSetup({
   const fieldsValid =
     topologyValid && !!name.trim() && !!secret.trim() && (mode === "cloud" || (!!host.trim() && !hostProblem));
   const failed = result?.status === "error";
+  const offerSkip = requireTest && allowSkipTest && !config.connectionVerified;
+  const skipping = offerSkip && skipTest;
   const valid =
     !lookup.pending &&
     !lookup.error &&
-    (keep || (fieldsValid && !failed && (!requireTest || config.connectionVerified)));
+    (keep || (fieldsValid && (skipping || (!failed && (!requireTest || config.connectionVerified)))));
 
   useEffect(() => {
     onValidChange(valid);
@@ -168,6 +180,7 @@ export function StepBoardSetup({
     revision.current++;
     setResult(null);
     setError(null);
+    setSkipTest(false);
     onConfigChange({ ...next, connectionVerified: false });
   };
   const connection = (values: Record<string, unknown>) => change({ ...config, output_config: values });
@@ -282,189 +295,210 @@ export function StepBoardSetup({
   }));
 
   return (
-    <Stack gap="4">
-      {known && (
-        <ExistingDisplayChoice
-          match={known}
-          host={mode === "local" ? host : t("cloud")}
-          choice={knownChoice}
-          onChange={setKnownChoice}
-          output="vestaboard"
-        />
-      )}
-      {lookup.error && <ExistingDisplayError error={lookup.error} retry={lookup.retry} />}
-      {!keep && (
-        <>
-          <Grid gap="1.5">
-            <Label htmlFor="setup-display-name">{t("name")}</Label>
-            <Input
-              id="setup-display-name"
-              value={name}
-              disabled={isLoading}
-              maxLength={100}
-              onChange={(event) => change({ ...config, name: event.target.value })}
-            />
-          </Grid>
-          <Grid gap="1.5">
-            <Label>{t("connection")}</Label>
-            <SegmentedControl
-              layout="grid"
-              value={mode}
-              onValueChange={(value) => connection({ ...config.output_config, api_mode: value })}
-              aria-label={t("connection")}
-            >
-              <SegmentedControlItem value="local" disabled={isLoading || isArray}>
-                {t("local")}
-              </SegmentedControlItem>
-              <SegmentedControlItem value="cloud" disabled={isLoading}>
-                {isArray ? to("api_mode.cards.cloud.title") : t("cloud")}
-              </SegmentedControlItem>
-            </SegmentedControl>
-          </Grid>
-          {mode === "local" && (
+    // A form, so the browser has one around the API key's password field;
+    // nothing submits it (Test and Add are the dialog's own buttons).
+    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()}>
+      <Stack gap="4">
+        {known && (
+          <ExistingDisplayChoice
+            match={known}
+            host={mode === "local" ? host : t("cloud")}
+            choice={knownChoice}
+            onChange={setKnownChoice}
+            output="vestaboard"
+          />
+        )}
+        {lookup.error && <ExistingDisplayError error={lookup.error} retry={lookup.retry} />}
+        {!keep && (
+          <>
             <Grid gap="1.5">
-              <Label htmlFor="setup-board-address">{t("address")}</Label>
+              <Label htmlFor="setup-display-name">{t("name")}</Label>
               <Input
-                id="setup-board-address"
-                value={host}
+                id="setup-display-name"
+                value={name}
                 disabled={isLoading}
-                onChange={(event) => connection({ ...config.output_config, host: event.target.value })}
-                onBlur={() => setAddressLeft(true)}
-                aria-invalid={failed || !!shownHostProblem}
-                aria-describedby={shownHostProblem ? "setup-address-error setup-address-help" : "setup-address-help"}
+                maxLength={100}
+                onChange={(event) => change({ ...config, name: event.target.value })}
               />
-              {shownHostProblem && (
-                <Text id="setup-address-error" size="xs" tone="destructive" role="alert">
-                  {t(shownHostProblem === "port" ? "addressPort" : "addressInvalid")}
+            </Grid>
+            <Grid gap="1.5">
+              <Label>{t("connection")}</Label>
+              <SegmentedControl
+                layout="grid"
+                value={mode}
+                onValueChange={(value) => connection({ ...config.output_config, api_mode: value })}
+                aria-label={t("connection")}
+              >
+                <SegmentedControlItem value="local" disabled={isLoading || isArray}>
+                  {t("local")}
+                </SegmentedControlItem>
+                <SegmentedControlItem value="cloud" disabled={isLoading}>
+                  {isArray ? to("api_mode.cards.cloud.title") : t("cloud")}
+                </SegmentedControlItem>
+              </SegmentedControl>
+            </Grid>
+            {mode === "local" && (
+              <Grid gap="1.5">
+                <Label htmlFor="setup-board-address">{t("address")}</Label>
+                <Input
+                  id="setup-board-address"
+                  value={host}
+                  disabled={isLoading}
+                  onChange={(event) => connection({ ...config.output_config, host: event.target.value })}
+                  onBlur={() => setAddressLeft(true)}
+                  aria-invalid={failed || !!shownHostProblem}
+                  aria-describedby={shownHostProblem ? "setup-address-error setup-address-help" : "setup-address-help"}
+                />
+                {shownHostProblem && (
+                  <Text id="setup-address-error" size="xs" tone="destructive" role="alert">
+                    {t(shownHostProblem === "port" ? "addressPort" : "addressInvalid")}
+                  </Text>
+                )}
+                <Text id="setup-address-help" size="xs" tone="muted">
+                  {t("addressHint")}
                 </Text>
-              )}
-              <Text id="setup-address-help" size="xs" tone="muted">
-                {t("addressHint")}
+              </Grid>
+            )}
+            <Grid gap="1.5">
+              <Label htmlFor="setup-board-key">
+                {isArray ? to("note_array_token.title") : t(mode === "local" ? "localKey" : "cloudKey")}
+              </Label>
+              <SecretInput
+                id="setup-board-key"
+                maxLength={512}
+                value={secret}
+                disabled={isLoading}
+                revealDisabled={secret === "***"}
+                showLabel={t("showKey")}
+                hideLabel={t("hideKey")}
+                onChange={(event) => connection({ ...config.output_config, [keyField]: event.target.value })}
+                aria-describedby="setup-key-help"
+              />
+              <Text id="setup-key-help" size="xs" tone="muted">
+                {isArray ? to("note_array_token.description") : t(mode === "local" ? "keyHint" : "cloudHint")}
               </Text>
             </Grid>
-          )}
-          <Grid gap="1.5">
-            <Label htmlFor="setup-board-key">
-              {isArray ? to("note_array_token.title") : t(mode === "local" ? "localKey" : "cloudKey")}
-            </Label>
-            <SecretInput
-              id="setup-board-key"
-              maxLength={512}
-              value={secret}
-              disabled={isLoading}
-              revealDisabled={secret === "***"}
-              showLabel={t("showKey")}
-              hideLabel={t("hideKey")}
-              onChange={(event) => connection({ ...config.output_config, [keyField]: event.target.value })}
-              aria-describedby="setup-key-help"
-            />
-            <Text id="setup-key-help" size="xs" tone="muted">
-              {isArray ? to("note_array_token.description") : t(mode === "local" ? "keyHint" : "cloudHint")}
-            </Text>
-          </Grid>
-          <Grid gap="1.5">
-            <Label htmlFor="setup-board-type">{t("boardType")}</Label>
-            <Select
-              value={config.device_type}
-              onValueChange={(value) => {
-                if (value === "note_array")
-                  change({
-                    ...config,
-                    device_type: value,
-                    notes_wide: 2,
-                    notes_tall: 1,
-                    output_config: { api_mode: "cloud", note_array_token: config.output_config.note_array_token ?? "" },
-                  });
-                else if (value === "flagship" || value === "note") change({ ...config, device_type: value });
-              }}
-              disabled={isLoading}
-            >
-              <SelectTrigger id="setup-board-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="flagship">{t("typeFlagship")}</SelectItem>
-                <SelectItem value="note">{t("typeNote")}</SelectItem>
-                <SelectItem value="note_array">{td("noteArrayLabel")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </Grid>
-          {isArray && (
-            <Grid cols="2" gap="3">
-              {(
-                [
-                  { key: "notes_wide", value: notesWide, label: "notesWide" },
-                  { key: "notes_tall", value: notesTall, label: "notesTall" },
-                ] as const
-              ).map((field) => (
-                <Grid key={field.key} gap="1.5">
-                  <Label htmlFor={`setup-${field.key}`}>{tw(field.label)}</Label>
-                  <Input
-                    id={`setup-${field.key}`}
-                    type="number"
-                    min={1}
-                    max={MAX_NOTES_PER_AXIS}
-                    value={field.value}
-                    disabled={isLoading}
-                    onChange={(event) => change({ ...config, [field.key]: Number(event.target.value) })}
-                    aria-invalid={!Number.isInteger(field.value) || field.value < 1 || field.value > MAX_NOTES_PER_AXIS}
-                  />
-                </Grid>
-              ))}
-            </Grid>
-          )}
-          {result?.status === "ok" && (
-            <Alert variant="success" role="status">
-              <CheckCircle2 aria-hidden="true" />
-              <AlertTitle>{t("passed", { ms: elapsed })}</AlertTitle>
-              <AlertDescription>{result.message}</AlertDescription>
-            </Alert>
-          )}
-          {failed && (
-            <>
-              <Alert variant="destructive">
-                <Info aria-hidden="true" />
-                <AlertTitle>{t("failed")}</AlertTitle>
-                <AlertDescription>
-                  {result.message} {t("unchanged")}
-                </AlertDescription>
-              </Alert>
-              <Stack gap="2" className="rounded-lg bg-muted p-3">
-                <Text weight="medium">{t("tryThis")}</Text>
-                <List as="ol" className="list-decimal space-y-2 pl-5 text-sm">
-                  <ListItem>{t("checkPower")}</ListItem>
-                  <ListItem>{t("checkNetwork")}</ListItem>
-                  <ListItem>{t("checkKey")}</ListItem>
-                </List>
-              </Stack>
-            </>
-          )}
-          <Flex gap="2" wrap>
-            <Button
-              variant="outline"
-              onClick={() => void test()}
-              disabled={!fieldsValid || isLoading}
-              className="max-md:min-h-11 max-sm:w-full"
-            >
-              {t(result ? "testAgain" : "test")}
-            </Button>
-            {failed && mode === "local" && (
-              <Button
-                variant="ghost"
-                onClick={() => connection({ ...config.output_config, api_mode: "cloud" })}
-                className="max-md:min-h-11"
+            <Grid gap="1.5">
+              <Label htmlFor="setup-board-type">{t("boardType")}</Label>
+              <Select
+                value={config.device_type}
+                onValueChange={(value) => {
+                  if (value === "note_array")
+                    change({
+                      ...config,
+                      device_type: value,
+                      notes_wide: 2,
+                      notes_tall: 1,
+                      output_config: {
+                        api_mode: "cloud",
+                        note_array_token: config.output_config.note_array_token ?? "",
+                      },
+                    });
+                  else if (value === "flagship" || value === "note") change({ ...config, device_type: value });
+                }}
+                disabled={isLoading}
               >
-                {t("useCloud")}
-              </Button>
+                <SelectTrigger id="setup-board-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="flagship">{t("typeFlagship")}</SelectItem>
+                  <SelectItem value="note">{t("typeNote")}</SelectItem>
+                  <SelectItem value="note_array">{td("noteArrayLabel")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Grid>
+            {isArray && (
+              <Grid cols="2" gap="3">
+                {(
+                  [
+                    { key: "notes_wide", value: notesWide, label: "notesWide" },
+                    { key: "notes_tall", value: notesTall, label: "notesTall" },
+                  ] as const
+                ).map((field) => (
+                  <Grid key={field.key} gap="1.5">
+                    <Label htmlFor={`setup-${field.key}`}>{tw(field.label)}</Label>
+                    <Input
+                      id={`setup-${field.key}`}
+                      type="number"
+                      min={1}
+                      max={MAX_NOTES_PER_AXIS}
+                      value={field.value}
+                      disabled={isLoading}
+                      onChange={(event) => change({ ...config, [field.key]: Number(event.target.value) })}
+                      aria-invalid={
+                        !Number.isInteger(field.value) || field.value < 1 || field.value > MAX_NOTES_PER_AXIS
+                      }
+                    />
+                  </Grid>
+                ))}
+              </Grid>
             )}
-          </Flex>
-        </>
-      )}
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-    </Stack>
+            {result?.status === "ok" && (
+              <Alert variant="success" role="status">
+                <CheckCircle2 aria-hidden="true" />
+                <AlertTitle>{t("passed", { ms: elapsed })}</AlertTitle>
+                <AlertDescription>{result.message}</AlertDescription>
+              </Alert>
+            )}
+            {failed && (
+              <>
+                <Alert variant="destructive">
+                  <Info aria-hidden="true" />
+                  <AlertTitle>{t("failed")}</AlertTitle>
+                  <AlertDescription>
+                    {result.message} {t("unchanged")}
+                  </AlertDescription>
+                </Alert>
+                <Stack gap="2" className="rounded-lg bg-muted p-3">
+                  <Text weight="medium">{t("tryThis")}</Text>
+                  <List as="ol" className="list-decimal space-y-2 pl-5 text-sm">
+                    <ListItem>{t("checkPower")}</ListItem>
+                    <ListItem>{t("checkNetwork")}</ListItem>
+                    <ListItem>{t("checkKey")}</ListItem>
+                  </List>
+                </Stack>
+              </>
+            )}
+            <Flex gap="2" wrap>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void test()}
+                disabled={!fieldsValid || isLoading}
+                className="max-md:min-h-11 max-sm:w-full"
+              >
+                {t(result ? "testAgain" : "test")}
+              </Button>
+              {failed && mode === "local" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => connection({ ...config.output_config, api_mode: "cloud" })}
+                  className="max-md:min-h-11"
+                >
+                  {t("useCloud")}
+                </Button>
+              )}
+            </Flex>
+            {offerSkip && (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={skipTest}
+                  disabled={isLoading}
+                  onChange={(event) => setSkipTest(event.target.checked)}
+                />
+                {t("skipTest")}
+              </label>
+            )}
+          </>
+        )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+      </Stack>
+    </Box>
   );
 }

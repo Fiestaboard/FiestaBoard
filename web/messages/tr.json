@@ -1530,7 +1530,8 @@
       "community": "Topluluk çıkışı",
       "communityHint": "Topluluk tarafından geliştirildi. Sorunları ilgili Entegrasyonlar sayfasında bildirin.",
       "tc001Untested": "Topluluk · TC001 donanım üzerinde test edilmedi. Sorunları ilgili Entegrasyonlar sayfasında bildirin.",
-      "skipTest": "Bağlantı testini atla ve bu topluluk ekranını test etmeden ekle"
+      "skipTest": "Bağlantı testini atla ve bu topluluk ekranını test etmeden ekle",
+      "fixFields": "İşaretli ayarları kontrol edip tekrar deneyin."
     },
     "panelSetup": {
       "nameLabel": "Televizyon adı",
@@ -1602,7 +1603,8 @@
       "updateHint": "Bu ekranın adresini ve anahtarını değiştirin.",
       "saveFailed": "Ekran kaydedilemedi. Tekrar deneyin.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Bağlantı testini atla ve bu ekranı test etmeden ekle"
     },
     "review": {
       "display": "Ekran",
@@ -1639,7 +1641,10 @@
     "toastSwitchPaused": "Kaydedildi — panoyu devam ettirdiğinizde “{pageName}” gösterilecek",
     "toastShownNow": "“{pageName}” şimdi gösteriliyor",
     "toastHeldDiscarded": "Bekletilen mesaj atıldı",
-    "toastHeldDiscardFailed": "Bekletilen mesaj atılamadı"
+    "toastHeldDiscardFailed": "Bekletilen mesaj atılamadı",
+    "boardUnavailableTitle": "Panonun ne gösterdiği okunamadı",
+    "boardUnavailableBody": "Ekran yanıt vermiyor. FiestaBoard kontrol etmeye devam ediyor; ulaşılamadığı sürece daha seyrek.",
+    "boardUnavailableRetry": "Tekrar dene"
   },
   "boardOutOfSync": {
     "title": "Başka bir uygulama bu board’u değiştirdi",
@@ -2458,7 +2463,8 @@
       "button": "Bir kullanıcı adı ve parola ayarla",
       "submitting": "Etkinleştiriliyor…",
       "failure": "Oturum açma etkinleştirilemedi"
-    }
+    },
+    "passwordIncorrect": "Mevcut şifreniz doğru değil. Kontrol edip tekrar deneyin."
   },
   "bootGate": {
     "waiting": "Başlatılması bekleniyor…",
@@ -2912,7 +2918,19 @@
     "showSecret": "Değeri göster",
     "hideSecret": "Değeri gizle",
     "secretSaved": "••••••••••• (ayarlandı)",
-    "fieldRequired": "Zorunlu"
+    "fieldRequired": "Zorunlu",
+    "errors": {
+      "required": "Bu alanı doldurun.",
+      "pattern": "Bu, beklenen biçimde değil.",
+      "enum": "Listelenen seçeneklerden birini seçin.",
+      "maximum": "{limit} veya daha az kullanın.",
+      "minimum": "{limit} veya daha fazla kullanın.",
+      "exclusiveMaximum": "{limit} değerinden az kullanın.",
+      "exclusiveMinimum": "{limit} değerinden fazla kullanın.",
+      "maxLength": "En fazla {limit} karakter kullanın.",
+      "minLength": "En az {limit} karakter kullanın.",
+      "invalid": "Bu değer geçerli değil."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Kullanılabilir filtre yok",

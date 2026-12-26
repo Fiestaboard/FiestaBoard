@@ -403,6 +403,41 @@ def _save_plugin_board(client) -> str:
     return resp.json()["id"]
 
 
+class TestCreateRefusal:
+    """A6: a create refused by the settings schema names each field it is about.
+
+    The detail keeps the old one-line ``message`` and adds ``errors``: one
+    ``{field, message, keyword, ...}`` per failure, so the Add display form
+    can put a translated message on the field instead of the raw JSON-schema
+    text in an alert.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _no_rebuild(self):
+        with mock.patch("src.outputs.routes.reinitialize_board_clients"):
+            yield
+
+    def test_each_schema_failure_is_pinned_to_its_field(self, client, bundled):
+        resp = client.post(
+            f"/outputs/{PLUGIN_ID}/boards",
+            json={"device_model": "divoom_pixoo64", "output_config": {"min_interval_ms": -5}},
+        )
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert detail["message"] == (
+            "output_config: 'host' is a required property; output_config.min_interval_ms: -5 is less than the minimum of 0"
+        )
+        assert detail["errors"] == [
+            {"field": "host", "keyword": "required", "message": "'host' is a required property"},
+            {
+                "field": "min_interval_ms",
+                "keyword": "minimum",
+                "message": "-5 is less than the minimum of 0",
+                "limit": 0,
+            },
+        ]
+
+
 class TestSavedRoute:
     @pytest.fixture(autouse=True)
     def _no_rebuild(self):
