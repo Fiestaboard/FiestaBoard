@@ -1347,7 +1347,9 @@ describe("Integrations: every field locks while its plugin's save is out, and un
       const field = screen.getByRole("textbox", { name: "Event Name" });
       expect(field).toBeDisabled();
       expect(screen.getByRole("button", { name: "Add Field" })).toBeDisabled();
-      expect(screen.getByRole("status")).toHaveTextContent("Saving");
+      // The page also keeps a (possibly empty) search-count status region
+      // mounted; the save announcement is the status region that says Saving.
+      expect(screen.getAllByRole("status").find((el) => el.textContent?.includes("Saving"))).toBeDefined();
       await user.type(field, "X");
       expect(field).toHaveValue("Draft test");
       await act(async () => release!());
