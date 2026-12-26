@@ -2212,6 +2212,9 @@ function RegistryPluginCard({
   const code62Glyph = useEffectiveCode62Glyph();
   const categoryLabels = useCategoryLabels();
   const Icon = ICON_MAP[normalizePluginIconKey(entry.icon)] ?? Puzzle;
+  // Every card's action reads "Install"; the card's title describes it, so
+  // each button says which plugin it installs (2.4.6, 1.3.1).
+  const titleId = useId();
 
   return (
     <Box {...anchorProps(`plugin.${entry.id}`)}>
@@ -2225,7 +2228,10 @@ function RegistryPluginCard({
         name={entry.name}
         description={
           <>
-            {entry.description}
+            {/* Manifest text is English and never localized (3.1.2). A bare
+                span: Text would impose its own size and tone on the card's. */}
+            {/* eslint-disable-next-line react/forbid-elements -- inherits the PluginCard description style */}
+            <span lang="en">{entry.description}</span>
             {entry.plugin_type === "output" && <Badge variant="outline">{t("outputBadge")}</Badge>}
             {entry.plugin_type === "transition" && (
               <>
@@ -2256,7 +2262,7 @@ function RegistryPluginCard({
         boardType={boardColor}
         code62Glyph={code62Glyph}
         renderLink={({ className, children }) => (
-          <Link href={`/integrations/${entry.id}`} className={className}>
+          <Link href={`/integrations/${entry.id}`} className={className} id={titleId} lang="en">
             {children}
           </Link>
         )}
@@ -2273,6 +2279,7 @@ function RegistryPluginCard({
               className="h-8 text-xs"
               onClick={() => onInstall(entry.id)}
               disabled={isInstalling}
+              aria-describedby={titleId}
             >
               {isInstalling ? (
                 <Spinner label={null} className="h-3 w-3 mr-1" />
@@ -2780,6 +2787,11 @@ export default function IntegrationsPage() {
         <PageSection {...anchorProps("integrations.root")}>
           {/* ── Installed Tab ── */}
           <TabsContent value="installed" className="mt-0">
+            {/* Always mounted, so a search narrowing the list (to nothing,
+                too) is announced as it happens (4.1.3). */}
+            <Text role="status" className="sr-only" data-testid="installed-search-status">
+              {query && !isLoading && !error ? t("installedSearchCount", { count: filteredInstalled.length }) : ""}
+            </Text>
             {isLoading ? (
               <Box role="status" aria-label={tCommon("loading")} aria-busy="true">
                 <Text className="sr-only">{tCommon("loading")}</Text>

@@ -4,7 +4,7 @@
  * the Marketplace tab the plugin was opened from.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -130,5 +130,17 @@ describe("/integrations section", () => {
     renderSection(<PluginDetailPage />);
     const subheader = document.querySelector<HTMLElement>("[data-slot=page-subheader]")!;
     expect(await within(subheader).findByRole("button", { name: /install/i })).toBeInTheDocument();
+  });
+});
+
+describe("Integrations tab titles (2.4.2)", () => {
+  it("names the section, then the open plugin", async () => {
+    mockRegistry();
+    const { unmount } = renderSection(<p>list</p>);
+    await waitFor(() => expect(document.title).toBe("Integrations · FiestaBoard"));
+    unmount();
+    params.pluginId = "weather";
+    renderSection(<PluginDetailPage />);
+    await waitFor(() => expect(document.title).toBe("Weather · FiestaBoard"));
   });
 });
