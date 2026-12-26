@@ -88,6 +88,14 @@ def test_lengthened_collection_cadence_stops_the_previous_fast_rotation():
     assert 20 not in ticks
 
 
+def test_unchanged_collections_are_not_re_evaluated_every_tick():
+    # FABLE-2733 S7: the deadline refresh runs when a collection changes, not
+    # on every 1 Hz tick for every board (schedule evaluation on a Pi).
+    observed = {}
+    run_clock(initial_cadence=86400, observe=observed)
+    assert observed["active_lookups"] <= 10, observed
+
+
 def run_clock(
     *,
     mode="time",
@@ -99,6 +107,7 @@ def run_clock(
     initial_cadence=None,
     changed_cadence=None,
     clock_start=0,
+    observe=None,
 ):
     """Run real loop/cadence service with a deterministic clock and fake sends."""
     clock = [clock_start]
@@ -112,6 +121,9 @@ def run_clock(
         variable={"default_page_id": "a", "poll_seconds": (initial_cadence or 2) if mode == "variable" else 2},
     )
     storage = Mock()
+    # Bumped by the real storage on every published change (create, update,
+    # delete, reload); the loop re-reads cadences only when it moves.
+    storage.generation = 0
     primary = Collection(name="Primary", page_ids=["a", "b"], time={"interval_seconds": 7})
     storage.get.side_effect = lambda ref: primary if ref == primary.id else selected
     collections = CollectionService(storage=storage)
@@ -160,6 +172,7 @@ def run_clock(
                 field = "poll_seconds" if mode == "variable" else "interval_seconds"
                 updated[mode][field] = changed_cadence
                 selected = Collection.model_validate(updated)
+                storage.generation += 1
             if clock[0] == clock_start + 30:
                 service.running = False
 
@@ -170,4 +183,6 @@ def run_clock(
         ):
             service.run()
         scheduler.every.assert_not_called()
+    if observe is not None:
+        observe["active_lookups"] = settings.get_active_page_id.call_count + schedules.get_active_page_id.call_count
     return ticks

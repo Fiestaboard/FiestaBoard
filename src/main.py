@@ -286,6 +286,9 @@ class BoardRuntime:
         # of the next collection-boundary check for this board. 0.0 means
         # "check immediately".
         self.next_collection_check: float = 0.0
+        # CollectionService.generation when this board's deadline was last
+        # checked against the collections, so an edit re-reads the cadence.
+        self.collection_generation: int | None = None
         self.last_refresh_at: float | None = None
 
         # Render short-circuit memo (issue #1883): the triple
@@ -3633,26 +3636,38 @@ class DisplayService:
                 now = time.time()
                 self._ensure_primary_runtime()
                 collection_due = set()
+                generation = get_collection_service().generation
                 for rt in list(self.runtimes.values()):
                     board_id = self._get_first_board_id() if rt is self._primary_runtime() else rt.board_id
-                    secs = None
-                    if settings_service.is_paused(board_id=board_id) is not True:
-                        ref_id = self._get_active_ref_id(board_id)
-                        if ref_id and is_collection_id(ref_id):
-                            secs = get_collection_service().seconds_until_next_check(ref_id, now)
-                            if secs is not None:
-                                # An accepted edit may shorten the cadence while
-                                # the old deadline is still far in the future.
-                                rt.next_collection_check = min(rt.next_collection_check, now + max(1, secs))
+                    if rt.collection_generation != generation:
+                        # An accepted edit may shorten the cadence while the
+                        # old deadline is still far in the future. Checked
+                        # only when a collection changed, not on every tick
+                        # (schedule evaluation for every board at 1 Hz).
+                        rt.collection_generation = generation
+                        try:
+                            if settings_service.is_paused(board_id=board_id) is not True:
+                                ref_id = self._get_active_ref_id(board_id)
+                                if ref_id and is_collection_id(ref_id):
+                                    secs = get_collection_service().seconds_until_next_check(ref_id, now)
+                                    if secs is not None:
+                                        rt.next_collection_check = min(rt.next_collection_check, now + max(1, secs))
+                        except Exception:
+                            logger.exception("Board %s: could not refresh the collection deadline", board_id)
                     if now < rt.next_collection_check:
                         continue
                     try:
                         rt.next_collection_check = now + settings_service.get_polling_interval(board_id=board_id)
                     except ValueError:
                         continue  # removed while runtime workers stop
-                    if secs is not None:
-                        collection_due.add(board_id)
-                        rt.next_collection_check = now + max(1, secs)
+                    if settings_service.is_paused(board_id=board_id) is True:
+                        continue
+                    ref_id = self._get_active_ref_id(board_id)
+                    if ref_id and is_collection_id(ref_id):
+                        secs = get_collection_service().seconds_until_next_check(ref_id, now)
+                        if secs is not None:
+                            collection_due.add(board_id)
+                            rt.next_collection_check = now + max(1, secs)
                 # Coalesce coincident boundaries into one shared-context pass.
                 if collection_due:
                     engine_pass(collection_due)

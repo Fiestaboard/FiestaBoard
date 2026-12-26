@@ -100,6 +100,8 @@ class CollectionStorage:
         # bug in a migration, a renamed enum value) never silently deletes a
         # user's collection from disk. Mirrors src/pages/storage.py (#1305).
         self._failed_entries: list[dict] = []
+        #: Bumped on every published change (create/update/delete/reload).
+        self.generation = 0
         self._load()
 
         logger.info(f"CollectionStorage initialized (file: {self.storage_file}, collections: {len(self._collections)})")
@@ -189,6 +191,7 @@ class CollectionStorage:
     def _load(self) -> None:
         with self.lock:
             self._load_locked()
+            self.generation += 1
 
     def _load_locked(self) -> None:
         # First-run path: import legacy carousels.json if present.
@@ -290,6 +293,7 @@ class CollectionStorage:
             collections = self._collections | {collection.id: collection}
             self._save(collections)
             self._collections = collections
+            self.generation += 1
         logger.info(f"Created collection: {collection.id} ({collection.name})")
         return collection
 
@@ -323,6 +327,7 @@ class CollectionStorage:
         collections = self._collections | {collection_id: updated}
         self._save(collections)
         self._collections = collections
+        self.generation += 1
         logger.info(f"Updated collection: {collection_id}")
         return updated
 
@@ -341,6 +346,7 @@ class CollectionStorage:
             del collections[collection_id]
             self._save(collections)
             self._collections = collections
+            self.generation += 1
         logger.info(f"Deleted collection: {collection_id}")
         return True
 
