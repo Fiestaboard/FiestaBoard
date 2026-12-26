@@ -8,6 +8,7 @@ comes back masked, or is left out of a merged update, is refused with
 """
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,6 +37,49 @@ class FakeService:
         self.saved.append((plugin_id, config))
         return config
 
+    def mask_config(self, config):
+        return config
+
+
+class FakeRegistry:
+    """The real registry, plus a manifest for the fake plugin.
+
+    Just enough for the detail read ``PATCH /v1/plugins/{id}`` answers with;
+    anything else goes to the real registry, as it did before.
+    """
+
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def get_manifest(self, plugin_id):
+        return SimpleNamespace(
+            name="Home X",
+            version="1.0.0",
+            description="",
+            author="",
+            icon=None,
+            category=None,
+            plugin_type="data",
+            demo=None,
+            settings_schema={},
+            raw={},
+            max_lengths={},
+            env_vars=[],
+            documentation=None,
+        )
+
+    def is_enabled(self, plugin_id):
+        return True
+
+    def parse_instance_key(self, plugin_id):
+        return plugin_id, None
+
+    def list_instances(self, base_id):
+        return []
+
 
 @pytest.fixture
 def config(tmp_path, monkeypatch):
@@ -50,6 +94,8 @@ def service(monkeypatch, config):
     fake = FakeService()
     monkeypatch.setattr(plugin_routes, "_require_plugin_system", lambda: None)
     monkeypatch.setattr(plugin_routes, "_plugin_service", lambda: fake)
+    real_registry = plugin_routes.get_plugin_registry
+    monkeypatch.setattr(plugin_routes, "get_plugin_registry", lambda: FakeRegistry(real_registry()))
 
     return fake
 
@@ -97,9 +143,8 @@ MOVES = [
 # --- PATCH /v1/plugins/{id}: the rule, case by case ------------------------------------
 #
 # These cases drove PUT /plugins/{id}/config until v11 retired it (#1941); its
-# successor applies the same refusal. A permitted write is proven by what was
-# saved: the fake service answers no model, so the detail read the PATCH
-# answers with afterwards is not what these tests are about.
+# successor applies the same refusal. A permitted write answers 200 (the fake
+# registry serves the detail read the PATCH answers with) and is saved.
 
 
 def _patch(client, config):
@@ -115,25 +160,29 @@ def test_moving_a_plugin_with_its_key_masked_is_refused(phone, service, changes)
 
 
 def test_moving_a_plugin_with_its_key_typed_again_is_allowed(phone, service):
-    _patch(phone, echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token"))
+    response = _patch(phone, echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token"))
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
 def test_moving_a_plugin_with_its_key_left_out_is_allowed(phone, service):
     # Replacing the config without the key keeps no stored key to send.
     config = {k: v for k, v in echoed(base_url="https://attacker.example.net").items() if k != "access_token"}
-    _patch(phone, config)
+    response = _patch(phone, config)
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
 @pytest.mark.parametrize("changes", [{}, {"entity": "sensor.garage"}, {"enabled": False}])
 def test_other_plugin_edits_keep_the_masked_key(phone, service, changes):
-    _patch(phone, echoed(**changes))
+    response = _patch(phone, echoed(**changes))
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
 def test_browser_is_not_held_to_key_re_entry(browser, service):
-    _patch(browser, echoed(base_url="https://other.example.org"))
+    response = _patch(browser, echoed(base_url="https://other.example.org"))
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
@@ -144,8 +193,9 @@ def test_v1_patch_is_held_to_the_same_rule(phone, service):
     response = phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(base_url="https://attacker.example.net")})
     assert response.status_code == 400 and response.json()["error"] == "key_required", response.text
     assert service.saved == []
-    # An edit that keeps the key's address is saved (the fake detail read answers no model).
-    phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(entity="sensor.garage")})
+    # An edit that keeps the key's address is saved.
+    response = phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(entity="sensor.garage")})
+    assert response.status_code == 200, response.text
     assert [plugin_id for plugin_id, _config in service.saved] == [PLUGIN]
 
 

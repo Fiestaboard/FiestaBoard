@@ -984,11 +984,10 @@
     {
       "path": "/pages",
       "methods": [
-        "GET",
-        "HEAD"
+        "GET"
       ],
-      "name": "retired GET /pages",
-      "kind": "Route"
+      "name": "list_pages",
+      "kind": "APIRoute"
     },
     {
       "path": "/pages",

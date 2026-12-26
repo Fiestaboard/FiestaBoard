@@ -28,6 +28,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from src.api_deprecation import deprecation_notice
 from src.api_errors import errors
 from src.board_guards import (
     _board_dims,
@@ -181,7 +182,17 @@ def _reject_plugin_content_when_beta_off(content: dict) -> None:
     _reject_plugin_strategy_when_beta_off(content.get("transition_strategy"))
 
 
-# Behind GET /v1/pages; the old route answers 410 (src/api_retired.py).
+# Also behind GET /v1/pages. The one route of #1941's cohort NOT retired in
+# FiestaBoard 11: the shipped tvOS app reads GET /api/pages for FiestaBot when
+# it has no device token, and a store client cannot move in step with the hub.
+# It keeps the Deprecation + successor Link notice, with no Sunset (no date is
+# agreed), until a tvOS build that reads /v1/pages has shipped. No 4xx of its
+# own: see the declared_errors exception in tests/conventions_manifest.json.
+@router.get(
+    "/pages",
+    response_model=PageListResponse,
+    dependencies=[deprecation_notice(successor="/api/v1/pages")],
+)
 async def list_pages(tag: str | None = None):
     """List all saved pages; ``?tag=`` keeps those carrying that tag (case-insensitive, H9c)."""
     page_service = get_page_service()

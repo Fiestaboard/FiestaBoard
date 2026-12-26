@@ -276,14 +276,21 @@ one fetch together.
 ### Retirement: 410 Gone (FiestaBoard 11)
 
 Both cohorts reached their `Sunset` on 2026-12-01 and were retired together in
-FiestaBoard 11, as #1941 required. Their handlers are gone (a handler `/v1`
+FiestaBoard 11, as #1941 required — 36 of the 37 routes. `GET /pages` stays
+live, deprecated with no `Sunset`, because the shipped tvOS app reads it for
+FiestaBot when it has no device token; it goes once a tvOS build on
+`/v1/pages` has shipped. Their handlers are gone (a handler `/v1`
 still delegates to stays, undecorated). Each path is still routed, to one
 table-driven handler in `src/api_retired.py`, and answers `410` with
 `{"detail": ..., "successor": ...}` plus the same `Link: rel="successor-version"`
 it sent while deprecated, so a caller that missed the notice learns where to
-go. The routes are plain Starlette routes, registered after every live router
-(a live `GET /pages/drafts` must keep winning over the retired
-`GET /pages/{page_id}`) and absent from both published schemas.
+go. Three have no successor and send no `Link`: `/transit/cache/status` and
+the two traffic helpers (the traffic plugin declares no options provider).
+The routes are plain Starlette routes, registered after every domain router
+and before `/v1` (a live `GET /pages/drafts` must keep winning over the
+retired `GET /pages/{page_id}`) and absent from both published schemas. Native
+phone tokens may reach them, so an older app build reads the 410 rather than
+a 403.
 `tests/test_retired_routes.py` pins the table by value and over the wire. The
 historical sections above describe the deprecation window and are kept for
 the reasoning.

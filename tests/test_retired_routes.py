@@ -1,4 +1,4 @@
-"""The 37 routes sunset on 2026-12-01 answer ``410 Gone`` (#1941, #1915).
+"""36 of the 37 routes sunset on 2026-12-01 answer ``410 Gone`` (#1941, #1915).
 
 Two cohorts carried ``Deprecation``, ``Sunset: Tue, 01 Dec 2026`` and a
 ``successor-version`` link for a quarter:
@@ -19,6 +19,8 @@ cannot agree with a wrong table by construction.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -31,7 +33,6 @@ from src.v1.visibility import iter_api_routes
 #: parameterised.
 EXPECTED: dict[str, tuple[str, str] | None] = {
     # #1941 — superseded by /v1
-    "GET /pages": ("GET", "/api/v1/pages"),
     "POST /pages": ("POST", "/api/v1/pages"),
     "GET /pages/{page_id}": ("GET", "/api/v1/pages/{page_id}"),
     "PUT /pages/{page_id}": ("PUT", "/api/v1/pages/{page_id}"),
@@ -66,10 +67,11 @@ EXPECTED: dict[str, tuple[str, str] | None] = {
     "GET /muni/stops/search": ("POST", "/api/plugins/muni/options/{options_id}"),
     "GET /stocks/search": ("POST", "/api/plugins/stocks/options/{options_id}"),
     "POST /stocks/validate": ("POST", "/api/plugins/stocks/options/{options_id}"),
-    "POST /traffic/routes/geocode": ("POST", "/api/plugins/traffic/options/{options_id}"),
-    "POST /traffic/routes/validate": ("POST", "/api/plugins/traffic/options/{options_id}"),
-    # A cache-status read has nothing in the options mechanism that answers
-    # the same question, so it never had a successor link and has none now.
+    # No successor: the traffic plugin declares no options provider, and a
+    # cache-status read has nothing in the options mechanism that answers the
+    # same question.
+    "POST /traffic/routes/geocode": None,
+    "POST /traffic/routes/validate": None,
     "GET /transit/cache/status": None,
 }
 
@@ -149,20 +151,76 @@ def test_the_served_retired_routes_are_exactly_the_table():
 
 def test_retired_routes_are_absent_from_both_published_schemas(client):
     """A 410 is for a caller who already knows the path; it is not documentation."""
-    internal = client.get("/internal/openapi.json").json()
-    for operation in EXPECTED:
-        method, path = operation.split(" ", 1)
-        assert method.lower() not in internal["paths"].get(path, {}), operation
+    for document in ("/internal/openapi.json", "/openapi.json"):
+        schema = client.get(document).json()
+        for operation in EXPECTED:
+            method, path = operation.split(" ", 1)
+            assert method.lower() not in schema["paths"].get(path, {}), (document, operation)
 
 
-@pytest.mark.parametrize(
-    "successor",
-    sorted({s[1] for s in EXPECTED.values() if s and s[1].startswith("/api/v1/")}),
-)
-def test_each_v1_successor_is_served(successor):
-    """A ``successor-version`` link to a path that does not exist is worse than none."""
-    served = {path for path, _ in iter_api_routes(app.routes)}
-    assert successor.removeprefix("/api") in served
+def _segments_match(template: str, concrete: str) -> bool:
+    """True when two route templates name the same shape (``{x}`` = any segment)."""
+    a, b = template.strip("/").split("/"), concrete.strip("/").split("/")
+    return len(a) == len(b) and all(x == y or x.startswith("{") or y.startswith("{") for x, y in zip(a, b, strict=True))
+
+
+@pytest.mark.parametrize("operation", sorted(op for op, s in EXPECTED.items() if s))
+def test_each_successor_resolves_to_a_live_route_and_method(operation):
+    """A ``successor-version`` link to nothing is worse than no link.
+
+    ``/api`` is stripped by nginx, so the served path is the link minus that
+    prefix. Whether an external plugin actually provides the named
+    ``options_id`` is checked against its published manifest by hand (muni,
+    lyft_bike_share and stocks declare ``get_options``; traffic does not and
+    has no successor).
+    """
+    method, uri = EXPECTED[operation]
+    served = uri.removeprefix("/api")
+    matches = [
+        route
+        for path, route in iter_api_routes(app.routes)
+        if method in (route.methods or ()) and _segments_match(path, served)
+    ]
+    assert matches, f"{operation} -> {method} {uri} names no live route"
+
+
+def test_no_live_route_is_shadowed_by_a_retired_one():
+    """Structural, not hand-picked: every live route still reaches its own handler.
+
+    Fills each live route's parameters with a sample and asks the router which
+    route matches first. If it is a retired one, the retirement swallowed it.
+    """
+    from starlette.routing import Match
+
+    for path, route in iter_api_routes(app.routes):
+        concrete = re.sub(r"\{[^}]+\}", "sample", path)
+        for method in set(route.methods or ()) - {"HEAD"}:
+            scope = {"type": "http", "path": concrete, "method": method, "root_path": ""}
+            for candidate in app.routes:
+                match, _ = candidate.matches(scope)
+                if match == Match.FULL:
+                    retired = getattr(getattr(candidate, "endpoint", None), "retired_operation", None)
+                    assert retired is None, f"{method} {path} is shadowed by retired {retired}"
+                    break
+
+
+def test_get_pages_stays_live_for_the_shipped_tvos_app(client):
+    """The one route of #1941's cohort kept: tvOS FiestaBot reads it without a device token.
+
+    Still deprecated (``Deprecation`` plus the successor ``Link``) but with no
+    ``Sunset``: it goes once a tvOS build that reads ``/v1/pages`` has shipped,
+    and no date for that is agreed.
+    """
+    response = client.get("/pages")
+
+    assert response.status_code == 200, response.text
+    assert set(response.json()) == {"pages", "total"}
+    assert response.headers["Deprecation"] == "true"
+    assert response.headers["Link"] == '</api/v1/pages>; rel="successor-version"'
+    assert "Sunset" not in response.headers
+    from src.api_retired import RETIRED_ROUTES
+
+    assert "GET /pages" not in RETIRED_ROUTES
 
 
 #: Share a path (or a path shape) with a retired route and were *not*

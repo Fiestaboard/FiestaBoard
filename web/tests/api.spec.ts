@@ -348,10 +348,11 @@ test.describe("API – Debug", () => {
 // Retired routes on the internal surface
 // ---------------------------------------------------------------------------
 
-// FiestaBoard 11 retired the 26 internal endpoints /v1 supersedes (#1941) and
-// the eleven plugin-specific helper routes (#1915), on their announced sunset
-// of 2026-12-01. Each one now answers 410 Gone with a JSON body naming its
-// replacement and an RFC 8288 `successor-version` link.
+// FiestaBoard 11 retired 25 of the 26 internal endpoints /v1 supersedes (#1941)
+// and the eleven plugin-specific helper routes (#1915), on their announced
+// sunset of 2026-12-01. Each one now answers 410 Gone with a JSON body naming
+// its replacement and, where one exists, an RFC 8288 `successor-version` link.
+// GET /pages stays live (deprecated) for shipped tvOS builds.
 //
 // This is the only layer that proves that answer survives nginx. The Python
 // suite exercises the ASGI app directly; nginx is what a real caller talks to,
@@ -360,7 +361,6 @@ test.describe("API – Debug", () => {
 
 /** `[method, path, successor]`: a representative sample of the retired set. */
 const RETIRED: Array<[string, string, string]> = [
-  ["GET", "/pages", "/api/v1/pages"],
   ["POST", "/pages", "/api/v1/pages"],
   ["DELETE", "/pages/retired-route-check", "/api/v1/pages/{page_id}"],
   ["GET", "/collections", "/api/v1/collections"],
@@ -399,13 +399,26 @@ test.describe("API – Retired routes", () => {
     });
   }
 
-  test("a retired route with no replacement sends no Link", async () => {
-    const res = await fetch(`${API()}/transit/cache/status`);
-    expect(res.status).toBe(410);
-    expect(res.headers.get("link")).toBeNull();
-    const body = await res.json();
-    expect(body.successor).toBeNull();
-    expect(typeof body.detail).toBe("string");
+  for (const [method, path] of [
+    ["GET", "/transit/cache/status"],
+    ["POST", "/traffic/routes/validate"],
+  ]) {
+    test(`${method} ${path}, retired with no replacement, sends no Link`, async () => {
+      const res = await fetch(`${API()}${path}`, { method });
+      expect(res.status).toBe(410);
+      expect(res.headers.get("link")).toBeNull();
+      const body = await res.json();
+      expect(body.successor).toBeNull();
+      expect(typeof body.detail).toBe("string");
+    });
+  }
+
+  test("GET /pages stays live, deprecated, for shipped tvOS builds", async () => {
+    const res = await fetch(`${API()}/pages`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("deprecation")).toBe("true");
+    expect(res.headers.get("link")).toBe('</api/v1/pages>; rel="successor-version"');
+    expect(res.headers.get("sunset")).toBeNull();
   });
 
   for (const path of KEPT) {

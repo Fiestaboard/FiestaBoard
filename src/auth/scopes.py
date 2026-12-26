@@ -252,6 +252,27 @@ CONTROL_STEP_UP_RULES: tuple[Rule, ...] = _rules(
 _RULES = {TV_PANELS: TV_PANELS_RULES, CONTROL: CONTROL_RULES}
 
 
+def _retired_rules() -> tuple[Rule, ...]:
+    """Every route retired in FiestaBoard 11 (``src/api_retired.py``).
+
+    A phone may reach them so an older build calling one gets the 410 that
+    names its ``/v1`` successor rather than a bare 403. They serve no data —
+    the handler never reads the request — so this grants nothing.
+    ``tests/test_auth_mobile_control_scope.py`` checks that these rules never
+    change the verdict for a live route.
+    """
+    from src.api_retired import RETIRED_ROUTES
+
+    rows = []
+    for operation in RETIRED_ROUTES:
+        method, path = operation.split(" ", 1)
+        rows.append((method, re.sub(r"\{[^}]+\}", "{}", path)))
+    return _rules(*rows)
+
+
+CONTROL_RETIRED_RULES = _retired_rules()
+
+
 def _normalize(scope: str, path: str) -> str:
     # The control surface accepts the nginx ``/api`` double form, as ``/v1``
     # and ``/mcp`` already do. The TV scope never did; leave it as it was.
@@ -283,4 +304,6 @@ def permits(scope: str, method: str, path: str) -> bool:
     rules = _RULES.get(scope, ())
     path = _normalize(scope, path)
     method = method.upper()
-    return any(rule.matches(method, path) for rule in (*rules, *_step_up_rules(scope)))
+    if any(rule.matches(method, path) for rule in (*rules, *_step_up_rules(scope))):
+        return True
+    return scope == CONTROL and any(rule.matches(method, path) for rule in CONTROL_RETIRED_RULES)

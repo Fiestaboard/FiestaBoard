@@ -6,7 +6,10 @@ every response for a quarter:
 
 * the 26 internal operations ``/v1`` supersedes (#1941) — #1934 moved every
   web-client call onto ``/v1``, and an exactness audit confirmed each
-  successor answers every fact the legacy route did;
+  successor answers every fact the legacy route did. 25 are retired here.
+  ``GET /pages`` is not: the shipped tvOS app reads it for FiestaBot when it
+  has no device token, so it stays live (deprecated, no ``Sunset``) until a
+  tvOS build that reads ``/v1/pages`` has shipped;
 * the 11 plugin-specific platform routes (#1915) that the generic
   remote-options endpoint ``POST /plugins/{plugin_id}/options/{options_id}``
   replaced, and that ``CLAUDE.md`` says should never have lived in ``src/``.
@@ -22,9 +25,11 @@ The eight endpoints #1941 deliberately left out (``POST /pages/{id}/send``,
 ``GET|PUT /schedules/enabled`` and the rest) are not here: ``/v1`` still drops
 something each one carries. They stay live.
 
-Retired routes are registered *after* every live router (see
-:func:`mount_retired_routes`), so a live route on the same path shape —
-``GET /pages/drafts`` beside ``GET /pages/{page_id}`` — keeps matching first.
+Retired routes are registered after every domain router and just before
+``/v1`` (see :func:`mount_retired_routes`), so a live route on the same path
+shape — ``GET /pages/drafts`` beside ``GET /pages/{page_id}`` — keeps
+matching first. No retired path can match a ``/v1/...`` path, and
+``tests/test_retired_routes.py`` checks that no live route is shadowed.
 They are plain Starlette routes rather than ``APIRoute``s, so they appear in
 neither published schema — not even ``/internal/openapi.json``, which
 documents every ``APIRoute`` whatever its ``include_in_schema``. A ``410`` is
@@ -70,7 +75,6 @@ def _options(plugin_id: str) -> Successor:
 #: live route table.
 RETIRED_ROUTES: dict[str, Successor | None] = {
     # ── #1941: superseded by /v1 ────────────────────────────────────────────
-    "GET /pages": _v1("GET", "/pages"),
     "POST /pages": _v1("POST", "/pages"),
     "GET /pages/{page_id}": _v1("GET", "/pages/{page_id}"),
     "PUT /pages/{page_id}": _v1("PUT", "/pages/{page_id}"),
@@ -109,11 +113,12 @@ RETIRED_ROUTES: dict[str, Successor | None] = {
     "GET /muni/stops/search": _options("muni"),
     "GET /stocks/search": _options("stocks"),
     "POST /stocks/validate": _options("stocks"),
-    "POST /traffic/routes/geocode": _options("traffic"),
-    "POST /traffic/routes/validate": _options("traffic"),
-    # A cache-status read has nothing in the options mechanism that answers
-    # the same question. It never sent a successor link; a link to something
-    # that cannot answer is worse than none.
+    # No successor, and no Link: a link to something that cannot answer is
+    # worse than none. The traffic plugin declares no options provider, and
+    # a cache-status read has nothing in the options mechanism that answers
+    # the same question.
+    "POST /traffic/routes/geocode": None,
+    "POST /traffic/routes/validate": None,
     "GET /transit/cache/status": None,
 }
 
@@ -151,7 +156,7 @@ def _gone(operation: str) -> Callable[[Request], Awaitable[JSONResponse]]:
 def mount_retired_routes(app: FastAPI) -> None:
     """Route every :data:`RETIRED_ROUTES` operation to :func:`_gone`.
 
-    Call after every live router has been included: Starlette matches in
+    Call after every domain router has been included: Starlette matches in
     registration order, and a retired ``GET /pages/{page_id}`` registered
     first would swallow ``GET /pages/drafts``.
     """

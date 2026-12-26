@@ -20,14 +20,6 @@ import { chatResponse } from "./chat-stream";
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 const board = { id: "board", name: "Living room", device_type: "flagship", board_color: "black", enabled: true };
-const page = {
-  id: "sunset",
-  name: "Sunset",
-  device_type: "flagship",
-  template: ["SUNSET"],
-  duration_seconds: 60,
-  line_metadata: [],
-};
 const settingsScenario = new URLSearchParams(window.location.search).get("scenario") === "settings";
 const originalFetch = window.fetch;
 // No backend or live installation is used by these visual fixtures.
@@ -64,11 +56,8 @@ window.fetch = async (input, init) => {
       approval_mode: "ask",
     };
   else if (path === "/settings/board") value = { boards: [board], devices: ["flagship"], board_type: "black" };
-  else if (path === "/pages") value = { pages: [page] };
   else if (path === "/plugins") value = { plugins: [] };
   else if (path === "/plugins/registry") value = { entries: [] };
-  else if (path === "/schedules") value = { schedules: [] };
-  else if (path === "/collections") value = { collections: [] };
   else if (path === "/outputs") value = outputs;
   else if (path.includes("/models"))
     value = {

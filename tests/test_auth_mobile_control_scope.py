@@ -451,3 +451,23 @@ def test_client_scope_mapping():
     assert scopes.scope_for_client("fiestaboard-android") == scopes.CONTROL
     assert scopes.scope_for_client("fiestaboard-tvos") == scopes.TV_PANELS
     assert scopes.scope_for_client("fiestaboard-androidtv") == scopes.TV_PANELS
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [("GET", "/status"), ("PUT", "/plugins/date_time/config"), ("GET", "/muni/stops"), ("POST", "/api/schedules")],
+)
+def test_a_phone_on_a_retired_route_gets_the_410_not_a_403(phone, method, path):
+    """An older phone build learns the /v1 successor instead of a bare refusal."""
+    client, _ = phone
+    response = client.request(method, path)
+    assert response.status_code == 410, (method, path, response.status_code, response.text[:200])
+    assert "successor" in response.json()
+
+
+def test_the_retired_rules_never_change_the_verdict_for_a_live_route():
+    """Letting phones reach the 410s must not open a live route by pattern."""
+    for method, path in _routes():
+        live_rules = (*scopes.CONTROL_RULES, *scopes.CONTROL_STEP_UP_RULES)
+        without = any(rule.matches(method, path) for rule in live_rules)
+        assert scopes.permits(scopes.CONTROL, method, path) == without, (method, path)

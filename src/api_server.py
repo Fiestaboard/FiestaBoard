@@ -1425,7 +1425,7 @@ app.include_router(oauth_router)
 # every one of which this module has already imported by now. src/v1 owns its
 # own routes, its tag metadata and the securitySchemes declaration.
 # Routes sunset on 2026-12-01 (#1941, #1915) answer 410 Gone naming their
-# successor. After every live router, so a live route on the same path shape
+# successor. After every domain router, so a live route on the same path shape
 # (GET /pages/drafts beside the retired GET /pages/{page_id}) matches first.
 from .api_retired import mount_retired_routes  # noqa: E402
 from .v1 import mount_v1  # noqa: E402

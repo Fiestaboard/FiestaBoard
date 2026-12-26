@@ -81,12 +81,13 @@ attribute on the module you name, so relocating a module global would kill
 ~30 live patch sites for nothing. `src/display_runtime.py` owns the *seam*
 instead: a probe reads the flag, `set_loop_controls` registers the writers,
 and `src/service_api/routes.py` never sees the state. The other is the
-**eleven deprecated plugin-specific routes** (`/baywheels/*`, `/muni/*`,
-`/stocks/*`, `/traffic/*`, `/transit/cache/status`) — routes that serve one
-plugin each, which CLAUDE.md says must not be in `src/` at all. They have no
-consumer, they are `deprecated=True` in the schema, and #1915 tracks removing
-them; extracting a router for code we intend to delete would be motion, not
-progress. When #1915 lands, `api_server.py` stops serving routes entirely.
+**eleven plugin-specific routes** (`/baywheels/*`, `/muni/*`, `/stocks/*`,
+`/traffic/*`, `/transit/cache/status`), which CLAUDE.md says must not be in
+`src/` at all. FiestaBoard 11 retired them (#1915): their handlers are gone
+and they answer 410 from `src/api_retired.py`, so `api_server.py` no longer
+serves any route of its own. Three of the `src/utils` modules they used
+(`transit_cache`, `stocks`, `baywheels`) stay as host-compat modules because
+published plugins import them.
 
 **Routers (`src/<domain>/routes.py`)** are the only place HTTP appears.
 Every route declares `response_model=`, a typed request body, the error
