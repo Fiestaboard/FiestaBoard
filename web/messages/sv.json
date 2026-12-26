@@ -443,45 +443,45 @@
     "toastCreateFailed": "Kunde inte skapa karusell",
     "toastUpdateFailed": "Kunde inte uppdatera karusell",
     "toastDeleteFailed": "Kunde inte ta bort karusell",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "Urvalsläge",
+    "selectionModeDescription": "Hur den aktiva sidan väljs från den här karusellen",
     "modeTimeLabel": "Tidsstyrd rotation",
     "modeVariableLabel": "Variabel / uttryck",
     "modeRandomLabel": "Slumpmässigt urval",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "De här sidorna kan väljas av dina regler nedan.",
     "randomMembershipHint": "Sidor visas i slumpmässig ordning — ordningen här spelar ingen roll.",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "Standard",
+    "variableDefaultDescription": "Visas när ingen regel matchar.",
+    "variableDefaultPlaceholder": "Välj en reservsida",
+    "variableDefaultRequired": "Välj en standardsida innan du sparar.",
+    "variableRulesLabel": "Regler",
+    "variableRulesDescription": "Reglerna kontrolleras uppifrån och ned när deras värden ändras. Den första regeln som är sann väljer sidan; om ingen matchar visas standardsidan.",
+    "variableNoRules": "Inga regler än. Standardsidan visas alltid tills du lägger till en.",
+    "variableAddRule": "Lägg till regel",
+    "variableRemoveRule": "Ta bort regel",
+    "variableExpressionPlaceholder": "t.ex. weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "Visa den här sidan när uttrycket är sant",
+    "variableRulesIncomplete": "Varje regel behöver ett uttryck och en målsida.",
+    "variableRuleEdit": "Redigera regel {index}",
+    "variableRuleSave": "Spara",
+    "variableRuleCancel": "Avbryt redigering",
+    "variableExpressionEmpty": "(tomt uttryck)",
+    "variableExpressionAriaLabel": "Uttryck för regel {index}",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "Kasta osparade ändringar?",
     "variableSaveOrCancelRule": "Spara eller avbryt regeländringen innan du sparar den här samlingen.",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "Du har osparade ändringar i den här regeln. Om du byter går de förlorade.",
+    "variableDiscardConfirm": "Kasta",
+    "variablePollLabel": "Kontrollintervall",
+    "variablePollDescription": "Hur ofta reglerna ska utvärderas på nytt.",
+    "variableRuleEditingLabel": "Redigerar regel {index}",
+    "variableRuleUnknownVars": "Okänd(a) variabel(er): {vars} — stavfel, eller inte registrerad än?",
+    "variableRuleSyntaxHelp": "Visa hjälp för uttryckssyntax",
+    "variableRuleHelpOperatorsTitle": "Operatorer",
+    "variableRuleHelpFunctionsTitle": "Vanliga funktioner",
+    "variableRuleHelpExamplesTitle": "Exempel (klicka för att infoga)",
+    "variableRuleApplyFix": "Åtgärda",
+    "variableModeBetaNote": "Variabelläget är i beta — uttryckssyntax, tillgängliga variabler och redigerarens beteende kan fortfarande ändras.",
     "libraryCount": "{count, plural, one {# karusell} other {# karuseller}}",
     "removePage": "Ta bort {name}",
     "sortLifted": "{name} lyft · position {position} av {total} · ↑ ↓ för att flytta, Mellanslag för att släppa, Esc för att avbryta",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "Idag: {time}",
       "locationRequired": "Ange din plats i Inställningar för att använda soluppgång/solnedgång-scheman",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "Upprepning",
+      "recurrenceWeekly": "Varje vecka",
+      "recurrenceWeeklyDescription": "Upprepas på valda veckodagar",
+      "recurrenceAnnual": "Årligt datum",
+      "recurrenceAnnualDescription": "Upprepas varje år på ett visst datum",
+      "recurrenceOneOff": "Specifikt datum",
+      "recurrenceOneOffDescription": "Engångsdatum som inte upprepas",
+      "annualDateLabel": "Datum (månad / dag)",
+      "annualEndDateLabel": "Slutdatum (månad / dag)",
+      "oneOffDateLabel": "Datum",
+      "oneOffEndDateLabel": "Slutdatum",
+      "useDateRange": "Använd ett datumintervall",
+      "dateOverrideHint": "Åsidosätter alla veckoscheman som är aktiva under den här perioden.",
+      "validationAnnualDateRequired": "Välj en månad och dag",
+      "validationOneOffDateRequired": "Välj ett datum",
+      "validationEndDateBeforeStart": "Slutdatumet måste vara samma dag som eller efter startdatumet",
       "collectionSizeWarning": "{count} av {total} sidor i den här samlingen passar inte den här tavlans storlek och hoppas över.",
       "incompatiblePageWarning": "Den här sidan matchar inte den här tavlans storlek och kanske inte visas korrekt.",
       "monthAriaLabel": "Månad",
@@ -661,7 +661,7 @@
     "gapDefaultTooltip": "Standardsida som visas under luckor i schemat",
     "noDefault": "Ingen standard",
     "collectionSuffix": "(karusell)",
-    "boardFallback": "Board {id}",
+    "boardFallback": "Tavla {id}",
     "conflictsCountTooltip": "{count, plural, one {# schemakonflikt} other {# schemakonflikter}}",
     "gapsCountTooltip": "{count, plural, one {# schemalucka} other {# schemaluckor}}",
     "scheduleConflictsLabel": "Schemakonflikter",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "Redigera schema för {pageName}",
     "deleteScheduleAriaLabel": "Ta bort schema för {pageName}",
     "openLabel": "öppet",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
-    "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceEventTitle": "Tystnad",
+    "silenceScheduleListTitle": "Tystnadsschema",
+    "silenceEventAriaLabel": "Tystnadsschema, {range}, öppnar inställningar",
+    "silenceModeIndicatorSubtitle": "Indikator: {text}",
+    "silenceModeFreezeSubtitle": "Tavlan är fryst",
+    "silenceModePageSubtitle": "Sida: {name}",
     "dayLabels": {
       "allDays": "Alla dagar",
       "monFri": "Mån-Fre",
@@ -1062,14 +1062,27 @@
       "creating": "Skapar...",
       "createAction": "Skapa demosida",
       "recreateAction": "Skapa om demosidan",
-      "requirementsWarning": "Konfigurera de obligatoriska inställningarna nedan innan du skapar en demosida."
+      "requirementsWarning": "Konfigurera de obligatoriska inställningarna nedan innan du skapar en demosida.",
+      "toastCreated": "Demosida skapad för {name}",
+      "toastRecreated": "Demosida återskapad för {name}",
+      "toastFailed": "Det gick inte att skapa demosidan: {error}"
     },
     "catalogCount": "{count} integrationer",
     "previousResults": "Föregående resultat",
     "nextResults": "Nästa resultat",
     "resultsPage": "Sida {current} av {total}",
     "allCategories": "Alla kategorier",
-    "categoryFilter": "Integrationskategori"
+    "categoryFilter": "Integrationskategori",
+    "toastInstanceCreated": "Instansen ”{label}” skapad för {name}",
+    "toastCreateInstanceFailed": "Det gick inte att skapa instansen: {error}",
+    "toastInstanceDeleted": "Instansen ”{label}” har tagits bort",
+    "toastDeleteInstanceFailed": "Det gick inte att ta bort instansen: {error}",
+    "instanceLabelPlaceholder": "t.ex. sf, prod, api-2",
+    "uninstallAction": "Avinstallera",
+    "uninstalling": "Avinstallerar…",
+    "enableAction": "Aktivera",
+    "disableAction": "Inaktivera",
+    "creating": "Skapar…"
   },
   "settings": {
     "title": "Inställningar",
@@ -1158,7 +1171,15 @@
       "addModel": "Lägg till en modell",
       "refreshModels": "Uppdatera modeller",
       "promptDestination": "Prompter skickas till {destination}",
-      "savedToast": "Inställningarna för AI-leverantören har sparats."
+      "savedToast": "Inställningarna för AI-leverantören har sparats.",
+      "testFailed": "Testet misslyckades",
+      "unnamedProvider": "Namnlös leverantör",
+      "showApiKey": "Visa API-nyckel",
+      "hideApiKey": "Dölj API-nyckel",
+      "makeDefaultNeedsModel": "Lägg till minst en modell först",
+      "makeDefaultTitle": "Gör detta till standardleverantör",
+      "presetGroupCloud": "Moln",
+      "presetGroupLocal": "Lokalt"
     },
     "backup": {
       "cardTitle": "Säkerhetskopiering & återställning",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "Välj den första skärmen. Du kan lägga till fler under Skärmar senare.",
       "setUpTv": "En TV visar din tavla i helskärm via FiestaBoard-appen för TV eller valfri webbläsare.",
       "setUpOutput": "Hubben skickar uppdateringar till skärmen via ditt nätverk.",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "Valfritt: välj livedata att använda på dina sidor. Du kan göra detta senare.",
       "review": "Det här kommer att sparas. Du kan ändra allt senare i Inställningar och Skärmar."
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "Hjärt-flik",
       "connectionTestFailed": "Anslutningstest misslyckades",
       "connectedSaved": "Ansluten! Din tavla är sparad.",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "Välj taveltyp och utseende innan du testar. Testa anslutning sparar de här inställningarna; om du ändrar dem efteråt, testa igen innan du fortsätter."
     },
     "easyPlugins": {
       "description": "Dessa funktioner fungerar direkt utan externa API-nycklar. Aktivera det du vill!",
@@ -1346,44 +1367,44 @@
       "previewLabel": "Förhandsvisning:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "Datum & tid",
+          "description": "Visa aktuellt datum och aktuell tid på din tavla."
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "Nedräkning",
+          "description": "Räkna ned till en händelse när du har valt dess datum under Integrationer."
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "Väder",
+          "description": "Lägg till lokalt väder när du har angett din plats och eventuella nödvändiga inloggningsuppgifter under Integrationer."
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "Aktiekurser",
+          "description": "Aktiekurser i realtid och procentuella förändringar."
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "Sportresultat",
+          "description": "Senaste matchresultat för NFL, fotboll, NHL med mera."
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "Pappaskämt",
+          "description": "Slumpmässiga pappaskämt. Ingen API-nyckel behövs."
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "Gäst-WiFi",
+          "description": "Visa ditt gästnätverks namn och lösenord när du har konfigurerat dem under Integrationer."
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Star Trek-citat",
+          "description": "Visdom från Federationen. Ingen API-nyckel behövs."
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "Surfförhållanden",
+          "description": "Våghöjd och dyningsperiod för ditt lokala surfställe."
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "Rymduppskjutningar",
+          "description": "Följ nedräkningar och status för kommande uppskjutningar."
         },
         "calendar_sub": {
           "name": "Kalender",
@@ -1402,11 +1423,11 @@
           "description": "Bläddra bland integrationer senare"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "Integrationer ger liveinformation som du kan placera på en sida. Börja med Datum & tid, eller välj fler nedan. Att välja en integration lägger inte till den på en sida än.",
+      "configureLaterHint": "Alla val är valfria. Slutför konfigurationen eller lägg till fler senare under Integrationer.",
+      "readyBadge": "Klar att använda",
+      "configureBadge": "Konfigurera efter installationen",
+      "toggleLabel": "Välj {name}",
       "selectedCount": "{count} valda"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "Star Trek-citat",
       "guestWifiName": "Gäst-WiFi",
       "displayReady": "{name} ({output}) är konfigurerad",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "Redo för din första sida",
+      "reviewDescription": "Dina skärminställningar har sparats. Spara dina valfria integrationer när du slutför nedan.",
+      "reviewSummary": "Din installation",
+      "pluginSelected": "{name} vald — sparas när du slutför",
+      "noIntegrationsSelected": "Inga integrationer valda. Du kan skapa en sida med egen text och lägga till livedata senare.",
+      "optionalTestDescription": "Valfritt: skicka ett välkomstmeddelande för att kontrollera din skärm. Det ändrar vad den visar just nu.",
+      "messageBlocked": "Meddelandet skickades inte: skärmen är pausad eller i tyst läge. Du kan slutföra installationen nu, eller försöka igen när den är tillgänglig.",
+      "nextTitle": "Nästa: gör den till din egen",
+      "nextDescription": "Skapa en sida med ett meddelande, eller lägg till information från dina integrationer. Förhandsgranska den i redigeraren innan du skickar den till din skärm.",
       "scheduleHint": "Slutför öppnar startsidan. Ditt schema är tomt från början; lägg till sidor och välj när de ska visas när du är redo.",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "Vissa integrationer behöver fortfarande åtgärdas",
+      "saveRetryHint": "Din skärm och lyckade sparningar behålls. Slutför igen för att försöka på nytt, eller fortsätt till Integrationer för att slutföra resten av installationen.",
+      "continueToIntegrations": "Fortsätt och konfigurera integrationer senare",
+      "saving": "Sparar dina integrationsval…",
+      "createFirstPage": "Spara & skapa min första sida",
+      "saveGoToDashboard": "Spara & gå till översikten"
     },
     "progressDisplay": "Utmatning",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "En tv eller webbläsare visar en tavla",
       "skipTitle": "Hoppa över — jag lägger till en skärm senare",
       "skipDescription": "Titta runt och förhandsgranska sidor nu. Lägg till en skärm när du vill under Skärmar.",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "Skärmar och sidor",
+      "introDescription": "En sida är en layout med text, färger och liveinformation. Välj din skärm nedan; dess plugin guidar dig genom anslutningen.",
+      "displayHint": "Använder du en tv eller webbläsare? Välj FiestaPanel. Du kan också utforska nu och lägga till en skärm senare.",
+      "empty": "Inga skärmtyper är tillgängliga just nu. Du kan försöka igen senare från Skärmar.",
+      "customPlugin": "Har du en URL till ett skärmplugin?"
     },
     "outputSetup": {
       "installing": "Installerar {name}…",
       "installFailed": "{name} kunde inte installeras",
       "offline": "FiestaBoard kunde inte ladda ned {name}. Kontrollera enhetens internetanslutning och försök igen.",
       "retry": "Försök igen",
-      "created": "{board} is saved.",
+      "created": "{board} har sparats.",
       "createFailed": "Det gick inte att spara tavlan",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "Anslutningen är verifierad",
+      "unverified": "Anslutningen är inte verifierad",
+      "savedUnverified": "Anslutningen har inte verifierats. Du kan testa den från Skärmar.",
+      "verifiedHelp": "De här anslutningsinställningarna klarade pluginets test. Spara din skärm för att fortsätta.",
+      "testHelp": "Använd pluginets anslutningstest ovan innan du sparar. Du kan också spara nu och ansluta senare.",
+      "noTestHelp": "Det här pluginet har inget anslutningstest. Spara din skärm och kontrollera sedan utdata på enheten.",
+      "rows": "Rader",
+      "columns": "Kolumner",
+      "notesTall": "Notes på höjden",
+      "notesWide": "Notes på bredden",
+      "sizeHelp": "Ange skärmens teckenrutnät eller använd pluginets storleksidentifiering. För Note-matriser anger du antalet Notes i varje riktning.",
+      "sizeRange": "Heltal från {min} till {max}",
       "community": "Utmatning från communityn",
       "communityHint": "Byggd av communityn. Rapportera problem på dess sida under Integrationer.",
       "tc001Untested": "Community · TC001 har inte testats på hårdvara. Rapportera problem på dess sida under Integrationer.",
@@ -1496,7 +1517,7 @@
       "created": "{name} är redo",
       "openOnTv": "Öppna den här adressen i tv:ns webbläsare:",
       "failed": "Det gick inte att skapa tv-tavlan",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "Detta öppnar skärmen i en ny flik. På din tv använder du samma adress i samma nätverk och låter webbläsaren vara öppen. Om adressen innehåller localhost, ersätt localhost med den här FiestaBoard-serverns nätverksadress.",
       "autoSize": "TV på {inches} tum · automatisk tavelstorlek",
       "autoSizeHint": "Hubben anpassar tavlan efter TV:ns storlek. Du kan justera det under Skärmar senare.",
       "howConnects": "Så ansluter TV:n",
@@ -1506,7 +1527,7 @@
       "browserHint": "Öppna skärmens visningsadress på TV:n efter installationen och logga in en gång.",
       "waiting": "Väntar på TV:n · du kan slutföra installationen och ansluta den senare."
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "Gör om din information till sidor för en fysisk skärm eller en skärm med webbläsare.",
     "continue": "Fortsätt",
     "intro": {
       "defaultName": "Min FiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Note-matris",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "Pausa sändningar",
+      "resumeToggle": "Återuppta sändningar",
+      "badge": "Pausad",
+      "tooltip": "När den är pausad skickar FiestaBoard ingenting till den här tavlan — schemalagda sidor, manuella sändningar, plugin-utlösare och MQTT-kommandon blockeras tills du återupptar."
     },
     "autoRestore": {
       "toggle": "Återställ automatiskt",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "Kunde inte installera från det repot"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "Sök skärmar",
+      "searchPlaceholder": "Sök efter produkt, tillverkare eller modell",
+      "category": "Skärmkategori",
+      "all": "Alla skärmar",
+      "other": "Andra skärmar",
+      "selected": "Vald: {name}",
+      "count": "{count} skärmar",
+      "clear": "Rensa filter",
+      "emptyTitle": "Inga matchande skärmar",
+      "emptyBody": "Prova ett produktnamn eller en modell, eller rensa dina filter för att se alla skärmar.",
+      "pagination": "Skärmresultat",
+      "previous": "Föregående resultat",
+      "next": "Nästa resultat",
+      "page": "{current} av {total}",
+      "unavailableTitle": "Marketplace är inte tillgänglig",
+      "unavailableBody": "Vi kunde inte läsa in Marketplace-katalogen. Installerade och medföljande skärmar är fortfarande tillgängliga. Din skärm kan dyka upp när du försöker igen.",
+      "retry": "Försök igen med Marketplace"
     },
     "tabOverview": "Översikt",
     "tabSettings": "Inställningar",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "Kunde inte söka efter uppdateringar: {error}",
     "updateNow": "Uppdatera nu",
     "oneClickHint": "Vill du ha en ett-klicks ”Uppdatera nu”-knapp här? Ange <profile></profile> i din <envFile></envFile> och kör sedan <command></command>.",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "Uppdateringstjänsten körs inte, så det finns ingen uppdatering med ett klick. Logga in via SSH och kör <command></command> för att starta den igen.",
     "dialogTitle": "Uppdatera FiestaBoard?",
     "dialogDescription": "Detta hämtar <version></version> och startar om FiestaBoard. Board-displayen pausar i cirka 30 sekunder och denna sida laddas om automatiskt.",
     "intervalSelectAriaLabel": "Frekvens för uppdateringssökning",
     "intervalCardDescription": "Hur ofta FiestaBoard ska leta efter en ny version i bakgrunden. Du ser en banner här när en hittas.",
-    "lastChecked": "Senast kontrollerad: {time}"
+    "lastChecked": "Senast kontrollerad: {time}",
+    "intervalLabels": {
+      "daily": "Varje dag",
+      "weekly": "Varje vecka",
+      "monthly": "Varje månad",
+      "manual": "Endast manuellt"
+    },
+    "intervalDescriptions": {
+      "daily": "Sök efter nya versioner en gång om dagen. Bäst om du vill ha uppdateringar så fort de släpps.",
+      "weekly": "Sök en gång i veckan. En bra balans mellan att hålla sig uppdaterad och att slippa tjat.",
+      "monthly": "Sök en gång i månaden. Det tystaste alternativet som ändå meddelar dig då och då.",
+      "manual": "Inga kontroller i bakgrunden. Använd uppdateringsknappen på den här sidan för att söka vid behov."
+    },
+    "lastCheckedNever": "Aldrig"
   },
   "transitionSettings": {
     "unavailablePluginNote": "Det här övergångspluginet är inte tillgängligt just nu. Välj ett annat alternativ för att ändra övergången.",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "Omdirigerar…",
     "redirectingDescription": "Ett ögonblick…",
     "pageTitle": "Logga in",
-    "forgotPassword": "Glömt lösenordet? <link>Återställ det med en kod från hubben</link>."
+    "forgotPassword": "Glömt lösenordet? <link>Återställ det med en kod från hubben</link>.",
+    "statusCheckFailed": "Det gick inte att kontrollera inloggningsstatus"
   },
   "picks": {
     "title": "Personalens val",
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "Tavlans IP-adress",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "Ange adressen själv, eller hitta tavlan i ditt nätverk."
             },
             "port": {
               "title": "Port"
             },
             "local_api_key": {
               "title": "Lokal API-nyckel",
-              "placeholder": "Din lokala API-nyckel"
+              "placeholder": "Din lokala API-nyckel",
+              "description": "Ingen nyckel än? Använd Hämta API-nyckel från tavlan med aktiveringstoken från vestaboard.com/local-api."
             },
             "enabled": {
               "title": "Aktiverad"
+            },
+            "row": {
+              "title": "Rad"
+            },
+            "col": {
+              "title": "Kolumn"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "Testa anslutning"
         },
         "discover": {
-          "label": "Skanna nätverket efter tavlor"
+          "label": "Skanna nätverket efter tavlor",
+          "description": "Hitta Vestaboards med Lokalt API i det här nätverket.",
+          "input": {
+            "timeout": {
+              "title": "Söktid (sekunder)"
+            }
+          }
         },
         "test_tile": {
-          "label": "Testa"
+          "label": "Testa",
+          "description": "Kontrollera att den här Notens adress och nyckel når dess Lokala API."
         },
         "identify": {
-          "label": "Identifiera"
+          "label": "Identifiera",
+          "description": "Låt varje ruta i Note-matrisen blinka med sin position."
         },
         "detect_geometry": {
-          "label": "Identifiera automatiskt från tavlan"
+          "label": "Identifiera automatiskt från tavlan",
+          "description": "Läs tavlans aktuella layout och ställ in dess typ och storlek efter den."
         },
         "enable_local_api": {
           "label": "Hämta API-nyckel från tavlan",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "Testa anslutning"
         }
       }
     }

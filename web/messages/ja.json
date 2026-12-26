@@ -443,45 +443,45 @@
     "toastCreateFailed": "カルーセルの作成に失敗しました",
     "toastUpdateFailed": "カルーセルの更新に失敗しました",
     "toastDeleteFailed": "カルーセルの削除に失敗しました",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "選択モード",
+    "selectionModeDescription": "このカルーセルからアクティブなページを選ぶ方法",
     "modeTimeLabel": "時間で切り替え",
     "modeVariableLabel": "変数 / 式",
     "modeRandomLabel": "ランダム選択",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "これらのページは、以下のルールで選択できます。",
     "randomMembershipHint": "ページはランダムな順序で表示されます。ここでの順序は関係ありません。",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "デフォルト",
+    "variableDefaultDescription": "どのルールにも一致しないときに表示されます。",
+    "variableDefaultPlaceholder": "代わりに表示するページを選択",
+    "variableDefaultRequired": "保存する前にデフォルトのページを選択してください。",
+    "variableRulesLabel": "ルール",
+    "variableRulesDescription": "ルールは、値が変わるたびに上から順にチェックされます。最初に true になったルールがページを選びます。どれにも一致しない場合はデフォルトのページが表示されます。",
+    "variableNoRules": "ルールはまだありません。ルールを追加するまで、常にデフォルトのページが表示されます。",
+    "variableAddRule": "ルールを追加",
+    "variableRemoveRule": "ルールを削除",
+    "variableExpressionPlaceholder": "例: weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "式が true のときにこのページを表示",
+    "variableRulesIncomplete": "各ルールには式と表示先のページが必要です。",
+    "variableRuleEdit": "ルール {index} を編集",
+    "variableRuleSave": "保存",
+    "variableRuleCancel": "編集をキャンセル",
+    "variableExpressionEmpty": "（空の式）",
+    "variableExpressionAriaLabel": "ルール {index} の式",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "未保存の変更を破棄しますか？",
     "variableSaveOrCancelRule": "このコレクションを保存する前に、ルールの編集を保存またはキャンセルしてください。",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "このルールには未保存の変更があります。切り替えると変更は失われます。",
+    "variableDiscardConfirm": "破棄",
+    "variablePollLabel": "再チェック間隔",
+    "variablePollDescription": "ルールを再評価する間隔です。",
+    "variableRuleEditingLabel": "ルール {index} を編集中",
+    "variableRuleUnknownVars": "不明な変数: {vars} — 入力ミスか、まだ登録されていない可能性があります",
+    "variableRuleSyntaxHelp": "式の構文ヘルプを表示",
+    "variableRuleHelpOperatorsTitle": "演算子",
+    "variableRuleHelpFunctionsTitle": "よく使う関数",
+    "variableRuleHelpExamplesTitle": "例（クリックで挿入）",
+    "variableRuleApplyFix": "修正",
+    "variableModeBetaNote": "変数モードはベータ版です。式の構文、利用できる変数、エディターの動作は今後変更される可能性があります。",
     "libraryCount": "{count, plural, one {# 件のカルーセル} other {# 件のカルーセル}}",
     "removePage": "{name}を取り除く",
     "sortLifted": "{name} を持ち上げました · {total} 件中 {position} 番目 · ↑ ↓ で移動、Space で配置、Esc でキャンセル",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "今日: {time}",
       "locationRequired": "日の出/日の入りスケジュールを使うには、設定で位置情報を指定してください",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "繰り返し",
+      "recurrenceWeekly": "毎週",
+      "recurrenceWeeklyDescription": "選択した曜日に繰り返します",
+      "recurrenceAnnual": "毎年の日付",
+      "recurrenceAnnualDescription": "毎年、特定の日付に繰り返します",
+      "recurrenceOneOff": "特定の日付",
+      "recurrenceOneOffDescription": "繰り返さない 1 回限りの日付",
+      "annualDateLabel": "日付（月 / 日）",
+      "annualEndDateLabel": "終了日（月 / 日）",
+      "oneOffDateLabel": "日付",
+      "oneOffEndDateLabel": "終了日",
+      "useDateRange": "期間を指定する",
+      "dateOverrideHint": "この期間中は、有効な週間スケジュールよりも優先されます。",
+      "validationAnnualDateRequired": "月と日を選択してください",
+      "validationOneOffDateRequired": "日付を選択してください",
+      "validationEndDateBeforeStart": "終了日は開始日以降にしてください",
       "collectionSizeWarning": "このコレクションの{total}ページ中{count}ページがこのボードのサイズに合わないため、スキップされます。",
       "incompatiblePageWarning": "このページはこのボードのサイズに合わないため、正しく表示されない可能性があります。",
       "monthAriaLabel": "月",
@@ -661,7 +661,7 @@
     "gapDefaultTooltip": "スケジュールの空き時間に表示するデフォルトページ",
     "noDefault": "デフォルトなし",
     "collectionSuffix": "(カルーセル)",
-    "boardFallback": "Board {id}",
+    "boardFallback": "ボード {id}",
     "conflictsCountTooltip": "{count, plural, one {# 件のスケジュール競合} other {# 件のスケジュール競合}}",
     "gapsCountTooltip": "{count, plural, one {# 件のスケジュール空き} other {# 件のスケジュール空き}}",
     "scheduleConflictsLabel": "スケジュール競合",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "{pageName} のスケジュールを編集",
     "deleteScheduleAriaLabel": "{pageName} のスケジュールを削除",
     "openLabel": "開く",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
-    "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceEventTitle": "サイレンス",
+    "silenceScheduleListTitle": "サイレンススケジュール",
+    "silenceEventAriaLabel": "サイレンススケジュール、{range}、設定を開きます",
+    "silenceModeIndicatorSubtitle": "表示灯: {text}",
+    "silenceModeFreezeSubtitle": "ボードを固定",
+    "silenceModePageSubtitle": "ページ: {name}",
     "dayLabels": {
       "allDays": "毎日",
       "monFri": "月-金",
@@ -1062,14 +1062,27 @@
       "creating": "作成中...",
       "createAction": "デモページを作成",
       "recreateAction": "デモページを再作成",
-      "requirementsWarning": "デモページを作成する前に、下の必須設定を構成してください。"
+      "requirementsWarning": "デモページを作成する前に、下の必須設定を構成してください。",
+      "toastCreated": "{name} のデモページを作成しました",
+      "toastRecreated": "{name} のデモページを再作成しました",
+      "toastFailed": "デモページの作成に失敗しました: {error}"
     },
     "catalogCount": "{count} 件の連携",
     "previousResults": "前の結果",
     "nextResults": "次の結果",
     "resultsPage": "{current} / {total} ページ",
     "allCategories": "すべてのカテゴリ",
-    "categoryFilter": "連携カテゴリ"
+    "categoryFilter": "連携カテゴリ",
+    "toastInstanceCreated": "{name} のインスタンス「{label}」を作成しました",
+    "toastCreateInstanceFailed": "インスタンスの作成に失敗しました: {error}",
+    "toastInstanceDeleted": "インスタンス「{label}」を削除しました",
+    "toastDeleteInstanceFailed": "インスタンスの削除に失敗しました: {error}",
+    "instanceLabelPlaceholder": "例: sf, prod, api-2",
+    "uninstallAction": "アンインストール",
+    "uninstalling": "アンインストール中…",
+    "enableAction": "有効にする",
+    "disableAction": "無効にする",
+    "creating": "作成中…"
   },
   "settings": {
     "title": "設定",
@@ -1158,7 +1171,15 @@
       "addModel": "モデルを追加",
       "refreshModels": "モデルを更新",
       "promptDestination": "プロンプトの送信先: {destination}",
-      "savedToast": "AI プロバイダーの設定を保存しました。"
+      "savedToast": "AI プロバイダーの設定を保存しました。",
+      "testFailed": "テストに失敗しました",
+      "unnamedProvider": "名前のないプロバイダー",
+      "showApiKey": "API キーを表示",
+      "hideApiKey": "API キーを隠す",
+      "makeDefaultNeedsModel": "先にモデルを 1 つ以上追加してください",
+      "makeDefaultTitle": "このプロバイダーをデフォルトにする",
+      "presetGroupCloud": "クラウド",
+      "presetGroupLocal": "ローカル"
     },
     "backup": {
       "cardTitle": "バックアップと復元",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "最初のディスプレイを選択してください。後から「ディスプレイ」で追加できます。",
       "setUpTv": "テレビでは、FiestaBoardのテレビアプリまたは任意のウェブブラウザーでボードを全画面表示できます。",
       "setUpOutput": "ハブはネットワーク経由でディスプレイに更新を送信します。",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "任意: ページで使うライブデータを選択します。後で行うこともできます。",
       "review": "以下の内容が保存されます。後から「設定」と「ディスプレイ」で変更できます。"
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "ハートのフラップ",
       "connectionTestFailed": "接続テストに失敗しました",
       "connectedSaved": "接続しました！ボードを保存しました。",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "テストの前にボードの種類と外観を選択してください。接続テストを実行するとこれらの設定が保存されます。後で変更した場合は、続行する前にもう一度テストしてください。"
     },
     "easyPlugins": {
       "description": "以下の機能は外部 API キーなしですぐに使えます。使いたい機能を有効にしましょう！",
@@ -1346,44 +1367,44 @@
       "previewLabel": "プレビュー:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "日付と時刻",
+          "description": "現在の日付と時刻をボードに表示します。"
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "カウントダウン",
+          "description": "「連携」で日付を選ぶと、そのイベントまでカウントダウンします。"
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "天気",
+          "description": "「連携」で現在地と必要な認証情報を設定すると、地域の天気を追加できます。"
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "株価",
+          "description": "リアルタイムの株価と変動率。"
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "スポーツのスコア",
+          "description": "NFL、サッカー、NHL などの最新の試合結果。"
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "おやじギャグ",
+          "description": "ランダムなおやじギャグ。API キーは不要です。"
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "ゲスト WiFi",
+          "description": "「連携」で設定すると、ゲストネットワークの名前とパスワードを表示します。"
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Star Trek の名言",
+          "description": "惑星連邦の名言。API キーは不要です。"
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "波情報",
+          "description": "地元のサーフポイントの波の高さとうねりの周期。"
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "宇宙船の打ち上げ",
+          "description": "今後の打ち上げのカウントダウンと状況を追跡します。"
         },
         "calendar_sub": {
           "name": "カレンダー",
@@ -1402,11 +1423,11 @@
           "description": "後から連携を探す"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "連携は、ページに配置できるライブ情報を提供します。まずは「日付と時刻」から始めるか、以下からさらに選択してください。連携を選択しても、まだページには追加されません。",
+      "configureLaterHint": "すべて任意です。設定の仕上げや追加は、後で「連携」から行えます。",
+      "readyBadge": "すぐに使えます",
+      "configureBadge": "セットアップ後に設定",
+      "toggleLabel": "{name} を選択",
       "selectedCount": "{count}件選択済み"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "スタートレックの名言",
       "guestWifiName": "ゲストWiFi",
       "displayReady": "{name}（{output}）を設定しました",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "最初のページを作成する準備ができました",
+      "reviewDescription": "ディスプレイの設定は保存されました。任意の連携は、下の「完了」で保存してください。",
+      "reviewSummary": "セットアップ内容",
+      "pluginSelected": "{name} を選択しました — 完了時に保存されます",
+      "noIntegrationsSelected": "連携が選択されていません。独自のテキストでページを作成し、ライブデータは後で追加できます。",
+      "optionalTestDescription": "任意: ウェルカムメッセージを送信してディスプレイを確認します。現在表示中の内容が変わります。",
+      "messageBlocked": "メッセージは送信されませんでした: ディスプレイが一時停止中かサイレントモード中です。今すぐセットアップを完了するか、利用可能になってから再試行してください。",
+      "nextTitle": "次は、自分好みにカスタマイズ",
+      "nextDescription": "メッセージを入れたページを作成するか、連携の情報を追加しましょう。ディスプレイに送信する前に、エディターでプレビューできます。",
       "scheduleHint": "完了するとホームが開きます。スケジュールは空の状態で始まります。準備ができたらページを追加し、表示する時間を設定してください。",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "一部の連携にまだ対応が必要です",
+      "saveRetryHint": "ディスプレイと保存に成功した項目はそのまま残ります。もう一度完了を試して再試行するか、「連携」に進んで残りの設定を完了してください。",
+      "continueToIntegrations": "続行して連携は後で設定する",
+      "saving": "連携の選択を保存しています…",
+      "createFirstPage": "保存して最初のページを作成",
+      "saveGoToDashboard": "保存してダッシュボードへ"
     },
     "progressDisplay": "出力",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "テレビやブラウザにボードを表示",
       "skipTitle": "スキップ — ディスプレイはあとで追加する",
       "skipDescription": "今はページを見て回ってプレビューできます。ディスプレイはいつでも「ディスプレイ」から追加できます。",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "ディスプレイとページ",
+      "introDescription": "ページとは、テキスト、色、ライブ情報を配置したレイアウトです。以下でディスプレイを選択すると、そのプラグインが接続手順を案内します。",
+      "displayHint": "テレビやブラウザを使う場合は FiestaPanel を選択してください。今は見て回り、後でディスプレイを追加することもできます。",
+      "empty": "現在利用できるディスプレイの種類はありません。後で「ディスプレイ」からもう一度お試しください。",
+      "customPlugin": "ディスプレイプラグインの URL をお持ちですか？"
     },
     "outputSetup": {
       "installing": "{name} をインストールしています…",
       "installFailed": "{name} をインストールできませんでした",
       "offline": "FiestaBoard は {name} をダウンロードできませんでした。このデバイスのインターネット接続を確認して、もう一度お試しください。",
       "retry": "再試行",
-      "created": "{board} is saved.",
+      "created": "{board} を保存しました。",
       "createFailed": "ボードを保存できませんでした",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "接続確認済み",
+      "unverified": "接続未確認",
+      "savedUnverified": "接続はまだ確認されていません。「ディスプレイ」からテストできます。",
+      "verifiedHelp": "この接続設定はプラグインのテストに合格しました。ディスプレイを保存して続行してください。",
+      "testHelp": "保存する前に、上のプラグインの接続テストを使用してください。今すぐ保存して後で接続することもできます。",
+      "noTestHelp": "このプラグインには接続テストがありません。ディスプレイを保存してから、デバイスで出力を確認してください。",
+      "rows": "行",
+      "columns": "列",
+      "notesTall": "Note 縦数",
+      "notesWide": "Note 横数",
+      "sizeHelp": "ディスプレイの文字グリッドを設定するか、プラグインのサイズ検出を使用してください。Note アレイの場合は、各方向の Note の数を入力します。",
+      "sizeRange": "{min}〜{max} の整数",
       "community": "コミュニティ製の出力",
       "communityHint": "コミュニティが開発しています。問題はその連携ページで報告してください。",
       "tc001Untested": "コミュニティ製 · TC001は実機未検証です。問題はその連携ページで報告してください。",
@@ -1496,7 +1517,7 @@
       "created": "{name} の準備ができました",
       "openOnTv": "テレビのブラウザでこのアドレスを開いてください：",
       "failed": "テレビのボードを作成できませんでした",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "ディスプレイが新しいタブで開きます。テレビでは、同じネットワーク上で同じアドレスを開き、ブラウザを開いたままにしてください。アドレスに localhost が含まれる場合は、localhost をこの FiestaBoard サーバーのネットワークアドレスに置き換えてください。",
       "autoSize": "{inches}インチのテレビ · ボードサイズ自動調整",
       "autoSizeHint": "ハブがテレビのサイズに合わせてボードを調整します。後から「ディスプレイ」で変更できます。",
       "howConnects": "テレビの接続方法",
@@ -1506,7 +1527,7 @@
       "browserHint": "設定後、テレビでこのディスプレイの表示用アドレスを開き、一度ログインしてください。",
       "waiting": "テレビを待機中 · 設定を完了して後から接続することもできます。"
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "あなたの情報を、物理ディスプレイやブラウザ付きの画面に表示するページにしましょう。",
     "continue": "続ける",
     "intro": {
       "defaultName": "マイFiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Note アレイ",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "送信を一時停止",
+      "resumeToggle": "送信を再開",
+      "badge": "一時停止中",
+      "tooltip": "一時停止中、FiestaBoard はこのボードに何も送信しません。再開するまで、スケジュールされたページ、手動送信、プラグインのトリガー、MQTT コマンドはすべてブロックされます。"
     },
     "autoRestore": {
       "toggle": "自動的に復元",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "そのリポジトリからインストールできませんでした"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "ディスプレイを検索",
+      "searchPlaceholder": "製品、メーカー、モデルで検索",
+      "category": "ディスプレイのカテゴリー",
+      "all": "すべてのディスプレイ",
+      "other": "その他のディスプレイ",
+      "selected": "選択中: {name}",
+      "count": "{count} 件のディスプレイ",
+      "clear": "フィルターをクリア",
+      "emptyTitle": "一致するディスプレイはありません",
+      "emptyBody": "製品名やモデル名で検索するか、フィルターをクリアしてすべてのディスプレイを表示してください。",
+      "pagination": "ディスプレイの検索結果",
+      "previous": "前の結果",
+      "next": "次の結果",
+      "page": "{current} / {total}",
+      "unavailableTitle": "マーケットプレイスを利用できません",
+      "unavailableBody": "マーケットプレイスのカタログを読み込めませんでした。インストール済みのディスプレイと同梱のディスプレイは引き続き利用できます。再試行すると、お使いのディスプレイが表示される場合があります。",
+      "retry": "マーケットプレイスを再試行"
     },
     "tabOverview": "概要",
     "tabSettings": "設定",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "アップデートを確認できませんでした: {error}",
     "updateNow": "今すぐ更新",
     "oneClickHint": "ここにワンクリックの「今すぐ更新」ボタンが欲しいですか? <envFile></envFile> に <profile></profile> を設定して、<command></command> を実行してください。",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "アップデーターサービスが実行されていないため、ワンクリック更新は利用できません。SSH で接続し、<command></command> を実行して復旧してください。",
     "dialogTitle": "FiestaBoard を更新しますか?",
     "dialogDescription": "<version></version> をプルして FiestaBoard を再起動します。ボード表示は約 30 秒停止し、このページは自動的に再読み込みされます。",
     "intervalSelectAriaLabel": "アップデート確認の頻度",
     "intervalCardDescription": "FiestaBoard がバックグラウンドで新しいリリースを確認する頻度です。見つかるとここにバナーが表示されます。",
-    "lastChecked": "最終確認: {time}"
+    "lastChecked": "最終確認: {time}",
+    "intervalLabels": {
+      "daily": "毎日",
+      "weekly": "毎週",
+      "monthly": "毎月",
+      "manual": "手動のみ"
+    },
+    "intervalDescriptions": {
+      "daily": "1 日 1 回、新しいリリースを確認します。リリース直後に更新したい場合に最適です。",
+      "weekly": "週 1 回確認します。通知が多すぎず、最新の状態も保てるバランスの良い設定です。",
+      "monthly": "月 1 回確認します。定期的に通知を受け取りつつ、最も控えめな設定です。",
+      "manual": "バックグラウンドでは確認しません。必要なときにこのページの更新ボタンで確認してください。"
+    },
+    "lastCheckedNever": "未確認"
   },
   "transitionSettings": {
     "unavailablePluginNote": "このトランジションプラグインは現在利用できません。変更するには別のオプションを選択してください。",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "リダイレクト中…",
     "redirectingDescription": "少々お待ちください…",
     "pageTitle": "サインイン",
-    "forgotPassword": "パスワードをお忘れですか？<link>ハブで発行するコードでリセット</link>できます。"
+    "forgotPassword": "パスワードをお忘れですか？<link>ハブで発行するコードでリセット</link>できます。",
+    "statusCheckFailed": "サインイン状態を確認できませんでした"
   },
   "picks": {
     "title": "スタッフのおすすめ",
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "ボードの IP アドレス",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "アドレスを直接入力するか、ネットワーク上のボードを検索してください。"
             },
             "port": {
               "title": "ポート"
             },
             "local_api_key": {
               "title": "ローカル API キー",
-              "placeholder": "ローカル API キー"
+              "placeholder": "ローカル API キー",
+              "description": "キーがまだない場合は、vestaboard.com/local-api で取得した有効化トークンを使って「ボードから API キーを取得」を実行してください。"
             },
             "enabled": {
               "title": "有効"
+            },
+            "row": {
+              "title": "行"
+            },
+            "col": {
+              "title": "列"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "接続テスト"
         },
         "discover": {
-          "label": "ネットワークでボードをスキャン"
+          "label": "ネットワークでボードをスキャン",
+          "description": "このネットワーク上のローカル API 対応 Vestaboard を検索します。",
+          "input": {
+            "timeout": {
+              "title": "スキャン秒数"
+            }
+          }
         },
         "test_tile": {
-          "label": "テスト"
+          "label": "テスト",
+          "description": "この Note のアドレスとキーでローカル API に接続できるか確認します。"
         },
         "identify": {
-          "label": "識別"
+          "label": "識別",
+          "description": "Note アレイの各タイルに、その位置を点滅表示します。"
         },
         "detect_geometry": {
-          "label": "ボードから自動検出"
+          "label": "ボードから自動検出",
+          "description": "ボードの現在のレイアウトを読み取り、種類とサイズを合わせて設定します。"
         },
         "enable_local_api": {
           "label": "ボードから API キーを取得",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "接続テスト"
         }
       }
     }

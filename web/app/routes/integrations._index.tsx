@@ -1385,14 +1385,15 @@ export function InstalledPluginRow({
     setIsCreatingDemo(true);
     try {
       const result = await api.createPluginDemoPage(plugin.id);
-      const verb = result.recreated ? "recreated" : "created";
-      toast.success(`Demo page ${verb} for ${plugin.name}`);
+      toast.success(t(result.recreated ? "demoPage.toastRecreated" : "demoPage.toastCreated", { name: plugin.name }));
       queryClient.invalidateQueries({ queryKey: ["plugin", plugin.id] });
       queryClient.invalidateQueries({ queryKey: ["pages"] });
       queryClient.invalidateQueries({ queryKey: ["pagePreview"] });
       setShowDemoConfirm(false);
     } catch (error) {
-      toast.error(`Failed to create demo page: ${error instanceof Error ? error.message : "Unknown error"}`);
+      toast.error(
+        t("demoPage.toastFailed", { error: error instanceof Error ? error.message : tCommon("unknownError") }),
+      );
     } finally {
       setIsCreatingDemo(false);
     }
@@ -1400,7 +1401,7 @@ export function InstalledPluginRow({
 
   // Confirm a copied template variable
   const handleVarCopied = (templateVar: string) => {
-    toast.success(`Copied ${templateVar}`);
+    toast.success(t("toastCopied", { variable: templateVar }));
   };
 
   const areDemoRequirementsMet = (): boolean => {
@@ -1496,13 +1497,15 @@ export function InstalledPluginRow({
     api
       .createPluginInstance(baseId, instanceLabel.trim())
       .then(() => {
-        toast.success(`Instance "${instanceLabel}" created for ${plugin.name}`);
+        toast.success(t("toastInstanceCreated", { label: instanceLabel, name: plugin.name }));
         queryClient.invalidateQueries({ queryKey: ["plugins"] });
         setShowAddInstance(false);
         setInstanceLabel("");
       })
       .catch((err) => {
-        toast.error(`Failed to create instance: ${err instanceof Error ? err.message : "Unknown error"}`);
+        toast.error(
+          t("toastCreateInstanceFailed", { error: err instanceof Error ? err.message : tCommon("unknownError") }),
+        );
       })
       .finally(() => {
         setIsCreatingInstance(false);
@@ -1514,11 +1517,13 @@ export function InstalledPluginRow({
     const label = plugin.instance_label ?? "";
     try {
       await api.deletePluginInstance(baseId, label);
-      toast.success(`Instance "${label}" deleted`);
+      toast.success(t("toastInstanceDeleted", { label }));
       queryClient.invalidateQueries({ queryKey: ["plugins"] });
       if (fullPage) router.push("/integrations?tab=installed");
     } catch (err) {
-      toast.error(`Failed to delete instance: ${err instanceof Error ? err.message : "Unknown error"}`);
+      toast.error(
+        t("toastDeleteInstanceFailed", { error: err instanceof Error ? err.message : tCommon("unknownError") }),
+      );
     } finally {
       setShowDeleteConfirm(false);
     }
@@ -1576,7 +1581,7 @@ export function InstalledPluginRow({
           ) : (
             <RefreshCw className="h-3.5 w-3.5 mr-2" />
           )}
-          {isUpdating ? "Updating..." : "Update"}
+          {isUpdating ? t("updating") : tCommon("update")}
         </DropdownMenuItem>
       )}
       {(isInstance || (canUninstall && onUninstall)) && (
@@ -1588,7 +1593,7 @@ export function InstalledPluginRow({
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-3.5 w-3.5 mr-2" />
-            {isInstance ? tCommon("delete") : isUninstalling ? "Uninstalling..." : "Delete"}
+            {isInstance || !isUninstalling ? tCommon("delete") : t("uninstalling")}
           </DropdownMenuItem>
         </>
       )}
@@ -1851,7 +1856,7 @@ export function InstalledPluginRow({
                 disabled={isUninstalling}
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1" />
-                {isUninstalling ? "Uninstalling..." : "Uninstall"}
+                {isUninstalling ? t("uninstalling") : t("uninstallAction")}
               </Button>
             )}
             <Button variant="outline" disabled={isSaving} onClick={() => setIsConfigOpen(false)}>
@@ -2004,7 +2009,7 @@ export function InstalledPluginRow({
                       ) : (
                         <CheckCircle className="h-3.5 w-3.5 mr-2" />
                       )}
-                      {plugin.enabled ? "Disable" : "Enable"}
+                      {plugin.enabled ? t("disableAction") : t("enableAction")}
                     </DropdownMenuItem>
                   )}
                   {pluginActions}
@@ -2024,7 +2029,7 @@ export function InstalledPluginRow({
                 </Label>
                 <Input
                   id={`instance-label-${plugin.id}`}
-                  placeholder="e.g. sf, prod, api-2"
+                  placeholder={t("instanceLabelPlaceholder")}
                   value={instanceLabel}
                   onChange={(e) => setInstanceLabel(e.target.value)}
                   className="h-8 text-sm"
@@ -2045,7 +2050,7 @@ export function InstalledPluginRow({
                   disabled={!instanceLabel.trim() || isCreatingInstance}
                   onClick={handleCreateInstance}
                 >
-                  {isCreatingInstance ? "Creating..." : "Create"}
+                  {isCreatingInstance ? t("creating") : tCommon("create")}
                 </Button>
                 <Button
                   size="sm"
