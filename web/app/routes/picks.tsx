@@ -31,6 +31,7 @@ import { useViewTransition } from "@/hooks/use-view-transition";
 import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import { api, type DeviceType, type StaffPick } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/document-title";
 
 // ---------------------------------------------------------------------------
 // Pick card
@@ -234,6 +235,9 @@ function PicksGrid({ deviceType }: { deviceType: DeviceType }) {
 
 export default function PicksPage() {
   const t = useTranslations("picks");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: t("title") }));
   const { data: boardSettings } = useBoardSettings();
   const configuredDevices = boardSettings?.devices ?? ["flagship"];
   const hasMultipleDevices = configuredDevices.length > 1;

@@ -255,3 +255,9 @@ it("repairs a supported weekly conflict and undoes with the returned revision on
     expect(writes[1]).toMatchObject({ board_id: "board-2", start_time: "12:00", expected_revision: "after" }),
   );
 });
+
+it("names itself in the tab (2.4.2)", async () => {
+  settings();
+  renderPage();
+  await waitFor(() => expect(document.title).toBe("Schedule · FiestaBoard"));
+});

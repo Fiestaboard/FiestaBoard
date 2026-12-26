@@ -70,6 +70,7 @@ import {
   type ScheduleUpdate,
   type SilenceMode,
 } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/document-title";
 import { extractTimeFromDate, getDayNameFromDate, type ResolvedSilenceSchedule } from "@/lib/schedule-calendar";
 import { orderScheduleDays } from "@/lib/schedule-overlap";
 import { scheduleTimezone } from "@/lib/schedule-timezone";
@@ -145,6 +146,9 @@ const NO_DEFAULT_PAGE = "__none__";
 
 export default function SchedulePage() {
   const t = useTranslations("schedule");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: t("title") }));
   const tCommon = useTranslations("common");
   const tAgenda = useTranslations("schedule.agenda");
   const tDays = useTranslations("daySelector");

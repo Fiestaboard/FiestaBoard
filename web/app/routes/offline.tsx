@@ -8,6 +8,7 @@ import { useOnline } from "@/hooks/use-online";
 import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { apiUrl } from "@/lib/base-path";
+import { useDocumentTitle } from "@/lib/document-title";
 
 /**
  * `/offline` (WEB-16 split): "You're offline" when this device has no
@@ -33,6 +34,9 @@ export default function OfflinePage() {
   });
 
   const reachable = online && health.isSuccess;
+  const tMeta = useTranslations("metadata");
+  // The tab says which of the two it is (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: online ? t("cantReachHub") : t("youreOffline") }));
   useEffect(() => {
     if (reachable) router.replace("/");
   }, [reachable, router]);
