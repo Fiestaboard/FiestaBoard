@@ -174,3 +174,72 @@ def test_env_error_in_a_loader_never_quarantines_a_healthy_settings_file(tmp_pat
         SettingsService(str(path))
     assert path.read_bytes() == before
     assert _corrupt_files(path) == []
+
+
+def test_future_schema_pages_are_refused_not_quarantined(tmp_path):
+    # FABLE-2733 S1: a newer build's file may have a different shape; it must
+    # keep raising SchemaTooNewError (read-only latch), never be moved aside.
+    from src.storage.json_store import SchemaTooNewError
+
+    path = tmp_path / "pages.json"
+    path.write_text(json.dumps({"schema_version": 999, "pages": {"a": {"name": "future shape"}}}))
+    before = path.read_bytes()
+    with pytest.raises(SchemaTooNewError):
+        PageStorage(str(path))
+    assert path.read_bytes() == before
+    assert _corrupt_files(path) == []
+
+
+def _unreadable(path: Path):
+    import builtins
+
+    real_open = builtins.open
+
+    def fake_open(file, *args, **kwargs):
+        if Path(file) == path:
+            raise PermissionError(13, "Permission denied", str(file))
+        return real_open(file, *args, **kwargs)
+
+    return fake_open
+
+
+def test_unreadable_pages_file_is_left_alone(tmp_path, monkeypatch):
+    path = tmp_path / "pages.json"
+    path.write_text('"garbage"')
+    monkeypatch.setattr("builtins.open", _unreadable(path))
+    PageStorage(str(path))
+    monkeypatch.undo()
+    assert path.read_text() == '"garbage"'
+    assert _corrupt_files(path) == []
+
+
+def test_unreadable_config_file_is_left_alone(tmp_path, fresh_config_manager, monkeypatch):
+    path = tmp_path / "config.json"
+    path.write_text("[1, 2, 3]")
+    real_open = Path.open
+
+    def fake_open(self, *args, **kwargs):
+        if self == path:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", fake_open)
+    with pytest.raises(PermissionError):
+        ConfigManager(config_path=str(path))
+    monkeypatch.undo()
+    assert path.read_text() == "[1, 2, 3]"
+    assert _corrupt_files(path) == []
+
+
+def test_unreadable_settings_file_is_not_quarantined(tmp_path, monkeypatch):
+    from src.settings.service import SettingsService
+
+    path = tmp_path / "settings.json"
+    path.write_text('"not-an-object"')
+    monkeypatch.setattr("builtins.open", _unreadable(path))
+    try:
+        SettingsService(str(path))
+    except OSError:
+        pass
+    monkeypatch.undo()
+    assert _corrupt_files(path) == []

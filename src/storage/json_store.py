@@ -179,6 +179,9 @@ class JsonStore:
                 data = self._quarantine(f"invalid JSON: {exc}")
             else:
                 if self._recover_corrupt is not None and not self._recover_corrupt(data):
+                    # A newer build's file may legitimately have another
+                    # shape: refuse it (read-only latch) before judging it.
+                    self._reject_future_schema(data)
                     data = self._quarantine("unexpected document shape")
             if data is None:
                 self._data = None
