@@ -122,7 +122,10 @@ export function mapOutputConfigErrors(
     const text =
       needsLimit === undefined || (needsLimit && typeof error.limit !== "number")
         ? word("invalid")
-        : word(error.keyword === "format" ? "pattern" : error.keyword, needsLimit ? { limit: error.limit! } : undefined);
+        : word(
+            error.keyword === "format" ? "pattern" : error.keyword,
+            needsLimit ? { limit: error.limit! } : undefined,
+          );
     const key = error.field.split(".")[0];
     if (key && key in properties) {
       const list = (fields[key] ??= []);

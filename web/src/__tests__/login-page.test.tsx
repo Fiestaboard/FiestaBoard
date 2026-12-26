@@ -310,9 +310,7 @@ describe("LoginPage sign-in form (07e Sign in `326:40175` / `326:34407`)", () =>
   // A12: the lockout reads in the reader's language, not the server's English detail.
   it("explains a sign-in lockout in its own words", async () => {
     server.use(
-      http.post("/api/auth/login", () =>
-        HttpResponse.json({ detail: "SERVER ENGLISH: locked out" }, { status: 429 }),
-      ),
+      http.post("/api/auth/login", () => HttpResponse.json({ detail: "SERVER ENGLISH: locked out" }, { status: 429 })),
     );
     render(<LoginPage />);
     const user = userEvent.setup();

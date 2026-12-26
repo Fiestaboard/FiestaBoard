@@ -520,11 +520,7 @@ function OutputBoardForm({
           <XCircle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>{t("createFailed")}</AlertTitle>
           <AlertDescription>
-            {refused
-              ? refused.general.length > 0
-                ? refused.general.join(" ")
-                : t("fixFields")
-              : create.error.message}
+            {refused ? (refused.general.length > 0 ? refused.general.join(" ") : t("fixFields")) : create.error.message}
           </AlertDescription>
         </Alert>
       )}
