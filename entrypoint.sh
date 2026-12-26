@@ -51,9 +51,14 @@ fi
 #                                set, emits `Content-Security-Policy:
 #                                frame-ancestors <value>`.  Example values:
 #                                "'self'", "'self' https://my.host", "*".
+#                                When unset, it follows X-Frame-Options:
+#                                SAMEORIGIN -> 'self', DENY -> 'none',
+#                                anything else (or OFF) -> no CSP header.
 #
-# Defaults preserve the previous hard-coded `X-Frame-Options: SAMEORIGIN`
-# for any deployment that doesn't set the new vars.  When the host has
+# Defaults keep the historical `X-Frame-Options: SAMEORIGIN` and add the
+# equivalent `frame-ancestors 'self'`. Home Assistant Ingress is unaffected:
+# HA's frontend frames the ingress URL on its own origin, which 'self'
+# allows.  When the host has
 # /etc/nginx bind-mounted read-only (e.g. some dev compose setups), we
 # skip silently and fall back to whatever the mounted config provides.
 configure_frame_headers() {
@@ -69,15 +74,27 @@ configure_frame_headers() {
         return 0
     fi
 
-    XFO="${FIESTABOARD_X_FRAME_OPTIONS-SAMEORIGIN}"
+    # Header values are case-insensitive, so normalise: "SameOrigin" and
+    # "off" must behave exactly like SAMEORIGIN and OFF.
+    XFO="$(printf '%s' "${FIESTABOARD_X_FRAME_OPTIONS-SAMEORIGIN}" | tr '[:lower:]' '[:upper:]')"
 
     : > "$SNIPPET"
     if [ -n "$XFO" ] && [ "$XFO" != "OFF" ]; then
         printf 'add_header X-Frame-Options "%s" always;\n' "$XFO" >> "$SNIPPET"
     fi
-    if [ -n "${FIESTABOARD_FRAME_ANCESTORS:-}" ]; then
+    # Modern browsers prefer CSP frame-ancestors over X-Frame-Options, so
+    # mirror the two standard X-Frame-Options values when no explicit
+    # value is set. Any other X-Frame-Options value (or OFF) adds nothing.
+    ANCESTORS="${FIESTABOARD_FRAME_ANCESTORS:-}"
+    if [ -z "$ANCESTORS" ]; then
+        case "$XFO" in
+            SAMEORIGIN) ANCESTORS="'self'" ;;
+            DENY) ANCESTORS="'none'" ;;
+        esac
+    fi
+    if [ -n "$ANCESTORS" ]; then
         printf 'add_header Content-Security-Policy "frame-ancestors %s" always;\n' \
-            "$FIESTABOARD_FRAME_ANCESTORS" >> "$SNIPPET"
+            "$ANCESTORS" >> "$SNIPPET"
     fi
 }
 
