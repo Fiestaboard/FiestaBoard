@@ -30,7 +30,7 @@ BackdropStyle = Literal["wall", "dark", "none"]
 RenderStyle = Literal["split_flap", "led_matrix"]
 MatrixSizing = Literal["fill_tv", "fit_panel", "true_size"]
 MatrixLayout = Literal["legacy", "screen"]
-MatrixFont = Literal["5x7", "3x5"]
+MatrixFont = Literal["3x5", "5x7"]
 
 
 def _generate_panel_id() -> str:

@@ -1,0 +1,23 @@
+# Development dependency ranges: the input to requirements-dev.txt, the hashed
+# lock CI and the dev container install next to requirements.txt. After
+# editing this file run scripts/lock_python_deps.sh (see CONTRIBUTING.md).
+
+# Shared transitive packages stay on the versions the image ships.
+-c requirements.txt
+
+# Testing
+pytest>=8.0.0
+pytest-cov>=6.0.0
+pytest-asyncio>=0.24.0
+pytest-xdist>=3.6.0
+# Network fence: pyproject's --allow-hosts blocks non-loopback connections in tests
+pytest-socket>=0.7.0
+coverage>=7.6.0
+
+# Linting
+# Pinned exactly: ruff's formatter output changes between releases (e.g. 0.16.0
+# began reformatting code blocks inside Markdown), so an unpinned range makes
+# `ruff format --check` in CI nondeterministic — a new release can turn CI red
+# on unchanged code. Bump this deliberately and reformat in the same commit.
+ruff==0.17.2
+

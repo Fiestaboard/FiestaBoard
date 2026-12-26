@@ -68,7 +68,9 @@ docker compose -f docker-compose.dev.yml down
 ### Rebuilding After Dependency Changes
 
 ```bash
-# If you update requirements.txt or package.json
+# If you change Python dependencies (requirements.in, then
+# scripts/lock_python_deps.sh, which rewrites the requirements.txt lock)
+# or package.json
 docker compose -f docker-compose.dev.yml up --build
 ```
 

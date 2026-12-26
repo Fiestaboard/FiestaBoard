@@ -1,7 +1,8 @@
 name: 'Setup Python deps'
 description: >-
   Install Python 3.11 with pip caching and the project's runtime + dev
-  dependencies (requirements.txt + requirements-dev.txt). Used by the
+  dependencies from the hashed locks (requirements.txt, which the Docker
+  image installs, plus requirements-dev.txt). Used by the
   test-platform and test-plugins jobs so we have one source of truth
   for the Python environment.
 
@@ -25,7 +26,9 @@ runs:
 
     - name: Install dependencies
       shell: bash
+      # The locks are universal (environment markers cover 3.11 through the
+      # image's 3.15), so CI resolves nothing: it installs exactly the pinned,
+      # hashed set. Regenerate with scripts/lock_python_deps.sh.
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install -r requirements-dev.txt
+        pip install --require-hashes -r requirements.txt -r requirements-dev.txt
