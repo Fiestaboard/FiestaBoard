@@ -141,6 +141,18 @@ describe("Compose says what the board would cut, before Show now", () => {
     expect(showNow()).toBeDisabled();
   });
 
+  it("words the warning in the text tone that passes AA, not the yellow fill colour", async () => {
+    // --warning is a fill/icon/border colour; as xs text on the light paper it
+    // fails 4.5:1 (axe color-contrast, walk S-d). Text tone="warning" is the
+    // kit's readable yellow.
+    asPhone(false);
+    draw();
+    await typeMessage("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+    const warning = await screen.findByText(/Line 1 is wider than this board \(22 tiles\)/);
+    expect(warning).not.toHaveClass("text-warning");
+    expect(warning).toHaveClass("text-hue-yellow");
+  });
+
   it("enables Show now for a line that fits, once its preview is in", async () => {
     draw();
     await typeMessage("HELLO");

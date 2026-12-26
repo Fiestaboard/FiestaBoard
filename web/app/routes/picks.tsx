@@ -118,7 +118,7 @@ function PickCard({ pick, enabledPluginIds }: { pick: StaffPick; enabledPluginId
                     <TooltipTrigger asChild>
                       <Link
                         href="/integrations"
-                        className="inline-flex items-center gap-1 text-xs text-warning hover:underline"
+                        className="inline-flex items-center gap-1 text-xs text-hue-yellow hover:underline"
                       >
                         <CircleAlert className="h-3 w-3" />
                         {plugin.name}

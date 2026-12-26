@@ -695,7 +695,7 @@ export function ComposePageDialog({
             .join(" · ")}
         </Text>
         {isOverLimit && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("tooManyLines", { max: dims.rows })}
           </Text>
         )}
@@ -703,32 +703,32 @@ export function ComposePageDialog({
             fit report names a cut line, its word replaces this one so the
             same cut is not said twice. Shown in the phone sheet too. */}
         {cutLine === undefined && firstWideLine !== -1 && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("lineTooWide", { line: firstWideLine + 1, length: lineWidths[firstWideLine], width: dims.cols })}
           </Text>
         )}
         {!isOverLimit && cutLine !== undefined && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("lineTooLong", { line: cutLine, width: dims.cols })}
           </Text>
         )}
         {!isOverLimit && clippedLine !== undefined && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("lineDoesNotFit", { line: clippedLine })}
           </Text>
         )}
         {unsupportedChars.length > 0 && (
-          <Text size="xs" className="text-warning font-medium" role="status">
+          <Text size="xs" weight="medium" tone="warning" role="status">
             {t("unsupportedChars", { chars: unsupportedChars.join(" ") })}
           </Text>
         )}
         {silence?.holds && holdsLiterally && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("holdLiteralTemplate")}
           </Text>
         )}
         {fitUnchecked && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("fitUnchecked")}
           </Text>
         )}
@@ -738,12 +738,12 @@ export function ComposePageDialog({
           </Text>
         )}
         {targetMissing && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("targetMissing")}
           </Text>
         )}
         {!isEmpty && previewFailed && text === debouncedText && (
-          <Text size="xs" className="text-warning font-medium" role="alert">
+          <Text size="xs" weight="medium" tone="warning" role="alert">
             {t("previewFailed")}
           </Text>
         )}
