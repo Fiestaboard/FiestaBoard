@@ -36,7 +36,7 @@ This project uses a **unified single container** for all environments (productio
 - **Checking status**: Use `docker compose ps` to see container status
 - **Code changes**: Edit code on host machine; Python changes auto-reload via volume mounts. UI changes require a container rebuild.
 - **Installing dependencies**:
-  - For Python: Update `requirements.txt` and rebuild the container
+  - For Python: Update the ranges in `requirements.in`, run `scripts/lock_python_deps.sh` to regenerate the hashed `requirements.txt` lock, and rebuild the container (see CONTRIBUTING.md)
   - For Node.js: Update `web/package.json` and rebuild the container
 
 ### Testing Guidelines

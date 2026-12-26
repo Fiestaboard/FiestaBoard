@@ -75,6 +75,38 @@ docker compose -f docker-compose.dev.yml exec fiestaboard python scripts/run_plu
 
 CI runs on push/PR; make sure the same commands (or their CI equivalents) pass locally.
 
+### 4. Change Python dependencies
+
+Python dependencies live in two layers:
+
+| File | What it holds | Who installs it |
+|------|---------------|-----------------|
+| `requirements.in` | Version ranges for runtime packages | Nobody: it is the lock's input |
+| `requirements-dev.in` | Ranges for test and lint tools | Nobody: it is the lock's input |
+| `requirements.txt` | Every runtime package, pinned and hashed | The Docker image, CI |
+| `requirements-dev.txt` | Every dev package, pinned and hashed, held to `requirements.txt` | CI, the dev container |
+
+The `.txt` files are generated. Never edit them by hand. They are installed with `pip install --require-hashes`, so a build installs only what the lock lists. The locks are universal: one resolution whose environment markers cover every Python from 3.11 (CI) to 3.15 (the image) on linux/amd64 and linux/arm64. Where a package has no release that suits both ends, the lock forks on Python version. Today `numpy` and `rpds-py` are pinned to older releases below 3.12, so CI on 3.11 tests those two at different versions from the ones the image ships. Search the lock for `python_full_version` to see the current forks.
+
+To add, remove, or change a dependency, edit `requirements.in` or `requirements-dev.in`, then regenerate both locks:
+
+```bash
+# Re-lock, keeping every existing pin that still fits the ranges
+scripts/lock_python_deps.sh
+
+# Move one package to the newest version the ranges allow
+scripts/lock_python_deps.sh --upgrade-package fastapi
+
+# Move every package to the newest allowed version
+scripts/lock_python_deps.sh --upgrade
+```
+
+The script runs the resolver (uv) inside a throwaway `python:3.15-slim` container, so it installs nothing on your machine. Commit the `.in` and `.txt` changes together, rebuild the image, and run the full test suite. Dependabot (the `uv` ecosystem) opens weekly PRs that bump the locks with the same `uv pip compile` command, which it reads back from each lock's header.
+
+`tests/test_python_locks.py` fails when a lock no longer satisfies its `.in` file, for example after you raise a floor in `requirements.in` without re-locking. It also fails when a lock header loses a compile flag or an entry has no hash.
+
+Known behaviour: Dependabot compiles each `.in` file on its own. `requirements-dev.in` is constrained to `requirements.txt` (`-c requirements.txt`), and a few packages, such as `typing-extensions`, are pinned in both locks. So a Dependabot PR can move a shared package in `requirements.txt` and leave `requirements-dev.txt` on the old pin. CI then fails loudly at install time with conflicting pins. To fix it, check out the Dependabot branch, run `scripts/lock_python_deps.sh`, and push the result. Dependabot also reads `.github/dependabot.yml` only from the default branch, so this setup takes effect once it reaches `main`.
+
 ---
 
 ## Submitting changes

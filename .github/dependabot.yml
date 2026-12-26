@@ -1,6 +1,12 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  # Python: requirements.in / requirements-dev.in hold the ranges and
+  # requirements.txt / requirements-dev.txt are hashed, universal locks
+  # compiled from them by `uv pip compile`. The "uv" ecosystem re-runs that
+  # command with the flags in each lock's header, so a bump moves the lock
+  # (hashes and transitive pins included) and not only a range.
+  # scripts/lock_python_deps.sh is the manual equivalent.
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
