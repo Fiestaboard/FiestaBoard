@@ -82,7 +82,7 @@ test.describe("Phone (390): bottom nav and More", () => {
     await tabBar(page).getByRole("button", { name: /^More/ }).click();
     await page.getByRole("dialog", { name: "Navigation menu" }).getByRole("link", { name: "Language & time" }).click();
     await expect(page).toHaveURL(/\/settings\/language-time$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Language & time" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Language & time" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Navigation menu" })).toHaveCount(0);
   });
 
@@ -91,7 +91,7 @@ test.describe("Phone (390): bottom nav and More", () => {
     await expect(page.getByRole("list", { name: "You" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-slot="settings-detail"]')).toHaveCount(0);
     await page.getByRole("link", { name: "System & backups" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "System & backups" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "System & backups" })).toBeVisible();
     await page.getByRole("link", { name: "Settings", exact: true }).first().click();
     await expect(page).toHaveURL(/\/settings$/);
     expect(await seriousA11y(page)).toEqual([]);

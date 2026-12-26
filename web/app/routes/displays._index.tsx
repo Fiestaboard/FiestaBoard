@@ -63,51 +63,57 @@ export default function DisplaysPage() {
   });
   const toInstall = (available.data ?? []).filter((o) => !o.installed).length;
 
+  const marketplace = <DisplayMarketplace onAdd={(output) => openAdd(output)} />;
+  const list = displays.isLoading ? (
+    <Grid gap="4" className="md:grid-cols-2">
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </Grid>
+  ) : displays.boards.length === 0 ? (
+    <Text tone="muted">{t("empty")}</Text>
+  ) : (
+    <DisplayList outputName={outputName} />
+  );
+
+  // 07d `320:17086` draws no tabs on a phone: Add display reaches the outputs
+  // there (Marketplace stays at ?tab=marketplace). With no tab list there is
+  // no tab panel either, only the content (1.3.1, 4.1.2).
+  if (phone) {
+    return <PageSection {...anchorProps("settings.boards")}>{tab === "marketplace" ? marketplace : list}</PageSection>;
+  }
+
   return (
     // Tabs wraps the toolbar, so the toolbar is no longer a direct child of
     // PageCard and takes the block padding PageCard would have given it (as
     // on Integrations).
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-      {/* 07d `320:17086` draws no tabs on a phone: Add display reaches the
-          outputs there (Marketplace stays at ?tab=marketplace). */}
-      {!phone && (
-        <PageToolbar>
-          <TabsList className="w-fit">
-            <TabsTrigger value="displays">
-              {t("tabDisplays")}
-              {!displays.isLoading && (
-                <Badge variant="secondary" className="ml-1.5 h-4 px-1.5 py-0 text-[10px]">
-                  {displays.boards.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="marketplace">
-              {t("tabMarketplace")}
-              {toInstall > 0 && (
-                <Badge variant="outline" className="ml-1.5 h-4 px-1.5 py-0 text-[10px]">
-                  {toInstall}
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
-        </PageToolbar>
-      )}
+      <PageToolbar>
+        <TabsList className="w-fit">
+          <TabsTrigger value="displays">
+            {t("tabDisplays")}
+            {!displays.isLoading && (
+              <Badge variant="secondary" className="ml-1.5 h-4 px-1.5 py-0 text-[10px]">
+                {displays.boards.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="marketplace">
+            {t("tabMarketplace")}
+            {toInstall > 0 && (
+              <Badge variant="outline" className="ml-1.5 h-4 px-1.5 py-0 text-[10px]">
+                {toInstall}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+      </PageToolbar>
 
       <PageSection {...anchorProps("settings.boards")}>
         <TabsContent value="marketplace" className="mt-0">
-          <DisplayMarketplace onAdd={(output) => openAdd(output)} />
+          {marketplace}
         </TabsContent>
         <TabsContent value="displays" className="mt-0">
-          {displays.isLoading ? (
-            <Grid gap="4" className="md:grid-cols-2">
-              <Skeleton className="h-48 w-full" />
-              <Skeleton className="h-48 w-full" />
-            </Grid>
-          ) : displays.boards.length === 0 ? (
-            <Text tone="muted">{t("empty")}</Text>
-          ) : (
-            <DisplayList outputName={outputName} />
-          )}
+          {list}
         </TabsContent>
       </PageSection>
     </Tabs>

@@ -314,7 +314,8 @@ test("Displays on a landscape phone keeps the phone layout", async ({ page }, te
   await expect(main.getByRole("heading", { level: 1, name: "Displays" })).toBeVisible();
   await page.getByTestId("display-card").filter({ hasText: "Entry clock" }).click();
   await expect(main.getByRole("link", { name: "Displays", exact: true })).toBeVisible();
-  await expect(main.getByRole("heading", { level: 1, name: "Entry clock" })).toBeVisible();
+  // The name is the visible h2 under the section's h1, as beside the rail (1.3.1).
+  await expect(main.getByRole("heading", { level: 2, name: "Entry clock" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   await settleCapture(page);
   await page.screenshot({ path: testInfo.outputPath("impl-displays-landscape-844x390.png"), fullPage: true });
