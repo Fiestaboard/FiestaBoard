@@ -137,8 +137,10 @@ async def discover(response: Response):
     person looking for their board has no session on it yet.
     """
     # Under the default CORS policy the middleware replaces this with "*".
-    # Under an operator's allow-list it leaves it alone, so the find page
-    # still works without the operator having to know it exists.
+    # Under an operator's allow-list (or the request-address policy's
+    # enforce mode, which permits this one finder origin and route) it
+    # leaves it alone, so the find page still works without the operator
+    # having to know it exists.
     response.headers["Access-Control-Allow-Origin"] = FIND_ORIGIN
     response.headers["Cache-Control"] = "no-store"
 
