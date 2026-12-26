@@ -60,7 +60,7 @@ On **Windows (PowerShell)**, use these instead (`&&` and `curl -O` don't work th
 ```powershell
 mkdir ~\fiestaboard
 cd ~\fiestaboard
-Invoke-WebRequest https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-compose.hub.yml -OutFile docker-compose.hub.yml
+Invoke-WebRequest https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-compose.hub.yml -OutFile docker-compose.hub.yml -UseBasicParsing
 docker compose -f docker-compose.hub.yml up -d
 ```
 
