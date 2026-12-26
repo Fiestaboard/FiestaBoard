@@ -24,6 +24,7 @@ full dump, so an unset optional field never overwrites stored state with
 
 from __future__ import annotations
 
+import math
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
@@ -31,7 +32,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_
 from src.api_deprecation import FLAT_BOARD_FIELDS_NOTE
 from src.config import SilenceMode
 from src.devices import MAX_TRANSITION_STEP_INTERVAL_MS, DeviceType, HardwareDeviceType
-from src.settings.service import VALID_OUTPUT_TARGETS, SettingsRestoreNotice
+from src.settings.service import (
+    BOARD_ANIMATIONS_VALUES,
+    BOARD_FLAP_SPEED_VALUES,
+    SITE_ANIMATIONS_VALUES,
+    VALID_OUTPUT_TARGETS,
+    SettingsRestoreNotice,
+)
 
 # ---------------------------------------------------------------------------
 # MQTT
@@ -573,6 +580,37 @@ class DisplaySettingsUpdate(BaseModel):
     board_animations: str | None = None
     site_animations: str | None = None
     board_flap_speed: str | int | None = None
+
+    # The service coerces anything unrecognised to a default, which is right
+    # for values read back from disk but turned a typo on write into a silent
+    # 200 that stored something else (QA C11). The write model refuses them.
+    @field_validator("board_animations", "site_animations")
+    @classmethod
+    def _known_animation_mode(cls, value: str | None, info: Any) -> str | None:
+        allowed = BOARD_ANIMATIONS_VALUES if info.field_name == "board_animations" else SITE_ANIMATIONS_VALUES
+        if value is not None and value.strip().lower() not in allowed:
+            raise ValueError(f"{info.field_name} must be one of: {', '.join(allowed)}")
+        return value
+
+    @field_validator("board_flap_speed", mode="before")
+    @classmethod
+    def _known_flap_speed(cls, value: Any) -> Any:
+        if value is None:
+            return value
+        if isinstance(value, bool):
+            raise ValueError("board_flap_speed must be a preset name or a millisecond count")
+        if isinstance(value, (int, float)) and math.isfinite(value):
+            return value
+        if isinstance(value, str):
+            name = value.strip().lower()
+            if name in BOARD_FLAP_SPEED_VALUES:
+                return value
+            try:
+                if math.isfinite(float(name)):
+                    return value
+            except ValueError:
+                pass
+        raise ValueError(f"board_flap_speed must be one of: {', '.join(BOARD_FLAP_SPEED_VALUES)}, or a millisecond count")
 
 
 class LocationSettingsResponse(BaseModel):
