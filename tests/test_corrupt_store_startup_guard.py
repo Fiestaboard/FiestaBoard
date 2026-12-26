@@ -335,3 +335,25 @@ def test_health_reports_quarantined_stores():
     path.write_text('"garbage"')
     PageStorage(str(path))
     assert asyncio.run(health()).quarantined_stores == ["pages.json"]
+
+
+# ── schedules, collections, panels (FABLE-2733 S4) ──────────────────────
+
+
+def _other_stores():
+    from src.collections.storage import CollectionStorage
+    from src.panels.storage import PanelStorage
+    from src.schedules.storage import ScheduleStorage
+
+    return [("schedules.json", ScheduleStorage), ("collections.json", CollectionStorage), ("panels.json", PanelStorage)]
+
+
+@pytest.mark.parametrize("bad", ["[1, 2, 3]", "{not json", '{"schedules": "x", "collections": "x", "panels": "x"}'])
+def test_other_stores_quarantine_instead_of_crashing_or_overwriting(tmp_path, bad):
+    for filename, owner in _other_stores():
+        path = tmp_path / filename
+        path.write_text(bad)
+        store = owner(str(path))
+        assert store.list_all() == []
+        [aside] = _corrupt_files(path)
+        assert aside.read_text() == bad

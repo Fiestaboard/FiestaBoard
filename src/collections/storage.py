@@ -12,6 +12,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from src.pages.storage import PageRevisionConflict
 from src.storage.json_store import JsonStore
@@ -74,6 +75,10 @@ def _adapt_migration(fn: Callable[[list[dict]], int]) -> Callable[[dict], int]:
     return lambda data: fn(data.get("collections", []))
 
 
+
+def _is_collections_document(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("collections", []), list)
+
 class CollectionStorage:
     """JSON file-based storage for collections."""
 
@@ -83,6 +88,9 @@ class CollectionStorage:
             current_schema_version=CURRENT_SCHEMA_VERSION,
             migrations=[(version, _adapt_migration(fn)) for version, fn in MIGRATIONS],
             label="Collections",
+            # A corrupt file must not crash startup or be overwritten by the next
+            # save (see src/storage/corrupt.py).
+            recover_corrupt=_is_collections_document,
         )
         self.storage_file = self._store.path
 

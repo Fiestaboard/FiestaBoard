@@ -10,6 +10,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from src.pages.storage import PageRevisionConflict
 from src.storage.json_store import JsonStore
@@ -102,6 +103,10 @@ class DefaultPageRevisionConflict(PageRevisionConflict):
         )
 
 
+
+def _is_schedules_document(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("schedules", []), list)
+
 class ScheduleStorage:
     """JSON file-based storage for schedule entries.
 
@@ -120,6 +125,9 @@ class ScheduleStorage:
             current_schema_version=CURRENT_SCHEMA_VERSION,
             migrations=MIGRATIONS,
             label="Schedules",
+            # A corrupt file must not crash startup or be overwritten by the next
+            # save (see src/storage/corrupt.py).
+            recover_corrupt=_is_schedules_document,
         )
         self.storage_file = self._store.path
 
