@@ -858,6 +858,12 @@ class _GoldenRegistry:
         return []
 
     # -- mutation surface ---------------------------------------------------
+    def commit_plugin_config(self, plugin_id: str, persist) -> bool:
+        if plugin_id not in self.plugins:
+            return False
+        persist()
+        return True
+
     def validate_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> list[str]:
         return list(self.config_errors)
 

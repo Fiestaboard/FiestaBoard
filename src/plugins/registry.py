@@ -1120,6 +1120,20 @@ class PluginRegistry:
         logger.info(f"Disabled plugin: {plugin_id}")
         return True
 
+    def commit_plugin_config(self, plugin_id: str, persist: Callable[[], Any]) -> bool:
+        """Run *persist* only while *plugin_id* is still registered.
+
+        Holds the registry lock across the durable write, as enable, disable
+        and instance delete do, so a save cannot land after an uninstall or
+        instance delete committed its purge and tombstone. Returns False, and
+        writes nothing, when the plugin is gone.
+        """
+        with self._lock:
+            if plugin_id not in self._plugins:
+                return False
+            persist()
+            return True
+
     def validate_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> list[str]:
         """Validate without publishing config, clearing caches or running change hooks."""
         with self._lock:

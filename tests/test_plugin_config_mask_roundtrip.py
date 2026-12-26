@@ -67,6 +67,7 @@ def mask_env(tmp_path):
     registry.validate_plugin_config.return_value = []
     registry.apply_stored_config.side_effect = lambda _pid, config: applied.append(copy.deepcopy(config)) or []
     registry.set_plugin_config.side_effect = registry.apply_stored_config.side_effect
+    registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
 
     with (
         patch("src.plugins.routes.get_plugin_registry", return_value=registry),

@@ -126,3 +126,27 @@ class TestPluginConfigPersistence(unittest.TestCase):
         self.assertEqual(self.plugin.config, expected)
         self.assertEqual(self.plugin.changes, [(expected, expected)])
         self.assertEqual(self.resets, ["display", "template"])
+
+
+    def test_config_save_after_a_concurrent_uninstall_is_refused_and_writes_nothing(self):
+        from src.plugins.errors import PluginNotFound
+
+        real_validate = self.registry.validate_plugin_config
+
+        def validate_then_uninstall(plugin_id, config):
+            errors = real_validate(plugin_id, config)
+            # The uninstall commits its purge and tombstone, then retires the
+            # live plugin, between this save's validation and its write.
+            self.manager.uninstall_plugin_config(plugin_id)
+            with self.registry._lock:
+                self.registry._plugins.pop(plugin_id, None)
+            return errors
+
+        with patch.object(self.registry, "validate_plugin_config", side_effect=validate_then_uninstall):
+            with self.assertRaises(PluginNotFound):
+                self.service.update_plugin_config("probe", {"value": "late", "enabled": True})
+        stored = json.loads(self.path.read_text())
+        self.assertNotIn("probe", stored.get("plugins", {}), "the save re-created config for a removed plugin")
+        self.assertIn("probe", stored.get("removed_plugins", []))
+        self.assertEqual(self.plugin.changes, [])
+        self.assertEqual(self.resets, [])

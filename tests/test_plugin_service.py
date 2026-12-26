@@ -69,6 +69,7 @@ def _service(recorder: _Recorder, *, config_errors: list[str] | None = None) -> 
         return errors
 
     registry.delete_instance.side_effect = delete_instance
+    registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
     # The real registry pops under its own lock (#1828); mimic that here so
     # the service's delegation is observable end-to-end.
     registry.clear_update_status.side_effect = lambda pid: registry._update_status.pop(pid, None)

@@ -124,6 +124,7 @@ def mock_registry():
     registry.validate_plugin_config.return_value = []
     registry.set_plugin_config.return_value = []
     registry.apply_stored_config.return_value = []
+    registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
     registry.install_from_registry.return_value = []
     registry.uninstall_external_plugin.return_value = []
     registry.enable_plugin.return_value = True

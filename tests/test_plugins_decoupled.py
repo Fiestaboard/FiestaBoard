@@ -107,6 +107,7 @@ registry.create_instance.side_effect = create_instance
 registry.apply_stored_config.return_value = []
 registry.delete_instance.return_value = []
 registry.validate_plugin_config.return_value = []
+registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
 def delete_instance(base_id, label, *, before_change=None):
     errors = registry.delete_instance.return_value
     if not errors and before_change is not None:

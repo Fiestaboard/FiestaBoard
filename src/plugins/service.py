@@ -472,8 +472,10 @@ class PluginService:
             logger.error(f"Plugin '{plugin_id}' config validation failed: {errors}")
             raise PluginConfigInvalid(f"Configuration for '{plugin_id}' failed validation.", errors)
 
-        # Save to config file
-        config_manager.set_plugin_config(plugin_id, config)
+        # Save to config file, fenced against a concurrent uninstall or
+        # instance delete: a removed plugin must not get its config back.
+        if not registry.commit_plugin_config(plugin_id, lambda: config_manager.set_plugin_config(plugin_id, config)):
+            raise PluginNotFound(f"Plugin not found: {plugin_id}")
 
         # Only durable configuration may clear caches or run plugin-authored
         # on_config_change hooks. Stored config remains authoritative even if
