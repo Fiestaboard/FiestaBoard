@@ -1018,14 +1018,27 @@
       "creating": "Creating...",
       "createAction": "Create Demo Page",
       "recreateAction": "Recreate Demo Page",
-      "requirementsWarning": "Configure the required settings below before creating a demo page."
+      "requirementsWarning": "Configure the required settings below before creating a demo page.",
+      "toastCreated": "Demo page created for {name}",
+      "toastRecreated": "Demo page recreated for {name}",
+      "toastFailed": "Failed to create demo page: {error}"
     },
     "catalogCount": "{count} integrations",
     "previousResults": "Previous results",
     "nextResults": "Next results",
     "resultsPage": "Page {current} of {total}",
     "allCategories": "All categories",
-    "categoryFilter": "Integration category"
+    "categoryFilter": "Integration category",
+    "toastInstanceCreated": "Instance “{label}” created for {name}",
+    "toastCreateInstanceFailed": "Failed to create instance: {error}",
+    "toastInstanceDeleted": "Instance “{label}” deleted",
+    "toastDeleteInstanceFailed": "Failed to delete instance: {error}",
+    "instanceLabelPlaceholder": "e.g. sf, prod, api-2",
+    "uninstallAction": "Uninstall",
+    "uninstalling": "Uninstalling…",
+    "enableAction": "Enable",
+    "disableAction": "Disable",
+    "creating": "Creating…"
   },
   "settings": {
     "title": "Settings",
@@ -1114,7 +1127,15 @@
       "addModel": "Add a model",
       "refreshModels": "Refresh models",
       "promptDestination": "Prompts go to {destination}",
-      "savedToast": "AI provider settings saved."
+      "savedToast": "AI provider settings saved.",
+      "testFailed": "Test failed",
+      "unnamedProvider": "Unnamed provider",
+      "showApiKey": "Show API key",
+      "hideApiKey": "Hide API key",
+      "makeDefaultNeedsModel": "Add at least one model first",
+      "makeDefaultTitle": "Make this the default provider",
+      "presetGroupCloud": "Cloud",
+      "presetGroupLocal": "Local"
     },
     "backup": {
       "cardTitle": "Backup & Restore",
@@ -2019,7 +2040,20 @@
     "dialogDescription": "This will pull <version></version> and restart FiestaBoard. The board display will pause for about 30 seconds and this page will reload automatically.",
     "intervalSelectAriaLabel": "Update check frequency",
     "intervalCardDescription": "How often FiestaBoard should look for a new release in the background. You'll see a banner here when one is found.",
-    "lastChecked": "Last checked: {time}"
+    "lastChecked": "Last checked: {time}",
+    "intervalLabels": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "manual": "Manual only"
+    },
+    "intervalDescriptions": {
+      "daily": "Check for new releases once a day. Best if you want updates as soon as they ship.",
+      "weekly": "Check once a week. A good balance of staying current without nagging.",
+      "monthly": "Check once a month. Quietest option that still alerts you periodically.",
+      "manual": "No background checks. Use the refresh button on this page to check on demand."
+    },
+    "lastCheckedNever": "Never"
   },
   "transitionSettings": {
     "unavailablePluginNote": "This transition plugin is not currently available. Pick another option to change it.",
@@ -2981,7 +3015,8 @@
     "redirectingTitle": "Redirecting…",
     "redirectingDescription": "One moment…",
     "pageTitle": "Sign in",
-    "forgotPassword": "Forgot your password? <link>Reset it with a code from the hub</link>."
+    "forgotPassword": "Forgot your password? <link>Reset it with a code from the hub</link>.",
+    "statusCheckFailed": "Failed to check sign-in status"
   },
   "picks": {
     "title": "Staff Picks",
@@ -3533,17 +3568,25 @@
           "items": {
             "host": {
               "title": "Board IP Address",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "Enter the address yourself, or find the board on your network."
             },
             "port": {
               "title": "Port"
             },
             "local_api_key": {
               "title": "Local API Key",
-              "placeholder": "Your local API key"
+              "placeholder": "Your local API key",
+              "description": "No key yet? Use Get API Key from Board with the enablement token from vestaboard.com/local-api."
             },
             "enabled": {
               "title": "Enabled"
+            },
+            "row": {
+              "title": "Row"
+            },
+            "col": {
+              "title": "Column"
             }
           }
         },
@@ -3561,16 +3604,25 @@
           "label": "Test Connection"
         },
         "discover": {
-          "label": "Scan network for boards"
+          "label": "Scan network for boards",
+          "description": "Find Vestaboards with the Local API on this network.",
+          "input": {
+            "timeout": {
+              "title": "Scan seconds"
+            }
+          }
         },
         "test_tile": {
-          "label": "Test"
+          "label": "Test",
+          "description": "Check that this Note's address and key reach its Local API."
         },
         "identify": {
-          "label": "Identify"
+          "label": "Identify",
+          "description": "Flash each note-array tile's position on it."
         },
         "detect_geometry": {
-          "label": "Auto-detect from board"
+          "label": "Auto-detect from board",
+          "description": "Read the board's current layout and set its type and size to match."
         },
         "enable_local_api": {
           "label": "Get API Key from Board",
@@ -3585,6 +3637,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "Test connection"
         }
       }
     }

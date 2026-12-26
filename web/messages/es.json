@@ -443,45 +443,45 @@
     "toastCreateFailed": "Error al crear el carrusel",
     "toastUpdateFailed": "Error al actualizar el carrusel",
     "toastDeleteFailed": "Error al eliminar el carrusel",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "Modo de selección",
+    "selectionModeDescription": "Cómo se elige la página activa de este carrusel",
     "modeTimeLabel": "Rotación por tiempo",
     "modeVariableLabel": "Variable / expresión",
     "modeRandomLabel": "Selección aleatoria",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "Tus reglas de abajo pueden seleccionar estas páginas.",
     "randomMembershipHint": "Las páginas se muestran en orden aleatorio; el orden aquí no importa.",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "Predeterminada",
+    "variableDefaultDescription": "Se muestra cuando ninguna regla coincide.",
+    "variableDefaultPlaceholder": "Elige una página de respaldo",
+    "variableDefaultRequired": "Elige una página predeterminada antes de guardar.",
+    "variableRulesLabel": "Reglas",
+    "variableRulesDescription": "Las reglas se comprueban de arriba abajo cada vez que cambian sus valores. La primera regla verdadera elige la página; si ninguna coincide, se muestra la página predeterminada.",
+    "variableNoRules": "Aún no hay reglas. Se mostrará siempre la página predeterminada hasta que añadas una.",
+    "variableAddRule": "Añadir regla",
+    "variableRemoveRule": "Quitar regla",
+    "variableExpressionPlaceholder": "p. ej. weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "Mostrar esta página cuando la expresión sea verdadera",
+    "variableRulesIncomplete": "Cada regla necesita una expresión y una página de destino.",
+    "variableRuleEdit": "Editar regla {index}",
+    "variableRuleSave": "Guardar",
+    "variableRuleCancel": "Cancelar edición",
+    "variableExpressionEmpty": "(expresión vacía)",
+    "variableExpressionAriaLabel": "Expresión de la regla {index}",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "¿Descartar los cambios sin guardar?",
     "variableSaveOrCancelRule": "Guarda o cancela la edición de la regla antes de guardar esta colección.",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "Tienes cambios sin guardar en esta regla. Si cambias, se perderán.",
+    "variableDiscardConfirm": "Descartar",
+    "variablePollLabel": "Intervalo de comprobación",
+    "variablePollDescription": "Con qué frecuencia se vuelven a evaluar las reglas.",
+    "variableRuleEditingLabel": "Editando la regla {index}",
+    "variableRuleUnknownVars": "Variable(s) desconocida(s): {vars}. ¿Error tipográfico o aún no registrada(s)?",
+    "variableRuleSyntaxHelp": "Mostrar ayuda de sintaxis de expresiones",
+    "variableRuleHelpOperatorsTitle": "Operadores",
+    "variableRuleHelpFunctionsTitle": "Funciones comunes",
+    "variableRuleHelpExamplesTitle": "Ejemplos (haz clic para insertar)",
+    "variableRuleApplyFix": "Corregir",
+    "variableModeBetaNote": "El modo variable está en beta: la sintaxis de las expresiones, las variables disponibles y el comportamiento del editor aún pueden cambiar.",
     "libraryCount": "{count, plural, one {# carrusel} other {# carruseles}}",
     "removePage": "Quitar {name}",
     "sortLifted": "{name} levantada · posición {position} de {total} · ↑ ↓ para mover, Espacio para soltar, Esc para cancelar",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "Hoy: {time}",
       "locationRequired": "Configura tu ubicación en Ajustes para usar horarios de amanecer/atardecer",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "Repetición",
+      "recurrenceWeekly": "Semanal",
+      "recurrenceWeeklyDescription": "Se repite los días de la semana seleccionados",
+      "recurrenceAnnual": "Fecha anual",
+      "recurrenceAnnualDescription": "Se repite cada año en una fecha concreta",
+      "recurrenceOneOff": "Fecha concreta",
+      "recurrenceOneOffDescription": "Fecha única que no se repite",
+      "annualDateLabel": "Fecha (mes / día)",
+      "annualEndDateLabel": "Fecha de fin (mes / día)",
+      "oneOffDateLabel": "Fecha",
+      "oneOffEndDateLabel": "Fecha de fin",
+      "useDateRange": "Usar un rango de fechas",
+      "dateOverrideHint": "Anula cualquier horario semanal activo durante este periodo.",
+      "validationAnnualDateRequired": "Elige un mes y un día",
+      "validationOneOffDateRequired": "Elige una fecha",
+      "validationEndDateBeforeStart": "La fecha de fin debe ser igual o posterior a la fecha de inicio",
       "collectionSizeWarning": "{count} de {total} páginas de esta colección no se ajustan al tamaño de este tablero y se omitirán.",
       "incompatiblePageWarning": "Esta página no coincide con el tamaño de este tablero y puede no mostrarse correctamente.",
       "monthAriaLabel": "Mes",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "Editar horario para {pageName}",
     "deleteScheduleAriaLabel": "Eliminar horario para {pageName}",
     "openLabel": "abierto",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
-    "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceEventTitle": "Silencio",
+    "silenceScheduleListTitle": "Horario de silencio",
+    "silenceEventAriaLabel": "Horario de silencio, {range}, abre los ajustes",
+    "silenceModeIndicatorSubtitle": "Indicador: {text}",
+    "silenceModeFreezeSubtitle": "Tablero congelado",
+    "silenceModePageSubtitle": "Página: {name}",
     "dayLabels": {
       "allDays": "Todos los días",
       "monFri": "Lun-Vie",
@@ -1062,14 +1062,27 @@
       "creating": "Creando...",
       "createAction": "Crear página de demostración",
       "recreateAction": "Recrear página de demostración",
-      "requirementsWarning": "Configura los ajustes requeridos a continuación antes de crear una página de demostración."
+      "requirementsWarning": "Configura los ajustes requeridos a continuación antes de crear una página de demostración.",
+      "toastCreated": "Página de demostración creada para {name}",
+      "toastRecreated": "Página de demostración recreada para {name}",
+      "toastFailed": "Error al crear la página de demostración: {error}"
     },
     "catalogCount": "{count} integraciones",
     "previousResults": "Resultados anteriores",
     "nextResults": "Resultados siguientes",
     "resultsPage": "Página {current} de {total}",
     "allCategories": "Todas las categorías",
-    "categoryFilter": "Categoría de integración"
+    "categoryFilter": "Categoría de integración",
+    "toastInstanceCreated": "Instancia «{label}» creada para {name}",
+    "toastCreateInstanceFailed": "Error al crear la instancia: {error}",
+    "toastInstanceDeleted": "Instancia «{label}» eliminada",
+    "toastDeleteInstanceFailed": "Error al eliminar la instancia: {error}",
+    "instanceLabelPlaceholder": "p. ej. sf, prod, api-2",
+    "uninstallAction": "Desinstalar",
+    "uninstalling": "Desinstalando…",
+    "enableAction": "Habilitar",
+    "disableAction": "Deshabilitar",
+    "creating": "Creando…"
   },
   "settings": {
     "title": "Configuración",
@@ -1158,7 +1171,15 @@
       "addModel": "Añadir un modelo",
       "refreshModels": "Actualizar modelos",
       "promptDestination": "Las instrucciones se envían a {destination}",
-      "savedToast": "Ajustes del proveedor de IA guardados."
+      "savedToast": "Ajustes del proveedor de IA guardados.",
+      "testFailed": "La prueba falló",
+      "unnamedProvider": "Proveedor sin nombre",
+      "showApiKey": "Mostrar clave API",
+      "hideApiKey": "Ocultar clave API",
+      "makeDefaultNeedsModel": "Añade primero al menos un modelo",
+      "makeDefaultTitle": "Convertir en el proveedor predeterminado",
+      "presetGroupCloud": "Nube",
+      "presetGroupLocal": "Local"
     },
     "backup": {
       "cardTitle": "Copia de seguridad y restauración",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "Elige la primera pantalla. Podrás añadir más desde Pantallas más tarde.",
       "setUpTv": "Un TV muestra tu tablero a pantalla completa mediante la app FiestaBoard para TV o cualquier navegador web.",
       "setUpOutput": "El hub envía actualizaciones a la pantalla a través de tu red.",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "Opcional: elige datos en directo para usar en tus páginas. Puedes hacerlo más tarde.",
       "review": "Esto es lo que se guardará. Podrás cambiarlo después en Ajustes y Pantallas."
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "Aleta de corazón",
       "connectionTestFailed": "Prueba de conexión fallida",
       "connectedSaved": "¡Conectado! Tu tablero está guardado.",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "Elige el tipo y el aspecto de tu tablero antes de probar. «Probar conexión» guarda estos ajustes; si los cambias después, vuelve a probar antes de continuar."
     },
     "easyPlugins": {
       "description": "Estas funciones funcionan de inmediato sin necesidad de claves API externas. ¡Habilita las que quieras!",
@@ -1346,44 +1367,44 @@
       "previewLabel": "Vista previa:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "Fecha y hora",
+          "description": "Muestra la fecha y la hora actuales en tu tablero."
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "Cuenta atrás",
+          "description": "Cuenta atrás hasta un evento después de elegir su fecha en Integraciones."
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "Clima",
+          "description": "Añade el clima local después de configurar tu ubicación y las credenciales necesarias en Integraciones."
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "Cotizaciones de bolsa",
+          "description": "Cotizaciones de bolsa en tiempo real y variaciones porcentuales."
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "Resultados deportivos",
+          "description": "Resultados recientes de NFL, fútbol, NHL y más."
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "Chistes malos",
+          "description": "Chistes malos al azar. No necesita clave API."
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "WiFi para invitados",
+          "description": "Muestra el nombre y la contraseña de tu red de invitados después de configurarlos en Integraciones."
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Frases de Star Trek",
+          "description": "Sabiduría de la Federación. No necesita clave API."
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "Condiciones de surf",
+          "description": "Altura de las olas y periodo del oleaje en tu spot local."
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "Lanzamientos espaciales",
+          "description": "Sigue las cuentas atrás y el estado de los próximos lanzamientos."
         },
         "calendar_sub": {
           "name": "Calendario",
@@ -1402,11 +1423,11 @@
           "description": "Explorar Integraciones más tarde"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "Las integraciones aportan información en directo que puedes colocar en una página. Empieza con Fecha y hora, o elige más abajo. Seleccionar una integración todavía no la añade a ninguna página.",
+      "configureLaterHint": "Todas las opciones son opcionales. Termina la configuración o añade más después en Integraciones.",
+      "readyBadge": "Lista para usar",
+      "configureBadge": "Configurar tras la instalación",
+      "toggleLabel": "Seleccionar {name}",
       "selectedCount": "{count} seleccionadas"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "Citas de Star Trek",
       "guestWifiName": "WiFi de invitados",
       "displayReady": "{name} ({output}) está configurado",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "Todo listo para tu primera página",
+      "reviewDescription": "Los ajustes de tu pantalla están guardados. Guarda tus integraciones opcionales al terminar abajo.",
+      "reviewSummary": "Tu configuración",
+      "pluginSelected": "{name} seleccionado: se guarda al terminar",
+      "noIntegrationsSelected": "No hay integraciones seleccionadas. Puedes crear una página con tu propio texto y añadir datos en directo más tarde.",
+      "optionalTestDescription": "Opcional: envía un mensaje de bienvenida para comprobar tu pantalla. Esto cambia lo que muestra ahora mismo.",
+      "messageBlocked": "Mensaje no enviado: la pantalla está en pausa o en horario de silencio. Puedes terminar la configuración ahora o volver a intentarlo cuando esté disponible.",
+      "nextTitle": "Siguiente: hazlo tuyo",
+      "nextDescription": "Crea una página con un mensaje o añade información de tus integraciones. Previsualízala en el editor antes de enviarla a tu pantalla.",
       "scheduleHint": "Al finalizar se abre Inicio. Tu programación empieza vacía; añade páginas y elige cuándo mostrarlas cuando quieras.",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "Algunas integraciones aún requieren atención",
+      "saveRetryHint": "Tu pantalla y lo que se guardó correctamente se conservan. Intenta terminar de nuevo para reintentar, o continúa a Integraciones para completar lo que falta.",
+      "continueToIntegrations": "Continuar y configurar las integraciones más tarde",
+      "saving": "Guardando tus integraciones…",
+      "createFirstPage": "Guardar y crear mi primera página",
+      "saveGoToDashboard": "Guardar e ir al panel"
     },
     "progressDisplay": "Salida",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "Una TV o un navegador muestra un tablero",
       "skipTitle": "Omitir: añadiré una pantalla más tarde",
       "skipDescription": "Explora y previsualiza páginas ahora. Añade una pantalla cuando quieras desde Pantallas.",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "Pantallas y páginas",
+      "introDescription": "Una página es una composición de texto, colores e información en directo. Elige tu pantalla abajo; su plugin te guiará para conectarla.",
+      "displayHint": "¿Usas un TV o un navegador? Elige FiestaPanel. También puedes explorar ahora y añadir una pantalla más tarde.",
+      "empty": "No hay tipos de pantalla disponibles ahora mismo. Puedes volver a intentarlo más tarde desde Pantallas.",
+      "customPlugin": "¿Tienes la URL de un plugin de pantalla?"
     },
     "outputSetup": {
       "installing": "Instalando {name}…",
       "installFailed": "No se pudo instalar {name}",
       "offline": "FiestaBoard no pudo descargar {name}. Comprueba la conexión a Internet de este dispositivo y vuelve a intentarlo.",
       "retry": "Reintentar",
-      "created": "{board} is saved.",
+      "created": "{board} se ha guardado.",
       "createFailed": "No se pudo guardar el tablero",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "Conexión verificada",
+      "unverified": "Conexión no verificada",
+      "savedUnverified": "La conexión no se ha verificado. Puedes probarla desde Pantallas.",
+      "verifiedHelp": "Estos ajustes de conexión han superado la prueba del plugin. Guarda tu pantalla para continuar.",
+      "testHelp": "Usa la prueba de conexión del plugin de arriba antes de guardar. También puedes guardar ahora y conectar más tarde.",
+      "noTestHelp": "Este plugin no ofrece una prueba de conexión. Guarda tu pantalla y luego comprueba lo que muestra el dispositivo.",
+      "rows": "Filas",
+      "columns": "Columnas",
+      "notesTall": "Notes de alto",
+      "notesWide": "Notes de ancho",
+      "sizeHelp": "Define la cuadrícula de caracteres de la pantalla o usa la detección de tamaño del plugin. Para conjuntos de Note, introduce el número de Notes en cada dirección.",
+      "sizeRange": "Número entero de {min} a {max}",
       "community": "Salida de la comunidad",
       "communityHint": "Creada por la comunidad. Informa de los problemas en su página de Integraciones.",
       "tc001Untested": "Comunidad · TC001 sin probar en hardware. Informa de los problemas en su página de Integraciones.",
@@ -1496,7 +1517,7 @@
       "created": "{name} está listo",
       "openOnTv": "Abre esta dirección en el navegador del televisor:",
       "failed": "No se pudo crear el tablero de TV",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "Esto abre la pantalla en una pestaña nueva. En tu TV, usa la misma dirección en la misma red y deja el navegador abierto. Si contiene localhost, sustituye localhost por la dirección de red de este servidor FiestaBoard.",
       "autoSize": "TV de {inches} pulgadas · tamaño automático del tablero",
       "autoSizeHint": "El hub adapta el tablero al tamaño del TV. Podrás ajustarlo después en Pantallas.",
       "howConnects": "Cómo se conecta el TV",
@@ -1506,7 +1527,7 @@
       "browserHint": "Después de la configuración, abre la dirección del visor de esta pantalla en el TV e inicia sesión una vez.",
       "waiting": "Esperando al TV · puedes finalizar la configuración y conectarlo más tarde."
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "Convierte tu información en páginas para una pantalla física o una pantalla con navegador.",
     "continue": "Continuar",
     "intro": {
       "defaultName": "Mi FiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Matriz de Note",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "Pausar envíos",
+      "resumeToggle": "Reanudar envíos",
+      "badge": "En pausa",
+      "tooltip": "En pausa, FiestaBoard no envía nada a este tablero: las páginas programadas, los envíos manuales, los disparadores de plugins y los comandos MQTT quedan bloqueados hasta que lo reanudes."
     },
     "autoRestore": {
       "toggle": "Restaurar automáticamente",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "No se pudo instalar desde ese repositorio"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "Buscar pantallas",
+      "searchPlaceholder": "Buscar por producto, fabricante o modelo",
+      "category": "Categoría de pantalla",
+      "all": "Todas las pantallas",
+      "other": "Otras pantallas",
+      "selected": "Seleccionada: {name}",
+      "count": "{count} pantallas",
+      "clear": "Borrar filtros",
+      "emptyTitle": "No hay pantallas que coincidan",
+      "emptyBody": "Prueba con un nombre de producto o modelo, o borra los filtros para ver todas las pantallas.",
+      "pagination": "Resultados de pantallas",
+      "previous": "Resultados anteriores",
+      "next": "Resultados siguientes",
+      "page": "{current} de {total}",
+      "unavailableTitle": "Mercado no disponible",
+      "unavailableBody": "No pudimos cargar el catálogo del mercado. Las pantallas instaladas e integradas siguen disponibles. Puede que tu pantalla aparezca si lo vuelves a intentar.",
+      "retry": "Reintentar mercado"
     },
     "tabOverview": "Resumen",
     "tabSettings": "Configuración",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "No se pudo buscar actualizaciones: {error}",
     "updateNow": "Actualizar ahora",
     "oneClickHint": "¿Quieres un botón de \"Actualizar ahora\" con un solo clic aquí? Establece <profile></profile> en tu <envFile></envFile>, luego ejecuta <command></command>.",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "El servicio de actualización no se está ejecutando, así que no hay actualización con un clic. Conéctate por SSH y ejecuta <command></command> para restablecerlo.",
     "dialogTitle": "¿Actualizar FiestaBoard?",
     "dialogDescription": "Esto descargará <version></version> y reiniciará FiestaBoard. La pantalla del tablero se pausará durante unos 30 segundos y esta página se recargará automáticamente.",
     "intervalSelectAriaLabel": "Frecuencia de búsqueda de actualizaciones",
     "intervalCardDescription": "Con qué frecuencia debe buscar FiestaBoard una nueva versión en segundo plano. Verás un aviso aquí cuando encuentre una.",
-    "lastChecked": "Última comprobación: {time}"
+    "lastChecked": "Última comprobación: {time}",
+    "intervalLabels": {
+      "daily": "Cada día",
+      "weekly": "Cada semana",
+      "monthly": "Cada mes",
+      "manual": "Solo manual"
+    },
+    "intervalDescriptions": {
+      "daily": "Busca nuevas versiones una vez al día. Ideal si quieres las actualizaciones en cuanto salen.",
+      "weekly": "Comprueba una vez a la semana. Un buen equilibrio para estar al día sin molestias.",
+      "monthly": "Comprueba una vez al mes. La opción más discreta que aun así te avisa periódicamente.",
+      "manual": "Sin comprobaciones en segundo plano. Usa el botón de actualizar de esta página para comprobar cuando quieras."
+    },
+    "lastCheckedNever": "Nunca"
   },
   "transitionSettings": {
     "unavailablePluginNote": "Este plugin de transición no está disponible actualmente. Elige otra opción para cambiarla.",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "Redirigiendo…",
     "redirectingDescription": "Un momento…",
     "pageTitle": "Iniciar sesión",
-    "forgotPassword": "¿Olvidaste tu contraseña? <link>Restablécela con un código del hub</link>."
+    "forgotPassword": "¿Olvidaste tu contraseña? <link>Restablécela con un código del hub</link>.",
+    "statusCheckFailed": "No se pudo comprobar el estado de inicio de sesión"
   },
   "picks": {
     "title": "Selecciones del equipo",
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "Dirección IP del tablero",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "Introduce la dirección tú mismo o busca el tablero en tu red."
             },
             "port": {
               "title": "Puerto"
             },
             "local_api_key": {
               "title": "Clave API local",
-              "placeholder": "Tu clave API local"
+              "placeholder": "Tu clave API local",
+              "description": "¿Aún no tienes clave? Usa «Obtener clave API del tablero» con el token de habilitación de vestaboard.com/local-api."
             },
             "enabled": {
               "title": "Habilitado"
+            },
+            "row": {
+              "title": "Fila"
+            },
+            "col": {
+              "title": "Columna"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "Probar conexión"
         },
         "discover": {
-          "label": "Escanear la red en busca de tableros"
+          "label": "Escanear la red en busca de tableros",
+          "description": "Busca Vestaboards con la API local en esta red.",
+          "input": {
+            "timeout": {
+              "title": "Segundos de búsqueda"
+            }
+          }
         },
         "test_tile": {
-          "label": "Probar"
+          "label": "Probar",
+          "description": "Comprueba que la dirección y la clave de este Note llegan a su API local."
         },
         "identify": {
-          "label": "Identificar"
+          "label": "Identificar",
+          "description": "Muestra en cada mosaico del conjunto de Note su posición."
         },
         "detect_geometry": {
-          "label": "Detectar automáticamente del tablero"
+          "label": "Detectar automáticamente del tablero",
+          "description": "Lee la disposición actual del tablero y ajusta su tipo y tamaño en consecuencia."
         },
         "enable_local_api": {
           "label": "Obtener clave API del tablero",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "Probar conexión"
         }
       }
     }

@@ -443,45 +443,45 @@
     "toastCreateFailed": "캐러셀 생성에 실패했습니다",
     "toastUpdateFailed": "캐러셀 업데이트에 실패했습니다",
     "toastDeleteFailed": "캐러셀 삭제에 실패했습니다",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "선택 모드",
+    "selectionModeDescription": "이 캐러셀에서 활성 페이지를 고르는 방법",
     "modeTimeLabel": "시간 기반 순환",
     "modeVariableLabel": "변수 / 표현식",
     "modeRandomLabel": "무작위 선택",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "아래 규칙으로 이 페이지들을 선택할 수 있습니다.",
     "randomMembershipHint": "페이지는 무작위 순서로 표시됩니다. 여기서의 순서는 중요하지 않습니다.",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "기본값",
+    "variableDefaultDescription": "일치하는 규칙이 없을 때 표시됩니다.",
+    "variableDefaultPlaceholder": "대신 표시할 페이지 선택",
+    "variableDefaultRequired": "저장하기 전에 기본 페이지를 선택하세요.",
+    "variableRulesLabel": "규칙",
+    "variableRulesDescription": "규칙은 값이 바뀔 때마다 위에서 아래로 확인됩니다. 처음으로 true가 되는 규칙이 페이지를 선택하며, 일치하는 규칙이 없으면 기본 페이지가 표시됩니다.",
+    "variableNoRules": "아직 규칙이 없습니다. 규칙을 추가하기 전까지는 항상 기본 페이지가 표시됩니다.",
+    "variableAddRule": "규칙 추가",
+    "variableRemoveRule": "규칙 삭제",
+    "variableExpressionPlaceholder": "예: weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "표현식이 true일 때 이 페이지 표시",
+    "variableRulesIncomplete": "각 규칙에는 표현식과 대상 페이지가 필요합니다.",
+    "variableRuleEdit": "규칙 {index} 편집",
+    "variableRuleSave": "저장",
+    "variableRuleCancel": "편집 취소",
+    "variableExpressionEmpty": "(빈 표현식)",
+    "variableExpressionAriaLabel": "규칙 {index}의 표현식",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "저장하지 않은 변경 사항을 버릴까요?",
     "variableSaveOrCancelRule": "이 컬렉션을 저장하기 전에 규칙 편집을 저장하거나 취소하세요.",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "이 규칙에 저장하지 않은 변경 사항이 있습니다. 전환하면 변경 사항이 사라집니다.",
+    "variableDiscardConfirm": "버리기",
+    "variablePollLabel": "재확인 간격",
+    "variablePollDescription": "규칙을 다시 평가하는 간격입니다.",
+    "variableRuleEditingLabel": "규칙 {index} 편집 중",
+    "variableRuleUnknownVars": "알 수 없는 변수: {vars} — 오타이거나 아직 등록되지 않았을 수 있습니다",
+    "variableRuleSyntaxHelp": "표현식 구문 도움말 보기",
+    "variableRuleHelpOperatorsTitle": "연산자",
+    "variableRuleHelpFunctionsTitle": "자주 쓰는 함수",
+    "variableRuleHelpExamplesTitle": "예시(클릭하여 삽입)",
+    "variableRuleApplyFix": "수정",
+    "variableModeBetaNote": "변수 모드는 베타 버전입니다. 표현식 구문, 사용 가능한 변수, 편집기 동작이 바뀔 수 있습니다.",
     "libraryCount": "{count, plural, one {캐러셀 #개} other {캐러셀 #개}}",
     "removePage": "{name} 제거",
     "sortLifted": "{name} 들어 올림 · {total}개 중 {position}번째 · ↑ ↓로 이동, Space로 놓기, Esc로 취소",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "오늘: {time}",
       "locationRequired": "일출/일몰 일정을 사용하려면 설정에서 위치를 지정하세요",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "반복",
+      "recurrenceWeekly": "매주",
+      "recurrenceWeeklyDescription": "선택한 요일에 반복합니다",
+      "recurrenceAnnual": "매년 같은 날짜",
+      "recurrenceAnnualDescription": "매년 특정 날짜에 반복합니다",
+      "recurrenceOneOff": "특정 날짜",
+      "recurrenceOneOffDescription": "반복하지 않는 일회성 날짜",
+      "annualDateLabel": "날짜(월 / 일)",
+      "annualEndDateLabel": "종료 날짜(월 / 일)",
+      "oneOffDateLabel": "날짜",
+      "oneOffEndDateLabel": "종료 날짜",
+      "useDateRange": "기간 사용",
+      "dateOverrideHint": "이 기간 동안 활성화된 주간 스케줄보다 우선합니다.",
+      "validationAnnualDateRequired": "월과 일을 선택해 주세요",
+      "validationOneOffDateRequired": "날짜를 선택해 주세요",
+      "validationEndDateBeforeStart": "종료 날짜는 시작 날짜와 같거나 그 이후여야 합니다",
       "collectionSizeWarning": "이 컬렉션의 {total}개 페이지 중 {count}개가 이 보드의 크기와 맞지 않아 건너뜁니다.",
       "incompatiblePageWarning": "이 페이지는 이 보드의 크기와 맞지 않아 올바르게 표시되지 않을 수 있습니다.",
       "monthAriaLabel": "월",
@@ -661,7 +661,7 @@
     "gapDefaultTooltip": "일정 공백 동안 표시될 기본 페이지",
     "noDefault": "기본 없음",
     "collectionSuffix": "(캐러셀)",
-    "boardFallback": "Board {id}",
+    "boardFallback": "보드 {id}",
     "conflictsCountTooltip": "{count, plural, one {#개의 일정 충돌} other {#개의 일정 충돌}}",
     "gapsCountTooltip": "{count, plural, one {#개의 일정 공백} other {#개의 일정 공백}}",
     "scheduleConflictsLabel": "일정 충돌",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "{pageName}의 일정 편집",
     "deleteScheduleAriaLabel": "{pageName}의 일정 삭제",
     "openLabel": "열림",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
-    "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceEventTitle": "무음",
+    "silenceScheduleListTitle": "무음 일정",
+    "silenceEventAriaLabel": "무음 일정, {range}, 설정 열기",
+    "silenceModeIndicatorSubtitle": "표시기: {text}",
+    "silenceModeFreezeSubtitle": "보드 고정됨",
+    "silenceModePageSubtitle": "페이지: {name}",
     "dayLabels": {
       "allDays": "매일",
       "monFri": "월-금",
@@ -1062,14 +1062,27 @@
       "creating": "만드는 중...",
       "createAction": "데모 페이지 만들기",
       "recreateAction": "데모 페이지 다시 만들기",
-      "requirementsWarning": "데모 페이지를 만들기 전에 아래 필수 설정을 구성하세요."
+      "requirementsWarning": "데모 페이지를 만들기 전에 아래 필수 설정을 구성하세요.",
+      "toastCreated": "{name}의 데모 페이지가 생성되었습니다",
+      "toastRecreated": "{name}의 데모 페이지가 다시 생성되었습니다",
+      "toastFailed": "데모 페이지 생성 실패: {error}"
     },
     "catalogCount": "연동 {count}개",
     "previousResults": "이전 결과",
     "nextResults": "다음 결과",
     "resultsPage": "{current} / {total} 페이지",
     "allCategories": "모든 카테고리",
-    "categoryFilter": "연동 카테고리"
+    "categoryFilter": "연동 카테고리",
+    "toastInstanceCreated": "{name}의 인스턴스 “{label}”이(가) 생성되었습니다",
+    "toastCreateInstanceFailed": "인스턴스 생성 실패: {error}",
+    "toastInstanceDeleted": "인스턴스 “{label}”이(가) 삭제되었습니다",
+    "toastDeleteInstanceFailed": "인스턴스 삭제 실패: {error}",
+    "instanceLabelPlaceholder": "예: sf, prod, api-2",
+    "uninstallAction": "제거",
+    "uninstalling": "제거 중…",
+    "enableAction": "활성화",
+    "disableAction": "비활성화",
+    "creating": "만드는 중…"
   },
   "settings": {
     "title": "설정",
@@ -1158,7 +1171,15 @@
       "addModel": "모델 추가",
       "refreshModels": "모델 새로 고침",
       "promptDestination": "프롬프트 전송 대상: {destination}",
-      "savedToast": "AI 제공자 설정을 저장했습니다."
+      "savedToast": "AI 제공자 설정을 저장했습니다.",
+      "testFailed": "테스트 실패",
+      "unnamedProvider": "이름 없는 제공자",
+      "showApiKey": "API 키 표시",
+      "hideApiKey": "API 키 숨기기",
+      "makeDefaultNeedsModel": "먼저 모델을 하나 이상 추가하세요",
+      "makeDefaultTitle": "이 제공자를 기본값으로 설정",
+      "presetGroupCloud": "클라우드",
+      "presetGroupLocal": "로컬"
     },
     "backup": {
       "cardTitle": "백업 및 복원",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "첫 번째 디스플레이를 선택하세요. 나중에 디스플레이에서 더 추가할 수 있습니다.",
       "setUpTv": "TV에서는 FiestaBoard TV 앱이나 웹 브라우저로 보드를 전체 화면에 표시합니다.",
       "setUpOutput": "허브가 네트워크를 통해 디스플레이에 업데이트를 보냅니다.",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "선택 사항: 페이지에 사용할 실시간 데이터를 선택하세요. 나중에 해도 됩니다.",
       "review": "다음 내용이 저장됩니다. 나중에 설정과 디스플레이에서 모두 변경할 수 있습니다."
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "하트 플랩",
       "connectionTestFailed": "연결 테스트 실패",
       "connectedSaved": "연결되었습니다! 보드가 저장되었습니다.",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "테스트하기 전에 보드 유형과 모양을 선택하세요. 연결 테스트를 하면 이 설정이 저장됩니다. 이후에 변경했다면 계속하기 전에 다시 테스트하세요."
     },
     "easyPlugins": {
       "description": "이 기능들은 외부 API 키 없이 바로 사용할 수 있습니다. 원하는 기능을 활성화하세요!",
@@ -1346,44 +1367,44 @@
       "previewLabel": "미리보기:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "날짜 및 시간",
+          "description": "보드에 현재 날짜와 시간을 표시합니다."
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "카운트다운",
+          "description": "연동에서 날짜를 선택하면 해당 이벤트까지 카운트다운합니다."
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "날씨",
+          "description": "연동에서 위치와 필요한 자격 증명을 설정하면 지역 날씨를 추가할 수 있습니다."
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "주가",
+          "description": "실시간 주가와 등락률."
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "스포츠 점수",
+          "description": "NFL, 축구, NHL 등의 최근 경기 점수."
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "아재 개그",
+          "description": "무작위 아재 개그. API 키가 필요 없습니다."
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "게스트 WiFi",
+          "description": "연동에서 설정하면 게스트 네트워크 이름과 비밀번호를 표시합니다."
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Star Trek 명언",
+          "description": "행성연방의 지혜. API 키가 필요 없습니다."
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "서핑 정보",
+          "description": "근처 서핑 스폿의 파고와 너울 주기."
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "우주선 발사",
+          "description": "예정된 발사 카운트다운과 상태를 추적합니다."
         },
         "calendar_sub": {
           "name": "캘린더",
@@ -1402,11 +1423,11 @@
           "description": "나중에 연동 둘러보기"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "연동은 페이지에 배치할 수 있는 실시간 정보를 제공합니다. 날짜 및 시간으로 시작하거나 아래에서 더 선택하세요. 연동을 선택해도 아직 페이지에 추가되지는 않습니다.",
+      "configureLaterHint": "모든 항목은 선택 사항입니다. 구성을 마치거나 더 추가하는 작업은 나중에 연동에서 할 수 있습니다.",
+      "readyBadge": "바로 사용 가능",
+      "configureBadge": "설정 후 구성",
+      "toggleLabel": "{name} 선택",
       "selectedCount": "{count}개 선택됨"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "스타트렉 명언",
       "guestWifiName": "게스트 WiFi",
       "displayReady": "{name}({output}) 설정 완료",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "첫 페이지를 만들 준비가 되었습니다",
+      "reviewDescription": "디스플레이 설정이 저장되었습니다. 선택한 연동은 아래에서 완료할 때 저장됩니다.",
+      "reviewSummary": "설정 요약",
+      "pluginSelected": "{name} 선택됨 — 완료 시 저장됩니다",
+      "noIntegrationsSelected": "선택한 연동이 없습니다. 직접 입력한 텍스트로 페이지를 만들고 실시간 데이터는 나중에 추가할 수 있습니다.",
+      "optionalTestDescription": "선택 사항: 환영 메시지를 보내 디스플레이를 확인합니다. 현재 표시 중인 내용이 바뀝니다.",
+      "messageBlocked": "메시지를 보내지 못했습니다. 디스플레이가 일시 중지되었거나 무음 모드 중입니다. 지금 설정을 마치거나, 사용 가능할 때 다시 시도하세요.",
+      "nextTitle": "다음: 나만의 보드로 꾸미기",
+      "nextDescription": "메시지가 담긴 페이지를 만들거나 연동의 정보를 추가하세요. 디스플레이로 보내기 전에 편집기에서 미리 볼 수 있습니다.",
       "scheduleHint": "완료하면 홈이 열립니다. 스케줄은 비어 있는 상태로 시작합니다. 준비가 되면 페이지를 추가하고 표시할 시간을 선택하세요.",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "일부 연동에 아직 조치가 필요합니다",
+      "saveRetryHint": "디스플레이와 저장에 성공한 항목은 유지됩니다. 다시 완료를 눌러 재시도하거나, 연동으로 이동해 남은 설정을 마치세요.",
+      "continueToIntegrations": "계속하고 연동은 나중에 구성",
+      "saving": "연동 선택 사항을 저장하는 중…",
+      "createFirstPage": "저장하고 첫 페이지 만들기",
+      "saveGoToDashboard": "저장하고 대시보드로 이동"
     },
     "progressDisplay": "출력",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "TV나 브라우저에 보드를 표시",
       "skipTitle": "건너뛰기 — 디스플레이는 나중에 추가할게요",
       "skipDescription": "지금 둘러보고 페이지를 미리 볼 수 있습니다. 디스플레이는 언제든지 디스플레이 메뉴에서 추가하세요.",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "디스플레이와 페이지",
+      "introDescription": "페이지는 텍스트, 색상, 실시간 정보로 구성된 레이아웃입니다. 아래에서 디스플레이를 선택하면 해당 플러그인이 연결 과정을 안내합니다.",
+      "displayHint": "TV나 브라우저를 사용하시나요? FiestaPanel을 선택하세요. 지금은 둘러보고 나중에 디스플레이를 추가할 수도 있습니다.",
+      "empty": "현재 사용할 수 있는 디스플레이 유형이 없습니다. 나중에 디스플레이에서 다시 시도하세요.",
+      "customPlugin": "디스플레이 플러그인 URL이 있으신가요?"
     },
     "outputSetup": {
       "installing": "{name} 설치 중…",
       "installFailed": "{name}을(를) 설치하지 못했습니다",
       "offline": "FiestaBoard가 {name}을(를) 다운로드하지 못했습니다. 이 기기의 인터넷 연결을 확인한 뒤 다시 시도하세요.",
       "retry": "다시 시도",
-      "created": "{board} is saved.",
+      "created": "{board}이(가) 저장되었습니다.",
       "createFailed": "보드를 저장하지 못했습니다",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "연결 확인됨",
+      "unverified": "연결 확인 안 됨",
+      "savedUnverified": "연결이 확인되지 않았습니다. 디스플레이에서 테스트할 수 있습니다.",
+      "verifiedHelp": "이 연결 설정이 플러그인 테스트를 통과했습니다. 디스플레이를 저장하고 계속하세요.",
+      "testHelp": "저장하기 전에 위의 플러그인 연결 테스트를 사용하세요. 지금 저장하고 나중에 연결할 수도 있습니다.",
+      "noTestHelp": "이 플러그인은 연결 테스트를 제공하지 않습니다. 디스플레이를 저장한 다음 기기에서 출력을 확인하세요.",
+      "rows": "행",
+      "columns": "열",
+      "notesTall": "Note 세로 수",
+      "notesWide": "Note 가로 수",
+      "sizeHelp": "디스플레이의 문자 그리드를 설정하거나 플러그인의 크기 감지를 사용하세요. Note 어레이는 각 방향의 Note 수를 입력하세요.",
+      "sizeRange": "{min}~{max} 사이의 정수",
       "community": "커뮤니티 출력",
       "communityHint": "커뮤니티에서 제작했습니다. 해당 연동 페이지에서 문제를 신고하세요.",
       "tc001Untested": "커뮤니티 · TC001은 실제 하드웨어에서 테스트되지 않았습니다. 해당 연동 페이지에서 문제를 신고하세요.",
@@ -1496,7 +1517,7 @@
       "created": "{name} 준비 완료",
       "openOnTv": "TV 브라우저에서 이 주소를 여세요:",
       "failed": "TV 보드를 만들지 못했습니다",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "디스플레이가 새 탭에서 열립니다. TV에서는 같은 네트워크에서 같은 주소를 열고 브라우저를 켜 두세요. 주소에 localhost가 포함되어 있으면 localhost를 이 FiestaBoard 서버의 네트워크 주소로 바꾸세요.",
       "autoSize": "{inches}인치 TV · 자동 보드 크기",
       "autoSizeHint": "허브가 TV 크기에 맞게 보드를 조정합니다. 나중에 디스플레이에서 변경할 수 있습니다.",
       "howConnects": "TV 연결 방법",
@@ -1506,7 +1527,7 @@
       "browserHint": "설정 후 TV에서 이 디스플레이의 뷰어 주소를 열고 한 번 로그인하세요.",
       "waiting": "TV 대기 중 · 설정을 완료하고 나중에 연결해도 됩니다."
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "정보를 실제 디스플레이나 브라우저가 있는 화면에 표시할 페이지로 만들어 보세요.",
     "continue": "계속",
     "intro": {
       "defaultName": "내 FiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Note 어레이",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "전송 일시 중지",
+      "resumeToggle": "전송 재개",
+      "badge": "일시 중지됨",
+      "tooltip": "일시 중지되면 FiestaBoard는 이 보드에 아무것도 보내지 않습니다. 재개할 때까지 예약된 페이지, 수동 전송, 플러그인 트리거, MQTT 명령이 모두 차단됩니다."
     },
     "autoRestore": {
       "toggle": "자동으로 복원",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "해당 저장소에서 설치하지 못했습니다"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "디스플레이 검색",
+      "searchPlaceholder": "제품, 제조사 또는 모델로 검색",
+      "category": "디스플레이 카테고리",
+      "all": "모든 디스플레이",
+      "other": "기타 디스플레이",
+      "selected": "선택됨: {name}",
+      "count": "디스플레이 {count}개",
+      "clear": "필터 지우기",
+      "emptyTitle": "일치하는 디스플레이가 없습니다",
+      "emptyBody": "제품 이름이나 모델로 검색하거나, 필터를 지워 모든 디스플레이를 확인하세요.",
+      "pagination": "디스플레이 검색 결과",
+      "previous": "이전 결과",
+      "next": "다음 결과",
+      "page": "{current} / {total}",
+      "unavailableTitle": "마켓플레이스를 사용할 수 없음",
+      "unavailableBody": "마켓플레이스 카탈로그를 불러올 수 없습니다. 설치된 디스플레이와 기본 제공 디스플레이는 계속 사용할 수 있습니다. 다시 시도하면 사용 중인 디스플레이가 표시될 수 있습니다.",
+      "retry": "마켓플레이스 다시 시도"
     },
     "tabOverview": "개요",
     "tabSettings": "설정",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "업데이트를 확인할 수 없습니다: {error}",
     "updateNow": "지금 업데이트",
     "oneClickHint": "여기에 원클릭 \"지금 업데이트\" 버튼을 원하시나요? <envFile></envFile>에서 <profile></profile>을 설정한 후 <command></command>을 실행하세요.",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "업데이터 서비스가 실행되고 있지 않아 원클릭 업데이트를 사용할 수 없습니다. SSH로 접속해 <command></command>을 실행하면 복구됩니다.",
     "dialogTitle": "FiestaBoard를 업데이트하시겠습니까?",
     "dialogDescription": "<version></version>을 가져와 FiestaBoard를 재시작합니다. 보드 디스플레이는 약 30초간 일시 중지되고 이 페이지는 자동으로 다시 로드됩니다.",
     "intervalSelectAriaLabel": "업데이트 확인 주기",
     "intervalCardDescription": "FiestaBoard가 백그라운드에서 새 릴리스를 확인하는 주기입니다. 새 릴리스를 찾으면 여기에 배너가 표시됩니다.",
-    "lastChecked": "마지막 확인: {time}"
+    "lastChecked": "마지막 확인: {time}",
+    "intervalLabels": {
+      "daily": "매일",
+      "weekly": "매주",
+      "monthly": "매월",
+      "manual": "수동으로만"
+    },
+    "intervalDescriptions": {
+      "daily": "하루에 한 번 새 릴리스를 확인합니다. 출시되자마자 업데이트를 받고 싶을 때 적합합니다.",
+      "weekly": "일주일에 한 번 확인합니다. 번거롭지 않게 최신 상태를 유지하는 균형 잡힌 옵션입니다.",
+      "monthly": "한 달에 한 번 확인합니다. 주기적으로 알려 주면서 가장 조용한 옵션입니다.",
+      "manual": "백그라운드에서 확인하지 않습니다. 필요할 때 이 페이지의 새로 고침 버튼으로 확인하세요."
+    },
+    "lastCheckedNever": "없음"
   },
   "transitionSettings": {
     "unavailablePluginNote": "이 전환 플러그인은 현재 사용할 수 없습니다. 변경하려면 다른 옵션을 선택하세요.",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "리디렉션 중…",
     "redirectingDescription": "잠시만 기다려 주세요…",
     "pageTitle": "로그인",
-    "forgotPassword": "비밀번호를 잊으셨나요? <link>허브에서 받은 코드로 재설정하세요</link>."
+    "forgotPassword": "비밀번호를 잊으셨나요? <link>허브에서 받은 코드로 재설정하세요</link>.",
+    "statusCheckFailed": "로그인 상태를 확인하지 못했습니다"
   },
   "picks": {
     "title": "스태프 추천",
@@ -3233,17 +3268,17 @@
     "minimizePanelAriaLabel": "FiestaBot 최소화",
     "restorePanelAriaLabel": "FiestaBot 열기 · {status}",
     "activity": {
-      "idle": "언제든 도와드릴 준비가 되어 있어요",
+      "idle": "언제든 도와드릴 준비가 되어 있습니다",
       "thinking": "생각 중",
       "preparing": "준비 중",
       "running": "작업 중",
       "writing": "답변 작성 중",
       "approval": "승인 필요",
-      "input": "답변이 필요해요",
+      "input": "답변이 필요합니다",
       "complete": "완료",
       "error": "확인 필요",
       "stopped": "중지됨",
-      "paused": "계속할 준비가 되었어요",
+      "paused": "계속할 준비가 되었습니다",
       "denied": "작업 거부됨",
       "details": "활동 세부 정보",
       "completedActions": "{count, plural, other {작업 #개 완료}}"
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "보드 IP 주소",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "주소를 직접 입력하거나 네트워크에서 보드를 찾으세요."
             },
             "port": {
               "title": "포트"
             },
             "local_api_key": {
               "title": "로컬 API 키",
-              "placeholder": "로컬 API 키를 입력하세요"
+              "placeholder": "로컬 API 키를 입력하세요",
+              "description": "아직 키가 없나요? vestaboard.com/local-api에서 받은 활성화 토큰으로 '보드에서 API 키 가져오기'를 사용하세요."
             },
             "enabled": {
               "title": "활성화됨"
+            },
+            "row": {
+              "title": "행"
+            },
+            "col": {
+              "title": "열"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "연결 테스트"
         },
         "discover": {
-          "label": "네트워크에서 보드 검색"
+          "label": "네트워크에서 보드 검색",
+          "description": "이 네트워크에서 로컬 API가 켜진 Vestaboard를 찾습니다.",
+          "input": {
+            "timeout": {
+              "title": "검색 시간(초)"
+            }
+          }
         },
         "test_tile": {
-          "label": "테스트"
+          "label": "테스트",
+          "description": "이 Note의 주소와 키로 로컬 API에 연결되는지 확인합니다."
         },
         "identify": {
-          "label": "식별"
+          "label": "식별",
+          "description": "Note 어레이의 각 타일에 해당 위치를 깜박여 표시합니다."
         },
         "detect_geometry": {
-          "label": "보드에서 자동 감지"
+          "label": "보드에서 자동 감지",
+          "description": "보드의 현재 레이아웃을 읽어 유형과 크기를 그에 맞게 설정합니다."
         },
         "enable_local_api": {
           "label": "보드에서 API 키 가져오기",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "연결 테스트"
         }
       }
     }

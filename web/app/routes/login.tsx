@@ -167,7 +167,8 @@ export default function LoginPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setStatusError(err instanceof Error ? err.message : "Failed to check auth status");
+          // "" = no message of its own; the render falls back to a translated one.
+          setStatusError(err instanceof Error ? err.message : "");
         }
       });
     return () => {
@@ -288,7 +289,7 @@ export default function LoginPage() {
 
   // --- Render states --------------------------------------------------------
 
-  if (statusError) {
+  if (statusError !== null) {
     return (
       <CenteredCard
         tCommon={tCommon}
@@ -296,7 +297,7 @@ export default function LoginPage() {
         title={t("apiUnreachableTitle")}
       >
         <Alert variant="destructive">
-          <AlertDescription>{statusError}</AlertDescription>
+          <AlertDescription>{statusError || t("statusCheckFailed")}</AlertDescription>
         </Alert>
       </CenteredCard>
     );

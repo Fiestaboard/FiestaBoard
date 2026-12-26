@@ -443,45 +443,45 @@
     "toastCreateFailed": "Carrousel aanmaken mislukt",
     "toastUpdateFailed": "Carrousel bijwerken mislukt",
     "toastDeleteFailed": "Carrousel verwijderen mislukt",
-    "selectionModeLabel": "Selection Mode",
-    "selectionModeDescription": "How the active page is chosen from this collection",
+    "selectionModeLabel": "Selectiemodus",
+    "selectionModeDescription": "Hoe de actieve pagina uit deze carrousel wordt gekozen",
     "modeTimeLabel": "Tijdgestuurde rotatie",
     "modeVariableLabel": "Variabele / expressie",
     "modeRandomLabel": "Willekeurige selectie",
-    "variableMembershipHint": "These pages can be selected by your rules below.",
+    "variableMembershipHint": "Deze pagina's kunnen door je regels hieronder worden gekozen.",
     "randomMembershipHint": "Pagina's worden in willekeurige volgorde getoond — de volgorde hier maakt niet uit.",
-    "variableDefaultLabel": "Default",
-    "variableDefaultDescription": "Shown when no rule matches.",
-    "variableDefaultPlaceholder": "Pick a fallback page",
-    "variableDefaultRequired": "Pick a default page before saving.",
-    "variableRulesLabel": "Rules",
-    "variableRulesDescription": "Rules are checked top to bottom whenever their values change. The first rule that is true picks the page; if none match, the Default page shows.",
-    "variableNoRules": "No rules yet. The default page will always be shown until you add one.",
-    "variableAddRule": "Add rule",
-    "variableRemoveRule": "Remove rule",
-    "variableExpressionPlaceholder": "e.g. weather.temperature > 80",
-    "variableRuleTargetPlaceholder": "Show this page when the expression is true",
-    "variableRulesIncomplete": "Each rule needs an expression and a target page.",
-    "variableRuleEdit": "Edit rule {index}",
-    "variableRuleSave": "Save",
-    "variableRuleCancel": "Cancel edit",
-    "variableExpressionEmpty": "(empty expression)",
-    "variableExpressionAriaLabel": "Expression for rule {index}",
+    "variableDefaultLabel": "Standaard",
+    "variableDefaultDescription": "Wordt getoond als geen enkele regel overeenkomt.",
+    "variableDefaultPlaceholder": "Kies een terugvalpagina",
+    "variableDefaultRequired": "Kies een standaardpagina voordat je opslaat.",
+    "variableRulesLabel": "Regels",
+    "variableRulesDescription": "Regels worden van boven naar beneden gecontroleerd zodra hun waarden veranderen. De eerste regel die waar is, kiest de pagina; als er geen overeenkomt, wordt de standaardpagina getoond.",
+    "variableNoRules": "Nog geen regels. De standaardpagina wordt altijd getoond totdat je er een toevoegt.",
+    "variableAddRule": "Regel toevoegen",
+    "variableRemoveRule": "Regel verwijderen",
+    "variableExpressionPlaceholder": "bijv. weather.temperature > 80",
+    "variableRuleTargetPlaceholder": "Toon deze pagina als de expressie waar is",
+    "variableRulesIncomplete": "Elke regel heeft een expressie en een doelpagina nodig.",
+    "variableRuleEdit": "Regel {index} bewerken",
+    "variableRuleSave": "Opslaan",
+    "variableRuleCancel": "Bewerken annuleren",
+    "variableExpressionEmpty": "(lege expressie)",
+    "variableExpressionAriaLabel": "Expressie voor regel {index}",
     "variableRuleSummaryArrow": "→ {target}",
-    "variableDiscardTitle": "Discard unsaved changes?",
+    "variableDiscardTitle": "Niet-opgeslagen wijzigingen verwerpen?",
     "variableSaveOrCancelRule": "Sla de regelwijziging op of annuleer deze voordat je deze verzameling opslaat.",
-    "variableDiscardDescription": "You have unsaved changes to this rule. Switching will lose them.",
-    "variableDiscardConfirm": "Discard",
-    "variablePollLabel": "Re-check Interval",
-    "variablePollDescription": "How often to re-evaluate rules.",
-    "variableRuleEditingLabel": "Editing rule {index}",
-    "variableRuleUnknownVars": "Unknown variable(s): {vars} — typo, or not registered yet?",
-    "variableRuleSyntaxHelp": "Show expression syntax help",
-    "variableRuleHelpOperatorsTitle": "Operators",
-    "variableRuleHelpFunctionsTitle": "Common functions",
-    "variableRuleHelpExamplesTitle": "Examples (click to insert)",
-    "variableRuleApplyFix": "Fix",
-    "variableModeBetaNote": "Variable mode is in beta — expression syntax, available variables, and editor behavior may still change.",
+    "variableDiscardDescription": "Je hebt niet-opgeslagen wijzigingen in deze regel. Als je wisselt, gaan ze verloren.",
+    "variableDiscardConfirm": "Verwerpen",
+    "variablePollLabel": "Controle-interval",
+    "variablePollDescription": "Hoe vaak de regels opnieuw worden geëvalueerd.",
+    "variableRuleEditingLabel": "Regel {index} bewerken",
+    "variableRuleUnknownVars": "Onbekende variabele(n): {vars} — typfout, of nog niet geregistreerd?",
+    "variableRuleSyntaxHelp": "Hulp bij expressiesyntaxis tonen",
+    "variableRuleHelpOperatorsTitle": "Operatoren",
+    "variableRuleHelpFunctionsTitle": "Veelgebruikte functies",
+    "variableRuleHelpExamplesTitle": "Voorbeelden (klik om in te voegen)",
+    "variableRuleApplyFix": "Herstellen",
+    "variableModeBetaNote": "Variabelemodus is in bèta — expressiesyntaxis, beschikbare variabelen en het gedrag van de editor kunnen nog veranderen.",
     "libraryCount": "{count, plural, one {# carrousel} other {# carrousels}}",
     "removePage": "{name} verwijderen",
     "sortLifted": "{name} opgetild · positie {position} van {total} · ↑ ↓ om te verplaatsen, Spatie om neer te zetten, Esc om te annuleren",
@@ -633,22 +633,22 @@
       "sunOffsetHint": "Positive = after, negative = before",
       "resolvedTime": "Vandaag: {time}",
       "locationRequired": "Stel je locatie in bij Instellingen om zonsopgang/zonsondergang-roosters te gebruiken",
-      "recurrenceLabel": "Recurrence",
-      "recurrenceWeekly": "Weekly",
-      "recurrenceWeeklyDescription": "Repeats on selected days of the week",
-      "recurrenceAnnual": "Annual date",
-      "recurrenceAnnualDescription": "Repeats every year on a specific date",
-      "recurrenceOneOff": "Specific date",
-      "recurrenceOneOffDescription": "One-off date that doesn't repeat",
-      "annualDateLabel": "Date (month / day)",
-      "annualEndDateLabel": "End date (month / day)",
-      "oneOffDateLabel": "Date",
-      "oneOffEndDateLabel": "End date",
-      "useDateRange": "Use a date range",
-      "dateOverrideHint": "Overrides any weekly schedule active during this window.",
-      "validationAnnualDateRequired": "Please pick a month and day",
-      "validationOneOffDateRequired": "Please pick a date",
-      "validationEndDateBeforeStart": "End date must be on or after start date",
+      "recurrenceLabel": "Herhaling",
+      "recurrenceWeekly": "Wekelijks",
+      "recurrenceWeeklyDescription": "Herhaalt op geselecteerde dagen van de week",
+      "recurrenceAnnual": "Jaarlijkse datum",
+      "recurrenceAnnualDescription": "Herhaalt elk jaar op een vaste datum",
+      "recurrenceOneOff": "Specifieke datum",
+      "recurrenceOneOffDescription": "Eenmalige datum die niet wordt herhaald",
+      "annualDateLabel": "Datum (maand / dag)",
+      "annualEndDateLabel": "Einddatum (maand / dag)",
+      "oneOffDateLabel": "Datum",
+      "oneOffEndDateLabel": "Einddatum",
+      "useDateRange": "Een datumbereik gebruiken",
+      "dateOverrideHint": "Overschrijft elke wekelijkse planning die tijdens deze periode actief is.",
+      "validationAnnualDateRequired": "Kies een maand en dag",
+      "validationOneOffDateRequired": "Kies een datum",
+      "validationEndDateBeforeStart": "De einddatum moet op of na de begindatum liggen",
       "collectionSizeWarning": "{count} van de {total} pagina's in deze collectie passen niet bij het formaat van dit bord en worden overgeslagen.",
       "incompatiblePageWarning": "Deze pagina past niet bij het formaat van dit bord en wordt mogelijk niet correct weergegeven.",
       "monthAriaLabel": "Maand",
@@ -661,7 +661,7 @@
     "gapDefaultTooltip": "Standaardpagina getoond tijdens gaten in het rooster",
     "noDefault": "Geen standaard",
     "collectionSuffix": "(carrousel)",
-    "boardFallback": "Board {id}",
+    "boardFallback": "Bord {id}",
     "conflictsCountTooltip": "{count, plural, one {# roosterconflict} other {# roosterconflicten}}",
     "gapsCountTooltip": "{count, plural, one {# rooster-gat} other {# rooster-gaten}}",
     "scheduleConflictsLabel": "Roosterconflicten",
@@ -680,12 +680,12 @@
     "editScheduleAriaLabel": "Rooster voor {pageName} bewerken",
     "deleteScheduleAriaLabel": "Rooster voor {pageName} verwijderen",
     "openLabel": "open",
-    "silenceEventTitle": "Silence",
-    "silenceScheduleListTitle": "Silence Schedule",
-    "silenceEventAriaLabel": "Silence schedule, {range}, opens settings",
+    "silenceEventTitle": "Stilte",
+    "silenceScheduleListTitle": "Stilteplanning",
+    "silenceEventAriaLabel": "Stilteplanning, {range}, opent instellingen",
     "silenceModeIndicatorSubtitle": "Indicator: {text}",
-    "silenceModeFreezeSubtitle": "Board frozen",
-    "silenceModePageSubtitle": "Page: {name}",
+    "silenceModeFreezeSubtitle": "Bord bevroren",
+    "silenceModePageSubtitle": "Pagina: {name}",
     "dayLabels": {
       "allDays": "Alle dagen",
       "monFri": "Ma-Vr",
@@ -1062,14 +1062,27 @@
       "creating": "Maken...",
       "createAction": "Demopagina aanmaken",
       "recreateAction": "Demopagina opnieuw aanmaken",
-      "requirementsWarning": "Configureer hieronder de vereiste instellingen voordat je een demopagina aanmaakt."
+      "requirementsWarning": "Configureer hieronder de vereiste instellingen voordat je een demopagina aanmaakt.",
+      "toastCreated": "Demopagina aangemaakt voor {name}",
+      "toastRecreated": "Demopagina opnieuw aangemaakt voor {name}",
+      "toastFailed": "Demopagina aanmaken mislukt: {error}"
     },
     "catalogCount": "{count} integraties",
     "previousResults": "Vorige resultaten",
     "nextResults": "Volgende resultaten",
     "resultsPage": "Pagina {current} van {total}",
     "allCategories": "Alle categorieën",
-    "categoryFilter": "Integratiecategorie"
+    "categoryFilter": "Integratiecategorie",
+    "toastInstanceCreated": "Instantie “{label}” aangemaakt voor {name}",
+    "toastCreateInstanceFailed": "Instantie aanmaken mislukt: {error}",
+    "toastInstanceDeleted": "Instantie “{label}” verwijderd",
+    "toastDeleteInstanceFailed": "Instantie verwijderen mislukt: {error}",
+    "instanceLabelPlaceholder": "bijv. sf, prod, api-2",
+    "uninstallAction": "Verwijderen",
+    "uninstalling": "Verwijderen…",
+    "enableAction": "Inschakelen",
+    "disableAction": "Uitschakelen",
+    "creating": "Aanmaken…"
   },
   "settings": {
     "title": "Instellingen",
@@ -1158,7 +1171,15 @@
       "addModel": "Een model toevoegen",
       "refreshModels": "Modellen vernieuwen",
       "promptDestination": "Prompts gaan naar {destination}",
-      "savedToast": "Instellingen van de AI-provider opgeslagen."
+      "savedToast": "Instellingen van de AI-provider opgeslagen.",
+      "testFailed": "Test mislukt",
+      "unnamedProvider": "Naamloze provider",
+      "showApiKey": "API-sleutel tonen",
+      "hideApiKey": "API-sleutel verbergen",
+      "makeDefaultNeedsModel": "Voeg eerst minstens één model toe",
+      "makeDefaultTitle": "Dit de standaardprovider maken",
+      "presetGroupCloud": "Cloud",
+      "presetGroupLocal": "Lokaal"
     },
     "backup": {
       "cardTitle": "Back-up & herstel",
@@ -1309,7 +1330,7 @@
       "chooseOutput": "Kies het eerste scherm. Je kunt later meer toevoegen via Schermen.",
       "setUpTv": "Een tv toont je bord op volledig scherm via de FiestaBoard-tv-app of een webbrowser.",
       "setUpOutput": "De hub stuurt updates via je netwerk naar het scherm.",
-      "optionalIntegrations": "Optional: choose live data to use in your pages. You can do this later.",
+      "optionalIntegrations": "Optioneel: kies live gegevens voor je pagina's. Je kunt dit ook later doen.",
       "review": "Dit wordt opgeslagen. Je kunt alles later wijzigen in Instellingen en Schermen."
     },
     "boardSetup": {
@@ -1323,7 +1344,7 @@
       "code62HeartAriaLabel": "Hartje-klepje",
       "connectionTestFailed": "Verbindingstest mislukt",
       "connectedSaved": "Verbonden! Je bord is opgeslagen.",
-      "saveHint": "Choose your board type and appearance before testing. Test Connection saves these settings; if you change them afterward, test again before continuing."
+      "saveHint": "Kies je bordtype en weergave voordat je test. Verbinding testen slaat deze instellingen op; als je ze daarna wijzigt, test dan opnieuw voordat je verdergaat."
     },
     "easyPlugins": {
       "description": "Deze functies werken direct zonder externe API-sleutels. Schakel in wat je wilt!",
@@ -1346,44 +1367,44 @@
       "previewLabel": "Voorbeeld:",
       "items": {
         "date_time": {
-          "name": "Date & Time",
-          "description": "Display the current date and time on your board."
+          "name": "Datum & tijd",
+          "description": "Toon de huidige datum en tijd op je bord."
         },
         "countdown": {
-          "name": "Countdown",
-          "description": "Count down to an event after you choose its date in Integrations."
+          "name": "Aftellen",
+          "description": "Tel af naar een gebeurtenis nadat je de datum hebt gekozen in Integraties."
         },
         "weather": {
-          "name": "Weather",
-          "description": "Add local weather after setting your location and any required credentials in Integrations."
+          "name": "Weer",
+          "description": "Voeg lokaal weer toe nadat je je locatie en eventuele vereiste inloggegevens hebt ingesteld in Integraties."
         },
         "stocks": {
-          "name": "Stock Prices",
-          "description": "Real-time stock prices and percentage changes."
+          "name": "Aandelenkoersen",
+          "description": "Realtime aandelenkoersen en procentuele veranderingen."
         },
         "sports_scores": {
-          "name": "Sports Scores",
-          "description": "Recent match scores for NFL, Soccer, NHL, and more."
+          "name": "Sportuitslagen",
+          "description": "Recente uitslagen voor NFL, voetbal, NHL en meer."
         },
         "dad_jokes": {
-          "name": "Dad Jokes",
-          "description": "Random dad jokes. No API key needed."
+          "name": "Flauwe grappen",
+          "description": "Willekeurige flauwe grappen. Geen API-sleutel nodig."
         },
         "guest_wifi": {
-          "name": "Guest WiFi",
-          "description": "Show your guest network name and password after you configure them in Integrations."
+          "name": "Gast-WiFi",
+          "description": "Toon de naam en het wachtwoord van je gastnetwerk nadat je ze hebt ingesteld in Integraties."
         },
         "star_trek_quotes": {
-          "name": "Star Trek Quotes",
-          "description": "Wisdom from the Federation. No API key needed."
+          "name": "Star Trek-citaten",
+          "description": "Wijsheid van de Federatie. Geen API-sleutel nodig."
         },
         "surf": {
-          "name": "Surf Conditions",
-          "description": "Wave height and swell period for your local break."
+          "name": "Surfcondities",
+          "description": "Golfhoogte en deiningsperiode voor je lokale surfspot."
         },
         "spacecraft_launches": {
-          "name": "Spacecraft Launches",
-          "description": "Track upcoming launch countdowns and statuses."
+          "name": "Ruimtevaartlanceringen",
+          "description": "Volg aftellingen en status van komende lanceringen."
         },
         "calendar_sub": {
           "name": "Agenda",
@@ -1402,11 +1423,11 @@
           "description": "Later door Integraties bladeren"
         }
       },
-      "optionalDescription": "Integrations provide live information you can place on a page. Start with Date & Time, or choose more below. Selecting an integration does not add it to a page yet.",
-      "configureLaterHint": "All choices are optional. Finish configuration or add more later in Integrations.",
-      "readyBadge": "Ready to use",
-      "configureBadge": "Configure after setup",
-      "toggleLabel": "Select {name}",
+      "optionalDescription": "Integraties leveren live informatie die je op een pagina kunt plaatsen. Begin met Datum & tijd, of kies hieronder meer. Een integratie selecteren voegt die nog niet aan een pagina toe.",
+      "configureLaterHint": "Alle keuzes zijn optioneel. Rond de configuratie af of voeg later meer toe via Integraties.",
+      "readyBadge": "Klaar voor gebruik",
+      "configureBadge": "Configureren na installatie",
+      "toggleLabel": "{name} selecteren",
       "selectedCount": "{count} geselecteerd"
     },
     "welcome": {
@@ -1428,22 +1449,22 @@
       "starTrekName": "Star Trek Citaten",
       "guestWifiName": "Gast WiFi",
       "displayReady": "{name} ({output}) is ingesteld",
-      "reviewTitle": "Ready for your first page",
-      "reviewDescription": "Your display settings are saved. Save your optional integrations when you finish below.",
-      "reviewSummary": "Your setup",
-      "pluginSelected": "{name} selected — saves when you finish",
-      "noIntegrationsSelected": "No integrations selected. You can create a page with your own text and add live data later.",
-      "optionalTestDescription": "Optional: send a welcome message to check your display. This changes what it is showing right now.",
-      "messageBlocked": "Message not sent: the display is paused or in quiet hours. You can finish setup now, or try again when it is available.",
-      "nextTitle": "Next: make it yours",
-      "nextDescription": "Create a page with a message, or add information from your integrations. Preview it in the editor before sending it to your display.",
+      "reviewTitle": "Klaar voor je eerste pagina",
+      "reviewDescription": "Je scherminstellingen zijn opgeslagen. Sla je optionele integraties op wanneer je hieronder afrondt.",
+      "reviewSummary": "Jouw installatie",
+      "pluginSelected": "{name} geselecteerd — wordt opgeslagen als je afrondt",
+      "noIntegrationsSelected": "Geen integraties geselecteerd. Je kunt een pagina met je eigen tekst maken en later live gegevens toevoegen.",
+      "optionalTestDescription": "Optioneel: stuur een welkomstbericht om je scherm te controleren. Dit verandert wat het op dit moment toont.",
+      "messageBlocked": "Bericht niet verzonden: het scherm is gepauzeerd of in stille modus. Je kunt de installatie nu afronden, of het opnieuw proberen wanneer het beschikbaar is.",
+      "nextTitle": "Volgende: maak het helemaal van jou",
+      "nextDescription": "Maak een pagina met een bericht, of voeg informatie uit je integraties toe. Bekijk een voorbeeld in de editor voordat je hem naar je scherm stuurt.",
       "scheduleHint": "Afronden opent Start. Je schema begint leeg; voeg pagina’s toe en kies wanneer ze worden getoond zodra je zover bent.",
-      "saveFailed": "Some integrations still need attention",
-      "saveRetryHint": "Your display and successful saves are kept. Try finishing again to retry, or continue to Integrations to complete the remaining setup.",
-      "continueToIntegrations": "Continue and configure integrations later",
-      "saving": "Saving your integration choices…",
-      "createFirstPage": "Save & create my first page",
-      "saveGoToDashboard": "Save & go to dashboard"
+      "saveFailed": "Sommige integraties hebben nog aandacht nodig",
+      "saveRetryHint": "Je scherm en geslaagde opslagacties blijven bewaard. Rond opnieuw af om het nog eens te proberen, of ga door naar Integraties om de resterende installatie te voltooien.",
+      "continueToIntegrations": "Doorgaan en integraties later configureren",
+      "saving": "Je integratiekeuzes worden opgeslagen…",
+      "createFirstPage": "Opslaan & mijn eerste pagina maken",
+      "saveGoToDashboard": "Opslaan & naar dashboard"
     },
     "progressDisplay": "Uitvoer",
     "chooseOutput": {
@@ -1456,31 +1477,31 @@
       "summaryFiestapanel": "Een tv of browser toont een bord",
       "skipTitle": "Overslaan — ik voeg later een scherm toe",
       "skipDescription": "Kijk rond en bekijk nu alvast pagina's. Voeg op elk moment een scherm toe via Schermen.",
-      "introTitle": "Displays and pages",
-      "introDescription": "A page is a layout of text, colors, and live information. Choose your display below; its plugin will guide you through connecting it.",
-      "displayHint": "Using a TV or browser? Choose FiestaPanel. You can also explore now and add a display later.",
-      "empty": "No display types are available right now. You can try again later from Displays.",
-      "customPlugin": "Have a display plugin URL?"
+      "introTitle": "Schermen en pagina's",
+      "introDescription": "Een pagina is een opmaak van tekst, kleuren en live informatie. Kies hieronder je scherm; de plugin ervan helpt je bij het verbinden.",
+      "displayHint": "Gebruik je een tv of browser? Kies FiestaPanel. Je kunt ook nu rondkijken en later een scherm toevoegen.",
+      "empty": "Er zijn momenteel geen schermtypen beschikbaar. Je kunt het later opnieuw proberen via Schermen.",
+      "customPlugin": "Heb je een URL van een schermplugin?"
     },
     "outputSetup": {
       "installing": "{name} installeren…",
       "installFailed": "{name} kon niet worden geïnstalleerd",
       "offline": "FiestaBoard kon {name} niet downloaden. Controleer de internetverbinding van dit apparaat en probeer het opnieuw.",
       "retry": "Opnieuw proberen",
-      "created": "{board} is saved.",
+      "created": "{board} is opgeslagen.",
       "createFailed": "Het bord kon niet worden opgeslagen",
-      "verified": "Connection verified",
-      "unverified": "Connection not verified",
-      "savedUnverified": "Connection has not been verified. You can test it from Displays.",
-      "verifiedHelp": "These connection settings passed the plugin’s test. Save your display to continue.",
-      "testHelp": "Use the plugin’s connection test above before saving. You can also save now and connect later.",
-      "noTestHelp": "This plugin does not provide a connection test. Save your display, then check its output on the device.",
-      "rows": "Rows",
-      "columns": "Columns",
-      "notesTall": "Notes tall",
-      "notesWide": "Notes wide",
-      "sizeHelp": "Set the display’s character grid or use the plugin’s size detection. For Note arrays, enter the number of Notes in each direction.",
-      "sizeRange": "Whole number from {min} to {max}",
+      "verified": "Verbinding geverifieerd",
+      "unverified": "Verbinding niet geverifieerd",
+      "savedUnverified": "De verbinding is niet geverifieerd. Je kunt hem testen via Schermen.",
+      "verifiedHelp": "Deze verbindingsinstellingen zijn geslaagd voor de test van de plugin. Sla je scherm op om verder te gaan.",
+      "testHelp": "Gebruik de verbindingstest van de plugin hierboven voordat je opslaat. Je kunt ook nu opslaan en later verbinden.",
+      "noTestHelp": "Deze plugin biedt geen verbindingstest. Sla je scherm op en controleer daarna de uitvoer op het apparaat.",
+      "rows": "Rijen",
+      "columns": "Kolommen",
+      "notesTall": "Notes hoog",
+      "notesWide": "Notes breed",
+      "sizeHelp": "Stel het tekenraster van het scherm in of gebruik de formaatdetectie van de plugin. Voer voor Note-arrays het aantal Notes in elke richting in.",
+      "sizeRange": "Geheel getal van {min} tot {max}",
       "community": "Uitvoer van de community",
       "communityHint": "Gemaakt door de community. Meld problemen op de bijbehorende Integraties-pagina.",
       "tc001Untested": "Community · TC001 niet getest op hardware. Meld problemen op de bijbehorende Integraties-pagina.",
@@ -1496,7 +1517,7 @@
       "created": "{name} is klaar",
       "openOnTv": "Open dit adres in de browser van de tv:",
       "failed": "Het tv-bord kon niet worden gemaakt",
-      "viewerHint": "This opens the display in a new tab. On your TV, use the same address on the same network and leave the browser open. If it contains localhost, replace localhost with this FiestaBoard server’s network address.",
+      "viewerHint": "Hiermee open je het scherm in een nieuw tabblad. Gebruik op je tv hetzelfde adres op hetzelfde netwerk en laat de browser open. Als het localhost bevat, vervang localhost dan door het netwerkadres van deze FiestaBoard-server.",
       "autoSize": "Tv van {inches} inch · automatische bordgrootte",
       "autoSizeHint": "De hub past het bord aan het formaat van de tv aan. Je kunt dit later wijzigen in Schermen.",
       "howConnects": "Hoe de tv verbinding maakt",
@@ -1506,7 +1527,7 @@
       "browserHint": "Open na het instellen het weergaveadres van dit scherm op de tv en meld je één keer aan.",
       "waiting": "Wachten op de tv · je kunt de instellingen afronden en de tv later verbinden."
     },
-    "introSubtitle": "Turn your information into pages for a physical display or a screen with a browser.",
+    "introSubtitle": "Zet je informatie om in pagina's voor een fysiek scherm of een scherm met een browser.",
     "continue": "Doorgaan",
     "intro": {
       "defaultName": "Mijn FiestaPi",
@@ -1878,10 +1899,10 @@
     "noteLabel": "Note",
     "noteArrayLabel": "Note-array",
     "pause": {
-      "toggle": "Pause sends",
-      "resumeToggle": "Resume sends",
-      "badge": "Paused",
-      "tooltip": "When paused, FiestaBoard does not push anything to this board — scheduled pages, manual sends, plugin triggers, and MQTT commands are all blocked until you resume."
+      "toggle": "Verzenden pauzeren",
+      "resumeToggle": "Verzenden hervatten",
+      "badge": "Gepauzeerd",
+      "tooltip": "Tijdens een pauze stuurt FiestaBoard niets naar dit bord — geplande pagina's, handmatige verzendingen, plugin-triggers en MQTT-opdrachten worden allemaal geblokkeerd totdat je hervat."
     },
     "autoRestore": {
       "toggle": "Automatisch herstellen",
@@ -2072,23 +2093,23 @@
       "gitFailedTitle": "Kan niet installeren vanuit die repository"
     },
     "catalog": {
-      "search": "Search displays",
-      "searchPlaceholder": "Search by product, manufacturer, or model",
-      "category": "Display category",
-      "all": "All displays",
-      "other": "Other displays",
-      "selected": "Selected: {name}",
-      "count": "{count} displays",
-      "clear": "Clear filters",
-      "emptyTitle": "No matching displays",
-      "emptyBody": "Try a product name or model, or clear your filters to see all displays.",
-      "pagination": "Display results",
-      "previous": "Previous results",
-      "next": "Next results",
-      "page": "{current} of {total}",
-      "unavailableTitle": "Marketplace unavailable",
-      "unavailableBody": "We could not load the marketplace catalog. Installed and bundled displays are still available. Your display may appear when you retry.",
-      "retry": "Retry marketplace"
+      "search": "Schermen zoeken",
+      "searchPlaceholder": "Zoek op product, fabrikant of model",
+      "category": "Schermcategorie",
+      "all": "Alle schermen",
+      "other": "Andere schermen",
+      "selected": "Geselecteerd: {name}",
+      "count": "{count} schermen",
+      "clear": "Filters wissen",
+      "emptyTitle": "Geen overeenkomende schermen",
+      "emptyBody": "Probeer een productnaam of model, of wis je filters om alle schermen te zien.",
+      "pagination": "Schermresultaten",
+      "previous": "Vorige resultaten",
+      "next": "Volgende resultaten",
+      "page": "{current} van {total}",
+      "unavailableTitle": "Marketplace niet beschikbaar",
+      "unavailableBody": "We konden de Marketplace-catalogus niet laden. Geïnstalleerde en meegeleverde schermen zijn nog steeds beschikbaar. Je scherm verschijnt mogelijk als je het opnieuw probeert.",
+      "retry": "Marketplace opnieuw proberen"
     },
     "tabOverview": "Overzicht",
     "tabSettings": "Instellingen",
@@ -2107,12 +2128,25 @@
     "checkFailedToast": "Kon niet controleren op updates: {error}",
     "updateNow": "Nu bijwerken",
     "oneClickHint": "Wil je hier een één-klik \"Nu bijwerken\"-knop? Stel <profile></profile> in je <envFile></envFile> in en voer dan <command></command> uit.",
-    "oneClickHintPi": "The updater service isn't running, so there's no one-click update. SSH in and run <command></command> to bring it back.",
+    "oneClickHintPi": "De updateservice draait niet, dus er is geen update met één klik. Log in via SSH en voer <command></command> uit om hem weer te starten.",
     "dialogTitle": "FiestaBoard bijwerken?",
     "dialogDescription": "Dit haalt <version></version> op en herstart FiestaBoard. De board-weergave pauzeert ongeveer 30 seconden en deze pagina laadt automatisch opnieuw.",
     "intervalSelectAriaLabel": "Frequentie van updatecontrole",
     "intervalCardDescription": "Hoe vaak FiestaBoard op de achtergrond naar een nieuwe release moet zoeken. Je ziet hier een banner zodra er een is gevonden.",
-    "lastChecked": "Laatst gecontroleerd: {time}"
+    "lastChecked": "Laatst gecontroleerd: {time}",
+    "intervalLabels": {
+      "daily": "Elke dag",
+      "weekly": "Elke week",
+      "monthly": "Elke maand",
+      "manual": "Alleen handmatig"
+    },
+    "intervalDescriptions": {
+      "daily": "Eén keer per dag op nieuwe releases controleren. Het beste als je updates wilt zodra ze uitkomen.",
+      "weekly": "Eén keer per week controleren. Een goede balans tussen bijblijven en niet zeuren.",
+      "monthly": "Eén keer per maand controleren. De rustigste optie die je toch af en toe waarschuwt.",
+      "manual": "Geen controles op de achtergrond. Gebruik de vernieuwknop op deze pagina om op aanvraag te controleren."
+    },
+    "lastCheckedNever": "Nooit"
   },
   "transitionSettings": {
     "unavailablePluginNote": "Deze transitieplugin is momenteel niet beschikbaar. Kies een andere optie om dit te wijzigen.",
@@ -2794,7 +2828,7 @@
     "dataPathPlaceholder": "bijv. current.temp_f",
     "defaultValue": "Standaardwaarde",
     "defaultValuePlaceholder": "fallback als pad niet gevonden",
-    "preview": "Preview",
+    "preview": "Voorbeeld",
     "useInTemplates": "Gebruik in sjablonen:",
     "addMapping": "Mapping toevoegen",
     "removeMapping": "Mapping verwijderen",
@@ -3030,7 +3064,8 @@
     "redirectingTitle": "Doorverwijzen…",
     "redirectingDescription": "Een moment…",
     "pageTitle": "Inloggen",
-    "forgotPassword": "Wachtwoord vergeten? <link>Stel het opnieuw in met een code van de hub</link>."
+    "forgotPassword": "Wachtwoord vergeten? <link>Stel het opnieuw in met een code van de hub</link>.",
+    "statusCheckFailed": "Aanmeldstatus controleren mislukt"
   },
   "picks": {
     "title": "Aanbevolen",
@@ -3582,17 +3617,25 @@
           "items": {
             "host": {
               "title": "IP-adres van het bord",
-              "placeholder": "192.168.1.100"
+              "placeholder": "192.168.1.100",
+              "description": "Voer het adres zelf in, of zoek het bord op je netwerk."
             },
             "port": {
               "title": "Poort"
             },
             "local_api_key": {
               "title": "Lokale API-sleutel",
-              "placeholder": "Je lokale API-sleutel"
+              "placeholder": "Je lokale API-sleutel",
+              "description": "Nog geen sleutel? Gebruik API-sleutel ophalen van bord met het activeringstoken van vestaboard.com/local-api."
             },
             "enabled": {
               "title": "Ingeschakeld"
+            },
+            "row": {
+              "title": "Rij"
+            },
+            "col": {
+              "title": "Kolom"
             }
           }
         },
@@ -3610,16 +3653,25 @@
           "label": "Verbinding testen"
         },
         "discover": {
-          "label": "Netwerk scannen op borden"
+          "label": "Netwerk scannen op borden",
+          "description": "Vestaboards met de Lokale API op dit netwerk zoeken.",
+          "input": {
+            "timeout": {
+              "title": "Scanduur (seconden)"
+            }
+          }
         },
         "test_tile": {
-          "label": "Testen"
+          "label": "Testen",
+          "description": "Controleer of het adres en de sleutel van deze Note de Lokale API bereiken."
         },
         "identify": {
-          "label": "Identificeren"
+          "label": "Identificeren",
+          "description": "Laat op elke tegel van de Note-array zijn positie oplichten."
         },
         "detect_geometry": {
-          "label": "Automatisch detecteren vanaf bord"
+          "label": "Automatisch detecteren vanaf bord",
+          "description": "Lees de huidige indeling van het bord en stel het type en formaat daarop af."
         },
         "enable_local_api": {
           "label": "API-sleutel ophalen van bord",
@@ -3634,6 +3686,13 @@
               "placeholder": "192.168.1.100"
             }
           }
+        }
+      }
+    },
+    "fiestapanel": {
+      "actions": {
+        "test_connection": {
+          "label": "Verbinding testen"
         }
       }
     }

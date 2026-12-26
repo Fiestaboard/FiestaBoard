@@ -451,7 +451,7 @@ function ProviderRow({
     } catch (err) {
       setTestResult({
         ok: false,
-        message: err instanceof Error ? err.message : "Test failed",
+        message: err instanceof Error ? err.message : t("testFailed"),
       });
     } finally {
       setTesting(false);
@@ -461,7 +461,7 @@ function ProviderRow({
   const endpointUrl = parseUrl(provider.base_url);
   const promptDestination =
     endpointUrl && ["http:", "https:"].includes(endpointUrl.protocol) ? endpointUrl.origin : null;
-  const summaryName = provider.name.trim() || "Unnamed provider";
+  const summaryName = provider.name.trim() || t("unnamedProvider");
   const modelCount = provider.models.length;
 
   // The form's fields. The full form (advanced) shows them all; the simple
@@ -530,7 +530,7 @@ function ProviderRow({
           return (
             <Flex key={group} wrap align="center" gap="1">
               <Text as="span" tone="muted" className="text-[10px] uppercase tracking-wide pr-1 w-10">
-                {group === "cloud" ? "Cloud" : "Local"}
+                {group === "cloud" ? t("presetGroupCloud") : t("presetGroupLocal")}
               </Text>
               {presets.map((preset) => (
                 <Button
@@ -572,8 +572,8 @@ function ProviderRow({
           value={provider.api_key}
           onChange={(e) => onChange({ ...provider, api_key: e.target.value })}
           placeholder="sk-..."
-          showLabel="Show API key"
-          hideLabel="Hide API key"
+          showLabel={t("showApiKey")}
+          hideLabel={t("hideApiKey")}
           className="h-8 pl-7 text-xs"
         />
       </Box>
@@ -730,7 +730,7 @@ function ProviderRow({
               className="h-7"
               onClick={onMakeDefault}
               disabled={provider.models.length === 0}
-              title={provider.models.length === 0 ? "Add at least one model first" : "Make this the default provider"}
+              title={provider.models.length === 0 ? t("makeDefaultNeedsModel") : t("makeDefaultTitle")}
             >
               {t("makeDefaultButton")}
             </Button>
