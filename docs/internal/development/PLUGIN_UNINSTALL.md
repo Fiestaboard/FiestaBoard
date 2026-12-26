@@ -22,14 +22,19 @@ fetches and the complete install/update load sequence are not one transaction.
 2. Atomically write config removal for the base and all `base:instance` keys,
    together with the base removal tombstone. Publish the candidate and generation
    only when the write succeeds. Unrelated plugin/settings/marker values remain.
-3. Mark the operation committed immediately. Unload/retire the live objects and
+3. Mark the operation committed immediately, and rename the hidden cache from
+   `.<plugin-id>.uninstall-<suffix>` to `.<plugin-id>.uninstalled-<suffix>`.
+   Unload/retire the live objects and
    evict modules using the original trusted source root, even though that path
    was staged. Then forget the committed connection IDs outside the registry
-   lock, while the directory fence remains held. The service does not purge
+   lock, while the directory fence remains held. Every connection is attempted;
+   failures are logged and reported together. The service does not purge
    config again afterward.
 4. Remove the hidden committed cache outside the registry lock. A failure here
-   logs a warning and retains the cache: the plugin is logically uninstalled,
-   but this disk cleanup remains pending. Plugin-authored cleanup is also
+   logs a warning and leaves the `.uninstalled-` cache as trash: the plugin is
+   logically uninstalled. The next install or uninstall of that id, and every
+   registry initialise, deletes committed trash (best effort, under the
+   plugin's directory fence). Plugin-authored cleanup is also
    asynchronous; it is never awaited under these locks.
 
 A staging or config-write exception before the commit restores the code path,
@@ -38,18 +43,22 @@ It cannot leak rejected config deletions into a later unrelated save.
 
 If restoring code fails, or another directory occupies its original location,
 the operation reports recovery needed and preserves its copy. It never overwrites
-the replacement. A pending staging cache fences another uninstall until inspected.
+the replacement. A pending (`.uninstall-`) staging cache fences another uninstall
+of that id until inspected; a committed (`.uninstalled-`) cache never does.
 Ownership checks also prevent cleanup of a replaced staging directory.
 
 An exception after the config commit cannot roll back the uninstall. The error
-states that it committed; a recovery cache is retained and logged. This includes
+states that it committed; the committed cache is logged and swept later. This includes
 connection-storage cleanup failures. It is not a transaction across arbitrary
 plugin callbacks, connection stores, another process or concurrent provider I/O.
 
 ## Operator inspection
 
-The server log identifies a cache named `.<plugin-id>.uninstall-<suffix>` next to
-the installed directory. Its child with the plugin's name holds the code tree.
+Only a pre-commit cache needs an operator. The server log identifies a cache named
+`.<plugin-id>.uninstall-<suffix>` next to the installed directory. (A
+`.uninstalled-` cache is committed trash and is removed automatically.) This
+includes the rare case where the commit-time rename itself failed, which is
+logged as an error. Its child with the plugin's name holds the code tree.
 Do not infer whether it should be restored or deleted from its name alone.
 
 - Stop the application and its workers through the supported launcher before
@@ -67,8 +76,8 @@ Do not infer whether it should be restored or deleted from its name alone.
   backup/explicit recovery decision. Do not overwrite a newer installation or
   recursively remove an unfamiliar directory.
 
-There is no automatic startup interpretation or durable journal for these
-caches. Process death or power loss between staging and the config commit needs
+Startup sweeps only committed (`.uninstalled-`) caches. There is no automatic
+interpretation of pre-commit caches and no durable journal. Process death or power loss between staging and the config commit needs
 inspection; directory-entry durability, coordination between processes and complete
 crash recovery are not established by the caught-failure tests. The old algorithm
 deleted code before saving config; staging retains a recoverable copy but does

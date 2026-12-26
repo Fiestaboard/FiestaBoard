@@ -4,6 +4,7 @@ import errno
 import json
 import shutil
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
@@ -363,7 +364,7 @@ class UninstallTransaction(unittest.TestCase):
             def replace_stage(identity):
                 if replacement:
                     return
-                stages = list(code.parent.glob(".qa_uninstall.uninstall-*"))
+                stages = list(code.parent.glob(".qa_uninstall.uninstalled-*"))
                 if not stages:
                     replacement.append((None, None))
                     return
@@ -508,6 +509,95 @@ class UninstallTransaction(unittest.TestCase):
             self.assertEqual(registry.plugins, original)
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(manager.config_generation, generation)
+
+
+    # ── committed caches never fence later work (review M1) ─────────────
+
+    @staticmethod
+    def snapshot_code(code):
+        return {item.name: item.read_bytes() for item in code.iterdir() if item.is_file()}
+
+    @staticmethod
+    def reinstall(registry, code, files):
+        code.mkdir()
+        for name, data in files.items():
+            (code / name).write_bytes(data)
+        assert registry._load_installed("qa_uninstall", "test reinstall") == []
+
+    def test_committed_cache_cleanup_failure_does_not_fence_a_later_uninstall(self):
+        with fixtures.installed_plugin() as (manager, registry, code, _):
+            files = self.snapshot_code(code)
+            service = self.service(manager, registry)
+            with patch("src.oauth.service.get_oauth_service", return_value=Mock()), fixtures.join_cleanup_threads():
+                with patch(
+                    "shutil.rmtree", side_effect=PermissionError(errno.EACCES, "synthetic cache cleanup refusal")
+                ):
+                    service.uninstall("qa_uninstall")
+                self.assertTrue(list(code.parent.glob(".qa_uninstall.*")), "the failed cleanup left no cache")
+                self.reinstall(registry, code, files)
+                self.assertIn("qa_uninstall", registry.plugins)
+                service.uninstall("qa_uninstall")
+            self.assertFalse(code.exists())
+            self.assertNotIn("qa_uninstall", registry.plugins)
+            self.assertTrue(manager.is_plugin_removed("qa_uninstall"))
+            self.assertEqual(list(code.parent.glob(".qa_uninstall.*")), [], "committed trash was not swept")
+
+    def test_postcommit_oauth_failure_does_not_fence_a_later_uninstall(self):
+        with fixtures.installed_plugin() as (manager, registry, code, _):
+            files = self.snapshot_code(code)
+            service = self.service(manager, registry)
+            failing = Mock()
+            failing.forget.side_effect = OSError("synthetic OAuth store error")
+            with patch("src.oauth.service.get_oauth_service", return_value=failing), fixtures.join_cleanup_threads():
+                with self.assertRaises(PluginOperationFailed):
+                    service.uninstall("qa_uninstall")
+            self.reinstall(registry, code, files)
+            with patch("src.oauth.service.get_oauth_service", return_value=Mock()), fixtures.join_cleanup_threads():
+                service.uninstall("qa_uninstall")
+            self.assertFalse(code.exists())
+            self.assertEqual(list(code.parent.glob(".qa_uninstall.*")), [])
+
+    def test_a_precommit_cache_still_fences_uninstall(self):
+        with fixtures.installed_plugin() as (manager, registry, code, path):
+            pending = code.parent / ".qa_uninstall.uninstall-leftover"
+            (pending / "qa_uninstall").mkdir(parents=True)
+            before = path.read_bytes()
+            with patch("src.oauth.service.get_oauth_service", return_value=Mock()), fixtures.join_cleanup_threads():
+                with self.assertRaises(PluginOperationFailed):
+                    self.service(manager, registry).uninstall("qa_uninstall")
+            self.assertTrue(code.exists())
+            self.assertTrue(pending.exists(), "an ambiguous pre-commit cache was discarded")
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_registry_initialise_sweeps_committed_trash_but_keeps_precommit_caches(self):
+        from src.plugins.registry import PluginRegistry
+
+        with fixtures.installed_plugin() as (_, _, code, _):
+            trash = code.parent / ".qa_gone.uninstalled-abc123"
+            (trash / "qa_gone").mkdir(parents=True)
+            (trash / "qa_gone" / "manifest.json").write_text("{}")
+            pending = code.parent / ".qa_other.uninstall-def456"
+            (pending / "qa_other").mkdir(parents=True)
+            with tempfile.TemporaryDirectory() as builtins:
+                fresh = PluginRegistry(Path(builtins))
+                with patch.object(fresh, "_auto_install_seeded_outputs", return_value=[]):
+                    fresh.initialize()
+            self.assertFalse(trash.exists(), "committed trash survived registry initialise")
+            self.assertTrue(pending.exists(), "registry initialise discarded an ambiguous pre-commit cache")
+
+    def test_install_sweeps_committed_trash_for_that_plugin(self):
+        from src.plugins import sources
+
+        with fixtures.installed_plugin() as (_, _, code, _):
+            trash = code.parent / ".qa_fresh.uninstalled-abc123"
+            (trash / "qa_fresh").mkdir(parents=True)
+            neighbour = code.parent / ".qa_neighbour.uninstalled-abc123"
+            neighbour.mkdir()
+            with patch("src.plugins.sources.clone_or_update_repo", return_value=(False, "synthetic clone failure")):
+                ok, _ = sources._install_and_verify("https://example.com/repo.git", "qa_fresh", "", code.parent)
+            self.assertFalse(ok)
+            self.assertFalse(trash.exists(), "install left the plugin's committed trash behind")
+            self.assertTrue(neighbour.exists(), "install swept another plugin's trash")
 
 
 if __name__ == "__main__":

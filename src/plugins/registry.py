@@ -39,7 +39,7 @@ from .sources import (
     load_registry,
     remove_external_plugin,
 )
-from .uninstall import StagedPluginRemoval
+from .uninstall import StagedPluginRemoval, committed_trash, sweep_committed_trash, trash_owner
 
 logger = logging.getLogger(__name__)
 
@@ -521,6 +521,8 @@ class PluginRegistry:
             logger.debug("Plugin registry already initialized - skipping reload (pass force=True to rescan)")
             return
 
+        self._sweep_committed_uninstall_trash()
+
         # Before discovery, so what it installs loads with everything else.
         self._auto_install_seeded_outputs()
 
@@ -596,6 +598,32 @@ class PluginRegistry:
             self._initialized = True
             enabled_count = sum(1 for e in self._enabled.values() if e)
             logger.info(f"Initialized {len(self._plugins)} plugins ({enabled_count} enabled)")
+
+    @staticmethod
+    def _sweep_committed_uninstall_trash() -> None:
+        """Delete caches of uninstalls that committed but could not clean up.
+
+        Only committed (``.uninstalled-``) caches: a pre-commit
+        (``.uninstall-``) cache is ambiguous and stays for inspection. Each
+        id's directory fence is taken without waiting; a busy id is skipped and
+        swept by its next install or uninstall instead.
+        """
+        try:
+            parent = get_external_plugins_dir()
+        except Exception:
+            logger.warning("Could not locate external plugins to sweep uninstall caches", exc_info=True)
+            return
+        for path in committed_trash(parent):
+            owner = trash_owner(path)
+            if owner is None:
+                continue
+            lock = _dir_lock(owner)
+            if not lock.acquire(blocking=False):
+                continue
+            try:
+                sweep_committed_trash(parent, owner)
+            finally:
+                lock.release()
 
     def _auto_install_seeded_outputs(self) -> list[str]:
         """Install from the image's seed every output plugin a board names
@@ -2098,6 +2126,10 @@ class PluginRegistry:
         instance_prefix = f"{plugin_id}{INSTANCE_SEPARATOR}"
         retired: list[tuple[str, PluginBase]] = []
         with _dir_lock(plugin_id):
+            # A committed cache left by an earlier uninstall of this id is
+            # trash, not a pending decision. Delete it before staging, off the
+            # registry lock (it is plain file I/O on a fenced directory).
+            sweep_committed_trash(get_external_plugins_dir(), plugin_id)
             with self._lock:
                 if self._loader.get_source(plugin_id) is not source:
                     return ["Plugin changed while uninstall was starting; retry the operation."]

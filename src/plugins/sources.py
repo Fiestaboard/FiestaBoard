@@ -25,6 +25,8 @@ from typing import Any
 
 from src.paths import get_data_dir
 
+from .uninstall import sweep_committed_trash
+
 logger = logging.getLogger(__name__)
 
 # ── constants ────────────────────────────────────────────────────────────────
@@ -1116,6 +1118,8 @@ def _install_and_verify(
         return False, "Refusing to install plugin at root directory"
 
     with _dir_lock(plugin_id):
+        # A committed cache from an earlier uninstall of this id is trash.
+        sweep_committed_trash(Path(_ext_root), _safe_id)
         was_installed = os.path.isdir(_candidate)
         previous = get_local_head_sha(Path(_candidate)) if was_installed else None
         was_output = was_installed and _local_plugin_type(Path(_candidate)) == "output"
