@@ -787,7 +787,8 @@
       "undo": "Desfazer",
       "repairFailed": "Não foi possível atualizar a entrada.",
       "allDay": "O dia todo",
-      "sunNeedsLocation": "{sun} (precisa de uma localização) · usando {time}"
+      "sunNeedsLocation": "{sun} (precisa de uma localização) · usando {time}",
+      "gapsNoDefault": "Nenhuma página padrão definida para os intervalos."
     },
     "adapter": {
       "display": "Tela",

@@ -787,7 +787,8 @@
       "undo": "撤销",
       "repairFailed": "无法更新日程。",
       "allDay": "全天",
-      "sunNeedsLocation": "{sun}（需要位置）· 使用 {time}"
+      "sunNeedsLocation": "{sun}（需要位置）· 使用 {time}",
+      "gapsNoDefault": "未设置空档的默认页面。"
     },
     "adapter": {
       "display": "显示屏",

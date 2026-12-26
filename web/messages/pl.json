@@ -787,7 +787,8 @@
       "undo": "Cofnij",
       "repairFailed": "Nie można zaktualizować wpisu.",
       "allDay": "Cały dzień",
-      "sunNeedsLocation": "{sun} (wymaga lokalizacji) · używa {time}"
+      "sunNeedsLocation": "{sun} (wymaga lokalizacji) · używa {time}",
+      "gapsNoDefault": "Nie ustawiono domyślnej strony dla przerw."
     },
     "adapter": {
       "display": "Wyświetlacz",

@@ -787,7 +787,8 @@
       "undo": "Geri al",
       "repairFailed": "Kayıt güncellenemedi.",
       "allDay": "Tüm gün",
-      "sunNeedsLocation": "{sun} (konum gerekli) · {time} kullanılıyor"
+      "sunNeedsLocation": "{sun} (konum gerekli) · {time} kullanılıyor",
+      "gapsNoDefault": "Boşluklar için varsayılan sayfa ayarlanmadı."
     },
     "adapter": {
       "display": "Ekran",

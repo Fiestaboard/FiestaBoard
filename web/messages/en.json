@@ -743,7 +743,8 @@
       "undo": "Undo",
       "repairFailed": "Could not update the entry.",
       "allDay": "All day",
-      "sunNeedsLocation": "{sun} (needs a location) · using {time}"
+      "sunNeedsLocation": "{sun} (needs a location) · using {time}",
+      "gapsNoDefault": "No default page is set for gaps."
     },
     "adapter": {
       "display": "Display",

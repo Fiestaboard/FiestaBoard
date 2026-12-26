@@ -136,10 +136,10 @@ export function ScheduleAgenda({
   const dayGaps = (supportsDatedGaps(schedules) ? gaps : []).filter((gap) =>
     gap.days.some((day) => day.toLowerCase().slice(0, 3) === dayName.slice(0, 3)),
   );
-  const fallback =
+  const defaultName =
     pages.find((page) => page.id === defaultPageId)?.name ??
-    collections.find((collection) => collection.id === defaultPageId)?.name ??
-    t("noDefault");
+    collections.find((collection) => collection.id === defaultPageId)?.name;
+  const fallback = defaultName ?? t("noDefault");
   const minute = (value: string) => {
     const [hour, minutes] = value.split(":").map(Number);
     return hour * 60 + minutes;
@@ -241,7 +241,11 @@ export function ScheduleAgenda({
         <Box className="rounded-xl border bg-card p-5">
           <Text size="sm">{t("empty")}</Text>
           <Text size="sm" tone="muted">
-            {supportsDatedGaps(schedules) ? t("gapUses", { name: fallback }) : t("datedGapsUnavailable")}
+            {!supportsDatedGaps(schedules)
+              ? t("datedGapsUnavailable")
+              : defaultName
+                ? t("gapUses", { name: defaultName })
+                : t("gapsNoDefault")}
           </Text>
         </Box>
       )}

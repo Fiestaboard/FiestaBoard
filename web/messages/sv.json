@@ -787,7 +787,8 @@
       "undo": "Ångra",
       "repairFailed": "Kunde inte uppdatera posten.",
       "allDay": "Hela dagen",
-      "sunNeedsLocation": "{sun} (kräver en plats) · använder {time}"
+      "sunNeedsLocation": "{sun} (kräver en plats) · använder {time}",
+      "gapsNoDefault": "Ingen standardsida är vald för luckor."
     },
     "adapter": {
       "display": "Skärm",

@@ -787,7 +787,8 @@
       "undo": "元に戻す",
       "repairFailed": "予定を更新できませんでした。",
       "allDay": "終日",
-      "sunNeedsLocation": "{sun}（位置情報が必要）· {time} を使用"
+      "sunNeedsLocation": "{sun}（位置情報が必要）· {time} を使用",
+      "gapsNoDefault": "空き時間のデフォルトページが設定されていません。"
     },
     "adapter": {
       "display": "ディスプレイ",

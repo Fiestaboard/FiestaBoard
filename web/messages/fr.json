@@ -787,7 +787,8 @@
       "undo": "Annuler",
       "repairFailed": "Impossible de modifier l’entrée.",
       "allDay": "Toute la journée",
-      "sunNeedsLocation": "{sun} (nécessite une position) · utilise {time}"
+      "sunNeedsLocation": "{sun} (nécessite une position) · utilise {time}",
+      "gapsNoDefault": "Aucune page par défaut n’est définie pour les intervalles."
     },
     "adapter": {
       "display": "Écran",

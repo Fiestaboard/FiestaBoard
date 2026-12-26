@@ -787,7 +787,8 @@
       "undo": "Rückgängig",
       "repairFailed": "Eintrag konnte nicht geändert werden.",
       "allDay": "Ganztägig",
-      "sunNeedsLocation": "{sun} (Standort erforderlich) · verwendet {time}"
+      "sunNeedsLocation": "{sun} (Standort erforderlich) · verwendet {time}",
+      "gapsNoDefault": "Für Lücken ist keine Standardseite festgelegt."
     },
     "adapter": {
       "display": "Display",

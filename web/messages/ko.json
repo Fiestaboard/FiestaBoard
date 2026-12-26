@@ -787,7 +787,8 @@
       "undo": "실행 취소",
       "repairFailed": "항목을 업데이트하지 못했습니다.",
       "allDay": "하루 종일",
-      "sunNeedsLocation": "{sun} (위치 필요) · {time} 사용"
+      "sunNeedsLocation": "{sun} (위치 필요) · {time} 사용",
+      "gapsNoDefault": "빈 시간에 사용할 기본 페이지가 설정되지 않았습니다."
     },
     "adapter": {
       "display": "디스플레이",

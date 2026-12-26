@@ -787,7 +787,8 @@
       "undo": "Ongedaan maken",
       "repairFailed": "Kon het item niet bijwerken.",
       "allDay": "Hele dag",
-      "sunNeedsLocation": "{sun} (locatie nodig) · gebruikt {time}"
+      "sunNeedsLocation": "{sun} (locatie nodig) · gebruikt {time}",
+      "gapsNoDefault": "Er is geen standaardpagina ingesteld voor tussenruimtes."
     },
     "adapter": {
       "display": "Scherm",

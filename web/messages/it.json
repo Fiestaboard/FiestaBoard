@@ -787,7 +787,8 @@
       "undo": "Annulla",
       "repairFailed": "Impossibile aggiornare la voce.",
       "allDay": "Tutto il giorno",
-      "sunNeedsLocation": "{sun} (serve una posizione) · usa {time}"
+      "sunNeedsLocation": "{sun} (serve una posizione) · usa {time}",
+      "gapsNoDefault": "Nessuna pagina predefinita impostata per gli intervalli."
     },
     "adapter": {
       "display": "Display",

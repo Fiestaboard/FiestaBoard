@@ -172,10 +172,10 @@ export function ScheduleWorkspace({
       kind: "silence" as const,
     })),
   );
-  const fallback =
+  const defaultName =
     pages.find((page) => page.id === defaultPageId)?.name ??
-    collections.find((collection) => collection.id === defaultPageId)?.name ??
-    t("noDefault");
+    collections.find((collection) => collection.id === defaultPageId)?.name;
+  const fallback = defaultName ?? t("noDefault");
   for (const [index, day] of days.entries()) {
     const dayName = day.toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
     for (const [gapIndex, gap] of (supportsDatedGaps(schedules) ? gaps : []).entries()) {
@@ -318,7 +318,8 @@ export function ScheduleWorkspace({
           {t("datedGapsUnavailable")}
         </Text>
       )}
-      {!lookupOpen && needsSun && (sun.isError || (sun.data && !sun.data.location_configured)) && (
+      {/* A missing location is the Schedule page's banner, with its Settings link: said once (B12). */}
+      {!lookupOpen && needsSun && sun.isError && (
         <Text role="status" size="sm" tone="muted">
           {t("sunUnavailable")}
         </Text>
@@ -340,7 +341,7 @@ export function ScheduleWorkspace({
               <EmptyState
                 icon={Calendar}
                 title={tSchedule("noSchedulesCreated")}
-                description={t("gapUses", { name: fallback })}
+                description={defaultName ? t("gapUses", { name: defaultName }) : t("gapsNoDefault")}
                 action={
                   <Stack gap="3" className="mx-auto w-full min-w-0 max-w-sm">
                     <SchedulePagePreview

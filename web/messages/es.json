@@ -787,7 +787,8 @@
       "undo": "Deshacer",
       "repairFailed": "No se pudo actualizar la entrada.",
       "allDay": "Todo el día",
-      "sunNeedsLocation": "{sun} (necesita una ubicación) · usando {time}"
+      "sunNeedsLocation": "{sun} (necesita una ubicación) · usando {time}",
+      "gapsNoDefault": "No hay una página predeterminada para los intervalos."
     },
     "adapter": {
       "display": "Pantalla",
