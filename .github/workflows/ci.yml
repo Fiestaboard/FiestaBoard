@@ -1477,6 +1477,13 @@ jobs:
       with:
         # Fail on a vulnerable dep being added at moderate or higher.
         fail-on-severity: moderate
+        # Reviewed advisories with no patched release, one ID each. Remove
+        # an entry as soon as a fixed version exists and the lock takes it.
+        # - GHSA-rr9w-vmjp-9cg9 (moderate): Pillow <= 13.0.0, ImageMath
+        #   integer divide/modulo of INT32_MIN by -1 traps. No fixed Pillow
+        #   yet (13.0.0 is the newest), nothing in src/ or plugins/ calls
+        #   ImageMath, and older Pillows reopen the advisories 13.0.0 fixed.
+        allow-ghsas: GHSA-rr9w-vmjp-9cg9
         # License allow-list lifted from common OSS-friendly choices.
         # Add to this list if a future dep needs an unlisted license;
         # do NOT silently allow all licenses.
