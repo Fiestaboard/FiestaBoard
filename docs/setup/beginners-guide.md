@@ -129,7 +129,9 @@ This is the fastest way. Open **Terminal** (Mac/Linux) or **PowerShell** (Window
 **On Mac:** Press Cmd+Space, type "Terminal", press Enter.
 **On Windows:** Press the Windows key, type "PowerShell", press Enter.
 
-Then paste these three commands one at a time:
+Then paste these commands one at a time. Use the set that matches your computer.
+
+**Mac/Linux (Terminal):**
 
 ```bash
 mkdir -p ~/fiestaboard && cd ~/fiestaboard
@@ -143,15 +145,37 @@ curl -O https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-co
 docker compose -f docker-compose.hub.yml up -d
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+mkdir ~\fiestaboard
+```
+
+```powershell
+cd ~\fiestaboard
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-compose.hub.yml -OutFile docker-compose.hub.yml
+```
+
+```powershell
+docker compose -f docker-compose.hub.yml up -d
+```
+
+:::note Windows users: use the PowerShell commands
+The Mac/Linux commands don't work in Windows PowerShell. `&&` gives "The token '&&' is not a valid separator", and `curl -O` fails because `curl` means something different there. If you already made the folder, `mkdir` may say it exists. That's fine, carry on with the next command.
+:::
+
 Wait for it to finish downloading and starting (this takes 1-2 minutes the first time). When you see the terminal prompt again, FiestaBoard is running. **Skip to Step 4.**
 
 :::caution Remember this folder!
-FiestaBoard stores all your settings (board API keys, weather keys, pages, schedules, etc.) in a `data` folder it creates inside `~/fiestaboard`. **Whenever you update FiestaBoard later, you must `cd ~/fiestaboard` first** so Docker can find that data folder. If you forget and run the update from a different folder, FiestaBoard will look like a brand-new install with nothing configured. (Don't worry — your old settings aren't deleted, they're just in the original folder. See [Troubleshooting](/docs/troubleshooting#settings-or-board-credentials-are-gone-after-an-update) if this happens.)
+FiestaBoard stores all your settings (board API keys, weather keys, pages, schedules, etc.) in a `data` folder it creates inside `~/fiestaboard`. **Whenever you update FiestaBoard later, you must `cd ~/fiestaboard` (Windows: `cd ~\fiestaboard`) first** so Docker can find that data folder. If you forget and run the update from a different folder, FiestaBoard will look like a brand-new install with nothing configured. (Don't worry — your old settings aren't deleted, they're just in the original folder. See [Troubleshooting](/docs/troubleshooting#settings-or-board-credentials-are-gone-after-an-update) if this happens.)
 :::
 
 ### Path B: Clone and Install Wizard
 
-If you'd prefer to use the install wizard that guides you through setup:
+If you'd prefer to use the install wizard that guides you through setup. This path needs [Git](https://git-scm.com/downloads). Mac and Linux usually have it already. Windows doesn't, so if PowerShell says "The term 'git' is not recognized", use Path A or Path C instead (or install Git and open a new PowerShell window).
 
 ```bash
 git clone https://github.com/Fiestaboard/FiestaBoard.git
@@ -163,10 +187,16 @@ Then run the install wizard:
 ```bash
 # Mac/Linux
 ./scripts/install.sh
-
-# Windows (PowerShell)
-.\scripts\install.ps1
 ```
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
+```
+
+:::tip Why the long Windows command?
+Windows blocks downloaded scripts by default ("running scripts is disabled on this system"). `-ExecutionPolicy Bypass` lets this one script run without changing any settings on your computer.
+:::
 
 The wizard will:
 
@@ -183,16 +213,26 @@ The wizard will:
 5. Open Terminal/PowerShell and navigate to the extracted folder:
 
    ```bash
-   cd ~/Documents/FiestaBoard    # Mac/Linux
-   cd Documents\FiestaBoard      # Windows
+   cd ~/Documents/FiestaBoard-main    # Mac/Linux
    ```
+
+   ```powershell
+   cd ~\Documents\FiestaBoard-main    # Windows
+   ```
+
+   GitHub names the extracted folder `FiestaBoard-main`. If you renamed it, use your folder name instead.
 
 6. Run the install wizard:
 
    ```bash
-   ./scripts/install.sh           # Mac/Linux
-   .\scripts\install.ps1          # Windows
+   ./scripts/install.sh    # Mac/Linux
    ```
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1    # Windows
+   ```
+
+   On Windows, use the full command above. Plain `.\scripts\install.ps1` is usually blocked because the script came from the internet.
 
 ## Step 4: Open FiestaBoard
 
