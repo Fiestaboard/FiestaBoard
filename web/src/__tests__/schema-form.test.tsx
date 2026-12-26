@@ -856,3 +856,51 @@ describe("SchemaForm - 07d section and switch rows", () => {
     expect(shown.at(-1)).toBe(toggle);
   });
 });
+
+/*
+ * A5: typing in an optional string field and clearing it again used to send
+ * "", which an optional pattern-checked field (a Pixoo's MAC address) refuses
+ * with a 400. A cleared optional string is absent, the way a number is.
+ */
+describe("SchemaForm - clearing an optional string", () => {
+  const schema: JSONSchema = {
+    type: "object",
+    properties: {
+      mac: { type: "string", title: "Device MAC address", pattern: "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$" },
+      tags: { type: "array", title: "Tags", items: { type: "string" } },
+    },
+  };
+
+  function Harness({ onValues }: { onValues: (values: Record<string, unknown>) => void }) {
+    const [values, setValues] = useState<Record<string, unknown>>({ tags: ["a"] });
+    return (
+      <SchemaForm
+        schema={schema}
+        values={values}
+        onChange={(next) => {
+          setValues(next);
+          onValues(next);
+        }}
+      />
+    );
+  }
+
+  it("sends no value, not an empty string, once the field is emptied", async () => {
+    const onValues = vi.fn();
+    render(<Harness onValues={onValues} />);
+    const input = screen.getByRole("textbox", { name: "Device MAC address" });
+    await userEvent.type(input, "a");
+    await userEvent.clear(input);
+    const last = onValues.mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(last.mac).toBeUndefined();
+    expect(JSON.parse(JSON.stringify(last))).not.toHaveProperty("mac");
+  });
+
+  it("keeps an emptied list item as an empty string, never a hole in the list", async () => {
+    const onValues = vi.fn();
+    render(<Harness onValues={onValues} />);
+    await userEvent.clear(screen.getByRole("textbox", { name: "Tags 1" }));
+    const last = onValues.mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(last.tags).toEqual([""]);
+  });
+});

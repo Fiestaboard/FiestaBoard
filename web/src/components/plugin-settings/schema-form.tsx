@@ -389,7 +389,9 @@ function StringField({ name, property, value, onChange, required, disabled, desc
       id={name}
       type="text"
       value={String(value || "")}
-      onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+      // An emptied field is absent, as NumberField's: "" would fail an
+      // optional field's `pattern`/`format` (a Pixoo's MAC address) with a 400.
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value === "" ? undefined : e.target.value)}
       placeholder={property["ui:placeholder"] || property.description}
       disabled={disabled}
       required={required}
@@ -842,7 +844,8 @@ function ArrayField({ name, property, value, onChange, disabled, itemSchema, des
                   name={`${name}-${index}`}
                   property={itemSchema}
                   value={item}
-                  onChange={(val) => handleItemChange(index, val)}
+                  // A list keeps its emptied item as "" — never a hole (null) in the array.
+                  onChange={(val) => handleItemChange(index, val === undefined && itemSchema.type === "string" ? "" : val)}
                   disabled={disabled}
                   describedBy={describedBy}
                   invalid={invalid}
