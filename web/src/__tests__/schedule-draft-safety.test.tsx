@@ -48,6 +48,9 @@ const board = vi.hoisted(() => ({
   currentBoardId: "board-1",
   currentBoard: { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
   boards: [{ id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" }],
+  // The display list's own answer: loading, or a failed read (FABLE-2717 S1).
+  isLoading: false,
+  isError: false,
 }));
 vi.mock("@/components/current-board-context", () => ({ useCurrentBoard: () => board }));
 
@@ -623,6 +626,7 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
 
   it("never shows the previous display's entries under the newly chosen display while its list loads", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -660,6 +664,7 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
   // board switch replayed the page's entrance instead of sliding.
   it("keeps the page header mounted, with Schedule Mode unavailable, while the new display's list loads", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -702,6 +707,7 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
 describe("Schedule f6ce325a review: display switches, ownership, pending writes", () => {
   function twoDisplays() {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -841,6 +847,7 @@ describe("Schedule f6ce325a review: display switches, ownership, pending writes"
 describe("Schedule round 2 review: owners, staged opens, repairs, finished deletes", () => {
   function twoDisplays() {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1065,6 +1072,7 @@ describe("Schedule e5792830 review: a prefilled form belongs to the display it o
 
   it("saves a prefilled new entry on the selected one of two displays", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1090,6 +1098,8 @@ describe("Schedule e5792830 review: an early form's owner does not drift to a ne
   it("refuses to save a form opened before displays loaded once its primary is replaced", async () => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [];
+    // Not answered yet (loading), which is not "no displays".
+    board.isLoading = true;
     board.currentBoardId = "";
     board.currentBoard = undefined as never;
     const posts: unknown[] = [];
@@ -1135,6 +1145,8 @@ describe("Schedule 4dc87c01 review: no write before the displays resolve", () =>
   it("refuses to save a new entry while no display is known, and saves it on the selected one once known", async () => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [];
+    // Not answered yet (loading), which is not "no displays".
+    board.isLoading = true;
     board.currentBoardId = "";
     board.currentBoard = undefined as never;
     const posts: Array<{ board_id?: string }> = [];
@@ -1156,6 +1168,7 @@ describe("Schedule 4dc87c01 review: no write before the displays resolve", () =>
       expect(posts).toHaveLength(0);
       expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
       // Recovery: the displays arrive with Den (a secondary) selected.
+      board.isLoading = false;
       board.boards = [
         { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
         { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1180,6 +1193,8 @@ describe("Schedule 0f7871cb review: an early existing entry keeps its own displa
   it("refuses to save a default-list entry under a remembered secondary that resolves later", async () => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [];
+    // Not answered yet (loading), which is not "no displays".
+    board.isLoading = true;
     board.currentBoardId = "";
     board.currentBoard = undefined as never;
     const legacy = { ...weekdays, board_id: undefined };
@@ -1189,6 +1204,7 @@ describe("Schedule 0f7871cb review: an early existing entry keeps its own displa
       const dialog = await openEntry(/Afternoon page/);
       fireEvent.click(within(dialog).getByRole("radio", { name: "Sat–Sun" }));
       // Kitchen is the primary (the default list's display); Den was remembered.
+      board.isLoading = false;
       board.boards = [
         { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
         { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1215,6 +1231,8 @@ describe("Schedule 0f7871cb review: board-level settings wait for the displays",
   it("keeps Schedule Mode and the gap default unavailable until a display is known, then writes to the selected one", async () => {
     const saved = { ...board, boards: [...board.boards] };
     board.boards = [];
+    // Not answered yet (loading), which is not "no displays".
+    board.isLoading = true;
     board.currentBoardId = "";
     board.currentBoard = undefined as never;
     const patches: string[] = [];
@@ -1238,6 +1256,7 @@ describe("Schedule 0f7871cb review: board-level settings wait for the displays",
       expect(mode).toBeDisabled();
       expect(screen.getByTestId("gap-default-select")).toBeDisabled();
       // Recovery: the displays arrive with Den (a secondary) selected.
+      board.isLoading = false;
       board.boards = [
         { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
         { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1263,6 +1282,7 @@ describe("Schedule 0f7871cb review: board-level settings wait for the displays",
 describe("Schedule 945a861b review: a default-slot entry and a primary change", () => {
   it("refuses to save a default-slot entry after the primary changed under it, though the selection did not", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1290,6 +1310,7 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
 
   it("refuses to delete a default-slot entry after the primary changed under it", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1318,6 +1339,7 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
 
   it("still saves a default-slot entry while the primary is unchanged (control)", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1341,6 +1363,7 @@ describe("Schedule 945a861b review: a default-slot entry and a primary change", 
 describe("Schedule 5c76c02e review: a cached default-slot row opened after the primary changed", () => {
   it("refuses to save it while another display than the primary is selected", async () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1373,6 +1396,7 @@ describe("Schedule 5c76c02e review: a cached default-slot row opened after the p
 describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair", () => {
   const twoDisplays = () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1476,6 +1500,7 @@ describe("Schedule 995c7bc6 review: default-slot delete and the workspace repair
 describe("Schedule ecb55bc4 review: the repair's Undo and a display change", () => {
   const setup = () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1596,6 +1621,7 @@ describe("Schedule 3b6438a5 review: the repair's Undo after leaving the page", (
     "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
   const setup = () => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1747,6 +1773,7 @@ describe("Schedule r6 review: Undo toasts, targets and the commit window", () =>
     "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.";
   const setup = (owner: { board_id?: string; selected?: string } = {}) => {
     const saved = { ...board, boards: [...board.boards] };
+    board.isLoading = false;
     board.boards = [
       { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
       { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
@@ -1880,6 +1907,8 @@ describe("Schedule r6 review: Undo toasts, targets and the commit window", () =>
       await clickRepair();
       await waitFor(() => expect(undoCalls()).toHaveLength(1));
       board.boards = [];
+      // Not answered yet (loading), which is not "no displays".
+      board.isLoading = true;
       await act(async () => {
         await router.navigate("/schedule?displays=none");
       });
@@ -1930,6 +1959,78 @@ describe("Schedule r6 review: Undo toasts, targets and the commit window", () =>
     } finally {
       undoProbe.undo = null;
       restore();
+    }
+  });
+});
+
+// FABLE-2717 S1: "loading", "none" and "the read failed" are three answers.
+// Only loading waits. With genuinely no displays an entry goes to the default
+// slot as on v11; a failed read says so instead of "still loading" forever.
+describe("Schedule FABLE-2717 S1: no displays is not loading", () => {
+  function noDisplays(state: { isLoading: boolean; isError: boolean }) {
+    board.boards = [];
+    board.currentBoardId = "";
+    board.currentBoard = undefined as never;
+    board.isLoading = state.isLoading;
+    board.isError = state.isError;
+  }
+
+  it("saves a new entry to the default slot (no board_id) on an install with no displays", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    noDisplays({ isLoading: false, isError: false });
+    const posts: Array<{ board_id?: string }> = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push((await request.json()) as { board_id?: string });
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      expect(screen.getByTestId("schedule-enabled-toggle")).toBeEnabled();
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() => expect(posts).toHaveLength(1));
+      expect(posts[0]).not.toHaveProperty("board_id");
+      expect(toasts.error).not.toHaveBeenCalledWith(expect.stringMatching(/still loading/i));
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
+
+  it("says the display list could not be read, rather than 'still loading', and writes nothing", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    noDisplays({ isLoading: false, isError: true });
+    const posts: unknown[] = [];
+    server.use(
+      http.post("/api/v1/schedules", async ({ request }) => {
+        posts.push(await request.json());
+        return HttpResponse.json({ id: "new", warnings: [] });
+      }),
+    );
+    try {
+      renderSchedule();
+      await screen.findAllByRole("button", { name: /Afternoon page/ });
+      expect(screen.getByRole("alert")).toHaveTextContent(/couldn.t load your displays/i);
+      expect(screen.getByTestId("schedule-enabled-toggle")).toBeDisabled();
+      act(() => bridge.staging!.openEmpty());
+      await screen.findByRole("dialog", { name: /Schedule$/ });
+      act(() => bridge.staging!.setField("page_id", "page-a"));
+      fireEvent.click(pattern("Sat–Sun"));
+      fireEvent.click(within(sheet()!).getByRole("button", { name: /^(Save|Create|Add)/ }));
+      await waitFor(() =>
+        expect(toasts.error).toHaveBeenCalledWith(expect.stringMatching(/couldn.t load your displays/i)),
+      );
+      expect(toasts.error).not.toHaveBeenCalledWith(expect.stringMatching(/still loading/i));
+      expect(posts).toHaveLength(0);
+      // The draft is kept.
+      expect(pattern("Sat–Sun")).toHaveAttribute("aria-checked", "true");
+    } finally {
+      Object.assign(board, saved);
     }
   });
 });

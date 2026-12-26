@@ -606,6 +606,7 @@
     "entryOtherDisplay": "Posten öppnades på {display}. Byt tillbaka till {display} för att spara eller ta bort den.",
     "undoRepairUnavailable": "Det går inte längre att ångra: skärmarna har ändrats sedan den här korrigeringen. Öppna posten för att ändra starttiden.",
     "displaysLoading": "Dina skärmar läses fortfarande in. Försök igen om en stund.",
+    "displaysReadFailed": "Det gick inte att läsa in dina skärmar, så inget kan sparas här ännu. Ladda om sidan för att försöka igen.",
     "entryBeingDeleted": "Posten håller på att tas bort.",
     "discardDraftTitle": "Förkasta ändringarna i den här posten?",
     "discardDraftDescription": "Dina ändringar i den här posten har inte sparats. Det går inte att ångra att förkasta dem.",

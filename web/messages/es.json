@@ -606,6 +606,7 @@
     "entryOtherDisplay": "Esta entrada se abrió en {display}. Vuelve a {display} para guardarla o eliminarla.",
     "undoRepairUnavailable": "Ya no se puede deshacer: las pantallas cambiaron después de esta corrección. Abre la entrada para cambiar su hora de inicio.",
     "displaysLoading": "Tus pantallas aún se están cargando. Inténtalo de nuevo en un momento.",
+    "displaysReadFailed": "No se pudieron cargar tus pantallas, así que aún no se puede guardar nada aquí. Recarga la página para volver a intentarlo.",
     "entryBeingDeleted": "Esta entrada se está eliminando.",
     "discardDraftTitle": "¿Descartar los cambios de esta entrada?",
     "discardDraftDescription": "Tus cambios en esta entrada no se han guardado. Descartarlos no se puede deshacer.",

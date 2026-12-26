@@ -606,6 +606,7 @@
     "entryOtherDisplay": "Cette entrée a été ouverte sur {display}. Revenez à {display} pour l’enregistrer ou la supprimer.",
     "undoRepairUnavailable": "Impossible d’annuler : les écrans ont changé depuis cette correction. Ouvrez l’entrée pour modifier son heure de début.",
     "displaysLoading": "Vos écrans sont encore en cours de chargement. Réessayez dans un instant.",
+    "displaysReadFailed": "Impossible de charger vos écrans : rien ne peut encore être enregistré ici. Rechargez la page pour réessayer.",
     "entryBeingDeleted": "Cette entrée est en cours de suppression.",
     "discardDraftTitle": "Abandonner les modifications de cette entrée ?",
     "discardDraftDescription": "Vos modifications de cette entrée n’ont pas été enregistrées. Les abandonner est définitif.",

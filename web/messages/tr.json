@@ -606,6 +606,7 @@
     "entryOtherDisplay": "Bu kayıt {display} üzerinde açıldı. Kaydetmek veya silmek için {display} ekranına geri dönün.",
     "undoRepairUnavailable": "Artık geri alınamaz: bu düzeltmeden sonra ekranlar değişti. Başlangıç saatini değiştirmek için kaydı açın.",
     "displaysLoading": "Ekranlarınız hâlâ yükleniyor. Birazdan tekrar deneyin.",
+    "displaysReadFailed": "Ekranlarınız yüklenemedi, bu yüzden burada henüz hiçbir şey kaydedilemiyor. Tekrar denemek için sayfayı yenileyin.",
     "entryBeingDeleted": "Bu kayıt siliniyor.",
     "discardDraftTitle": "Bu girişteki değişiklikler atılsın mı?",
     "discardDraftDescription": "Bu girişteki değişiklikleriniz kaydedilmedi. Atılan değişiklikler geri alınamaz.",

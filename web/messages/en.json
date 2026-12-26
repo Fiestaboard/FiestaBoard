@@ -562,6 +562,7 @@
     "entryOtherDisplay": "This entry was opened on {display}. Switch back to {display} to save or delete it.",
     "undoRepairUnavailable": "Undo is no longer available: the displays changed after this fix. Open the entry to change its start time.",
     "displaysLoading": "Your displays are still loading. Try again in a moment.",
+    "displaysReadFailed": "Couldn't load your displays, so nothing can be saved here yet. Reload the page to try again.",
     "entryBeingDeleted": "This entry is being deleted.",
     "discardDraftTitle": "Discard changes to this entry?",
     "discardDraftDescription": "Your changes to this entry have not been saved. Discarding them cannot be undone.",
