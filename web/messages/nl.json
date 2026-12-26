@@ -946,8 +946,10 @@
     "toastConfigSaved": "{pluginName}-configuratie opgeslagen",
     "toastConfigSaveFailed": "Configuratie opslaan mislukt: {error}",
     "toastCopied": "{variable} gekopieerd",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} in-/uitschakelen mislukt: {error}",
+    "toastTurnedOn": "{name} ingeschakeld",
+    "toastTurnedOff": "{name} uitgeschakeld",
+    "toastTurnOnFailed": "Kan {name} niet inschakelen: {error}",
+    "toastTurnOffFailed": "Kan {name} niet uitschakelen: {error}",
     "byAuthor": "door {author}",
     "colorRules": {
       "title": "Dynamische kleuren",

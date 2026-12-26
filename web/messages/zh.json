@@ -946,8 +946,10 @@
     "toastConfigSaved": "{pluginName} 配置已保存",
     "toastConfigSaveFailed": "保存配置失败：{error}",
     "toastCopied": "已复制 {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "切换 {pluginId} 失败：{error}",
+    "toastTurnedOn": "已开启 {name}",
+    "toastTurnedOff": "已关闭 {name}",
+    "toastTurnOnFailed": "无法开启 {name}：{error}",
+    "toastTurnOffFailed": "无法关闭 {name}：{error}",
     "byAuthor": "作者：{author}",
     "colorRules": {
       "title": "动态颜色",

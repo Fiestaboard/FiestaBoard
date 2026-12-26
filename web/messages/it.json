@@ -946,8 +946,10 @@
     "toastConfigSaved": "Configurazione di {pluginName} salvata",
     "toastConfigSaveFailed": "Impossibile salvare la configurazione: {error}",
     "toastCopied": "{variable} copiato",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Impossibile attivare/disattivare {pluginId}: {error}",
+    "toastTurnedOn": "{name} attivato",
+    "toastTurnedOff": "{name} disattivato",
+    "toastTurnOnFailed": "Impossibile attivare {name}: {error}",
+    "toastTurnOffFailed": "Impossibile disattivare {name}: {error}",
     "byAuthor": "di {author}",
     "colorRules": {
       "title": "Colori dinamici",

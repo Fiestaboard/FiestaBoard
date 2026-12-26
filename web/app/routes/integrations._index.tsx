@@ -2295,6 +2295,9 @@ export function useInstalledPluginActions() {
   const data = queryClient.getQueryData<import("@/lib/api").PluginsListResponse>(["plugins"]);
   const [uninstallingId, setUninstallingId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const pluginName = (pluginId: string) =>
+    queryClient.getQueryData<{ plugins: PluginInfo[] }>(["plugins"])?.plugins.find((p) => p.id === pluginId)?.name ??
+    pluginId;
   // Toggle plugin mutation
   const toggleMutation = useMutation({
     mutationFn: async ({ pluginId, enabled }: { pluginId: string; enabled: boolean }) => {
@@ -2317,17 +2320,19 @@ export function useInstalledPluginActions() {
       });
       return { previousPlugins };
     },
-    onError: (err, { pluginId }, context) => {
+    onError: (err, { pluginId, enabled }, context) => {
       queryClient.setQueryData(["plugins"], context?.previousPlugins);
-      toast.error(t("toastToggleFailed", { pluginId, error: err instanceof Error ? err.message : tCommon("error") }));
-    },
-    onSuccess: (_, { pluginId, enabled }) => {
-      toast.success(
-        t("toastToggleSuccess", {
-          pluginId,
-          state: enabled ? tCommon("enabled").toLowerCase() : tCommon("disabled").toLowerCase(),
+      toast.error(
+        t(enabled ? "toastTurnOnFailed" : "toastTurnOffFailed", {
+          name: pluginName(pluginId),
+          error: err instanceof Error ? err.message : tCommon("error"),
         }),
       );
+    },
+    // The integration's display name in a whole translated sentence, not its
+    // id beside a lowercased state word ("countdown enabled", B16).
+    onSuccess: (_, { pluginId, enabled }) => {
+      toast.success(t(enabled ? "toastTurnedOn" : "toastTurnedOff", { name: pluginName(pluginId) }));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["plugins"], refetchType: "active" });

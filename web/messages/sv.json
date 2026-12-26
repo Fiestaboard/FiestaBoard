@@ -946,8 +946,10 @@
     "toastConfigSaved": "Konfiguration för {pluginName} sparad",
     "toastConfigSaveFailed": "Kunde inte spara konfiguration: {error}",
     "toastCopied": "Kopierade {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Kunde inte växla {pluginId}: {error}",
+    "toastTurnedOn": "{name} aktiverat",
+    "toastTurnedOff": "{name} inaktiverat",
+    "toastTurnOnFailed": "Det gick inte att aktivera {name}: {error}",
+    "toastTurnOffFailed": "Det gick inte att inaktivera {name}: {error}",
     "byAuthor": "av {author}",
     "colorRules": {
       "title": "Dynamiska färger",

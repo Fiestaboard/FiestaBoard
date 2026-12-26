@@ -946,8 +946,10 @@
     "toastConfigSaved": "Конфигурация {pluginName} сохранена",
     "toastConfigSaveFailed": "Не удалось сохранить конфигурацию: {error}",
     "toastCopied": "Скопировано: {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Не удалось переключить {pluginId}: {error}",
+    "toastTurnedOn": "{name}: включено",
+    "toastTurnedOff": "{name}: выключено",
+    "toastTurnOnFailed": "Не удалось включить {name}: {error}",
+    "toastTurnOffFailed": "Не удалось выключить {name}: {error}",
     "byAuthor": "от {author}",
     "colorRules": {
       "title": "Динамические цвета",

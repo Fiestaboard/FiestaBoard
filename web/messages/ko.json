@@ -946,8 +946,10 @@
     "toastConfigSaved": "{pluginName} 설정이 저장되었습니다",
     "toastConfigSaveFailed": "설정 저장에 실패했습니다: {error}",
     "toastCopied": "{variable} 복사됨",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} 전환에 실패했습니다: {error}",
+    "toastTurnedOn": "{name}을(를) 켰습니다",
+    "toastTurnedOff": "{name}을(를) 껐습니다",
+    "toastTurnOnFailed": "{name}을(를) 켜지 못했습니다: {error}",
+    "toastTurnOffFailed": "{name}을(를) 끄지 못했습니다: {error}",
     "byAuthor": "{author} 제작",
     "colorRules": {
       "title": "동적 색상",

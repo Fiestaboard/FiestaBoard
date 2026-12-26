@@ -946,8 +946,10 @@
     "toastConfigSaved": "{pluginName} yapılandırması kaydedildi",
     "toastConfigSaveFailed": "Yapılandırma kaydedilemedi: {error}",
     "toastCopied": "{variable} kopyalandı",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} değiştirilemedi: {error}",
+    "toastTurnedOn": "{name} açıldı",
+    "toastTurnedOff": "{name} kapatıldı",
+    "toastTurnOnFailed": "{name} açılamadı: {error}",
+    "toastTurnOffFailed": "{name} kapatılamadı: {error}",
     "byAuthor": "{author} tarafından",
     "colorRules": {
       "title": "Dinamik Renkler",

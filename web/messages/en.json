@@ -902,8 +902,10 @@
     "toastConfigSaved": "{pluginName} configuration saved",
     "toastConfigSaveFailed": "Failed to save configuration: {error}",
     "toastCopied": "Copied {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Failed to toggle {pluginId}: {error}",
+    "toastTurnedOn": "{name} turned on",
+    "toastTurnedOff": "{name} turned off",
+    "toastTurnOnFailed": "Couldn’t turn {name} on: {error}",
+    "toastTurnOffFailed": "Couldn’t turn {name} off: {error}",
     "byAuthor": "by {author}",
     "colorRules": {
       "title": "Dynamic Colors",

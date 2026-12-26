@@ -946,8 +946,10 @@
     "toastConfigSaved": "{pluginName} の設定を保存しました",
     "toastConfigSaveFailed": "設定の保存に失敗しました: {error}",
     "toastCopied": "{variable} をコピーしました",
-    "toastToggleSuccess": "{pluginId} を{state}にしました",
-    "toastToggleFailed": "{pluginId} の切り替えに失敗しました: {error}",
+    "toastTurnedOn": "{name} をオンにしました",
+    "toastTurnedOff": "{name} をオフにしました",
+    "toastTurnOnFailed": "{name} をオンにできませんでした: {error}",
+    "toastTurnOffFailed": "{name} をオフにできませんでした: {error}",
     "byAuthor": "作成者: {author}",
     "colorRules": {
       "title": "ダイナミックカラー",
