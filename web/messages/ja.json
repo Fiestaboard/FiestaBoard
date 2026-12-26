@@ -2604,6 +2604,11 @@
     "useMyLocation": "現在地を使用",
     "locating": "位置情報取得中...",
     "locationDenied": "位置情報へのアクセスが拒否されました",
+    "remoteChanged": "開いた後に位置情報が別の場所で変更されました。入力した内容で置き換えるには、もう一度保存してください。",
+    "clearDraftTitle": "位置情報をクリアしますか？",
+    "clearDraftDescription": "入力した座標は保存されておらず、失われます。",
+    "clearDraftConfirm": "位置情報をクリア",
+    "keepEditing": "編集を続ける",
     "locationUnavailable": "位置情報が利用できません"
   },
   "boardSettings": {

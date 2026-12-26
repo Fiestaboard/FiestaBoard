@@ -2604,6 +2604,11 @@
     "useMyLocation": "使用我的位置",
     "locating": "定位中...",
     "locationDenied": "位置访问被拒绝",
+    "remoteChanged": "打开后，位置已在其他地方被更改。再次保存即可用你输入的内容替换。",
+    "clearDraftTitle": "清除位置？",
+    "clearDraftDescription": "你输入的坐标尚未保存，将会丢失。",
+    "clearDraftConfirm": "清除位置",
+    "keepEditing": "继续编辑",
     "locationUnavailable": "位置不可用"
   },
   "boardSettings": {

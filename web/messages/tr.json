@@ -2604,6 +2604,11 @@
     "useMyLocation": "Konumumu kullan",
     "locating": "Konumlanıyor...",
     "locationDenied": "Konum erişimi reddedildi",
+    "remoteChanged": "Konum, siz açtıktan sonra başka bir yerde değiştirildi. Yazdıklarınızla değiştirmek için yeniden kaydedin.",
+    "clearDraftTitle": "Konum temizlensin mi?",
+    "clearDraftDescription": "Yazdığınız koordinatlar kaydedilmedi ve kaybolacak.",
+    "clearDraftConfirm": "Konumu temizle",
+    "keepEditing": "Düzenlemeye devam et",
     "locationUnavailable": "Konum mevcut değil"
   },
   "boardSettings": {

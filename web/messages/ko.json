@@ -2604,6 +2604,11 @@
     "useMyLocation": "내 위치 사용",
     "locating": "위치 확인 중...",
     "locationDenied": "위치 액세스가 거부되었습니다",
+    "remoteChanged": "연 뒤에 다른 곳에서 위치가 변경되었습니다. 입력한 내용으로 바꾸려면 다시 저장하세요.",
+    "clearDraftTitle": "위치를 지울까요?",
+    "clearDraftDescription": "입력한 좌표가 저장되지 않았으며 사라집니다.",
+    "clearDraftConfirm": "위치 지우기",
+    "keepEditing": "계속 편집",
     "locationUnavailable": "위치를 사용할 수 없습니다"
   },
   "boardSettings": {

@@ -223,8 +223,12 @@ describe("Location settings never lose a newer edit or claim an unsaved state", 
     let gets = 0;
     server.use(
       http.get("/api/settings/location", async () => {
-        gets += 1;
-        if (gets > 1) await new Promise<void>((resolve) => (releaseGet = resolve));
+        // Only the refetch after the save is held: the first read and Save's
+        // own pre-save read (FABLE-2717 S7) answer at once.
+        if (puts.length > 0) {
+          gets += 1;
+          await new Promise<void>((resolve) => (releaseGet = resolve));
+        }
         return HttpResponse.json(stored);
       }),
     );
@@ -233,7 +237,7 @@ describe("Location settings never lose a newer edit or claim an unsaved state", 
     await user.type(screen.getByLabelText("Longitude"), "-74");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(stored).toEqual({ latitude: 40, longitude: -74 }));
-    await waitFor(() => expect(gets).toBe(2));
+    await waitFor(() => expect(gets).toBe(1));
     const latitude = screen.getByLabelText("Latitude");
     await waitFor(() => expect(latitude).not.toHaveAttribute("readonly"));
     await user.clear(latitude);
@@ -295,6 +299,8 @@ describe("Location settings never lose a newer edit or claim an unsaved state", 
     await user.type(latitude, "41");
     failPuts = true;
     await user.click(screen.getByRole("button", { name: "Clear" }));
+    // A typed draft is asked about first (FABLE-2717 S7).
+    await user.click(await screen.findByRole("button", { name: "Clear location" }));
     const { toast } = await import("sonner");
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(latitude).toHaveValue(41);
@@ -441,5 +447,69 @@ describe("Location settings: a late geolocation answer never overwrites newer in
     act(() => deliver!(51.5074, -0.1278));
     expect(screen.getByLabelText("Latitude")).toHaveValue(51.5074);
     expect(screen.getByLabelText("Longitude")).toHaveValue(-0.1278);
+  });
+});
+
+// FABLE-2717 S7: Location gets the same care as the other settings. Save does
+// not overwrite a pair stored elsewhere since this form's read, and Clear
+// does not drop a typed pair without asking.
+describe("Location settings FABLE-2717 S7: remote changes and Clear", () => {
+  it("stops Save when the location changed elsewhere since the read, says so, and saves on a second Save", async () => {
+    resetHub({ latitude: 40.7128, longitude: -74.006 });
+    const user = userEvent.setup();
+    app();
+    const latitude = await screen.findByLabelText("Latitude");
+    await waitFor(() => expect(latitude).toHaveValue(40.7128));
+    await user.clear(latitude);
+    await user.type(latitude, "41");
+    stored = { latitude: 51.5074, longitude: -0.1278 }; // another client, unseen here
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/changed elsewhere/i);
+    expect(puts).toHaveLength(0);
+    expect(latitude).toHaveValue(41);
+    expect(await unloadPrevented()).toBe(true);
+    // Informed: Save again writes what was typed.
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(puts).toEqual([{ latitude: 41, longitude: -74.006 }]));
+  });
+
+  it("saves at once when nothing changed elsewhere (control)", async () => {
+    resetHub({ latitude: 40.7128, longitude: -74.006 });
+    const user = userEvent.setup();
+    app();
+    const latitude = await screen.findByLabelText("Latitude");
+    await waitFor(() => expect(latitude).toHaveValue(40.7128));
+    await user.clear(latitude);
+    await user.type(latitude, "41");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(puts).toEqual([{ latitude: 41, longitude: -74.006 }]));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("asks before Clear drops a typed pair; Keep editing keeps it and clears nothing", async () => {
+    resetHub({ latitude: 40.7128, longitude: -74.006 });
+    const user = userEvent.setup();
+    app();
+    const latitude = await screen.findByLabelText("Latitude");
+    await waitFor(() => expect(latitude).toHaveValue(40.7128));
+    await user.clear(latitude);
+    await user.type(latitude, "41");
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    const ask = await screen.findByRole("alertdialog", { name: "Clear the location?" });
+    expect(ask).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(puts).toHaveLength(0);
+    expect(latitude).toHaveValue(41);
+  });
+
+  it("clears at once when nothing is typed (no question)", async () => {
+    resetHub({ latitude: 40.7128, longitude: -74.006 });
+    const user = userEvent.setup();
+    app();
+    await waitFor(async () => expect(await screen.findByLabelText("Latitude")).toHaveValue(40.7128));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(puts).toEqual([{ latitude: null, longitude: null }]));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

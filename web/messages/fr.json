@@ -2604,6 +2604,11 @@
     "useMyLocation": "Utiliser ma position",
     "locating": "Localisation...",
     "locationDenied": "L'accès à la position a été refusé",
+    "remoteChanged": "La position a été modifiée ailleurs depuis que vous l'avez ouverte. Enregistrez à nouveau pour la remplacer par votre saisie.",
+    "clearDraftTitle": "Effacer la position ?",
+    "clearDraftDescription": "Les coordonnées saisies n'ont pas été enregistrées et seront perdues.",
+    "clearDraftConfirm": "Effacer la position",
+    "keepEditing": "Continuer la modification",
     "locationUnavailable": "La position n'est pas disponible"
   },
   "boardSettings": {

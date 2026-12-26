@@ -2604,6 +2604,11 @@
     "useMyLocation": "Usar mi ubicación",
     "locating": "Localizando...",
     "locationDenied": "Se denegó el acceso a la ubicación",
+    "remoteChanged": "La ubicación se cambió en otro lugar desde que la abriste. Guarda de nuevo para reemplazarla por lo que escribiste.",
+    "clearDraftTitle": "¿Borrar la ubicación?",
+    "clearDraftDescription": "Las coordenadas que escribiste no se han guardado y se perderán.",
+    "clearDraftConfirm": "Borrar ubicación",
+    "keepEditing": "Seguir editando",
     "locationUnavailable": "La ubicación no está disponible"
   },
   "boardSettings": {

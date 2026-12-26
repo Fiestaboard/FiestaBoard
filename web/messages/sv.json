@@ -2604,6 +2604,11 @@
     "useMyLocation": "Använd min plats",
     "locating": "Lokaliserar...",
     "locationDenied": "Platsåtkomst nekades",
+    "remoteChanged": "Platsen har ändrats någon annanstans sedan du öppnade den. Spara igen för att ersätta den med det du skrev.",
+    "clearDraftTitle": "Rensa platsen?",
+    "clearDraftDescription": "Koordinaterna du skrev har inte sparats och går förlorade.",
+    "clearDraftConfirm": "Rensa plats",
+    "keepEditing": "Fortsätt redigera",
     "locationUnavailable": "Plats inte tillgänglig"
   },
   "boardSettings": {

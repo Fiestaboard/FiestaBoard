@@ -2511,6 +2511,11 @@
     "useMyLocation": "Use my location",
     "locating": "Locating...",
     "locationDenied": "Location access was denied",
+    "remoteChanged": "The location was changed elsewhere since you opened it. Save again to replace it with what you typed.",
+    "clearDraftTitle": "Clear the location?",
+    "clearDraftDescription": "The coordinates you typed have not been saved and will be lost.",
+    "clearDraftConfirm": "Clear location",
+    "keepEditing": "Keep editing",
     "locationUnavailable": "Location is not available"
   },
   "boardSettings": {

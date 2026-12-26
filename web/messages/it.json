@@ -2604,6 +2604,11 @@
     "useMyLocation": "Usa la mia posizione",
     "locating": "Localizzazione...",
     "locationDenied": "Accesso alla posizione negato",
+    "remoteChanged": "La posizione è stata modificata altrove da quando l'hai aperta. Salva di nuovo per sostituirla con quanto hai digitato.",
+    "clearDraftTitle": "Cancellare la posizione?",
+    "clearDraftDescription": "Le coordinate digitate non sono state salvate e andranno perse.",
+    "clearDraftConfirm": "Cancella posizione",
+    "keepEditing": "Continua a modificare",
     "locationUnavailable": "Posizione non disponibile"
   },
   "boardSettings": {
