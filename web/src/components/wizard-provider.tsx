@@ -2,13 +2,15 @@
 
 import { Box, Flex, Text } from "@fiestaboard/ui";
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
+import { QueryClientContext } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { AUTH_STATUS_QUERY_KEY } from "@/hooks/use-hub-set-up";
 import { usePathname } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
-import { api } from "@/lib/api";
+import { api, redirectToLogin } from "@/lib/api";
 import { isChromelessPath } from "@/lib/chromeless";
 import { clearWizardCompletion, shouldShowWizard } from "@/lib/setup-detection";
 
@@ -71,6 +73,8 @@ export function WizardProvider({ children }: WizardProviderProps) {
   const [isWizardActive, setIsWizardActive] = useState(false);
   const [hasChecked, setHasChecked] = useState(false);
   const rerunRequest = useRef(0);
+  // Optional: the provider is also rendered without a QueryClient in tests.
+  const queryClient = useContext(QueryClientContext);
 
   useEffect(
     () => () => {
@@ -90,7 +94,22 @@ export function WizardProvider({ children }: WizardProviderProps) {
 
     let cancelled = false;
     const checkWizard = async () => {
+      let leaving = false;
       try {
+        // A hub with no admin account yet answers 409 to every setup probe:
+        // ask the session-free auth status first and hand over to /login.
+        const auth = await api.getAuthStatus().catch(() => null);
+        if (cancelled) return;
+        if (auth?.setup_required) {
+          // Keep the loading screen up: the app's pages must not mount (and
+          // read settings) on the way out.
+          leaving = true;
+          redirectToLogin();
+          return;
+        }
+        // Wake the app-wide providers waiting on it (useHubSetUp) now,
+        // not at their next poll: setup was just finished on /login.
+        if (auth) queryClient?.setQueryData(AUTH_STATUS_QUERY_KEY, auth);
         const requested = await shouldShowWizard();
         // A broken connection on an installed display belongs to Displays.
         // Setup is only for an empty hub (including the old seed placeholder).
@@ -100,7 +119,7 @@ export function WizardProvider({ children }: WizardProviderProps) {
         console.error("Failed to check wizard status:", error);
         if (!cancelled) setIsWizardActive(false);
       } finally {
-        if (!cancelled) setHasChecked(true);
+        if (!cancelled && !leaving) setHasChecked(true);
       }
     };
 
@@ -108,7 +127,7 @@ export function WizardProvider({ children }: WizardProviderProps) {
     return () => {
       cancelled = true;
     };
-  }, [isOnAuthScreen]);
+  }, [isOnAuthScreen, queryClient]);
 
   const triggerWizard = useCallback(() => {
     const request = ++rerunRequest.current;

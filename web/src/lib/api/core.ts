@@ -55,10 +55,15 @@ export function redirectToLoginIfNeeded(res: globalThis.Response): boolean {
         });
       return false;
     }
-    window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}`));
+    redirectToLogin();
     return true;
   }
   return false;
+}
+
+/** Send the browser to /login, coming back to the current page after. */
+export function redirectToLogin(): void {
+  window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}`));
 }
 
 /**

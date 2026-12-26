@@ -193,6 +193,13 @@ describe("Add a display", () => {
     ]);
   });
 
+  // A21: a password field outside a form makes the browser warn.
+  it("keeps a Vestaboard's API key field inside a form", async () => {
+    setup();
+    await choose(/Vestaboard/);
+    expect((await screen.findByLabelText("Local API key")).closest("form")).not.toBeNull();
+  });
+
   it("forgets a ticked skip once the connection settings change", async () => {
     setup();
     await choose(/Vestaboard/);
