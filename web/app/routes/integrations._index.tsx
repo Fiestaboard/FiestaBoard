@@ -2807,7 +2807,11 @@ export default function IntegrationsPage() {
     if (!data) return;
     const listed = new globalThis.Set(data.plugins.map((plugin) => plugin.id));
     for (const id of removedPlugins.current) if (!listed.has(id)) removedPlugins.current.delete(id);
-  }, [data]);
+    // A drafted plugin the list no longer has (removed by another client):
+    // nothing can open, save or cancel its draft, so it goes rather than hold
+    // an unresolvable leave prompt (FABLE-2717 S8).
+    for (const id of [...paneDraftMap.current.keys()]) if (!listed.has(id)) reportPaneDraft(id, null);
+  }, [data, reportPaneDraft]);
 
   // Fetch registry (available but not necessarily installed)
   const { data: registryData } = useQuery({

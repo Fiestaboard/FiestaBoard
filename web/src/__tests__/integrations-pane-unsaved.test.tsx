@@ -1815,3 +1815,47 @@ describe("Integrations FABLE-2717 S3: an adopted parent change does not clear it
     expect(patches[0].config).toEqual({ event_name: "Draft test", agency: "AC", stop_code: "55555" });
   });
 });
+
+// FABLE-2717 S8: a drafted plugin removed by another client (not this tab's
+// own uninstall) left a draft with no row to open, save or cancel, so the
+// leave prompt guarded something unreachable.
+describe("Integrations FABLE-2717 S8: a draft whose plugin is gone elsewhere is dropped", () => {
+  const unloadPrevented = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  it("drops the draft once the list no longer has its plugin, so leaving does not ask", async () => {
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user);
+    // Another client uninstalls Countdown; the next list read no longer has it.
+    server.use(
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [datetime], total: 1, enabled_count: 1, plugin_system_enabled: true }),
+      ),
+    );
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugins"] });
+    });
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
+    );
+    expect(unloadPrevented()).toBe(false);
+    await leaveForHome(router);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the draft of a plugin the list still has (control)", async () => {
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user);
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugins"] });
+    });
+    expect(unloadPrevented()).toBe(true);
+  });
+});
