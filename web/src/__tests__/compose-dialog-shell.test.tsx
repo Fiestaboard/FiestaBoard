@@ -92,10 +92,11 @@ describe("Compose on a phone (BB-FH-3)", () => {
     ).toBeInTheDocument();
   });
 
-  it("takes the message in a plain textarea with no counter line", async () => {
+  // B5 brought the line and width count to the phone: a long line is cut there
+  // too (compose-dialog-phone.test.tsx asserts it).
+  it("takes the message in a plain textarea", async () => {
     const sheet = await draw(true);
     expect(within(sheet).getByLabelText(/^message$/i)).toHaveAttribute("data-slot", "textarea");
-    expect(within(sheet).queryByText(/of 6 lines/)).toBeNull();
   });
 
   it("puts Show now first among the actions, with no Cancel", async () => {
