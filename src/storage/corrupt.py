@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -70,7 +69,7 @@ def quarantine_corrupt_file(
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     aside = path.with_name(f"{path.name}.corrupt-{stamp}")
     try:
-        os.replace(path, aside)
+        path.replace(aside)
     except OSError as exc:
         logger.critical(
             "%s: %s is corrupt (%s) and could not be moved aside (%s); starting from defaults in memory",

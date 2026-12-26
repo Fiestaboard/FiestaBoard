@@ -575,8 +575,7 @@ class BackupService:
                     {
                         name: value
                         for name, value in record.items()
-                        if name
-                        not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
+                        if name not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
                     }
                     if isinstance(record, dict)
                     else record

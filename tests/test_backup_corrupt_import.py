@@ -18,7 +18,11 @@ from src.backup.service import BACKUP_FILE_MARKER, BACKUP_SCHEMA_VERSION, Backup
 from src.pages.storage import CURRENT_SCHEMA_VERSION as PAGES_SCHEMA_VERSION
 from src.paths import get_data_dir
 
-QA_BODY = {BACKUP_FILE_MARKER: True, "schema_version": BACKUP_SCHEMA_VERSION, "data": {"pages": "garbage", "config": [1, 2, 3]}}
+QA_BODY = {
+    BACKUP_FILE_MARKER: True,
+    "schema_version": BACKUP_SCHEMA_VERSION,
+    "data": {"pages": "garbage", "config": [1, 2, 3]},
+}
 
 
 def _seed(root: Path) -> dict[str, bytes]:
