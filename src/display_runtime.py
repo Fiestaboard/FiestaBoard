@@ -148,6 +148,22 @@ def native_page_selection(reference_id, board_id=None):
     return selection if isinstance(selection, NativePageSelection) else None
 
 
+def board_page_ref(board_id: str) -> tuple[str | None, str]:
+    """``(ref, source)`` the display engine resolves *board_id*'s page to now
+    (:func:`src.main.resolve_board_ref`), without creating a display service.
+
+    A re-enable deferral lives on the board's runtime, so it is honoured only
+    when a service already holds one; otherwise the read resolves from
+    settings alone, as the engine's first pass would.
+    """
+    from .main import BoardRuntime, resolve_board_ref
+
+    service = peek_service()
+    runtime_for = getattr(service, "runtime_for", None)
+    rt = runtime_for(board_id) if callable(runtime_for) else None
+    return resolve_board_ref(board_id, rt if isinstance(rt, BoardRuntime) else None)
+
+
 def displayed_page_id(board_id=None) -> str | None:
     """The page id a board last showed, without creating a display service.
 

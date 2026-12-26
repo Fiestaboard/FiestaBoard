@@ -341,6 +341,93 @@ def _driver_runs(driver):
     return lambda strategy: driver_runs_strategy(driver, strategy)
 
 
+def schedule_defer_active(rt: BoardRuntime, now, board_id, *, update_state: bool = True) -> bool:
+    """Whether this board should hold its manual page instead of following the schedule.
+
+    Turning schedule mode back on normally repaints the board at once: the
+    active page is re-resolved from the clock on every pass, so the board
+    jumps to whichever window is current. With the board's ``schedule_defer_on_reenable``
+    on, the re-enable instead records the schedule entry winning right then,
+    and the board keeps showing its manual page until a *different* entry
+    wins -- the next scheduled time it would have changed anyway.
+
+    Schedule gaps count as a window of their own (``_SCHEDULE_GAP_KEY``), so
+    the toggle never repaints the board on its own.
+
+    Cadence lookups use ``update_state=False``: only a source-resolving
+    engine pass may consume the re-enable edge or end a deferral. An
+    override can own the display across several schedule windows.
+    """
+    settings_service = get_settings_service()
+    arming = rt.last_schedule_enabled is False and rt.schedule_defer_key is None
+    if arming:
+        if not settings_service.get_schedule_settings(board_id=board_id).defer_on_reenable:
+            return False
+    elif rt.schedule_defer_key is None:
+        return False
+
+    entry = get_schedule_service().get_active_schedule_entry(now.time(), now.strftime("%A").lower(), board_id=board_id)
+    key = entry.id if entry is not None else _SCHEDULE_GAP_KEY
+
+    if arming:
+        if update_state:
+            rt.schedule_defer_key = key
+            logger.info(
+                "Board %s: schedule re-enabled - holding the current page until its next window",
+                board_id or "(default)",
+            )
+        return True
+
+    if rt.schedule_defer_key == key:
+        return True
+
+    if update_state:
+        rt.schedule_defer_key = None
+        logger.info(
+            "Board %s: schedule reached its next window - following the schedule again",
+            board_id or "(default)",
+        )
+    return False
+
+
+def _schedule_or_manual_ref(board_id, rt: BoardRuntime | None) -> tuple[str | None, str]:
+    """The engine's schedule-vs-manual decision for *board_id*, read-only.
+
+    Schedule Mode on: the schedule's page (its gap page in a gap), unless a
+    re-enable deferral is holding the manual page. Off: the manual pin. A
+    deferral is only known to a live runtime, so *rt* ``None`` never defers.
+    """
+    settings_service = get_settings_service()
+    if settings_service.is_schedule_enabled(board_id=board_id):
+        from .time_service import get_time_service
+
+        now = get_time_service().get_current_time()
+        if rt is not None and schedule_defer_active(rt, now, board_id, update_state=False):
+            ref = settings_service.get_active_page_id(board_id=board_id)
+            return ref, "manual" if ref else "none"
+        ref = get_schedule_service().get_active_page_id(now.time(), now.strftime("%A").lower(), board_id=board_id)
+        return ref, "schedule" if ref else "none"
+    ref = settings_service.get_active_page_id(board_id=board_id)
+    return ref, "manual" if ref else "none"
+
+
+def resolve_board_ref(board_id, rt: BoardRuntime | None = None) -> tuple[str | None, str]:
+    """``(page or collection ref, source)`` the engine's pass would show on
+    *board_id* now — the same decisions as :meth:`DisplayService._drive_board_pass`,
+    with nothing consumed or armed.
+
+    ``source`` is ``"override"`` (a live temporary override: its page, or
+    ``None`` for one-off inline content), ``"schedule"``, ``"manual"`` (the
+    pin, with Schedule Mode off or deferred) or ``"none"``. Plugin triggers
+    are not predicted, and quiet hours do not change the ref: the engine
+    holds the board during them but the page it returns to is this one.
+    """
+    override = get_settings_service().get_temporary_override(board_id)
+    if override is not None:
+        return (None if override.is_inline else override.page_id), "override"
+    return _schedule_or_manual_ref(board_id, rt)
+
+
 class DisplayService:
     """Main service for displaying information on the board."""
 
@@ -1640,6 +1727,11 @@ class DisplayService:
             return
 
         client = rt.client
+        # A virtual (pull-delivery) board has nothing to read back: what it
+        # shows is its own memory, which the board-state reader serves
+        # directly. Caching a copy here could only go stale.
+        if getattr(client, "is_virtual", False) is True:
+            return
         cancel = threading.Event()
         rt.refresh_cancel = cancel
 
@@ -2052,54 +2144,8 @@ class DisplayService:
                 logger.error(f"Board {board_id}: update failed: {e}")
 
     def _schedule_defer_active(self, rt: BoardRuntime, now, board_id, *, update_state: bool = True) -> bool:
-        """Whether this board should hold its manual page instead of following the schedule.
-
-        Turning schedule mode back on normally repaints the board at once: the
-        active page is re-resolved from the clock on every pass, so the board
-        jumps to whichever window is current. With the board's ``schedule_defer_on_reenable``
-        on, the re-enable instead records the schedule entry winning right then,
-        and the board keeps showing its manual page until a *different* entry
-        wins -- the next scheduled time it would have changed anyway.
-
-        Schedule gaps count as a window of their own (``_SCHEDULE_GAP_KEY``), so
-        the toggle never repaints the board on its own.
-
-        Cadence lookups use ``update_state=False``: only a source-resolving
-        engine pass may consume the re-enable edge or end a deferral. An
-        override can own the display across several schedule windows.
-        """
-        settings_service = get_settings_service()
-        arming = rt.last_schedule_enabled is False and rt.schedule_defer_key is None
-        if arming:
-            if not settings_service.get_schedule_settings(board_id=board_id).defer_on_reenable:
-                return False
-        elif rt.schedule_defer_key is None:
-            return False
-
-        entry = get_schedule_service().get_active_schedule_entry(
-            now.time(), now.strftime("%A").lower(), board_id=board_id
-        )
-        key = entry.id if entry is not None else _SCHEDULE_GAP_KEY
-
-        if arming:
-            if update_state:
-                rt.schedule_defer_key = key
-                logger.info(
-                    "Board %s: schedule re-enabled - holding the current page until its next window",
-                    board_id or "(default)",
-                )
-            return True
-
-        if rt.schedule_defer_key == key:
-            return True
-
-        if update_state:
-            rt.schedule_defer_key = None
-            logger.info(
-                "Board %s: schedule reached its next window - following the schedule again",
-                board_id or "(default)",
-            )
-        return False
+        """See :func:`schedule_defer_active`."""
+        return schedule_defer_active(rt, now, board_id, update_state=update_state)
 
     def check_and_send_for_board(
         self,
@@ -2380,12 +2426,18 @@ class DisplayService:
             # Secondary boards do NOT default (they go dark when no page is set).
             if not active_page_id and is_primary and (not schedule_enabled or schedule_deferred):
                 pages = page_service.list_pages()
+                # Only a page this board can show (Change Page's fit rule,
+                # ``pages_compatible_with_board``): pinning a 22x6 flagship
+                # page on a 29x12 panel just leaves it unable to render.
+                entry = board if board is not None else self._board_dict_for(board_id)
+                if entry is not None:
+                    pages = [page for page in pages if pages_compatible_with_board(page, entry)]
                 if pages:
                     active_page_id = pages[0].id
                     settings_service.set_active_page_id(active_page_id, board_id=board_id)
-                    logger.info(f"No active page set, defaulting to first page: {active_page_id}")
+                    logger.info(f"No active page set, defaulting to first page that fits: {active_page_id}")
                 else:
-                    logger.debug("No active page and no pages available")
+                    logger.debug("No active page and no page that fits this board")
                     return False
 
             if not active_page_id:
@@ -3544,19 +3596,9 @@ class DisplayService:
 
     def _get_active_ref_id(self, board_id: str | None = None) -> str | None:
         """Return the raw active-page/collection reference (before collection resolution)."""
-        settings_service = get_settings_service()
         if board_id is None:
             board_id = self._get_first_board_id()
-        if settings_service.is_schedule_enabled(board_id=board_id):
-            from .time_service import get_time_service
-
-            ts = get_time_service()
-            now = ts.get_current_time()
-            rt = self.runtime_for(board_id)
-            if rt is not None and self._schedule_defer_active(rt, now, board_id, update_state=False):
-                return settings_service.get_active_page_id(board_id=board_id)
-            return get_schedule_service().get_active_page_id(now.time(), now.strftime("%A").lower(), board_id=board_id)
-        return settings_service.get_active_page_id(board_id=board_id)
+        return _schedule_or_manual_ref(board_id, self.runtime_for(board_id))[0]
 
     def _boards_due_for_refresh(self, now: float) -> set[str]:
         """Evaluate every board's live interval without sharing cadence gates."""
