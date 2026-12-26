@@ -244,6 +244,8 @@ describe("Entry sheet keeps a changed draft", () => {
     fireEvent.click(pattern("Sat–Sun"));
     fireEvent.keyDown(dialog, { key: "Escape" });
     const ask = await screen.findByRole("alertdialog", { name: "Discard changes to this entry?" });
+    // The destructive choice looks destructive, as in Compose (FABLE-2717 S4).
+    expect(within(ask).getByRole("button", { name: "Discard changes" })).toHaveAttribute("data-variant", "destructive");
     fireEvent.click(within(ask).getByRole("button", { name: "Discard changes" }));
     await waitFor(() => expect(sheet()).not.toBeInTheDocument());
     await openEntry(/Afternoon page/);

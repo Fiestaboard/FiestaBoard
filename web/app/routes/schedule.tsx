@@ -1362,6 +1362,7 @@ export default function SchedulePage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{tIntegrations("keepEditing")}</AlertDialogCancel>
             <Button
+              variant="destructive"
               onClick={() => {
                 const next = pendingDiscard;
                 settleDiscard();

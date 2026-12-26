@@ -86,6 +86,7 @@ function RouterGuard({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
           <Button
+            variant="destructive"
             onClick={() => {
               if (blocker.state === "blocked") blocker.proceed();
             }}

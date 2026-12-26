@@ -121,6 +121,11 @@ describe("Location settings keep unsaved coordinates", () => {
     app();
     await user.type(await screen.findByLabelText("Latitude"), "40");
     await user.click(screen.getByRole("link", { name: "Appearance" }));
+    // The destructive choice looks destructive, as in Compose (FABLE-2717 S4).
+    expect(await screen.findByRole("button", { name: "Discard and leave" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
     await user.click(await screen.findByRole("button", { name: "Discard and leave" }));
     expect(await screen.findByText("Appearance section")).toBeInTheDocument();
     expect(puts).toEqual([]);
