@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from src.backup.service import BACKUP_FILE_MARKER, BACKUP_SCHEMA_VERSION, BackupRestoreAborted, BackupService
+from src.backup.service import BACKUP_FILE_MARKER, BACKUP_SCHEMA_VERSION, BackupError, BackupService
 from src.pages.models import Page, PageUpdate
 from src.pages.service import PageService
 from src.pages.storage import PageStorage
@@ -138,15 +138,16 @@ def test_unreadable_restored_schema_does_not_leave_old_live_pages(storage, page,
         "data": {"pages": {"schema_version": 999, "pages": []}},
     }
     before = storage.storage_file.read_bytes()
-    with pytest.raises(BackupRestoreAborted, match="Original files recovered"):
+    # The dry run loads the document with the real owner first, so a schema
+    # this build cannot read is refused before any live file is written.
+    with pytest.raises(BackupError, match="newer version of FiestaBoard"):
         BackupService(data_dir=storage.storage_file.parent).import_from_dict(backup, reinstall_plugins=False)
-    # Recovery restores the exact document and refreshes the same live owner.
     assert storage.storage_file.read_bytes() == before
+    assert not list(storage.storage_file.parent.glob("*.pre-restore-*"))
+    # Nothing changed, so the live owner (and an editor's revision) is intact.
     restored = service.get_page(page.id)
     assert restored.name == page.name
-    assert restored.revision != page.revision
-    with pytest.raises(ValueError, match="Page changed"):
-        service.update_page(page.id, PageUpdate(name="stale", expected_revision=page.revision))
+    assert restored.revision == page.revision
 
 
 def test_valid_restore_recovers_same_owner_after_future_schema_refusal(storage, page, monkeypatch):
@@ -160,10 +161,9 @@ def test_valid_restore_recovers_same_owner_after_future_schema_refusal(storage, 
     }
     future = {**valid, "data": {"pages": {"schema_version": 999, "pages": []}}}
     before = storage.storage_file.read_bytes()
-    with pytest.raises(BackupRestoreAborted, match="Original files recovered"):
+    with pytest.raises(BackupError, match="newer version of FiestaBoard"):
         backup.import_from_dict(future, reinstall_plugins=False)
     assert storage.storage_file.read_bytes() == before
-    assert service.get_page(page.id).revision != page.revision
     with patch("src.backup.service._reload_services", return_value=[]):
         result = backup.import_from_dict(valid, reinstall_plugins=False)
     assert result["status"] == "success"

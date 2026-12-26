@@ -37,6 +37,7 @@ from uuid import uuid4
 
 from src.atomic_io import staging_path, write_json_atomic
 from src.paths import get_data_dir
+from src.storage.json_store import SchemaTooNewError
 
 #: Strict allowlist for repository URLs read from a backup file.  We only
 #: clone HTTPS URLs that contain a conservative set of characters; anything
@@ -81,6 +82,64 @@ class BackupRestoreAborted(BackupError):
     unwritable ``data/`` is reported as the server-side failure it is
     instead of blaming the uploaded file.
     """
+
+
+def _check_boards(boards: Any) -> str | None:
+    """Why stored *boards* would break a reader (the v1 board summary), or None."""
+    from src.devices import DEVICE_TYPES, BoardInstance
+
+    if not isinstance(boards, list):
+        return "has a board list that is not a list"
+    for index, board in enumerate(boards):
+        if not isinstance(board, dict):
+            return f"has board #{index + 1} that is not an object"
+        label = board.get("id") or f"#{index + 1}"
+        if not isinstance(board.get("id"), str) or not board["id"]:
+            return f"has board {label} without a string id"
+        if board.get("name") is not None and not isinstance(board.get("name"), str):
+            return f"has board {label} whose name is not text"
+        device_type = board.get("device_type", "flagship")
+        if device_type not in DEVICE_TYPES:
+            return f"has board {label} with unknown device_type {device_type!r} (expected one of {', '.join(DEVICE_TYPES)})"
+        if board.get("output") is not None and not isinstance(board.get("output"), str):
+            return f"has board {label} whose output is not a string id"
+        try:
+            BoardInstance.from_dict(dict(board))
+        except Exception as exc:
+            return f"has board {label} that cannot be loaded ({exc})"
+    return None
+
+
+def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> str | None:
+    """Load *path* with its real owner class; return why it is unusable, or None."""
+    if filename == "config.json":
+        from src.config_manager import DEFAULT_CONFIG
+
+        for section, default in DEFAULT_CONFIG.items():
+            if isinstance(default, dict) and section in payload and not isinstance(payload[section], dict):
+                return f"has a '{section}' section that is not an object"
+        return None
+    if filename == "settings.json":
+        from src.settings.service import SettingsService
+
+        if isinstance(payload.get("board"), dict) and "boards" in payload["board"]:
+            problem = _check_boards(payload["board"]["boards"])
+            if problem:
+                return problem
+        service = SettingsService(str(path))
+        return _check_boards(service.get_board_settings().boards)
+    if filename == "panels.json":
+        from src.panels.storage import PanelStorage as owner
+    elif filename == "pages.json":
+        from src.pages.storage import PageStorage as owner
+    elif filename == "collections.json":
+        from src.collections.storage import CollectionStorage as owner
+    else:
+        from src.schedules.storage import ScheduleStorage as owner
+    # Records the owner cannot parse are preserved verbatim by design (and a
+    # legacy carousel may convert to one), so only a load failure refuses.
+    owner(str(path))
+    return None
 
 
 @dataclass
@@ -197,6 +256,10 @@ class BackupService:
                 document.
         """
         self._validate_backup(backup)
+        self._dry_run_stores(backup.get("data") or {})
+        ignored_sections = self._ignored_sections(backup.get("data") or {})
+        if ignored_sections:
+            logger.warning("Backup restore ignores unknown data section(s): %s", ", ".join(ignored_sections))
 
         with self._lock:
             self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -216,45 +279,10 @@ class BackupService:
             filename = "data directory"
             try:
                 for filename in DATA_FILES:
-                    key = filename[:-5]
-                    payload = data_section.get(key)
-                    if payload is None and key == "collections":
-                        # Convert legacy data into the live owner's file even if
-                        # collections.json already exists. A first-run importer
-                        # would otherwise skip this restore on an existing install.
-                        legacy = data_section.get("carousels")
-                        if legacy is not None:
-                            from src.collections.storage import CURRENT_SCHEMA_VERSION, import_legacy_carousels
-
-                            payload = {
-                                "schema_version": CURRENT_SCHEMA_VERSION,
-                                "collections": import_legacy_carousels(legacy.get("carousels", [])),
-                            }
+                    payload = self._restore_payload(data_section, filename)
                     if payload is None:
                         skipped.append(filename)
                         continue
-                    if (
-                        key in {"pages", "collections", "schedules"}
-                        and isinstance(payload, dict)
-                        and isinstance(payload.get(key), list)
-                    ):
-                        # Runtime protocol metadata is never persisted, including
-                        # API-shaped backups. Only reserved record-level names are
-                        # stripped; opaque extension JSON stays untouched.
-                        payload = {
-                            **payload,
-                            key: [
-                                {
-                                    name: value
-                                    for name, value in record.items()
-                                    if name
-                                    not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
-                                }
-                                if isinstance(record, dict)
-                                else record
-                                for record in payload.get(key, [])
-                            ],
-                        }
                     with self._owning_lock(filename):
                         path = self.data_dir / filename
                         write = _RestoreWrite(path, self._file_state(path))
@@ -303,6 +331,7 @@ class BackupService:
             "pre_restore_backup_files": backed_up,
             "plugins": plugin_results,
             "reload_errors": reload_errors,
+            "ignored_sections": ignored_sections,
         }
 
     def import_from_json(
@@ -512,6 +541,107 @@ class BackupService:
 
         write_json_atomic(path, payload)
         return True
+
+    @staticmethod
+    def _restore_payload(data_section: dict[str, Any], filename: str) -> Any | None:
+        """The document a restore writes to *filename*, or ``None`` to skip it."""
+        key = filename[:-5]
+        payload = data_section.get(key)
+        if payload is None and key == "collections":
+            # Convert legacy data into the live owner's file even if
+            # collections.json already exists. A first-run importer
+            # would otherwise skip this restore on an existing install.
+            legacy = data_section.get("carousels")
+            if legacy is not None:
+                from src.collections.storage import CURRENT_SCHEMA_VERSION, import_legacy_carousels
+
+                payload = {
+                    "schema_version": CURRENT_SCHEMA_VERSION,
+                    "collections": import_legacy_carousels(legacy.get("carousels", [])),
+                }
+        if payload is None:
+            return None
+        if (
+            key in {"pages", "collections", "schedules"}
+            and isinstance(payload, dict)
+            and isinstance(payload.get(key), list)
+        ):
+            # Runtime protocol metadata is never persisted, including
+            # API-shaped backups. Only reserved record-level names are
+            # stripped; opaque extension JSON stays untouched.
+            payload = {
+                **payload,
+                key: [
+                    {
+                        name: value
+                        for name, value in record.items()
+                        if name
+                        not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
+                    }
+                    if isinstance(record, dict)
+                    else record
+                    for record in payload.get(key, [])
+                ],
+            }
+        return payload
+
+    @staticmethod
+    def _ignored_sections(data_section: dict[str, Any]) -> list[str]:
+        """Data sections present in the backup that this restore will not write."""
+        restored = {name[:-5] for name in DATA_FILES}
+        ignored = [key for key in data_section if key not in restored and key != "carousels"]
+        if "carousels" in data_section and data_section.get("collections") is not None:
+            ignored.append("carousels")
+        return sorted(ignored)
+
+    def _dry_run_stores(self, data_section: dict[str, Any]) -> None:
+        """Load every store the restore would write through its real owner.
+
+        Returns nothing; sections this build does not restore are reported by
+        :meth:`_ignored_sections` rather than refused, so a backup from a newer
+        build still restores what this one understands.
+
+        Each payload is written to a scratch directory and loaded by the same
+        class that reads it at startup, so a store that would fail to load, or
+        silently drop records, is refused (400) before any live file changes.
+        Checking only that a store is a JSON object let ``settings: {"board":
+        "x"}`` and boards with an unknown device type through.
+        """
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="fiestaboard-restore-check-") as scratch:
+            root = Path(scratch)
+            for filename in DATA_FILES:
+                payload = self._restore_payload(data_section, filename)
+                if payload is None:
+                    continue
+                # Never the live name, so nothing keyed on it (a store's lock,
+                # a test double) mistakes the check for the restore itself.
+                path = root / f"check-{filename}"
+                # A plain write: scratch files need no atomicity, and the
+                # live write path's failures must not be confused with these.
+                try:
+                    text = json.dumps(payload)
+                except (TypeError, ValueError):
+                    # Only an in-process caller can pass this (HTTP bodies are
+                    # JSON); the file phase fails on it and compensates.
+                    continue
+                path.write_text(text, encoding="utf-8")
+                try:
+                    problem = _dry_run_store(filename, path, payload)
+                except BackupError:
+                    raise
+                except SchemaTooNewError as exc:
+                    problem = (
+                        f"was written by a newer version of FiestaBoard (schema_version {exc.found}; "
+                        f"this build reads up to {exc.supported})"
+                    )
+                except Exception as exc:
+                    problem = f"could not be loaded ({type(exc).__name__}: {exc})"
+                if problem is None and any(root.glob(f"{path.name}.corrupt-*")):
+                    problem = "could not be loaded"
+                if problem:
+                    raise BackupError(f"Backup store '{filename[:-5]}' {problem}.")
 
     @staticmethod
     def _validate_backup(backup: Any) -> None:
