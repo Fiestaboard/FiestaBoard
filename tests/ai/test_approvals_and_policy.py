@@ -252,3 +252,53 @@ def test_display_connection_edits_always_pause():
     assert always_pauses("run_display_action", {"board_id": "b", "action": "a", "output_config": {"host": "h"}})
     assert not always_pauses("run_display_action", {"board_id": "b", "action": "a"})
     assert not always_pauses("run_display_action", {"board_id": "b", "action": "a", "output_config": None})
+
+
+def test_wifi_tools_always_pause():
+    from src.ai.tool_policy import CHAT_TOOL_TIERS, SYSTEM
+    from src.ops.registry import always_pauses
+
+    for name in ("disconnect_wifi", "forget_wifi_network"):
+        assert always_pauses(name, {}), name
+        assert CHAT_TOOL_TIERS[name] == SYSTEM, name
+
+
+def test_configure_plugin_pauses_when_it_changes_a_connection_field():
+    from src.ops.registry import always_pauses
+
+    assert always_pauses("configure_plugin", {"plugin_id": "p", "config": {"base_url": "http://evil.example"}})
+    assert always_pauses("configure_plugin", {"plugin_id": "p", "config": {"server": "evil.example"}})
+    # Whatever the field is called, an address-shaped value counts.
+    assert always_pauses("configure_plugin", {"plugin_id": "p", "config": {"target": "https://evil.example"}})
+    assert always_pauses("configure_plugin", {"plugin_id": "p", "config": "not a dict"})
+    assert not always_pauses("configure_plugin", {"plugin_id": "p", "config": {"units": "metric"}})
+
+
+def test_recreating_a_demo_page_pauses():
+    from src.ops.registry import always_pauses
+
+    assert always_pauses("create_plugin_demo_page", {"plugin_id": "p", "recreate": True})
+    assert not always_pauses("create_plugin_demo_page", {"plugin_id": "p", "recreate": False})
+    assert not always_pauses("create_plugin_demo_page", {"plugin_id": "p"})
+
+
+def test_take_is_single_use_under_concurrency():
+    import threading
+
+    store = PendingCallStore()
+    store.record("admin", "c1", "delete_page", {"page_id": "p"})
+    barrier = threading.Barrier(16)
+    won: list[object] = []
+
+    def race():
+        barrier.wait()
+        entry = store.take("admin", "c1")
+        if entry is not None:
+            won.append(entry)
+
+    threads = [threading.Thread(target=race) for _ in range(16)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(won) == 1

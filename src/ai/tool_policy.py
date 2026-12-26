@@ -153,11 +153,11 @@ _APPROVE = (
     "run_display_action",
     "uninstall_plugin",
     "delete_plugin_instance",
-    "disconnect_wifi",
-    "forget_wifi_network",
 )
 
 _SYSTEM = (
+    "disconnect_wifi",
+    "forget_wifi_network",
     "restart_system",
     "shutdown_system",
     "trigger_system_update",

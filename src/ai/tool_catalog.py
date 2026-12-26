@@ -371,6 +371,8 @@ def _render_tool(d: ToolDescriptor, skip_destructive_pause: bool = False) -> str
         marker = "[DESTRUCTIVE, SYSTEM: user must approve]"
     elif d.name == "update_setting":
         marker = f"[writes; SYSTEM for {_SYSTEM_SETTINGS}: user must approve]"
+    elif d.name == "configure_plugin":
+        marker = "[writes; SYSTEM when it changes an address or sign-in field: user must approve]"
     elif d.name in ALWAYS_PAUSE_ARGS:
         marker = f"[writes; SYSTEM with {', '.join(sorted(ALWAYS_PAUSE_ARGS[d.name]))}: user must approve]"
     elif d.requires_approval and skip_destructive_pause:

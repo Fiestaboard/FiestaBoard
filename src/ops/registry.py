@@ -56,10 +56,19 @@ Grammar = Literal["canonical", "chat"]
 #: approval on every ``destructiveHint`` tool by default; the install's
 #: ``approval_mode`` setting ("auto") and a conversation's "don't ask again"
 #: flag let the loop skip that pause — except for these, which restart, power
-#: off or update the host and so cut the user's own session. They always
+#: off or update the host, or drop its Wi-Fi, and so cut the user's own session. They always
 #: pause. Pinned by ``tests/test_mcp_annotations.py`` next to the annotation
 #: sets; the loop reads it from here so the chat keeps no roster of its own.
-SYSTEM_GATED: frozenset[str] = frozenset({"restart_system", "shutdown_system", "trigger_system_update"})
+SYSTEM_GATED: frozenset[str] = frozenset(
+    {
+        "restart_system",
+        "shutdown_system",
+        "trigger_system_update",
+        # Cut the user's own connection to the hub, as a restart does.
+        "disconnect_wifi",
+        "forget_wifi_network",
+    }
+)
 
 #: Tools that fetch and load plugin code into the hub process. Like the
 #: system tier they always pause the in-app chat: neither ``approval_mode``
@@ -95,7 +104,24 @@ ALWAYS_PAUSE_ARGS: dict[str, frozenset[str]] = {
     "configure_display": frozenset({"output_config"}),
     # Temporary connection edits for one action, with the stored secrets.
     "run_display_action": frozenset({"output_config"}),
+    # Deletes the demo page and the user's edits to it.
+    "create_plugin_demo_page": frozenset({"recreate"}),
 }
+
+
+def _changes_a_connection(config: Any) -> bool:
+    """Whether a plugin config update touches an address, host, port or sign-in field.
+
+    Pure, so the loop can ask before the call without reading the store; the
+    executor makes the authoritative check (a stored key never follows).
+    """
+    from src.auth.key_reentry import is_connection_key, leaves, looks_like_address
+
+    if not isinstance(config, dict):
+        return True
+    return any(
+        any(is_connection_key(step) for step in path) or looks_like_address(value) for path, value in leaves(config)
+    )
 
 
 def always_pauses(name: str, args: dict[str, Any] | None) -> bool:
@@ -103,10 +129,13 @@ def always_pauses(name: str, args: dict[str, Any] | None) -> bool:
     if name in ALWAYS_PAUSE:
         return True
     if not isinstance(args, dict):
-        return name in ALWAYS_PAUSE_ARGS or name == "update_setting"
+        return name in ALWAYS_PAUSE_ARGS or name in ("update_setting", "configure_plugin")
+    if name == "configure_plugin":
+        return _changes_a_connection(args.get("config"))
     if name in ALWAYS_PAUSE_ARGS:
-        # An argument passed as null changes nothing, so it does not pause.
-        return any(args.get(key) is not None for key in ALWAYS_PAUSE_ARGS[name])
+        # An argument passed as null (or a flag passed as false) changes
+        # nothing, so it does not pause.
+        return any(args.get(key) not in (None, False) for key in ALWAYS_PAUSE_ARGS[name])
     if name != "update_setting":
         return False
     category = args.get("category")

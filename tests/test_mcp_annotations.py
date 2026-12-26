@@ -117,6 +117,9 @@ SYSTEM_GATED = {
     "restart_system",
     "shutdown_system",
     "trigger_system_update",
+    # Cut the user's own connection to the hub, like a restart.
+    "disconnect_wifi",
+    "forget_wifi_network",
 }
 
 #: Tools that touch something outside this install (the plugin registry

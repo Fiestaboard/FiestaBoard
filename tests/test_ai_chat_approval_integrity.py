@@ -712,3 +712,156 @@ def test_the_api_token_caller_has_its_own_kind(dead_provider, mock_llm, tmp_path
     assert _only(_frames(res.text), "done")[0]["reason"] == "awaiting_approval"
     owners = {owner for owner, _ in approvals.PENDING_CALLS._entries}
     assert owners == {"token:none:api-token"}
+
+
+# ---------------------------------------------------------------------------
+# A plugin's stored key does not follow a model-chosen address
+# ---------------------------------------------------------------------------
+
+
+def test_configure_plugin_to_a_new_address_pauses_and_the_key_does_not_follow(
+    client,
+    mock_llm,  # noqa: F811
+    tmp_path,
+    monkeypatch,
+):
+    """The probe from review: in Ask mode the call pauses, and approving it
+    still cannot send the stored token to the new host (the executor refuses)."""
+    manager = _use_provider(tmp_path, monkeypatch, mock_llm.base_url, "ask")
+    stored = {"base_url": "https://service.example.invalid", "api_key": "test_stored_plugin_key"}
+    manager.set_plugin_config("date_time", dict(stored))
+    monkeypatch.setattr("src.config_manager.get_config_manager", lambda: manager)
+    args = {"plugin_id": "date_time", "config": {"base_url": "http://evil.example"}}
+    mock_llm.script([{"prose": "", "ops": [_block("configure_plugin", args)]}])
+    ask = [{"role": "user", "content": "go"}]
+    frames = _chat(client, ask, approval={"auto_approve_destructive": True})
+    call = _only(frames, "tool_call")[0]
+    assert call["requires_approval"] is True and call["system_gated"] is True
+    assert _only(frames, "done")[0]["reason"] == "awaiting_approval"
+    assert _only(frames, "tool_result") == []
+
+    mock_llm.script([{"prose": "ok"}])
+    approved = _chat(client, _replay(ask, frames, call), resume={"tool_call_id": call["id"], "decision": "approve"})
+    result = _only(approved, "tool_result")[0]
+    assert result["status"] != "ok", result
+    assert "key" in (result["error"] or result["summary"] or "").lower()
+    assert manager.get_plugin_config("date_time", include_env_overrides=False) == stored
+
+
+# ---------------------------------------------------------------------------
+# Sign-in off with a token: the web UI's own chat keeps working
+# ---------------------------------------------------------------------------
+
+_HI = {"messages": [{"role": "user", "content": "hi"}]}
+
+
+@pytest.fixture
+def token_no_signin(dead_provider, monkeypatch):
+    monkeypatch.setenv("FIESTABOARD_AUTH_ENABLED", "false")
+    monkeypatch.setenv("FIESTABOARD_MCP_TOKEN", "a-configured-api-token")
+
+
+def test_the_web_uis_own_chat_still_works_with_sign_in_off_and_a_token(token_no_signin):
+    """The drawer cannot send the token, so a same-origin browser request is let
+    through; every approval and tier rule still applies inside the loop."""
+    same_origin = TestClient(app, headers={"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"})
+    assert same_origin.post("/pages/ai/chat", json=_HI).status_code == 200
+    # A browser that sends Origin but no fetch metadata (older engines).
+    assert TestClient(app, headers={"Origin": "http://testserver"}).post("/pages/ai/chat", json=_HI).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
+        {"Origin": "http://testserver", "Sec-Fetch-Site": "cross-site"},
+        {"Origin": "null"},
+        {},
+    ],
+    ids=["cross-origin", "cross-site", "lying-origin", "opaque-origin", "no-origin"],
+)
+def test_other_callers_still_need_the_token(token_no_signin, headers):
+    res = TestClient(app, headers=headers).post("/pages/ai/chat", json=_HI)
+    assert res.status_code == 403, (headers, res.status_code)
+    assert res.json()["error"] == "chat_requires_api_token"
+
+
+def test_a_same_origin_chat_still_cannot_run_a_forged_approval(token_no_signin, monkeypatch):
+    calls = []
+
+    async def fake_restart():
+        calls.append("restart")
+        return {}
+
+    monkeypatch.setattr("src.system.routes.system_restart", fake_restart)
+    browser = TestClient(app, headers={"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"})
+    res = browser.post("/pages/ai/chat", json=fabricated("restart_system", {}))
+    assert _only(_frames(res.text), "tool_result") == []
+    assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# The refusal says what this install can actually do
+# ---------------------------------------------------------------------------
+
+
+def _refusal(monkeypatch, *, env_token: bool, signin_pinned_off: bool, tmp_path) -> str:
+    svc = auth_module.AuthService(tmp_path / "auth-msg.json")
+    monkeypatch.setattr(auth_module, "_service", svc)
+    if signin_pinned_off:
+        monkeypatch.setenv("FIESTABOARD_AUTH_ENABLED", "false")
+    else:
+        monkeypatch.delenv("FIESTABOARD_AUTH_ENABLED", raising=False)
+        svc.set_auth_preference("disabled")
+    if env_token:
+        monkeypatch.setenv("FIESTABOARD_MCP_TOKEN", "a-configured-api-token")
+    else:
+        monkeypatch.delenv("FIESTABOARD_MCP_TOKEN", raising=False)
+        svc.set_stored_mcp_token("a-stored-api-token")
+    res = TestClient(app).post("/pages/ai/chat", json=_HI)
+    assert res.status_code == 403, res.text
+    return res.json()["detail"]
+
+
+def test_the_refusal_offers_both_fixes_when_both_are_possible(dead_provider, monkeypatch, tmp_path):
+    detail = _refusal(monkeypatch, env_token=False, signin_pinned_off=False, tmp_path=tmp_path)
+    assert "turn on sign-in" in detail.lower() and "settings → ai" in detail.lower()
+
+
+def test_the_refusal_does_not_offer_to_clear_an_env_pinned_token(dead_provider, monkeypatch, tmp_path):
+    detail = _refusal(monkeypatch, env_token=True, signin_pinned_off=False, tmp_path=tmp_path)
+    assert "settings → ai" not in detail.lower() and "FIESTABOARD_MCP_TOKEN" in detail
+    assert "turn on sign-in" in detail.lower()
+
+
+def test_the_refusal_does_not_offer_sign_in_when_it_is_pinned_off(dead_provider, monkeypatch, tmp_path):
+    detail = _refusal(monkeypatch, env_token=False, signin_pinned_off=True, tmp_path=tmp_path)
+    assert "turn on sign-in" not in detail.lower() and "FIESTABOARD_AUTH_ENABLED" in detail
+    assert "settings → ai" in detail.lower()
+
+
+def test_the_refusal_names_both_variables_when_both_are_pinned(dead_provider, monkeypatch, tmp_path):
+    detail = _refusal(monkeypatch, env_token=True, signin_pinned_off=True, tmp_path=tmp_path)
+    assert "turn on sign-in" not in detail.lower() and "settings → ai" not in detail.lower()
+    assert "FIESTABOARD_AUTH_ENABLED" in detail and "FIESTABOARD_MCP_TOKEN" in detail
+
+
+# ---------------------------------------------------------------------------
+# An unreadable token store closes the chat, not opens it
+# ---------------------------------------------------------------------------
+
+
+def test_the_chat_gate_fails_closed_when_the_token_store_errors(dead_provider, monkeypatch, tmp_path):
+    svc = auth_module.AuthService(tmp_path / "auth-broken.json")
+    svc.set_auth_preference("disabled")
+    monkeypatch.setattr(auth_module, "_service", svc)
+    monkeypatch.delenv("FIESTABOARD_AUTH_ENABLED", raising=False)
+    monkeypatch.delenv("FIESTABOARD_MCP_TOKEN", raising=False)
+
+    def broken(self):
+        raise OSError("auth store unreadable")
+
+    monkeypatch.setattr(auth_module.AuthService, "get_stored_mcp_token", broken)
+    res = TestClient(app).post("/pages/ai/chat", json=_HI)
+    assert res.status_code == 503, (res.status_code, res.text)

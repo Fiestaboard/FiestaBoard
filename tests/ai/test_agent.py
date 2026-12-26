@@ -465,10 +465,11 @@ def test_resume_approve_of_a_call_the_hub_never_paused_on_runs_nothing():
     assert _names(events) == ["error"]
 
 
-def test_resume_approve_runs_the_recorded_args_for_the_recorded_caller_only():
+def test_resume_approve_of_another_callers_pause_runs_nothing():
     call = {"id": "c1", "name": "delete_page", "args": {"page_id": "p1"}}
     backend = FakeBackend({"delete_page": ToolOutcome(status="ok", result={})})
     approvals = PendingCallStore()
+    # Recorded for "admin"; the turn runs as the default caller ("anonymous").
     approvals.record("admin", "c1", "delete_page", {"page_id": "p1"})
     resume = {"tool_call_id": "c1", "decision": "approve"}
     other = _run_turn(ScriptedProvider(), backend, _pending_transcript(call), resume=resume, approvals=approvals)
