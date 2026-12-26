@@ -58,6 +58,7 @@ import { toast } from "sonner";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import { defaultScheduleView, type ScheduleView } from "@/components/schedule/schedule-agenda";
+import type { ScheduleTimeChange } from "@/components/schedule/schedule-calendar-view";
 import { ScheduleEntryAdapter as ScheduleEntryForm } from "@/components/schedule/schedule-entry-adapter";
 import { ScheduleEntryConflict, useOverlapText } from "@/components/schedule/schedule-entry-conflict";
 import { ScheduleWorkspace } from "@/components/schedule/schedule-workspace";
@@ -158,9 +159,6 @@ function readUrlPrefill(searchParams: URLSearchParams): PrefillData | null {
   };
 }
 const NO_DEFAULT_PAGE = "__none__";
-
-/** What a drag or resize changes; a field left out is kept as stored. */
-type ScheduleTimeChange = { start_time?: string; end_time?: string | null };
 
 export default function SchedulePage() {
   const t = useTranslations("schedule");
