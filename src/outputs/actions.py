@@ -22,7 +22,9 @@ input is generic: ``hint_host`` (:data:`~src.outputs.hooks.HINT_HOST`), the
 private IPv4 address the user opened FiestaBoard at, which the web UI sends
 with every scan; when it sends none, a scan gets the requesting browser's own
 address instead, when usable (:mod:`src.outputs.client_hint`, passed in by
-the route as ``client_hint``). Any action accepts it; ``discover`` receives it (a
+the route as ``client_hint``); failing both, the private IPv4 address already
+typed into the device picker the scan fills (:func:`device_address_hint`).
+Any action accepts it; ``discover`` receives it (a
 non-private value is refused), an action that declares it receives it as its
 schema checks it, and any other action never sees it. Every
 output answers through its plugin class's
@@ -53,6 +55,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import asdict
@@ -104,12 +107,47 @@ def _declares(spec: OutputActionSpec, name: str) -> bool:
     return isinstance(properties, Mapping) and name in properties
 
 
+#: Where a scan's network hint came from when it is the device picker's address.
+HINT_SOURCE_DEVICE = "device address"
+
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+
+
+def device_address_hint(
+    definition: OutputDefinition, spec: OutputActionSpec, board: Mapping[str, Any] | None
+) -> str | None:
+    """The address already typed into the device picker that *spec* fills,
+    as a network hint (:func:`~src.outputs.hooks.lan_hint`), or ``None``.
+
+    A setting is that picker when its schema names *spec* as its
+    ``ui:options.action``. A scheme, port or path around the address is
+    dropped; a hostname, public or loopback address is no hint (#2339: the
+    Device address held the Pixoo's LAN address, yet with no browser or
+    client hint the scan searched only the container network).
+    """
+    properties = (definition.settings_schema or {}).get("properties")
+    config = (board or {}).get("output_config")
+    if not isinstance(properties, Mapping) or not isinstance(config, Mapping):
+        return None
+    for name, prop in properties.items():
+        options = prop.get("ui:options") if isinstance(prop, Mapping) else None
+        if not isinstance(options, Mapping) or options.get("action") != spec.id:
+            continue
+        value = config.get(name)
+        if not isinstance(value, str):
+            return None
+        host = _SCHEME.sub("", value.strip()).split("/", 1)[0].split(":", 1)[0]
+        return lan_hint(host)
+    return None
+
+
 def _checked_input(
     spec: OutputActionSpec,
     inputs: dict[str, Any],
     board: Mapping[str, Any] | None = None,
     *,
     client_hint: str | None = None,
+    device_hint: str | None = None,
 ) -> dict[str, Any]:
     # The network hint (HINT_HOST) is a generic input every action accepts:
     # the web UI sends it with every scan, for every output. An action that
@@ -117,7 +155,12 @@ def _checked_input(
     # private IPv4 address; any other action never sees it. When the browser
     # sent none, a scan gets *client_hint* (the requesting browser's own
     # address, :func:`~src.outputs.client_hint.client_lan_hint`) instead: the
-    # browser's always wins.
+    # browser's always wins. Failing both, *device_hint* (the address already
+    # in the device picker, :func:`device_address_hint`).
+    if client_hint is None and device_hint is not None:
+        client_hint, client_source = device_hint, HINT_SOURCE_DEVICE
+    else:
+        client_source = HINT_SOURCE_CLIENT
     hint = inputs.pop(HINT_HOST, None)
     source = HINT_SOURCE_NONE
     if _declares(spec, HINT_HOST):
@@ -126,7 +169,7 @@ def _checked_input(
             source = HINT_SOURCE_BROWSER
         elif client_hint is not None:
             inputs[HINT_HOST] = client_hint
-            source = HINT_SOURCE_CLIENT
+            source = client_source
         elif hint is not None:
             inputs[HINT_HOST] = hint
         hint = None
@@ -137,7 +180,7 @@ def _checked_input(
         source = HINT_SOURCE_BROWSER
     elif spec.id == "discover" and client_hint is not None:
         hint = client_hint
-        source = HINT_SOURCE_CLIENT
+        source = client_source
     else:
         hint = None
     if spec.id == "discover" or _declares(spec, HINT_HOST):
@@ -455,7 +498,8 @@ async def run_draft_action(
     if device_model is not None and definition.plugin and device_model not in definition.offered_device_models:
         raise InvalidOutputConfigError(f"Output '{output_id}' declares no device model '{device_model}'")
     board = draft_board(definition, dict(output_config), device_model)
-    inputs = _checked_input(spec, dict(inputs), board, client_hint=client_hint)
+    device_hint = device_address_hint(definition, spec, board)
+    inputs = _checked_input(spec, dict(inputs), board, client_hint=client_hint, device_hint=device_hint)
     return await _run(definition, spec, board=board, board_id=None, inputs=inputs)
 
 
@@ -509,7 +553,8 @@ async def run_saved_action(
     board = saved_board(board_id, output_config)
     definition = _definition(resolve_output_id(board))
     spec = _spec(definition, action)
-    inputs = _checked_input(spec, dict(inputs), board, client_hint=client_hint)
+    device_hint = device_address_hint(definition, spec, board)
+    inputs = _checked_input(spec, dict(inputs), board, client_hint=client_hint, device_hint=device_hint)
     return await _run(definition, spec, board=board, board_id=board_id, inputs=inputs)
 
 
