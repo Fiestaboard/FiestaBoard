@@ -82,6 +82,8 @@ At each board's configured polling interval (default: 15 seconds), the display s
 
 > **Note:** Schedules can cross midnight (e.g., 11 PM to 1 AM). The system handles the rollover automatically.
 
+> **Note:** An entry's end time is when it stops, so 9 AM to 5 PM hands over at 5:00 PM. An end time of 11:59 PM is the exception: it means the end of the day, so an entry from 12:00 AM to 11:59 PM covers the whole day, up to midnight.
+
 Set update and board-read intervals in **Displays → your board → Playback → Update Intervals**. Changes apply to that board immediately, without restarting the service. Each board keeps its own values; there is no global-defaults control. Existing boards retain their saved intervals when upgrading.
 
 ## Turning the Schedule Off and On
