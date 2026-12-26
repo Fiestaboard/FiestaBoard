@@ -7,7 +7,7 @@ name = "fiestaboard"
 dynamic = ["version"]
 description = "FiestaBoard Display Service - Home hub for your split-flap display"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 license = {text = "MIT"}
 authors = [
     {name = "FiestaBoard Contributors"}

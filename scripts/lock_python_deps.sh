@@ -10,7 +10,7 @@
 # temporary venv inside that container.
 #
 # The locks are universal: one resolution, with environment markers, that
-# holds for every Python >= 3.11 (pyproject's requires-python) on every
+# holds for every Python >= 3.11.5 (pyproject's requires-python) on every
 # platform. So the same files serve the image (3.15 on linux/amd64 and
 # linux/arm64) and CI (3.11). --generate-hashes records the sha256 of every
 # published file for each pinned version, and `pip install --require-hashes`
@@ -36,7 +36,7 @@ docker run --rm -v "$PWD":/src -w /src python:3.15-slim sh -euc '
   /tmp/uv/bin/pip install --quiet --disable-pip-version-check "uv=='"$UV_VERSION"'"
   export UV_NO_CACHE=1
   compile() {
-    /tmp/uv/bin/uv pip compile --universal --python-version 3.11 --generate-hashes "$@" >/dev/null
+    /tmp/uv/bin/uv pip compile --universal --python-version 3.11.5 --generate-hashes "$@" >/dev/null
   }
   compile --output-file=requirements.txt requirements.in "$@"
   # requirements-dev.in constrains itself to requirements.txt, so it must be

@@ -76,3 +76,8 @@ jsonschema>=4.26.0
 # Standards-based web push encryption and VAPID signing (H15).
 pywebpush>=2.5.0,<3
 cryptography>=46,<51
+
+# Security floor for a transitive dependency (beautifulsoup4). Every soupsieve
+# below 4.0.0 carries GHSA-mmhr-3c5m-f64f, and 4.x requires Python >= 3.11.5,
+# which is why requires-python and the lock floor are 3.11.5, not 3.11.
+soupsieve>=4.0.0

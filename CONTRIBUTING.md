@@ -86,7 +86,7 @@ Python dependencies live in two layers:
 | `requirements.txt` | Every runtime package, pinned and hashed | The Docker image, CI |
 | `requirements-dev.txt` | Every dev package, pinned and hashed, held to `requirements.txt` | CI, the dev container |
 
-The `.txt` files are generated. Never edit them by hand. They are installed with `pip install --require-hashes`, so a build installs only what the lock lists. The locks are universal: one resolution whose environment markers cover every Python from 3.11 (CI) to 3.15 (the image) on linux/amd64 and linux/arm64. Where a package has no release that suits both ends, the lock forks on Python version. Today `numpy` and `rpds-py` are pinned to older releases below 3.12, so CI on 3.11 tests those two at different versions from the ones the image ships. Search the lock for `python_full_version` to see the current forks.
+The `.txt` files are generated. Never edit them by hand. They are installed with `pip install --require-hashes`, so a build installs only what the lock lists. The locks are universal: one resolution whose environment markers cover every Python from 3.11.5 (CI runs 3.11) to 3.15 (the image) on linux/amd64 and linux/arm64. Where a package has no release that suits both ends, the lock forks on Python version. Today `numpy` and `rpds-py` are pinned to older releases below 3.12, so CI on 3.11 tests those two at different versions from the ones the image ships. Search the lock for `python_full_version` to see the current forks.
 
 To add, remove, or change a dependency, edit `requirements.in` or `requirements-dev.in`, then regenerate both locks:
 

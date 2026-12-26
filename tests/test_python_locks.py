@@ -73,14 +73,14 @@ def test_the_lock_header_keeps_the_flags_dependabot_reads_back(ranges_file, lock
     """Dependabot's uv updater rebuilds the compile command from this header.
 
     Lose ``--universal`` and its next bump resolves for one interpreter only;
-    lose ``--python-version 3.11`` and it targets whatever Python it runs.
+    lose ``--python-version 3.11.5`` and it targets whatever Python it runs.
     """
     header = (REPO_ROOT / lock_file).read_text(encoding="utf-8").splitlines()[:2]
     command = header[1].lstrip("# ").split()
     assert command[:3] == ["uv", "pip", "compile"], header
     for flag in ("--universal", "--generate-hashes", f"--output-file={lock_file}", ranges_file):
         assert flag in command, f"{lock_file} header lost {flag!r}: {header[1]}"
-    assert command[command.index("--python-version") + 1] == "3.11", header[1]
+    assert command[command.index("--python-version") + 1] == "3.11.5", header[1]
 
 
 @pytest.mark.parametrize("lock_file", [lock for _, lock in PAIRS])
