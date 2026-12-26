@@ -300,6 +300,23 @@ The `settings_schema` uses [JSON Schema](https://json-schema.org/) with UI widge
 | `select` | Dropdown (automatically used for `enum` fields) |
 | `timezone` | Timezone picker with autocomplete |
 
+#### Private settings {#private-settings}
+
+Mark every setting that holds a secret with `"secret": true` or `"ui:widget": "password"`; the two mean the same thing. The mark works at any depth: on a top-level property, on a property of a nested object, on the item schema of an array, or on a whole object or array.
+
+What the mark does:
+
+- FiestaBoard never sends a private value back out. The settings form, the REST API, the assistant and the phone app all read a saved secret as `"***"`. A few common key names, such as `api_key`, `access_token` and `password`, are always private even without the mark.
+- When a client saves `"***"` unchanged, FiestaBoard keeps the stored value. Your plugin never receives `"***"`, only the real secret.
+- If FiestaBoard cannot tell which stored value an echoed `"***"` belongs to, it refuses the save and asks the user to type the secret again. It never guesses.
+
+How to keep secrets round-tripping:
+
+- **Rows in a list.** When the items of an array carry a secret, give each row a stable, unique `id`, `name` or `key` that is not itself private. Without one, a row is matched only while all its public fields stay unchanged. Once a user edits a row, they type its secret again.
+- **Lists of plain secret strings.** An array whose items are themselves secret (for example `"tokens": {"type": "array", "items": {"type": "string", "secret": true}}`) has nothing to match on, so the user types every entry again on each save. Prefer a list of objects with an `id`.
+- **Plain schemas.** FiestaBoard follows `properties`, `items` (one schema, not a list) and `additionalProperties`. Under any keyword it cannot follow (`allOf`, `anyOf`, `oneOf`, `$ref`, `patternProperties`, a list-form `items`, and so on), it treats every string as private, so users see `"***"` there and lists under it cannot be matched. Put private settings under plain `properties`.
+- **Moving a secret from the phone app.** When a phone changes where a private value is sent (a URL, host or other connection field next to it) while the value comes back as `"***"`, the save is refused until the secret is typed again.
+
 ### Color Rules {#color-rules}
 
 `color_rules_schema` declares which variables support automatic color coding. When a rule fires, FiestaBoard prepends a color tile before the variable value in the template. No plugin code is required — the template engine handles it automatically.
@@ -583,6 +600,12 @@ Your plugin inherits these from `PluginBase`:
 | `ai_complete(messages, *, provider_id=None, model=None, temperature=None, max_tokens=None, json=False)` | method | **9.11.0.** Asks one of the AI providers set up in Settings → AI Providers and returns an `AICompletion` (`.text`, `.data`, ...). Raises `AINotConfiguredError`, `AIRejectedError`, or `AIProviderError`. See [Using FiestaBoard's AI Providers](/docs/development/plugin-ai). |
 | `ai_providers()` | method | **9.11.0.** The AI providers set up in Settings, without keys or tokens. A settings field with `"options_id": "ai_providers"` gets them as a picker with no code. |
 | `board` | property | The board this render is for: a `BoardContext` with `rows`, `cols`, `device_type` and (**10.0.0**) `display`. `None` outside a board-scoped render. See [Knowing the Board and Its Display](#knowing-the-board-and-its-display). |
+
+`clear_cache()` also invalidates a fetch already in progress: that fetch returns
+unavailable and cannot refill the cache. The `config` and `enabled` setters use
+this boundary too. Calling it, or changing configuration, inside `fetch_data()`
+discards that fetch's result; let a later fetch publish the replacement data.
+Do not clear the cache on every fetch while expecting that same fetch to publish data.
 
 ### PluginResult
 
@@ -1023,8 +1046,8 @@ docker compose exec fiestaboard python scripts/run_plugin_tests.py --plugin=my_p
 
 # Verify the plugin loads and appears in the API
 curl http://localhost:4420/api/plugins
-curl http://localhost:4420/api/plugins/my_plugin
-curl http://localhost:4420/api/plugins/my_plugin/data
+curl http://localhost:4420/api/v1/plugins/my_plugin
+curl http://localhost:4420/api/v1/plugins/my_plugin/data
 ```
 
 The validator checks:
@@ -1169,7 +1192,7 @@ logger.exception("Unexpected error with traceback")
 
 - **Never hardcode** API keys, tokens, or credentials.
 - **Never log** secrets - even at debug level.
-- Use `"ui:widget": "password"` in `settings_schema` for sensitive fields.
+- Mark sensitive fields with `"secret": true` or `"ui:widget": "password"` in `settings_schema` (see [Private settings](#private-settings)).
 - **Never write your own OAuth flow or store OAuth tokens.** Declare an `oauth` block and call `self.get_oauth_token()`; the platform does the rest. A client secret must never appear in a manifest. See [Signing In with OAuth](/docs/development/plugin-oauth).
 - Use generic example data in tests and documentation (e.g., `example@example.com`, well-known public coordinates).
 
@@ -1246,21 +1269,21 @@ To get your plugin into the curated registry:
 
 ## Reference: Plugin API Endpoints
 
-These REST endpoints are available for testing and debugging your plugin:
+These REST endpoints are available for testing and debugging your plugin. Paths are relative to `http://localhost:4420/api`.
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/plugins` | GET | List all loaded plugins |
-| `/plugins/{id}` | GET | Get a specific plugin's details |
-| `/plugins/{id}/config` | PUT | Update plugin configuration |
-| `/plugins/{id}/enable` | POST | Enable a plugin |
-| `/plugins/{id}/disable` | POST | Disable a plugin |
-| `/plugins/{id}/data` | GET | Fetch current plugin data |
+| `/v1/plugins/{id}` | GET | Get a specific plugin's details |
+| `/v1/plugins/{id}` | PATCH | Enable or disable a plugin, or update its configuration: send `{"enabled": true}`, `{"enabled": false}` or `{"config": {...}}` |
+| `/v1/plugins/{id}/data` | GET | Fetch current plugin data |
 | `/plugins/{id}/variables` | GET | Get the plugin's variable schema |
 | `/plugins/registry` | GET | List curated registry plugins |
 | `/plugins/registry/{id}/install` | POST | Install a registry plugin |
 | `/plugins/install` | POST | Install a plugin from a git URL |
 | `/plugins/{id}/uninstall` | DELETE | Uninstall an external plugin |
+
+FiestaBoard 11 removed the older `GET /plugins/{id}`, `PUT /plugins/{id}/config`, `POST /plugins/{id}/enable`, `POST /plugins/{id}/disable` and `GET /plugins/{id}/data` routes. They now answer `410 Gone`, with a `Link: <successor>; rel="successor-version"` header naming the `/v1` route to use instead.
 
 ---
 

@@ -51,13 +51,13 @@ async function pluginsEnabled(): Promise<boolean> {
 }
 
 async function getPageStrategy(pageId: string): Promise<string | null> {
-  const res = await fetch(`${API_URL}/pages/${pageId}`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/pages/${pageId}`, { headers: authHeaders() });
   expect(res.ok).toBe(true);
   return (await res.json()).transition_strategy ?? null;
 }
 
 async function getPageDuration(pageId: string): Promise<number | null> {
-  const res = await fetch(`${API_URL}/pages/${pageId}`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/pages/${pageId}`, { headers: authHeaders() });
   expect(res.ok).toBe(true);
   return (await res.json()).duration_seconds ?? null;
 }

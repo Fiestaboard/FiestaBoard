@@ -206,13 +206,19 @@ export function SectionShell({
   const compact = !!compactOnPhone && phone;
   const compactHeader = detail ? (
     <Stack gap="1">
+      {/* The section stays the page's h1 and the item its h2, as beside the
+          rail (PageHeader over PageSubheader), so the item's own h3 cards
+          never skip a level (1.3.1). The visible "‹ Section" link names it. */}
+      <Heading level={1} className="sr-only">
+        {title}
+      </Heading>
       <Button asChild variant="ghost" size="touch" className="-ms-4 self-start gap-1 px-3">
         <Link href={detail.backHref ?? href}>
           <ChevronLeft className="size-4" aria-hidden="true" />
           {title}
         </Link>
       </Button>
-      <Heading level={1} size="2xl" ref={titleRef} tabIndex={-1} className="focus-ring rounded-sm">
+      <Heading level={2} size="2xl" ref={titleRef} tabIndex={-1} className="focus-ring rounded-sm">
         {detail.title}
       </Heading>
     </Stack>

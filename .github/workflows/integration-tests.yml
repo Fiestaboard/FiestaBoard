@@ -19,6 +19,7 @@ on:
       - 'Dockerfile'
       - 'docker-compose*.yml'
       - 'requirements*.txt'
+      - 'requirements*.in'
       - '.github/workflows/integration-tests.yml'
 
 permissions:

@@ -1,6 +1,6 @@
 /**
  * The config sheet's Template Variables table reads live values from
- * `GET /v1/plugins/{id}/data`, not from the deprecated
+ * `GET /v1/plugins/{id}/data`, not from the retired
  * `GET /displays/{type}/raw` (#1911).
  *
  * The two routes answer the same fetch, so a page still on the old one renders
@@ -98,7 +98,7 @@ function mockDateTime() {
       });
     }),
 
-    // The deprecated route, answering the same payload in its old shape so a
+    // The retired route (410 Gone since v11), answering the same payload in its old shape so a
     // page still calling it renders a value too. Only the counter tells.
     http.get(`${API_BASE}/displays/${PLUGIN_ID}/raw`, () => {
       legacyRawReads += 1;
@@ -129,7 +129,7 @@ function renderPage() {
 }
 
 describe("Integrations — Template Variables live values", () => {
-  it("reads live values from GET /v1/plugins/{id}/data and never from the deprecated raw route", async () => {
+  it("reads live values from GET /v1/plugins/{id}/data and never from the retired raw route", async () => {
     const reads = mockDateTime();
     renderPage();
 

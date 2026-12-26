@@ -219,6 +219,13 @@ class TestPutSilenceSchedulePerBoard:
 class TestSilencePageBoardCompatibility:
     """Issue #1788 bug 2: the silence page must fit the target board."""
 
+    @pytest.fixture(autouse=True)
+    def _pages_exist(self):
+        # The size check is the subject here; the page must also exist (walk S-f).
+        with patch("src.api_server.get_page_service") as get_page_service:
+            get_page_service.return_value.get_page.return_value = Mock()
+            yield
+
     def _compat(self, ok, error=None):
         return patch("src.api_server.check_ref_board_compatibility", return_value=Mock(ok=ok, error=error, warnings=[]))
 

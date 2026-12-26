@@ -369,7 +369,8 @@ export const ScheduleEntryForm = forwardRef<ScheduleFormHandle, ScheduleEntryFor
           ...baseData,
           recurrence_type: "weekly",
           day_pattern: dayPattern,
-          custom_days: dayPattern === "custom" ? customDays : undefined,
+          // null, not omitted: an omitted list is kept by the hub and goes stale.
+          custom_days: dayPattern === "custom" ? customDays : null,
           annual_date: null,
           annual_end_date: null,
           one_off_date: null,

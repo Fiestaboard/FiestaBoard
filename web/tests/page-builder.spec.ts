@@ -53,7 +53,7 @@ test.describe("Page Builder", () => {
     await expect(nameInput).toHaveValue("E2E Builder Test");
 
     // Verify page exists via API
-    const res = await fetch(`${API_URL}/pages`);
+    const res = await fetch(`${API_URL}/v1/pages`);
     const data = await res.json();
     const found = data.pages.find((p: { name: string }) => p.name === "E2E Builder Test");
     expect(found).toMatchObject({ name: "E2E Builder Test", template: expect.arrayContaining(["HELLO BUILDER"]) });
@@ -76,7 +76,7 @@ test.describe("Page Builder", () => {
     await expect(nameInput).toHaveValue("Updated Name");
 
     // Verify via API
-    const res = await fetch(`${API_URL}/pages/${pageId}`);
+    const res = await fetch(`${API_URL}/v1/pages/${pageId}`);
     const data = await res.json();
     expect(data.name).toBe("Updated Name");
     expect(data.template).toContain("UPDATED CONTENT");
@@ -138,7 +138,7 @@ test.describe("Page Builder", () => {
       await expect(page.getByRole("heading", { name: "Pages", exact: true })).toBeVisible({ timeout: 15_000 });
 
       // Verify deleted via API
-      const res = await fetch(`${API_URL}/pages/${pageId}`);
+      const res = await fetch(`${API_URL}/v1/pages/${pageId}`);
       expect(res.status).toBeGreaterThanOrEqual(400);
     }
   });
@@ -169,7 +169,7 @@ test.describe("Page Builder", () => {
     await page.goto("/pages");
     await expect(page.getByRole("heading", { name: "Pages", exact: true })).toBeVisible({ timeout: 15_000 });
 
-    const res = await fetch(`${API_URL}/pages`);
+    const res = await fetch(`${API_URL}/v1/pages`);
     const data = await res.json();
     expect(data.pages.some((item: { id: string }) => item.id === anchorId)).toBe(false);
     expect(data.total).toBeLessThanOrEqual(1);

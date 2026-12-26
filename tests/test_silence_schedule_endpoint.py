@@ -51,6 +51,14 @@ def mock_config_manager_for_silence():
         yield cm, store
 
 
+@pytest.fixture
+def pages_exist():
+    """Every page id names a page: a page-mode write must name a real one (walk S-f)."""
+    with patch("src.api_server.get_page_service") as get_page_service:
+        get_page_service.return_value.get_page.return_value = Mock()
+        yield get_page_service
+
+
 class TestUpdateSilenceScheduleEndpoint:
     def test_update_success(self, client, mock_config_manager_for_silence):
         cm, _store = mock_config_manager_for_silence
@@ -201,7 +209,7 @@ class TestSilenceScheduleModes:
         )
         assert response.status_code == 400
 
-    def test_page_mode_with_page_id(self, client, mock_config_manager_for_silence):
+    def test_page_mode_with_page_id(self, client, mock_config_manager_for_silence, pages_exist):
         _, store = mock_config_manager_for_silence
         response = client.put(
             "/settings/silence-schedule",
@@ -244,7 +252,7 @@ class TestSilenceScheduleModes:
         assert response.status_code == 200
         assert response.json()["config"]["mode"] == "freeze"
 
-    def test_silence_status_exposes_mode_and_page_id(self, client, mock_config_manager_for_silence):
+    def test_silence_status_exposes_mode_and_page_id(self, client, mock_config_manager_for_silence, pages_exist):
         client.put(
             "/settings/silence-schedule",
             json={

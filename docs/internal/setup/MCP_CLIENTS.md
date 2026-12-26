@@ -345,8 +345,10 @@ Every tool now carries the standard MCP annotations (`readOnlyHint`,
 `destructiveHint`, `idempotentHint`, `openWorldHint`, `title`) in
 `tools/list`. Clients that honour them — Claude Desktop and Claude Code do —
 stop asking you to confirm reads like `list_pages` and keep asking for the
-four that cannot be undone: `delete_page`, `delete_schedule`,
-`delete_collection` and `uninstall_plugin`. The `update_*` tools overwrite
+ones that cannot be undone, such as `delete_page`, `delete_schedule`,
+`delete_collection` and `uninstall_plugin`. `install_plugin`,
+`update_plugin` and `update_all_plugins` are destructive too: they load new
+code into the hub, which no later call undoes. The `update_*` tools overwrite
 but are not flagged destructive; the previous value is one `get_*` call away.
 Nothing changes for a client that ignores annotations.
 
@@ -419,7 +421,7 @@ the in-app chat (which only calls these tools) can do it too:
 
 | Tool | Mirrors | Annotations |
 |---|---|---|
-| `install_plugin(repository=…, branch=…, plugin_id=…, initial_config=…)` | **Add from Git** (`POST /plugins/install`) | open-world |
+| `install_plugin(repository=…, branch=…, plugin_id=…, initial_config=…)` | **Add from Git** (`POST /plugins/install`) | **destructive**, open-world |
 | `list_plugin_instances(plugin_id)` | `GET /plugins/{id}/instances` | read-only |
 | `create_plugin_instance(plugin_id, label)` | `POST /plugins/{id}/instances` | — |
 | `delete_plugin_instance(plugin_id, label)` | `DELETE /plugins/{id}/instances/{label}` | **destructive** |
@@ -427,12 +429,21 @@ the in-app chat (which only calls these tools) can do it too:
 | `create_plugin_demo_page(plugin_id, device_type, recreate)` | `POST /plugins/{id}/demo-page` | — |
 | `list_pending_plugin_updates()` | `GET /plugins/updates` | read-only |
 | `check_plugin_updates()` | `POST /plugins/updates/check` | idempotent, open-world |
-| `update_all_plugins()` | `POST /plugins/updates/apply` | idempotent, open-world |
+| `update_all_plugins()` | `POST /plugins/updates/apply` | **destructive**, idempotent, open-world |
 | `list_plugin_options(plugin_id, options_id, parent, query, limit, cursor)` | `POST /plugins/{id}/options/{options_id}` | read-only, open-world |
 | `get_plugin_manifest(plugin_id)` | `GET /plugins/{id}/manifest` | read-only |
 | `list_plugin_errors()` | `GET /plugins/errors` | read-only |
 
 Notes for scripted clients:
+
+- A tool that would send a stored key to a new address is refused with
+  `key_required` in its error: `configure_plugin` changing a plugin's
+  address or sign-in fields, `update_board` with `host`/`api_mode`,
+  `configure_display` and `run_display_action` connection edits, and an
+  MQTT broker move while a password is stored. Make those changes in the
+  web UI, where the key is entered with them.
+- The in-app chat cannot pass `repository`/`branch` to `install_plugin`;
+  MCP clients still can.
 
 - `install_plugin` still installs from the registry when only `plugin_id` is
   given; `repository` switches it to a git clone (https URLs only) and

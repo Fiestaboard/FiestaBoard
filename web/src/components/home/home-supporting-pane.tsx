@@ -22,15 +22,17 @@ import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import { formatClock } from "@/components/home/home-status";
 import { nudgeDisplay } from "@/components/home/use-home-data";
+import { useMediaQuery } from "@/components/home/use-media-query";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import Link from "@/components/smart-link";
-import { resolveCode62Glyph, useBoardCurrentMessage, useStatus } from "@/hooks/use-board";
+import { resolveCode62Glyph, useBoardCurrentMessage } from "@/hooks/use-board";
+import { useDisplayConnection } from "@/hooks/use-display-connection";
 import { useHubConnection } from "@/hooks/use-hub-connection";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, type BoardDetail, type BoardInstance, isCollectionId, type NextChangeReason } from "@/lib/api";
 import { resolveBoardModel } from "@/lib/device-preview";
+import { displayConnectionTone } from "@/lib/display-connection";
 import { useHubTimezone } from "@/lib/edit-time";
-import { isDisplayOffline } from "@/lib/status-banners";
 
 export interface HomeSupportingPaneProps {
   board: BoardInstance | undefined;
@@ -53,6 +55,8 @@ export function HomeSupportingPane({
   leading,
 }: HomeSupportingPaneProps) {
   const t = useTranslations("home.supporting");
+  // Tailwind's md: the heading names the display only from there up.
+  const wide = useMediaQuery("(min-width: 768px)");
   const locale = useLocale();
   // FABLE-2693: Up next on the hub's clock, as the card above it and Pages say it.
   const hubTimezone = useHubTimezone();
@@ -150,13 +154,10 @@ export function HomeSupportingPane({
           </>
         ) : (
           <>
+            {/* One label, picked by width: a phone and a desktop copy side by
+                side read "Up nextUp next · …" as the heading's text. */}
             <CardTitle className="text-sm font-semibold">
-              <Text as="span" className="md:hidden">
-                {t("upNext")}
-              </Text>
-              <Text as="span" className="hidden md:inline">
-                {board?.name ? t("upNextDisplay", { display: board.name }) : t("upNext")}
-              </Text>
+              {wide && board?.name ? t("upNextDisplay", { display: board.name }) : t("upNext")}
             </CardTitle>
             {upcoming.length > 0 ? (
               <Stack gap="3">
@@ -217,13 +218,17 @@ function OtherDisplayRow({ board, nameOf }: { board: BoardInstance; nameOf: Home
   const td = useTranslations("activeDisplay");
   const { setCurrentBoardId } = useCurrentBoard();
   const { data: state } = useBoardCurrentMessage(board.id, { poll: !board.paused });
-  const { data: status } = useStatus();
+  const tf = useTranslations("displays.fleet");
+  // The Displays list's rule, so Home never calls a display fine while
+  // Displays flags it (or grey while Displays says Online).
+  const connection = useDisplayConnection(board);
+  const describedBy = useId();
   const { data: active } = useQuery({
     queryKey: ["schedules", "active", board.id],
     queryFn: () => api.getActiveSchedule(board.id),
     refetchInterval: 60000,
   });
-  const offline = isDisplayOffline(status?.boards?.[board.id]?.health);
+  const offline = connection === "unreachable";
   const mode = active?.temporary_override?.active
     ? t("overrideMode")
     : active?.page_id && isCollectionId(active.page_id)
@@ -240,6 +245,9 @@ function OtherDisplayRow({ board, nameOf }: { board: BoardInstance; nameOf: Home
       onClick={() => setCurrentBoardId(board.id)}
       className="h-auto w-full justify-start whitespace-normal px-0 gap-3 text-left"
       aria-label={t("selectDisplay", { display: board.name })}
+      // The label names the action; the status and mode are said here, as
+      // the dot's colour alone carries nothing for a screen reader.
+      aria-describedby={`${describedBy}-status ${describedBy}-line`}
     >
       <Box className={offline ? "w-20 shrink-0 opacity-60" : "w-20 shrink-0"} aria-hidden="true">
         <DevicePreview
@@ -267,15 +275,15 @@ function OtherDisplayRow({ board, nameOf }: { board: BoardInstance; nameOf: Home
       </Box>
       <Stack gap="1" className="min-w-0">
         <Flex gap="1.5" align="center">
-          <StatusDot
-            status={offline ? "danger" : status?.boards?.[board.id]?.health?.reachable ? "success" : "neutral"}
-            size="sm"
-          />
+          <StatusDot status={displayConnectionTone(connection)} size="sm" />
+          <Text as="span" id={`${describedBy}-status`} className="sr-only">
+            {`${tf(connection)},`}
+          </Text>
           <Text as="span" size="sm" className="font-medium break-words">
             {board.name}
           </Text>
         </Flex>
-        <Text as="span" size="xs" tone="muted">
+        <Text as="span" size="xs" tone="muted" id={`${describedBy}-line`}>
           {offline ? t("offline") : title ? `${mode} · ${title}` : mode}
         </Text>
       </Stack>

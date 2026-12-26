@@ -947,11 +947,11 @@ class TestPageService:
         save_calls = []
         original_save = service.storage._save
 
-        def fail_on_second_save():
+        def fail_on_second_save(candidate=None):
             save_calls.append(1)
-            if len(save_calls) > 1:  # let the default-page create succeed …
-                raise OSError("Disk full")  # … then fail the original-page delete
-            original_save()
+            if len(save_calls) > 1:  # Fail the second write, regardless of ordering.
+                raise OSError("Disk full")
+            original_save(candidate)
 
         with patch.object(service.storage, "_save", side_effect=fail_on_second_save):
             with pytest.raises(OSError):
@@ -1218,7 +1218,7 @@ class TestPagesAPIEndpoints:
             Page(id="2", name="Page 2", type="single", display_type="datetime"),
         ]
 
-        response = client.get("/pages")
+        response = client.get("/v1/pages")
 
         assert response.status_code == 200
         data = response.json()
@@ -1231,7 +1231,7 @@ class TestPagesAPIEndpoints:
             id="new-id", name="New Page", type="single", display_type="weather"
         )
 
-        response = client.post("/pages", json={"name": "New Page", "type": "single", "display_type": "weather"})
+        response = client.post("/v1/pages", json={"name": "New Page", "type": "single", "display_type": "weather"})
 
         # 201 + the bare page since the Phase 2 conventions pass.
         assert response.status_code == 201
@@ -1243,7 +1243,7 @@ class TestPagesAPIEndpoints:
             id="test-id", name="Test Page", type="single", display_type="weather"
         )
 
-        response = client.get("/pages/test-id")
+        response = client.get("/v1/pages/test-id")
 
         assert response.status_code == 200
         data = response.json()
@@ -1253,7 +1253,7 @@ class TestPagesAPIEndpoints:
         """Test GET /pages/{id} with nonexistent ID."""
         mock_page_service.get_page.return_value = None
 
-        response = client.get("/pages/nonexistent")
+        response = client.get("/v1/pages/nonexistent")
 
         assert response.status_code == 404
 
@@ -1263,7 +1263,7 @@ class TestPagesAPIEndpoints:
             id="test-id", name="Updated Page", type="single", display_type="weather"
         )
 
-        response = client.put("/pages/test-id", json={"name": "Updated Page"})
+        response = client.put("/v1/pages/test-id", json={"name": "Updated Page"})
 
         assert response.status_code == 200
         data = response.json()
@@ -1273,7 +1273,7 @@ class TestPagesAPIEndpoints:
         """Test DELETE /pages/{id}."""
         mock_page_service.delete_page.return_value = DeleteResult(deleted=True)
 
-        response = client.delete("/pages/test-id")
+        response = client.delete("/v1/pages/test-id")
 
         assert response.status_code == 200
         data = response.json()
@@ -1286,7 +1286,7 @@ class TestPagesAPIEndpoints:
             deleted=True, default_page_created=True, new_page_id="new-default-id"
         )
 
-        response = client.delete("/pages/test-id")
+        response = client.delete("/v1/pages/test-id")
 
         assert response.status_code == 200
         data = response.json()
@@ -1298,7 +1298,7 @@ class TestPagesAPIEndpoints:
         """Test DELETE /pages/{id} with nonexistent ID."""
         mock_page_service.delete_page.return_value = DeleteResult(deleted=False)
 
-        response = client.delete("/pages/nonexistent-id")
+        response = client.delete("/v1/pages/nonexistent-id")
 
         assert response.status_code == 404
 

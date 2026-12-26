@@ -220,6 +220,24 @@ To deliberately return to HTTP, set `FIESTABOARD_TLS_MODE=off` in `.env` and rec
 
 Keep `FIESTABOARD_TLS_MODE=off` when Home Assistant or another proxy already terminates HTTPS. Home Assistant ingress continues to connect to FiestaBoard over HTTP on container port `3000`; retain the existing ingress path rewrite configuration. The browser's HTTPS connection and certificate trust come from Home Assistant. Built-in TLS is unnecessary for this path and does not replace Home Assistant's certificate configuration.
 
+## Embedding FiestaBoard in Another Page
+
+FiestaBoard tells browsers that only pages on its own origin may show it in a frame. Every response sends `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'`. This stops another site from loading your board's controls in a hidden frame (clickjacking). [Home Assistant ingress](/docs/setup/home-assistant-addon) keeps working because Home Assistant frames FiestaBoard on its own origin.
+
+Before version 11, the web UI pages did not send these headers, so a frame on another origin worked. Examples are a Home Assistant **Webpage** card that points straight at `http://your-host:4420`, or a panel viewer inside another dashboard. After you upgrade, such a frame stays blank. To allow it again, list the pages that may frame FiestaBoard in `.env`:
+
+```bash
+# The page(s) allowed to frame FiestaBoard, as CSP source expressions.
+FIESTABOARD_FRAME_ANCESTORS='self' http://homeassistant.local:8123
+```
+
+When `FIESTABOARD_FRAME_ANCESTORS` is set, modern browsers use it and ignore `X-Frame-Options`. Recreate the container after you change it.
+
+| Variable | Default | Values |
+|----------|---------|--------|
+| `FIESTABOARD_FRAME_ANCESTORS` | follows `FIESTABOARD_X_FRAME_OPTIONS`: `'self'` for `SAMEORIGIN`, `'none'` for `DENY` | Space-separated CSP sources, for example `'self' https://dash.example.com` |
+| `FIESTABOARD_X_FRAME_OPTIONS` | `SAMEORIGIN` | `SAMEORIGIN`, `DENY` or `OFF`, case-insensitive. `OFF` sends no `X-Frame-Options`, and no `frame-ancestors` unless `FIESTABOARD_FRAME_ANCESTORS` is set. Any site can then frame the UI, so use `OFF` only on a trusted network. |
+
 ## Running Behind a Reverse Proxy
 
 If you want to access FiestaBoard from outside your local network, use a reverse proxy with HTTPS:
@@ -239,6 +257,19 @@ server {
     }
 }
 ```
+
+Then tell FiestaBoard its public address in `.env`, and restart:
+
+```bash
+FIESTABOARD_EXTERNAL_URL=https://fiestaboard.yourdomain.com
+```
+
+FiestaBoard checks the hostname and browser origin of every API request.
+Behind a proxy that terminates HTTPS, this setting is what makes
+`https://fiestaboard.yourdomain.com` a recognized address. Without it, the
+board still works under the default `warn` mode but logs a warning every
+hour, and refuses API requests if you turn on `enforce`. See
+[Request addresses](/docs/setup/authentication#request-addresses).
 
 ## Next Steps
 

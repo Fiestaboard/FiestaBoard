@@ -22,18 +22,21 @@ import { SettingsPanel } from "@/components/settings/settings-panel";
 import { TimezonePicker } from "@/components/ui/timezone-picker";
 import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useTranslations } from "@/i18n/translations";
-import { api } from "@/lib/api";
+import { api, fieldErrorsOf } from "@/lib/api";
 
 type TimeFormat = "12h" | "24h";
 type DateFormat = "MM/DD/YYYY" | "DD/MM/YYYY" | "YYYY-MM-DD";
 
 export function TimeAndDateCard() {
   const t = useTranslations("profile");
+  const tCommon = useTranslations("common");
   const queryClient = useQueryClient();
 
   const [timezone, setTimezone] = useState("America/Los_Angeles");
   const [timeFormat, setTimeFormat] = useState<TimeFormat>("12h");
   const [dateFormat, setDateFormat] = useState<DateFormat>("MM/DD/YYYY");
+  // The zone the hub last refused, worded under the picker until the next pick.
+  const [timezoneError, setTimezoneError] = useState<string | null>(null);
 
   const { data: allSettings, isLoading } = useQuery({
     queryKey: ["all-settings"],
@@ -53,11 +56,23 @@ export function TimeAndDateCard() {
   const updateMutation = useMutation({
     mutationFn: api.updateGeneralConfig,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["all-settings"] }),
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error, sent) => {
+      // Nothing was saved: put every control back on what the hub has.
+      setTimezone(general?.timezone ?? "America/Los_Angeles");
+      setTimeFormat((general?.time_format as TimeFormat) ?? "12h");
+      setDateFormat((general?.date_format as DateFormat) ?? "MM/DD/YYYY");
+      if (sent.timezone !== undefined && fieldErrorsOf(error).timezone) {
+        setTimezoneError(t("timezoneRefused", { zone: sent.timezone }));
+        toast.error(tCommon("saveFieldErrors"));
+        return;
+      }
+      toast.error(error.message);
+    },
   });
 
   const handleTimezoneChange = (value: string) => {
     setTimezone(value);
+    setTimezoneError(null);
     updateMutation.mutate({ timezone: value });
   };
 
@@ -99,7 +114,12 @@ export function TimeAndDateCard() {
             <Label id="timezone-label" htmlFor="timezone-picker" className="text-sm font-medium">
               {t("timezoneLabel")}
             </Label>
-            <TimezonePicker id="timezone-picker" value={timezone} onChange={handleTimezoneChange} />
+            <TimezonePicker
+              id="timezone-picker"
+              value={timezone}
+              onChange={handleTimezoneChange}
+              error={timezoneError ?? undefined}
+            />
           </Stack>
 
           <Grid cols="1" sm="2" gap="4" className="max-w-md">

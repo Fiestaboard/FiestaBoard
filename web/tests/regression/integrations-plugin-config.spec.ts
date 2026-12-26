@@ -430,7 +430,7 @@ test.describe("regression: integrations.plugin (config sheet + lifecycle)", () =
   test("integrations.plugin.demo-page-create — creates demo page and toasts success", async ({ page }) => {
     // Ensure no existing demo page so the "Create Demo Page" button is shown
     // (not the "Recreate" variant). Find and delete any existing demo first.
-    const before = await fetch(`${API_URL}/plugins/${TEST_PLUGIN_ID}`, { headers: authHeaders() }).then((r) =>
+    const before = await fetch(`${API_URL}/v1/plugins/${TEST_PLUGIN_ID}`, { headers: authHeaders() }).then((r) =>
       r.json(),
     );
     if (before.demo_page_id) {
@@ -454,7 +454,9 @@ test.describe("regression: integrations.plugin (config sheet + lifecycle)", () =
     ).toBeVisible({ timeout: 15_000 });
 
     // Verify via API that a demo page now exists; queue it for cleanup
-    const after = await fetch(`${API_URL}/plugins/${TEST_PLUGIN_ID}`, { headers: authHeaders() }).then((r) => r.json());
+    const after = await fetch(`${API_URL}/v1/plugins/${TEST_PLUGIN_ID}`, { headers: authHeaders() }).then((r) =>
+      r.json(),
+    );
     expect(after.demo_page_id).toBeTruthy();
     createdDemoPageIds.add(after.demo_page_id);
   });

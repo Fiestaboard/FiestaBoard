@@ -37,6 +37,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, WifiOff, XCircle } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 
+import { mapOutputConfigErrors, outputConfigFieldErrors } from "@/components/plugin-settings";
 import { OUTPUTS_QUERY_KEY } from "@/components/settings/output-boards";
 import { PluginBoardSettings } from "@/components/settings/plugin-board-settings";
 import { queryKeys } from "@/hooks/use-board";
@@ -271,6 +272,10 @@ function OutputBoardForm({
   const [verifiedConfig, setVerifiedConfig] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [skipTest, setSkipTest] = useState(false);
+  // Settings the hub refused, worded and pinned to their fields; a field's
+  // messages go as soon as it is edited.
+  const [refused, setRefused] = useState<{ fields: Record<string, string[]>; general: string[] } | null>(null);
+  const tErrors = useTranslations("schemaForm.errors");
   const lookupQuery = existingDisplayQuery(output.id, config);
   const lookup = useExistingDisplay(lookupQuery);
   const known = lookup.existing[0];
@@ -318,11 +323,32 @@ function OutputBoardForm({
         setIsLoading(false);
       }
     },
+    onMutate: () => setRefused(null),
+    onError: (error) => {
+      const failures = outputConfigFieldErrors(error);
+      const properties = (output.settings_schema.properties ?? {}) as Record<string, unknown>;
+      setRefused(failures ? mapOutputConfigErrors(failures, properties, (key, values) => tErrors(key, values)) : null);
+    },
     onSuccess: (board) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.boardSettings });
       onCreated({ outputId: output.id, boardId: board.id, name: board.name, connectionVerified: verified });
     },
   });
+  const editSettings = (values: Record<string, unknown>) => {
+    if (refused) {
+      const fields = Object.fromEntries(
+        Object.entries(refused.fields).filter(([key]) => JSON.stringify(values[key]) === JSON.stringify(config[key])),
+      );
+      if (Object.keys(fields).length === 0 && refused.general.length === 0) {
+        // Every refused field was edited: the refusal no longer describes the form.
+        setRefused(null);
+        create.reset();
+      } else setRefused({ fields, general: refused.general });
+    }
+    setConfig(values);
+    setVerifiedConfig(null);
+    setSkipTest(false);
+  };
 
   const fieldsValid = !!deviceModel && sizeValid && !!name.trim() && requiredValid;
   const valid =
@@ -454,11 +480,8 @@ function OutputBoardForm({
           <PluginBoardSettings
             output={output}
             values={config}
-            onChange={(values) => {
-              setConfig(values);
-              setVerifiedConfig(null);
-              setSkipTest(false);
-            }}
+            onChange={editSettings}
+            errors={refused?.fields}
             deviceModel={deviceModel}
             facts={{ device_type: "panel", device_model: deviceModel }}
             onGeometry={
@@ -496,7 +519,9 @@ function OutputBoardForm({
         <Alert variant="destructive" data-testid="wizard-output-create-error">
           <XCircle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>{t("createFailed")}</AlertTitle>
-          <AlertDescription>{create.error.message}</AlertDescription>
+          <AlertDescription>
+            {refused ? (refused.general.length > 0 ? refused.general.join(" ") : t("fixFields")) : create.error.message}
+          </AlertDescription>
         </Alert>
       )}
       {!keep && !hideCreate && !output.builtin && !verified && (

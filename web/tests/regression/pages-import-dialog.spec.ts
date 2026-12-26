@@ -226,7 +226,7 @@ test.describe("regression: pages.import-dialog", () => {
 
     // Pages query is invalidated — the new page is persisted server-side. Verify
     // via the API rather than relying on a transient toast.
-    const listRes = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+    const listRes = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
     const listData = (await listRes.json()) as { pages: Array<{ id: string }> };
     expect(listData.pages.some((p) => p.id === newPageId)).toBe(true);
   });

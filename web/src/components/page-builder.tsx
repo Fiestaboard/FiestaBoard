@@ -2789,7 +2789,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // the board keeps its last good frame, text and layers alike, and the
       // error says what was not applied (LED-A, #2695). A 422 never blanks it.
       if (debouncedCanvases.length > 0) {
-        setCanvasError(error.message);
+        // The canvas editor reads a 422's field list to point at the canvas
+        // and field it names; the message is only the toast's wording of it.
+        setCanvasError(
+          error instanceof ApiError && Array.isArray(error.detail) ? JSON.stringify(error.detail) : error.message,
+        );
         return;
       }
       setPreview(null);
@@ -4927,16 +4931,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       e.stopPropagation();
       done();
     };
+    // The tap's compatibility mousedown comes first: its default action would focus what is
+    // under the finger now, taking the focus off the input row that just took it.
+    const keepFocus = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
     // A new gesture means that click never came: nothing more is swallowed.
     const next = () => done();
     const timer = window.setTimeout(() => done(), 700);
     const done = () => {
       window.clearTimeout(timer);
       window.removeEventListener("click", stop, true);
+      window.removeEventListener("mousedown", keepFocus, true);
       window.removeEventListener("pointerdown", next, true);
       swallowDone.current = null;
     };
     window.addEventListener("click", stop, true);
+    window.addEventListener("mousedown", keepFocus, true);
     window.addEventListener("pointerdown", next, true);
     swallowDone.current = done;
   };

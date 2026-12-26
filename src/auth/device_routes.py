@@ -25,7 +25,7 @@ from .device_models import (
 )
 from .device_service import DeviceService
 from .middleware import _bearer_from
-from .routes import _check_lockout, _clear_failures, _client_ip, _record_failure
+from .routes import _check_lockout, _clear_failures, _client_ip, _release_attempt
 from .service import InvalidCredentials, get_auth_service
 from .step_up import STEP_UP_SECONDS
 
@@ -54,7 +54,6 @@ def login(payload: DeviceLogin, request: Request):
     try:
         result = service.login(payload.username, payload.password, metadata)
     except InvalidCredentials:
-        _record_failure(ip)
         raise AuthFlowError("invalid_credentials", "That username or password did not work.", 401) from None
     _clear_failures(ip)
     return result
@@ -199,12 +198,15 @@ def step_up(payload: StepUpRequest, request: Request):
     """
     phone, service = _phone(request)
     ip = _client_ip(request)
-    _check_lockout(ip)
-    service.limit("elevate:" + phone.id, 10)
+    reservation = _check_lockout(ip)
+    try:
+        service.limit("elevate:" + phone.id, 10)
+    except AuthFlowError:
+        _release_attempt(ip, reservation)
+        raise
     try:
         service.auth.verify_credentials(phone.username, payload.password)
     except InvalidCredentials:
-        _record_failure(ip)
         raise AuthFlowError("invalid_credentials", "That password did not work.", 401) from None
     _clear_failures(ip)
     service.store.elevate(phone.id, STEP_UP_SECONDS * 1000)

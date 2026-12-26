@@ -141,6 +141,20 @@ describe("Settings index", () => {
     ]);
   });
 
+  it("keeps a very long hub name on one line in the group label, whole in its tooltip", async () => {
+    const longName = "A".repeat(120);
+    server.use(
+      http.get("/api/settings/all", () =>
+        HttpResponse.json({ general: { timezone: "America/Los_Angeles", instance_name: longName } }),
+      ),
+    );
+    renderAt("/settings");
+    const hub = await screen.findByRole("list", { name: `Hub · ${longName}` });
+    const label = document.getElementById(hub.getAttribute("aria-labelledby")!)!;
+    expect(label).toHaveClass("truncate");
+    expect(label).toHaveAttribute("title", `Hub · ${longName}`);
+  });
+
   it("names the hub in a card at the head of the list, with its version", async () => {
     renderAt("/settings");
     const card = (await screen.findByText("Maya’s FiestaPi")).closest<HTMLElement>('[data-slot="settings-hub-card"]')!;
@@ -333,10 +347,14 @@ describe("Settings below the rail breakpoint (phone)", () => {
     expect(await screen.findByRole("link", { name: "Account" })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows a section alone, as the page's h1, with a way back to the list", async () => {
+  it("shows a section alone under the Settings h1, with a way back to the list", async () => {
     setPhone(true);
     renderAt("/settings/system");
-    expect(await screen.findByRole("heading", { level: 1, name: "System & backups" })).toBeInTheDocument();
+    // The same outline as beside the list (h1 Settings, h2 the section, h3 its
+    // cards): with the section as the h1 the cards' h3 skipped a level (1.3.1).
+    expect(await screen.findByRole("heading", { level: 2, name: "System & backups" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole("list", { name: "You" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
@@ -530,8 +548,21 @@ describe("Account at 390 (BB-C-24)", () => {
       ),
     );
     renderAt("/settings/account");
-    await screen.findByRole("heading", { level: 1, name: "Account" });
+    await screen.findByRole("heading", { level: 2, name: "Account" });
     const detail = document.querySelector('[data-slot="settings-detail"]')!;
     expect(detail.querySelector('[data-slot="page-card"]')).toBeNull();
+  });
+});
+
+describe("Settings tab titles (2.4.2)", () => {
+  it("names the index, then the open section", async () => {
+    setPhone(true);
+    const { unmount } = renderAt("/settings");
+    await screen.findByRole("list", { name: "You" });
+    await waitFor(() => expect(document.title).toBe("Settings · FiestaBoard"));
+    unmount();
+    renderAt("/settings/system");
+    await screen.findByRole("heading", { name: "System & backups" });
+    await waitFor(() => expect(document.title).toBe("System & backups · FiestaBoard"));
   });
 });

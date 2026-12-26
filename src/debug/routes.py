@@ -42,7 +42,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from src import __version__, log_store
 from src import display_runtime as runtime
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.board_guards import raise_if_throttled
 from src.board_send_executor import run_board_send
 from src.send_outcome import SendOutcome
@@ -112,8 +112,7 @@ def _send_out_of_band(client, grid: list[list[int]], *, failure: str) -> None:
     try:
         outcome = SendOutcome.of(client.send_characters(grid, force=True, with_outcome=True))
     except Exception as exc:
-        logger.error(f"Out-of-band board write failed: {exc}")
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise internal_error(exc, "Out-of-band board write", logger=logger) from exc
 
     if not outcome.success:
         raise HTTPException(status_code=500, detail=failure)
@@ -281,8 +280,7 @@ async def debug_clear_cache():
     try:
         client.clear_cache()
     except Exception as e:
-        logger.error(f"Error clearing cache: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Clearing the cache", logger=logger) from e
     return DebugActionResponse(message="Cache cleared - next message will be sent regardless of content")
 
 
@@ -297,8 +295,7 @@ async def debug_get_cache_status():
     try:
         return client.get_cache_status()
     except Exception as e:
-        logger.error(f"Error getting cache status: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Reading the cache status", logger=logger) from e
 
 
 @router.get("/cache-status", response_model=CacheStatus, responses=errors(503))
@@ -373,8 +370,7 @@ async def force_refresh():
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error force-refreshing display: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to force refresh: {e}") from e
+        raise internal_error(e, "Force refresh", logger=logger) from e
 
     if error:
         raise HTTPException(status_code=500, detail=f"Failed to force refresh: {error}")
@@ -447,7 +443,7 @@ async def debug_network_diagnostics():
     board = board_view(board) if board else {}
 
     try:
-        return run_full_diagnostics(board)
+        return await asyncio.to_thread(run_full_diagnostics, board)
     except Exception as e:
         logger.error(f"Error running network diagnostics: {e}")
         raise HTTPException(status_code=500, detail="Network diagnostics failed") from e

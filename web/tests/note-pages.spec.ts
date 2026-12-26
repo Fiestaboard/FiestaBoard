@@ -59,7 +59,7 @@ test.afterEach(async () => {
 test.describe("Note pages – API", () => {
   test("create Note page returns device_type=note and 3-line template", async () => {
     const name = `API Note ${Date.now()}`;
-    const res = await fetch(`${API_URL}/pages`, {
+    const res = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -78,7 +78,7 @@ test.describe("Note pages – API", () => {
 
   test("GET single Note page preserves device_type and template length", async () => {
     const id = await createNotePage(`GET Note ${Date.now()}`, ["GET TEST", "", ""]);
-    const res = await fetch(`${API_URL}/pages/${id}`);
+    const res = await fetch(`${API_URL}/v1/pages/${id}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.device_type).toBe("note");
@@ -87,7 +87,7 @@ test.describe("Note pages – API", () => {
 
   test("update Note page retains 3-line template", async () => {
     const id = await createNotePage(`Update Note ${Date.now()}`);
-    const res = await fetch(`${API_URL}/pages/${id}`, {
+    const res = await fetch(`${API_URL}/v1/pages/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -95,7 +95,7 @@ test.describe("Note pages – API", () => {
       }),
     });
     expect(res.ok).toBe(true);
-    const getRes = await fetch(`${API_URL}/pages/${id}`);
+    const getRes = await fetch(`${API_URL}/v1/pages/${id}`);
     const data = await getRes.json();
     expect(data.template).toEqual(["UPDATED", "LINE", "THREE"]);
     expect(data.device_type).toBe("note");
@@ -103,9 +103,9 @@ test.describe("Note pages – API", () => {
 
   test("delete Note page succeeds", async () => {
     const id = await createNotePage(`Delete Note ${Date.now()}`);
-    const res = await fetch(`${API_URL}/pages/${id}`, { method: "DELETE" });
+    const res = await fetch(`${API_URL}/v1/pages/${id}`, { method: "DELETE" });
     expect(res.ok).toBe(true);
-    const getRes = await fetch(`${API_URL}/pages/${id}`);
+    const getRes = await fetch(`${API_URL}/v1/pages/${id}`);
     expect(getRes.status).toBe(404);
   });
 });
@@ -134,7 +134,7 @@ test.describe("Note pages – UI", () => {
 
     // After save, verify via API
     await page.waitForTimeout(2_000);
-    const listRes = await fetch(`${API_URL}/pages`);
+    const listRes = await fetch(`${API_URL}/v1/pages`);
     const listData = await listRes.json();
     const created = listData.pages.find((p: { name: string }) => p.name === pageName);
     expect(created).toBeDefined();
@@ -506,7 +506,7 @@ test.describe("Note pages – Alignment", () => {
 
     // Create a Note page with "HI" centered (line_metadata)
     // "HI" = 2 chars, centered in 15 → 6 blanks + H I + 7 blanks (or 7+6)
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -562,7 +562,7 @@ test.describe("Note pages – Alignment", () => {
   test("sending a right-aligned Note page delivers correctly right-justified 3×15 array", async () => {
     await fetch(`${MOCK_BOARD_URL}/mock/reset`, { method: "POST" });
 
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -611,7 +611,7 @@ test.describe("Note pages – Alignment", () => {
     const id = await createNotePage(`UI Center ${Date.now()}`, ["HI", "", ""]);
 
     // Update it to have center alignment metadata
-    await fetch(`${API_URL}/pages/${id}`, {
+    await fetch(`${API_URL}/v1/pages/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

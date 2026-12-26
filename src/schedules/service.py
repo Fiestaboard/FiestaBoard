@@ -21,6 +21,8 @@ from .models import (
     ScheduleEntry,
     ScheduleUpdate,
     ScheduleValidationResult,
+    end_minutes,
+    ends_next_day,
 )
 from .storage import DefaultPageRevisionConflict, ScheduleStorage
 from .sun_times import (
@@ -269,11 +271,7 @@ class ScheduleService:
                 window = self._resolve_effective_times(schedule, start_date, location)
                 effective_schedule = window.schedule
                 start = self._time_to_minutes(effective_schedule.start_time)
-                end = (
-                    self._time_to_minutes(effective_schedule.end_time) + 1440 * window.end_day_offset
-                    if effective_schedule.end_time is not None
-                    else 1440
-                )
+                end = end_minutes(effective_schedule.end_time) + 1440 * window.end_day_offset
                 current = self._time_to_minutes(time_str) + 1440 * days_ago
                 matches_time = start <= current < end
                 if not matches_time or not effective_schedule.applies_to_date(start_date):
@@ -299,8 +297,8 @@ class ScheduleService:
         """Local wall-clock instants where any enabled entry of the board starts or ends.
 
         Covers windows that start on ``start_date`` and the ``days - 1`` dates
-        after it, with sun-based times resolved per date. An open-ended window
-        ends at the next midnight. Naive datetimes in the configured zone,
+        after it, with sun-based times resolved per date. An open-ended window,
+        and one ending "23:59" (end of day), ends at the next midnight. Naive datetimes in the configured zone,
         sorted; H2 evaluates the schedule at each to find the next change.
         """
         bid = board_id or DEFAULT_BOARD_ID
@@ -315,7 +313,7 @@ class ScheduleService:
                 start = window.schedule.start_time
                 end = window.schedule.end_time
                 edges.add(datetime.combine(day, time.fromisoformat(start)))
-                if end is None:
+                if end_minutes(end) == 1440:
                     edges.add(datetime.combine(day + timedelta(days=1), time(0, 0)))
                 else:
                     edges.add(datetime.combine(day + timedelta(days=window.end_day_offset), time.fromisoformat(end)))
@@ -339,9 +337,7 @@ class ScheduleService:
     ) -> _ResolvedWindow:
         """Resolve an occurrence without losing the endpoint's calendar date."""
         if schedule.start_type == "fixed" and schedule.end_type == "fixed":
-            return _ResolvedWindow(
-                schedule, int(schedule.end_time is not None and schedule.end_time <= schedule.start_time)
-            )
+            return _ResolvedWindow(schedule, int(ends_next_day(schedule.start_time, schedule.end_time)))
 
         lat, lon, tz = location
         resolved_start, resolved_end = resolve_schedule_sun_times(
@@ -357,7 +353,7 @@ class ScheduleService:
             timezone_str=tz,
         )
 
-        end_day_offset = int(resolved_end is not None and resolved_end <= resolved_start)
+        end_day_offset = int(ends_next_day(resolved_start, resolved_end))
         if end_day_offset and schedule.end_type != "fixed":
             # An overnight sun endpoint occurs on the next calendar date.
             _, resolved_end = resolve_schedule_sun_times(
@@ -429,9 +425,8 @@ class ScheduleService:
                 raise DefaultPageRevisionConflict()
             primary_id = settings.get_primary_board_id()
             bid = board_id or primary_id or DEFAULT_BOARD_ID
-            self.storage.set_default_page_id(page_id, board_id=bid)
-            if primary_id and bid == primary_id:
-                self.storage.set_default_page_id(None, board_id=DEFAULT_BOARD_ID)
+            # The board's default and the cleared legacy alias land in one commit.
+            self.storage.set_default_page_id(page_id, board_id=bid, clear_legacy=bool(primary_id and bid == primary_id))
             return self._default_page_state_locked(settings, board_id)
 
     # Validation
@@ -576,16 +571,15 @@ class ScheduleService:
         Returns:
             True if times overlap
         """
-        TOTAL_MINUTES = 24 * 60  # 1440
         s1 = self._time_to_minutes(start1)
         s2 = self._time_to_minutes(start2)
 
-        # Treat None end_time as end-of-day (open-ended → runs to 23:59 = 1440)
-        e1 = self._time_to_minutes(end1) if end1 is not None else TOTAL_MINUTES
-        e2 = self._time_to_minutes(end2) if end2 is not None else TOTAL_MINUTES
+        # Open-ended (None) and end-of-day ("23:59") ends both run to 1440
+        e1 = end_minutes(end1)
+        e2 = end_minutes(end2)
 
-        wrap1 = end1 is not None and e1 <= s1  # Schedule 1 crosses midnight
-        wrap2 = end2 is not None and e2 <= s2  # Schedule 2 crosses midnight
+        wrap1 = ends_next_day(start1, end1)  # Schedule 1 crosses midnight
+        wrap2 = ends_next_day(start2, end2)  # Schedule 2 crosses midnight
 
         if not wrap1 and not wrap2:
             # Both normal ranges (or open-ended): standard overlap check
@@ -614,7 +608,7 @@ class ScheduleService:
         schedule = window.schedule
         pieces = {day: [] for day in VALID_DAYS}
         start = self._time_to_minutes(schedule.start_time)
-        end = self._time_to_minutes(schedule.end_time) if schedule.end_time is not None else 1440
+        end = end_minutes(schedule.end_time)
         for day in schedule.get_days():
             if window.end_day_offset:
                 pieces[day].append((start, 1440, start))
@@ -633,8 +627,9 @@ class ScheduleService:
 
         For each day of the week, find time periods with no scheduled page.
         Only report gaps larger than 15 minutes (single time slot).
-        Handles midnight rollover schedules and open-ended schedules
-        (end_time=None treated as running to end-of-day).
+        Handles midnight rollover schedules, open-ended schedules
+        (end_time=None) and end-of-day ends ("23:59"), both of which run to
+        midnight. A trailing gap is reported as ending "23:59" (end of day).
 
         Args:
             schedules: List of enabled schedules

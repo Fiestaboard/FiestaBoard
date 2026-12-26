@@ -1322,6 +1322,12 @@ export const handlers = [
     });
   }),
 
+  // Liveness probe. Home's banners and the setup wizard read
+  // `quarantined_stores` from it; default: nothing was set aside.
+  http.get(`${API_BASE}/health`, () =>
+    HttpResponse.json({ status: "ok", service_running: true, version: "test", quarantined_stores: [] }),
+  ),
+
   // Auto-detect board size. Default returns a 2×2 note array; tests override
   // per-case via server.use(...). MSW runs with onUnhandledRequest: "error",
   // so this handler must exist for any auto-detect interaction.

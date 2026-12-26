@@ -954,6 +954,22 @@ Three rules follow:
   beyond the standard library plus the platform's own dependencies will be
   missing at runtime. Vendor it or do without.
 
+### Reloading plugin source
+
+Core reads ordinary Python source directly when importing a plugin and its
+local packages. An explicit reload therefore cannot reuse old compiled code
+just because source length and modification times match. Existing cache files
+are left alone; code and output seed trees can remain read-only.
+
+This applies inside the verified plugin tree. Imports elsewhere, custom import
+finders, native extensions and modules shipped only as compiled files keep
+their normal behavior, including custom hooks installed by the entry module.
+A lazy path hook delegates normal finder selection only within registered
+plugin roots; it does not delete caches or change interpreter flags. This
+also covers first-party output packages. Importing source costs compilation
+and scoped path checks; this is not isolation for imports already running in
+another thread or process.
+
 ### What a plugin may import from the platform
 
 Self-containment applies to imports as well as to files. The supported
@@ -1239,6 +1255,19 @@ image's seed copy, if FiestaBoard ships one, with an error on
 A release that was rolled back is remembered by commit and not offered again
 until a newer commit appears.
 
+External-plugin uninstall stages code before committing config removal and
+retires live objects only after that commit. See [uninstall and recovery
+boundaries](./PLUGIN_UNINSTALL.md) for failure handling, retained code caches
+and the limits of crash recovery.
+
+The updater holds the plugin's directory fence from reading its previous
+commit through verification, reload and any rollback. Install verification
+uses the same fence, including an install over an existing copy. Nested clone
+operations can acquire it again on the owning thread; another plugin's update
+remains independent. This coordinates source mutations in one process. It
+does not make running plugin file reads, other processes, or the registry's
+later load after a separate install call part of the same transaction.
+
 Core does not trust a write to return. Each `write`/`write_sequence` gets 30 s
 (lower it with `output.write_timeout_ms`; it cannot be raised): past that,
 core stops waiting, fails the write and fires `cancel` — so honour `cancel` in
@@ -1492,6 +1521,11 @@ Your plugin must inherit from `PluginBase`:
 | `check_triggers()` | No | Return a list of `TriggerResult` if `supports_triggers` is set |
 | `receive_payload(payload, headers, raw_body)` | No | Handle inbound webhooks (raise `PermissionError` → 403, `ValueError` → 400) |
 
+During reload, the loader cleans up the object it owns; the registry does not
+retire that same object a second time. Distinct registry objects and named
+instances still receive their own cleanup. This does not suppress cleanup
+across separate disable and enable operations.
+
 ### Properties and helpers
 
 Access settings and metadata through these properties on `PluginBase`:
@@ -1509,6 +1543,12 @@ Access settings and metadata through these properties on `PluginBase`:
 | `self.get_settings_schema()` | method | The `settings_schema` block from the manifest |
 | `self.get_env_vars()` | method | The `env_vars` array from the manifest |
 | `self.clear_cache()` | method | Force a fresh `fetch_data()` on the next `get_data()` |
+
+Clearing the cache also invalidates results from fetches already in flight:
+they are not returned as available or republished into the cache. Calling
+`clear_cache()` inside `fetch_data()` therefore discards that fetch too. Use
+it from a change callback when older work must be discarded; do not call it
+inside every fetch expecting that fetch's value to remain available.
 
 > **Heads up:** The base class does **not** expose a `self.get_config(...)` method — call `self.config.get(...)` instead.
 
@@ -1974,3 +2014,23 @@ honoured. Errors are `AINotConfiguredError`, `AIRejectedError`, and
 `PluginBase.get_options` itself. A plugin's own saved `api_key` keeps working and
 wins when set. Published guide:
 [`docs/development/plugin-ai.md`](../../development/plugin-ai.md).
+
+### Private settings and masked round-trips
+
+Mark private settings with `"secret": true` or `"ui:widget": "password"` in
+`settings_schema`, including nested object properties and array items. Public
+configuration projections use these annotations in addition to legacy sensitive
+field names. A plugin whose manifest is unavailable has its configuration
+withheld from these projections.
+
+Clients may echo `"***"` to retain a stored private value. Array entries need a
+unique stable `id`, `name`, or `key`, or an unambiguous unchanged public-field
+signature, so restoration cannot transfer a value to another entry. Ambiguous
+masked values must be re-entered. Environment overrides remain runtime-only.
+
+Schema branches the walker in `src/config_manager.py` cannot follow (any keyword
+outside `_WALKABLE_KEYWORDS`, such as `allOf`, `$ref`, `patternProperties`, or a
+list-form `items`) are opaque: every string below them is masked and every echoed
+`"***"` below them is restored or refused, as for a declared secret. A manifest
+whose `settings_schema.properties` is not an object is treated as unavailable.
+Published contract: `docs/development/plugin-guide.md#private-settings`.

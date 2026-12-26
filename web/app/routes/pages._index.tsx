@@ -45,17 +45,18 @@ import { PAGE_LIBRARY_SORTS, type PageLibraryQuery, type PageLibrarySort } from 
 const PageGridSelectorLazy = lazy(() =>
   import("@/components/page-grid-selector").then((mod) => ({ default: mod.PageGridSelector })),
 );
+function LibrarySkeleton() {
+  return (
+    <Grid cols="1" sm="2" gap="4">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className="h-52 w-full rounded-xl" />
+      ))}
+    </Grid>
+  );
+}
 function PageGridSelector(props: React.ComponentProps<typeof PageGridSelectorLazy>) {
   return (
-    <Suspense
-      fallback={
-        <Grid cols="1" sm="2" gap="4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-52 w-full rounded-xl" />
-          ))}
-        </Grid>
-      }
-    >
+    <Suspense fallback={<LibrarySkeleton />}>
       <PageGridSelectorLazy {...props} />
     </Suspense>
   );
@@ -159,6 +160,10 @@ export default function PagesPage() {
     }
   });
   const selectedBoard = boards.find((board) => board.id === storedFilter);
+  // A remembered display filter can only be applied once the board list is
+  // in. Until then the library would list, and preview, every page, then
+  // drop the ones that do not fit the display.
+  const filterPending = storedFilter !== "all" && !boardSettings;
   const displayFilter = selectedBoard?.id ?? "all";
   const [viewMode, setViewMode] = useState<ViewMode>(getStoredViewMode);
   const [importOpen, setImportOpen] = useState(false);
@@ -223,9 +228,12 @@ export default function PagesPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Text size="xs" tone="muted">
-              {t("libraryCount", { count: pageCount })}
-            </Text>
+            {/* No count until the pages are in: beside a load error "0 pages" is untrue (B21). */}
+            {pagesData && (
+              <Text size="xs" tone="muted">
+                {t("libraryCount", { count: pageCount })}
+              </Text>
+            )}
           </Flex>
         }
         right={
@@ -303,20 +311,24 @@ export default function PagesPage() {
       </PageToolbar>
 
       <PageSection {...anchorProps("pages.root")}>
-        <PageGridSelector
-          onSelectPage={handleSelectPage}
-          renderPageActions={(page, card, state) => (
-            <PageCardMenu page={page} state={state}>
-              {card}
-            </PageCardMenu>
-          )}
-          label={null}
-          showActiveIndicator={false}
-          showCollections={false}
-          libraryQuery={libraryQuery}
-          compatibleBoard={selectedBoard}
-          viewMode={viewMode}
-        />
+        {filterPending ? (
+          <LibrarySkeleton />
+        ) : (
+          <PageGridSelector
+            onSelectPage={handleSelectPage}
+            renderPageActions={(page, card, state) => (
+              <PageCardMenu page={page} state={state}>
+                {card}
+              </PageCardMenu>
+            )}
+            label={null}
+            showActiveIndicator={false}
+            showCollections={false}
+            libraryQuery={libraryQuery}
+            compatibleBoard={selectedBoard}
+            viewMode={viewMode}
+          />
+        )}
         {selectedBoard && pagesData && pageCount === 0 && (
           <Button variant="outline" size="sm" className="mt-3" onClick={() => handleDisplayFilter("all")}>
             {t("clearFilter")}

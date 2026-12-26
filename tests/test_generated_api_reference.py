@@ -28,6 +28,7 @@ own quick start as a route that does not exist.
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -179,3 +180,82 @@ def test_the_page_says_it_is_generated(page):
     """Without the banner the next person edits it by hand and CI rejects them."""
     assert "GENERATED FILE — DO NOT EDIT BY HAND" in page
     assert "scripts/generate_api_reference.py" in page
+
+
+def _enums(node, where="#"):
+    """Every ``enum`` list in a JSON schema, with the JSON pointer it sits at."""
+    if isinstance(node, dict):
+        if isinstance(node.get("enum"), list):
+            yield where, node["enum"]
+        for key, value in node.items():
+            yield from _enums(value, f"{where}/{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _enums(value, f"{where}/{index}")
+
+
+def test_literals_with_the_same_members_declare_them_in_one_order(schema, internal_schema):
+    """Same members, different order makes the page depend on import order.
+
+    ``typing.Literal`` equality ignores order (``Literal["5x7", "3x5"] ==
+    Literal["3x5", "5x7"]``), and Python 3.11-3.13 cache ``X | None`` unions by
+    that equality. So whichever ``Literal[...] | None`` a process builds first
+    sets the order every later one gets: CI on 3.11 put ``BuiltinCharacterSet.font``
+    in ``"5x7"`` order through ``src/panels/models.py``, Docker on 3.15 (no such
+    cache) kept ``"3x5"`` from ``src/v1/render_assets.py``, and
+    ``test_the_committed_page_matches_the_generator`` could only pass on one.
+    Declaring each value set in one order removes that dependence. (The font
+    order follows ``src/v1/render_assets.py``, whose bytes the native-client
+    fixtures in ``tests/fixtures/render-assets-v1`` pin.)
+    """
+    first_seen: dict[frozenset, tuple[str, list]] = {}
+    clashes = []
+    for document in (schema, internal_schema):
+        for where, values in _enums(document):
+            try:
+                members = frozenset(values)
+            except TypeError:
+                continue
+            seen = first_seen.setdefault(members, (where, values))
+            if seen[1] != values:
+                clashes.append(f"{seen[0]} {seen[1]!r} vs {where} {values!r}")
+    assert not clashes, "same members declared in different orders:\n" + "\n".join(sorted(set(clashes)))
+
+
+def _literal_declarations(root: Path):
+    """Every ``Literal[a, b, ...]`` of two or more constants under *root*.
+
+    Yields ``(values, "path:line")``. Read from source with ``ast``, so the
+    result does not depend on which Python runs the test or on import order.
+    """
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Subscript):
+                continue
+            target = node.value
+            name = target.id if isinstance(target, ast.Name) else getattr(target, "attr", None)
+            if name != "Literal":
+                continue
+            elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            if len(elements) < 2 or not all(isinstance(e, ast.Constant) for e in elements):
+                continue
+            yield tuple(e.value for e in elements), f"{path.relative_to(REPO_ROOT)}:{node.lineno}"
+
+
+def test_source_literals_with_the_same_members_declare_them_in_one_order():
+    """The source-level twin of the schema check above.
+
+    On Python 3.11 (CI) the union cache can hand two same-member Literals one
+    order when both are only used as ``X | None``, so the schema check sees
+    nothing while 3.15 (the image, and anyone regenerating the page in Docker)
+    emits two orders. Comparing the declarations themselves has no such blind
+    spot.
+    """
+    first_seen: dict[frozenset, tuple[tuple, str]] = {}
+    clashes = []
+    for values, where in _literal_declarations(REPO_ROOT / "src"):
+        seen = first_seen.setdefault(frozenset(values), (values, where))
+        if seen[0] != values:
+            clashes.append(f"{seen[1]} {seen[0]!r} vs {where} {values!r}")
+    assert not clashes, "Literal members declared in different orders:\n" + "\n".join(clashes)

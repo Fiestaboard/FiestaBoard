@@ -49,6 +49,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Check,
+  Clock,
   LayoutGrid,
   Monitor,
   Pause,
@@ -56,6 +57,7 @@ import {
   Smartphone,
   Trash2,
   Tv,
+  WifiOff,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -67,6 +69,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { ActionGeometry, BoardInstance, BoardStatus, Code62Glyph, DeviceType } from "@/lib/api";
 import { api } from "@/lib/api";
 import { MAX_BOARD_NAME_LENGTH, MAX_NOTES_PER_AXIS, NOTE_ARRAY_PRESETS } from "@/lib/board-dimensions";
+import { isDisplayOffline } from "@/lib/status-banners";
 
 import { isPluginOutputBoard, isVirtualBoard, OutputBoardSettings, toV4Write } from "./output-boards";
 
@@ -114,14 +117,23 @@ export function BoardNameField({
     setDraft(storedName);
   }
 
+  // A blank name is refused by the hub (422); say so here, before any request.
+  const [blank, setBlank] = useState(false);
+
   const handleBlur = () => {
     const trimmed = draft.trim();
     // Show what will actually be stored, so re-blurring is a no-op.
     setDraft(trimmed);
+    if (!trimmed) {
+      setBlank(true);
+      return;
+    }
     if (trimmed !== storedName) {
       onRename(trimmed);
     }
   };
+
+  const errorId = `board-name-${board.id}-error`;
 
   return (
     <Stack gap="1">
@@ -135,12 +147,22 @@ export function BoardNameField({
         // Matches the backend cap, so the field never shows more than what
         // will actually be stored.
         maxLength={MAX_BOARD_NAME_LENGTH}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (e.target.value.trim()) setBlank(false);
+        }}
         onBlur={handleBlur}
         placeholder={t("boardNamePlaceholder")}
         disabled={disabled}
+        aria-invalid={blank ? true : undefined}
+        aria-describedby={blank ? errorId : undefined}
         data-testid="board-name-input"
       />
+      {blank && (
+        <Text id={errorId} role="alert" size="xs" tone="destructive">
+          {t("boardNameRequired")}
+        </Text>
+      )}
     </Stack>
   );
 }
@@ -168,9 +190,14 @@ export function useDisplayBoards() {
   };
 
   const updateMutation = useMutation({
-    mutationFn: (updates: { board_type?: "black" | "white" | null; boards?: BoardInstance[] }) =>
-      api.updateBoardSettings(updates),
-    onSuccess: (result) => {
+    mutationFn: ({
+      updates,
+    }: {
+      updates: { board_type?: "black" | "white" | null; boards?: BoardInstance[] };
+      /** What a success says, for a save the user made without a Save button. */
+      savedToast?: string;
+    }) => api.updateBoardSettings(updates),
+    onSuccess: (result, { savedToast }) => {
       invalidate();
       // A save that resized a board in place (an LED board's text size)
       // moved the pages sized for its old grid with it, and may leave
@@ -182,6 +209,8 @@ export function useDisplayBoards() {
       if (moved) toast.info(t("resizeMovedPages", { pages: moved }), { duration: 10000 });
       const stale = pageNames(result.incompatible_references);
       if (stale) toast.warning(t("resizeStaleRefs", { pages: stale }), { duration: 10000 });
+      // An autosave (a rename, a transition) has no button to say it worked (A20).
+      if (savedToast && !moved && !stale) toast.success(savedToast);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -231,9 +260,9 @@ export function useDisplayBoards() {
      * `output_config` only (the flat fields the API still answers with are a
      * compatibility view for other clients).
      */
-    updateBoard: (boardId: string, updates: Partial<BoardInstance>) => {
+    updateBoard: (boardId: string, updates: Partial<BoardInstance>, options?: { savedToast?: string }) => {
       const updated = boards.map((b) => toV4Write(b.id === boardId ? { ...b, ...updates } : b));
-      updateMutation.mutate({ boards: updated });
+      updateMutation.mutate({ updates: { boards: updated }, savedToast: options?.savedToast });
     },
     /** Remove a board; the last one stays. Resolves true once it is gone. */
     removeBoard: async (boardId: string): Promise<boolean> => {
@@ -286,6 +315,19 @@ export function BoardStatusBadges({ board, status }: { board: BoardInstance; sta
   // Connected / Not configured is the board's output's own summary of its
   // settings (plan D13 `status`); an output with nothing to say shows none.
   const outputStatus = status?.output_status ?? null;
+  // The output says "connected" once a client is configured, before the hub
+  // has ever reached the board (a display added with "skip the connection
+  // test"). Green is earned by contact: never reached reads "Not connected
+  // yet", reached before but failing now reads "Offline". A hub without
+  // health (older) keeps the output's word.
+  const health = status?.health ?? null;
+  const contact: "connected" | "never_connected" | "offline" = !health
+    ? "connected"
+    : !health.last_connected_at && health.reachable !== true
+      ? "never_connected"
+      : isDisplayOffline(health)
+        ? "offline"
+        : "connected";
   return (
     <Flex align="center" gap="1.5" wrap className="flex-shrink-0">
       {initError && (
@@ -314,6 +356,21 @@ export function BoardStatusBadges({ board, status }: { board: BoardInstance; sta
         <BadgeUI variant="secondary" className="text-[10px] h-5" data-testid="board-virtual-badge">
           <Tv className="h-2.5 w-2.5 mr-0.5" />
           {t("virtualBadge")}
+        </BadgeUI>
+      ) : outputStatus?.state === "connected" && contact !== "connected" ? (
+        <BadgeUI
+          variant={contact === "offline" ? "destructive" : "secondary"}
+          className="text-[10px] h-5"
+          data-testid="board-status-badge"
+          data-state={contact}
+          title={outputStatus.message || undefined}
+        >
+          {contact === "offline" ? (
+            <WifiOff className="h-2.5 w-2.5 mr-0.5" />
+          ) : (
+            <Clock className="h-2.5 w-2.5 mr-0.5" />
+          )}
+          {contact === "offline" ? t("offline") : t("notConnectedYet")}
         </BadgeUI>
       ) : outputStatus?.state === "connected" ? (
         <BadgeUI
@@ -507,7 +564,12 @@ export function BoardEditor({
 
       {/* Board name (issue #1792). Trimmed on save; clearing it saves "" and
           the backend restores its default name. */}
-      {!hideName && <BoardNameField board={board} onRename={(name) => update({ name })} />}
+      {!hideName && (
+        <BoardNameField
+          board={board}
+          onRename={(name) => updateBoard(board.id, { name }, { savedToast: t("boardRenamed") })}
+        />
+      )}
 
       {/* Pause / Resume row (issue #970) */}
       <Flex

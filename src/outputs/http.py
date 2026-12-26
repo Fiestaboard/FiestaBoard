@@ -26,6 +26,12 @@ in front of third-party code (plan D10):
   write itself (a reset, a brightness command). Core's conformance suite
   leaves those out of the write's accounting: a write whose frame landed is
   a success even if a setup request it tolerates losing failed.
+- **Health is the device's.** Every request reports to the board's health
+  (H12), but only a request to the device: once the driver binds
+  :attr:`OutputHttp.device_hosts` (the hosts the board's settings name,
+  :func:`device_hosts_in`), an answer or failure from any other host — a
+  vendor's cloud lookup — leaves it alone. Settings that name no host (a
+  cloud-only output) count every request.
 - **Lifetime.** Closing an instance permanently refuses new requests,
   including cleanup with an explicit token. A retired writer must not
   change the device after its replacement has taken over.
@@ -55,12 +61,15 @@ when it builds a first-party output's instance; a plugin cannot.
 
 from __future__ import annotations
 
+import ipaddress
+import re
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 import requests
 
@@ -72,6 +81,7 @@ __all__ = [
     "OutputHttp",
     "RequestCancelled",
     "Transport",
+    "device_hosts_in",
 ]
 
 #: ``(connect, read)`` seconds for a request that names no timeout.
@@ -85,6 +95,39 @@ _INVALID_REQUEST = (
     requests.exceptions.InvalidHeader,
     requests.exceptions.InvalidJSONError,
 )
+
+
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+_HOSTNAME = re.compile(
+    r"^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
+)
+
+
+def _host_of(value: str) -> str | None:
+    """The host *value* names — an address, ``host:port`` or URL — or ``None``."""
+    text = value.strip()
+    if not text or any(c.isspace() for c in text):
+        return None
+    try:
+        host = urlsplit(text if _SCHEME.match(text) else f"//{text}").hostname
+    except ValueError:
+        return None
+    if not host:
+        return None
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        pass
+    return host if host == "localhost" or _HOSTNAME.match(host) else None
+
+
+def device_hosts_in(config: Mapping[str, Any] | None) -> frozenset[str]:
+    """The hosts a board's settings name (lowercase): every top-level string
+    that is an IP address, a dotted hostname or ``localhost``, alone, with a
+    port, or as a URL. Labels (``5x7``), MACs and tokens name none."""
+    if not isinstance(config, Mapping):
+        return frozenset()
+    return frozenset(h for v in config.values() if isinstance(v, str) and (h := _host_of(v)) is not None)
 
 
 class _Cancellable(Protocol):
@@ -139,6 +182,11 @@ class OutputHttp:
         #: Every request reports here: an answer is contact, a failure is
         #: classified. ``None`` (a plugin outside a driver) records nothing.
         self.health: Any = None
+        #: The device's own hosts, asked at each request (the plugin may move
+        #: to a new address); the driver binds it. Only a request to one of
+        #: them reports to :attr:`health`. ``None``, or an empty answer,
+        #: counts every request.
+        self.device_hosts: Callable[[], Collection[str]] | None = None
 
     @classmethod
     def for_first_party(cls) -> OutputHttp:
@@ -201,7 +249,7 @@ class OutputHttp:
         try:
             check_output_url(url)
         except OutputHostBlocked:
-            self._note_failure("blocked")
+            self._note_failure("blocked", url)
             raise
         # The caller's keywords in the caller's order, the timeout where it
         # gave one (or last): a first-party request is the call it always was.
@@ -223,20 +271,20 @@ class OutputHttp:
         except RequestCancelled:
             raise
         except requests.exceptions.ConnectTimeout:
-            self._note_failure("unreachable")
+            self._note_failure("unreachable", url)
             raise
         except requests.exceptions.Timeout:
-            self._note_failure("timeout")
+            self._note_failure("timeout", url)
             raise
         except _INVALID_REQUEST:
             # Never sent: the address, a header or the body is malformed,
             # usually the board's settings. Not the board being unreachable.
-            self._note_failure("invalid_request")
+            self._note_failure("invalid_request", url)
             raise
         except requests.exceptions.RequestException:
-            self._note_failure("unreachable")
+            self._note_failure("unreachable", url)
             raise
-        self._note_answer(getattr(response, "status_code", None), time.monotonic() - started)
+        self._note_answer(getattr(response, "status_code", None), time.monotonic() - started, url)
         return response
 
     def _send(self, request: HttpRequest, method: str, url: str, ordered: dict[str, Any]) -> requests.Response:
@@ -252,25 +300,32 @@ class OutputHttp:
 
     # --- health (H12) ------------------------------------------------------------------
 
-    def _note_failure(self, code: str) -> None:
-        if self.health is not None:
+    def _is_device(self, url: str) -> bool:
+        """Whether *url* is a request to the device (see :attr:`device_hosts`)."""
+        hosts = self.device_hosts() if self.device_hosts is not None else None
+        if not hosts:
+            return True
+        return _host_of(url) in hosts
+
+    def _note_failure(self, code: str, url: str) -> None:
+        if self.health is not None and self._is_device(url):
             self.health.record_error(code)
 
-    def _note_answer(self, status: int | None, seconds: float) -> None:
+    def _note_answer(self, status: int | None, seconds: float, url: str) -> None:
         """The device answered: contact, unless the answer itself is a failure.
 
         A 429 the device sends is contact (it is there, asking to slow down);
         401/403 is a refused credential; 5xx a server error; any other 4xx a
         status the output does not expect.
         """
-        if self.health is None or not isinstance(status, int):
+        if self.health is None or not isinstance(status, int) or not self._is_device(url):
             return
         if status in (401, 403):
-            self._note_failure("auth")
+            self._note_failure("auth", url)
         elif status >= 500:
-            self._note_failure("server_error")
+            self._note_failure("server_error", url)
         elif status >= 400 and status != 429:
-            self._note_failure("unexpected_status")
+            self._note_failure("unexpected_status", url)
         else:
             self.health.record_contact(seconds)
 

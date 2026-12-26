@@ -166,7 +166,7 @@ test("pencil draw mode walkthrough", async ({ page }) => {
   await beat(page, 800);
 
   // --- Send it to the board and confirm the red heart arrived ---
-  const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
   const data = await res.json();
   const saved = data.pages.find((p: { name: string }) => p.name === pageName);
   expect(saved).toBeTruthy();
@@ -210,7 +210,7 @@ test("pencil draw mode on an 8x8 note array", async ({ page }) => {
     }),
   });
   expect(boardRes.ok).toBe(true);
-  const pageRes = await fetch(`${API_URL}/pages`, {
+  const pageRes = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({

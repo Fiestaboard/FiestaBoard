@@ -14,6 +14,7 @@ import { queryKeys, STATUS_POLL_MS, usePages, useStatus } from "@/hooks/use-boar
 import { VIEWER_SESSIONS_QUERY_KEY } from "@/hooks/use-displays-needing-a-look";
 import { useHubConnection } from "@/hooks/use-hub-connection";
 import { PANELS_QUERY_KEY } from "@/hooks/use-panel-targets";
+import { useSignInEnabled } from "@/hooks/use-sign-in-enabled";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, sessionsApi, type SilenceStatus } from "@/lib/api";
 import { browserHostname } from "@/lib/network-hint";
@@ -27,6 +28,8 @@ import {
   type StatusBannerBoard,
 } from "@/lib/status-banners";
 import { cn } from "@/lib/utils";
+
+import { StoreQuarantineBanner } from "./store-quarantine-banner";
 
 /** Where the hub-unreachable banner's "Connection help" goes. */
 export const CONNECTION_HELP_URL = "https://fiestaboard.app/docs/troubleshooting#web-ui-issues";
@@ -104,11 +107,13 @@ export function StatusBannerHost({ boardId, exclude = [], fleet = false, classNa
   const panel = panelsData?.panels?.find((p) => p.board_id === targetId);
   // The HDMI display panel is shown by the FiestaPi itself, never by a signed-in TV.
   const watchViewers = Boolean(panel && !panel.is_display);
+  // Signed-in TVs exist only with sign-in on; off, the list is never asked for (B20).
+  const signInOn = useSignInEnabled();
   const { data: sessionsData, refetch: refetchSessions } = useQuery({
     queryKey: SESSIONS_QUERY_KEY,
     queryFn: () => sessionsApi.listSessions(),
-    enabled: watchViewers,
-    // Sign-in off answers 401: the viewers are not known here, so no banner.
+    enabled: watchViewers && signInOn,
+    // The viewers are not known (sign-in off, or the read failed): no banner.
     retry: false,
     refetchInterval: 60_000,
   });
@@ -183,6 +188,8 @@ export function StatusBannerHost({ boardId, exclude = [], fleet = false, classNa
           onCheckViewers={() => void refetchSessions()}
         />
       ) : null}
+      {/* Hub-wide (#2733): store files set aside at startup, until restored. */}
+      {fleet && online ? <StoreQuarantineBanner /> : null}
       {/* Fleet-wide (#1829): every board that failed to start, not only this one. */}
       {fleet && online ? <BoardInitErrorBanner /> : null}
       {fleet && online && !banner ? <SilenceImminentBanner /> : null}

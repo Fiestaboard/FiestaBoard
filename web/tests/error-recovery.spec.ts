@@ -155,7 +155,7 @@ test.describe("Error Recovery — Invalid Data", () => {
   });
 
   test("pages API rejects empty content gracefully", async () => {
-    const res = await fetch(`${API_URL}/pages`, {
+    const res = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
@@ -165,7 +165,7 @@ test.describe("Error Recovery — Invalid Data", () => {
   });
 
   test("schedules API rejects missing page_id", async () => {
-    const res = await fetch(`${API_URL}/schedules`, {
+    const res = await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

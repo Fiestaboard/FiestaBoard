@@ -286,6 +286,9 @@ class BoardRuntime:
         # of the next collection-boundary check for this board. 0.0 means
         # "check immediately".
         self.next_collection_check: float = 0.0
+        # CollectionService.generation when this board's deadline was last
+        # checked against the collections, so an edit re-reads the cadence.
+        self.collection_generation: int | None = None
         self.last_refresh_at: float | None = None
 
         # Render short-circuit memo (issue #1883): the triple
@@ -339,6 +342,93 @@ def _driver_runs(driver):
     from .outputs.transitions import driver_runs_strategy
 
     return lambda strategy: driver_runs_strategy(driver, strategy)
+
+
+def schedule_defer_active(rt: BoardRuntime, now, board_id, *, update_state: bool = True) -> bool:
+    """Whether this board should hold its manual page instead of following the schedule.
+
+    Turning schedule mode back on normally repaints the board at once: the
+    active page is re-resolved from the clock on every pass, so the board
+    jumps to whichever window is current. With the board's ``schedule_defer_on_reenable``
+    on, the re-enable instead records the schedule entry winning right then,
+    and the board keeps showing its manual page until a *different* entry
+    wins -- the next scheduled time it would have changed anyway.
+
+    Schedule gaps count as a window of their own (``_SCHEDULE_GAP_KEY``), so
+    the toggle never repaints the board on its own.
+
+    Cadence lookups use ``update_state=False``: only a source-resolving
+    engine pass may consume the re-enable edge or end a deferral. An
+    override can own the display across several schedule windows.
+    """
+    settings_service = get_settings_service()
+    arming = rt.last_schedule_enabled is False and rt.schedule_defer_key is None
+    if arming:
+        if not settings_service.get_schedule_settings(board_id=board_id).defer_on_reenable:
+            return False
+    elif rt.schedule_defer_key is None:
+        return False
+
+    entry = get_schedule_service().get_active_schedule_entry(now.time(), now.strftime("%A").lower(), board_id=board_id)
+    key = entry.id if entry is not None else _SCHEDULE_GAP_KEY
+
+    if arming:
+        if update_state:
+            rt.schedule_defer_key = key
+            logger.info(
+                "Board %s: schedule re-enabled - holding the current page until its next window",
+                board_id or "(default)",
+            )
+        return True
+
+    if rt.schedule_defer_key == key:
+        return True
+
+    if update_state:
+        rt.schedule_defer_key = None
+        logger.info(
+            "Board %s: schedule reached its next window - following the schedule again",
+            board_id or "(default)",
+        )
+    return False
+
+
+def _schedule_or_manual_ref(board_id, rt: BoardRuntime | None) -> tuple[str | None, str]:
+    """The engine's schedule-vs-manual decision for *board_id*, read-only.
+
+    Schedule Mode on: the schedule's page (its gap page in a gap), unless a
+    re-enable deferral is holding the manual page. Off: the manual pin. A
+    deferral is only known to a live runtime, so *rt* ``None`` never defers.
+    """
+    settings_service = get_settings_service()
+    if settings_service.is_schedule_enabled(board_id=board_id):
+        from .time_service import get_time_service
+
+        now = get_time_service().get_current_time()
+        if rt is not None and schedule_defer_active(rt, now, board_id, update_state=False):
+            ref = settings_service.get_active_page_id(board_id=board_id)
+            return ref, "manual" if ref else "none"
+        ref = get_schedule_service().get_active_page_id(now.time(), now.strftime("%A").lower(), board_id=board_id)
+        return ref, "schedule" if ref else "none"
+    ref = settings_service.get_active_page_id(board_id=board_id)
+    return ref, "manual" if ref else "none"
+
+
+def resolve_board_ref(board_id, rt: BoardRuntime | None = None) -> tuple[str | None, str]:
+    """``(page or collection ref, source)`` the engine's pass would show on
+    *board_id* now — the same decisions as :meth:`DisplayService._drive_board_pass`,
+    with nothing consumed or armed.
+
+    ``source`` is ``"override"`` (a live temporary override: its page, or
+    ``None`` for one-off inline content), ``"schedule"``, ``"manual"`` (the
+    pin, with Schedule Mode off or deferred) or ``"none"``. Plugin triggers
+    are not predicted, and quiet hours do not change the ref: the engine
+    holds the board during them but the page it returns to is this one.
+    """
+    override = get_settings_service().get_temporary_override(board_id)
+    if override is not None:
+        return (None if override.is_inline else override.page_id), "override"
+    return _schedule_or_manual_ref(board_id, rt)
 
 
 class DisplayService:
@@ -1398,52 +1488,64 @@ class DisplayService:
 
         Every board, not only the primary; never a paused board (hands-off,
         maybe unplugged — the same rule as the read-back poll).
+        A failure recovering one board must not skip the rest of the pass.
         """
         settings = get_settings_service()
         for key, rt in list(self.runtimes.items()):
-            poll = getattr(rt.client, "poll_device", None)
-            if not callable(poll):
-                continue
-            board_id = rt.board_id or key
-            if settings.is_paused(board_id=board_id) is True:
-                continue
             try:
-                interval = settings.get_polling_settings(board_id=board_id).board_read_interval_local
-            except ValueError:
-                continue  # settings removal can precede runtime teardown
-            now = time.monotonic()
-            if (
-                rt.device_poll_attempted_at is not None
-                and now - rt.device_poll_attempted_at + POLL_CADENCE_SLACK_SECONDS < interval
-            ):
-                continue
-            rt.device_poll_attempted_at = now
-            news = poll()
-            if not isinstance(news, DevicePoll):
-                continue
-            moved = bool(news.config)
-            if moved:
-                settings.update_board_output_config(board_id, news.config)
-            if news.restarted or moved:
-                logger.info(
-                    "Board %s: its device %s; re-sending the board's content",
-                    board_id,
-                    "moved to new settings" if moved else "restarted",
-                )
-                self.invalidate_board_content(key)
-            elif news.overwritten is True:
-                rt.showing_out_of_band = True
-                if rt.overwritten_at is None:
-                    # The first report is the detection: a device may keep
-                    # reporting the same overwrite until core writes it again.
-                    rt.overwritten_at = time.time()
-                    logger.info("Board %s: another client wrote its device", board_id)
-                self._restore_after_overwrite(rt, board_id, settings, key=key)
-            elif isinstance(news.native_selection, NativePageSelection) and rt.native_playlist is not None:
-                selected = news.native_selection.page_id
-                members = {entry.page_id for entry in rt.native_playlist.entries}
-                rt.native_selection = NativePageSelection(selected if selected in members else None)
-                rt.last_active_page_id = rt.native_selection.page_id
+                self._poll_output_device_once(key, rt, settings)
+            except Exception:
+                logger.exception("Board %s: output device recovery failed", rt.board_id or key)
+
+    def _poll_output_device_once(self, key: str, rt: BoardRuntime, settings) -> None:
+        """Poll and recover one board without owning the rest of the pass."""
+        poll = getattr(rt.client, "poll_device", None)
+        if not callable(poll):
+            return
+        board_id = rt.board_id or key
+        if settings.is_paused(board_id=board_id) is True:
+            return
+        try:
+            interval = settings.get_polling_settings(board_id=board_id).board_read_interval_local
+        except ValueError:
+            return  # settings removal can precede runtime teardown
+        now = time.monotonic()
+        if (
+            rt.device_poll_attempted_at is not None
+            and now - rt.device_poll_attempted_at + POLL_CADENCE_SLACK_SECONDS < interval
+        ):
+            return
+        rt.device_poll_attempted_at = now
+        news = poll()
+        # A settings rebuild may retire this runtime while the device is polled.
+        # Never publish an old connection's settings, recovery or native selection.
+        if self.runtimes.get(key) is not rt:
+            return
+        if not isinstance(news, DevicePoll):
+            return
+        moved = bool(news.config)
+        if moved:
+            settings.update_board_output_config(board_id, news.config)
+        if news.restarted or moved:
+            logger.info(
+                "Board %s: its device %s; re-sending the board's content",
+                board_id,
+                "moved to new settings" if moved else "restarted",
+            )
+            self.invalidate_board_content(key)
+        elif news.overwritten is True:
+            rt.showing_out_of_band = True
+            if rt.overwritten_at is None:
+                # The first report is the detection: a device may keep
+                # reporting the same overwrite until core writes it again.
+                rt.overwritten_at = time.time()
+                logger.info("Board %s: another client wrote its device", board_id)
+            self._restore_after_overwrite(rt, board_id, settings, key=key)
+        elif isinstance(news.native_selection, NativePageSelection) and rt.native_playlist is not None:
+            selected = news.native_selection.page_id
+            members = {entry.page_id for entry in rt.native_playlist.entries}
+            rt.native_selection = NativePageSelection(selected if selected in members else None)
+            rt.last_active_page_id = rt.native_selection.page_id
 
     def displayed_page_id(self, board_id=None) -> str | None:
         """The last confirmed visible page, including hardware button selection.
@@ -1640,6 +1742,11 @@ class DisplayService:
             return
 
         client = rt.client
+        # A virtual (pull-delivery) board has nothing to read back: what it
+        # shows is its own memory, which the board-state reader serves
+        # directly. Caching a copy here could only go stale.
+        if getattr(client, "is_virtual", False) is True:
+            return
         cancel = threading.Event()
         rt.refresh_cancel = cancel
 
@@ -2052,54 +2159,8 @@ class DisplayService:
                 logger.error(f"Board {board_id}: update failed: {e}")
 
     def _schedule_defer_active(self, rt: BoardRuntime, now, board_id, *, update_state: bool = True) -> bool:
-        """Whether this board should hold its manual page instead of following the schedule.
-
-        Turning schedule mode back on normally repaints the board at once: the
-        active page is re-resolved from the clock on every pass, so the board
-        jumps to whichever window is current. With the board's ``schedule_defer_on_reenable``
-        on, the re-enable instead records the schedule entry winning right then,
-        and the board keeps showing its manual page until a *different* entry
-        wins -- the next scheduled time it would have changed anyway.
-
-        Schedule gaps count as a window of their own (``_SCHEDULE_GAP_KEY``), so
-        the toggle never repaints the board on its own.
-
-        Cadence lookups use ``update_state=False``: only a source-resolving
-        engine pass may consume the re-enable edge or end a deferral. An
-        override can own the display across several schedule windows.
-        """
-        settings_service = get_settings_service()
-        arming = rt.last_schedule_enabled is False and rt.schedule_defer_key is None
-        if arming:
-            if not settings_service.get_schedule_settings(board_id=board_id).defer_on_reenable:
-                return False
-        elif rt.schedule_defer_key is None:
-            return False
-
-        entry = get_schedule_service().get_active_schedule_entry(
-            now.time(), now.strftime("%A").lower(), board_id=board_id
-        )
-        key = entry.id if entry is not None else _SCHEDULE_GAP_KEY
-
-        if arming:
-            if update_state:
-                rt.schedule_defer_key = key
-                logger.info(
-                    "Board %s: schedule re-enabled - holding the current page until its next window",
-                    board_id or "(default)",
-                )
-            return True
-
-        if rt.schedule_defer_key == key:
-            return True
-
-        if update_state:
-            rt.schedule_defer_key = None
-            logger.info(
-                "Board %s: schedule reached its next window - following the schedule again",
-                board_id or "(default)",
-            )
-        return False
+        """See :func:`schedule_defer_active`."""
+        return schedule_defer_active(rt, now, board_id, update_state=update_state)
 
     def check_and_send_for_board(
         self,
@@ -2380,12 +2441,18 @@ class DisplayService:
             # Secondary boards do NOT default (they go dark when no page is set).
             if not active_page_id and is_primary and (not schedule_enabled or schedule_deferred):
                 pages = page_service.list_pages()
+                # Only a page this board can show (Change Page's fit rule,
+                # ``pages_compatible_with_board``): pinning a 22x6 flagship
+                # page on a 29x12 panel just leaves it unable to render.
+                entry = board if board is not None else self._board_dict_for(board_id)
+                if entry is not None:
+                    pages = [page for page in pages if pages_compatible_with_board(page, entry)]
                 if pages:
                     active_page_id = pages[0].id
                     settings_service.set_active_page_id(active_page_id, board_id=board_id)
-                    logger.info(f"No active page set, defaulting to first page: {active_page_id}")
+                    logger.info(f"No active page set, defaulting to first page that fits: {active_page_id}")
                 else:
-                    logger.debug("No active page and no pages available")
+                    logger.debug("No active page and no page that fits this board")
                     return False
 
             if not active_page_id:
@@ -3544,19 +3611,9 @@ class DisplayService:
 
     def _get_active_ref_id(self, board_id: str | None = None) -> str | None:
         """Return the raw active-page/collection reference (before collection resolution)."""
-        settings_service = get_settings_service()
         if board_id is None:
             board_id = self._get_first_board_id()
-        if settings_service.is_schedule_enabled(board_id=board_id):
-            from .time_service import get_time_service
-
-            ts = get_time_service()
-            now = ts.get_current_time()
-            rt = self.runtime_for(board_id)
-            if rt is not None and self._schedule_defer_active(rt, now, board_id, update_state=False):
-                return settings_service.get_active_page_id(board_id=board_id)
-            return get_schedule_service().get_active_page_id(now.time(), now.strftime("%A").lower(), board_id=board_id)
-        return settings_service.get_active_page_id(board_id=board_id)
+        return _schedule_or_manual_ref(board_id, self.runtime_for(board_id))[0]
 
     def _boards_due_for_refresh(self, now: float) -> set[str]:
         """Evaluate every board's live interval without sharing cadence gates."""
@@ -3621,10 +3678,26 @@ class DisplayService:
                 now = time.time()
                 self._ensure_primary_runtime()
                 collection_due = set()
+                generation = get_collection_service().generation
                 for rt in list(self.runtimes.values()):
+                    board_id = self._get_first_board_id() if rt is self._primary_runtime() else rt.board_id
+                    if rt.collection_generation != generation:
+                        # An accepted edit may shorten the cadence while the
+                        # old deadline is still far in the future. Checked
+                        # only when a collection changed, not on every tick
+                        # (schedule evaluation for every board at 1 Hz).
+                        rt.collection_generation = generation
+                        try:
+                            if settings_service.is_paused(board_id=board_id) is not True:
+                                ref_id = self._get_active_ref_id(board_id)
+                                if ref_id and is_collection_id(ref_id):
+                                    secs = get_collection_service().seconds_until_next_check(ref_id, now)
+                                    if secs is not None:
+                                        rt.next_collection_check = min(rt.next_collection_check, now + max(1, secs))
+                        except Exception:
+                            logger.exception("Board %s: could not refresh the collection deadline", board_id)
                     if now < rt.next_collection_check:
                         continue
-                    board_id = self._get_first_board_id() if rt is self._primary_runtime() else rt.board_id
                     try:
                         rt.next_collection_check = now + settings_service.get_polling_interval(board_id=board_id)
                     except ValueError:
@@ -3633,8 +3706,7 @@ class DisplayService:
                         continue
                     ref_id = self._get_active_ref_id(board_id)
                     if ref_id and is_collection_id(ref_id):
-                        collection_service = get_collection_service()
-                        secs = collection_service.seconds_until_next_check(ref_id, now)
+                        secs = get_collection_service().seconds_until_next_check(ref_id, now)
                         if secs is not None:
                             collection_due.add(board_id)
                             rt.next_collection_check = now + max(1, secs)

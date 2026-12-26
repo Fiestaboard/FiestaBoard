@@ -257,3 +257,24 @@ describe("TimezonePicker", () => {
     expect(invalidCalls).toHaveLength(0);
   });
 });
+
+// v11 a11y audit (2.5.3 Label in Name): a hard-coded aria-label "Timezone"
+// overrode the visible label "Time zone", so speech users saying the label
+// they could see missed the field. With a label associated, it names the field.
+describe("TimezonePicker name", () => {
+  it("takes its accessible name from an associated visible label", () => {
+    render(
+      <>
+        <label htmlFor="tz-field">Time zone</label>
+        <TimezonePicker id="tz-field" value="America/Los_Angeles" onChange={vi.fn()} />
+      </>,
+    );
+    expect(screen.getByRole("combobox", { name: "Time zone" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).not.toHaveAttribute("aria-label");
+  });
+
+  it("keeps a fallback name when no label is associated", () => {
+    render(<TimezonePicker value="America/Los_Angeles" onChange={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "Timezone" })).toBeInTheDocument();
+  });
+});

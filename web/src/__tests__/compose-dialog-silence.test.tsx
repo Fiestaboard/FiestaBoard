@@ -4,12 +4,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ComposePageDialog } from "@/components/compose-page-dialog";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+import { composeRenderWithReport } from "./mocks/compose-render";
 import { server } from "./mocks/server";
+
+// Compose asks the hub for its fit report; answer as the real endpoint does.
+beforeEach(() => {
+  server.use(composeRenderWithReport());
+});
 
 const API_BASE = "/api";
 
@@ -118,7 +124,9 @@ describe("ComposePageDialog during silence", () => {
     await waitFor(() => expect(statusReads).toBe(1));
 
     typeMessage("GOOD\nMORNING");
-    fireEvent.click(await screen.findByTestId("compose-hold"));
+    // Hold waits for the preview of what is typed (review 2026-12).
+    await waitFor(() => expect(screen.getByTestId("compose-hold")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("compose-hold"));
 
     await waitFor(() => expect(body).not.toBeNull());
     expect(path).toBe("b1");
@@ -138,7 +146,9 @@ describe("ComposePageDialog during silence", () => {
     const error = vi.spyOn((await import("sonner")).toast, "error");
     const { onOpenChange } = renderDialog({ silence: { until: "7:00 AM", holds: true } });
     typeMessage("HI");
-    fireEvent.click(await screen.findByTestId("compose-hold"));
+    // Hold waits for the preview of what is typed (review 2026-12).
+    await waitFor(() => expect(screen.getByTestId("compose-hold")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("compose-hold"));
     await waitFor(() => expect(error).toHaveBeenCalledWith("Could not hold the message"));
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
@@ -153,7 +163,9 @@ describe("ComposePageDialog during silence", () => {
     );
     renderDialog({ silence: { until: "7:00 AM", holds: true } });
     typeMessage("HI");
-    fireEvent.click(await screen.findByTestId("compose-send-anyway"));
+    // Show now waits for the preview of what is typed (review 2026-12).
+    await waitFor(() => expect(screen.getByTestId("compose-send-anyway")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("compose-send-anyway"));
     await waitFor(() => expect(body).not.toBeNull());
     expect(body).toEqual({ template: ["HI"], device_type: "flagship" });
   });

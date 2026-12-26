@@ -450,7 +450,7 @@ def test_status_and_v1_carry_each_boards_health(client, boards, board_client):  
         "breaker_open": False,
     }
     assert client.get(f"/v1/boards/{primary}").json()["health"] == expected
-    assert client.get("/status").json()["boards"][primary]["health"] == expected
+    assert client.get("/v1/status").json()["boards"][primary]["health"] == expected
 
 
 def test_a_board_without_a_runtime_reports_nothing_known(client, boards, board_client):  # noqa: F811
@@ -526,7 +526,7 @@ def test_the_routes_survive_health_they_cannot_read(client, boards, board_client
     detail = client.get(f"/v1/boards/{primary}")
     assert detail.status_code == 200
     assert detail.json()["health"]["reachable"] is None
-    status = client.get("/status").json()
+    status = client.get("/v1/status").json()
     assert set(status["boards"]) == {primary, secondary}
 
 
@@ -542,7 +542,7 @@ def test_one_failing_board_does_not_hide_the_others_from_status(client, boards, 
         return real(board)
 
     monkeypatch.setattr(routes, "_output_status", flaky)
-    status = client.get("/status").json()
+    status = client.get("/v1/status").json()
     assert secondary in status["boards"]
 
 

@@ -81,6 +81,8 @@ future request.
 | `FIESTABOARD_REMEMBER_ME_TTL_SECONDS` | `2592000` (30d) | Lifetime when "Keep me signed in on this browser" is checked, in seconds. Sets both the persistent cookie's `Max-Age` and the token expiry. |
 | `FIESTABOARD_MCP_TOKEN` | *(unset)* | Pre-shared bearer token for `/api/mcp/`. Takes precedence over a token stored from **Settings → AI**, and disables the UI's rotate/revoke buttons. See [MCP clients and the bearer token](#mcp-clients-and-the-bearer-token). |
 | `FIESTABOARD_CORS_ORIGINS` | *(unset, no credentialed cross-origin access)* | Comma-separated list of exact origins allowed to send credentials on cross-origin browser requests. See [Cross-origin browser access](#cross-origin-browser-access-cors). |
+| `FIESTABOARD_REQUEST_ADDRESS_POLICY` | `warn` | `off`, `warn` or `enforce`: whether requests from an undeclared hostname or browser origin are served, logged, or refused. See [Request addresses](#request-addresses). |
+| `FIESTABOARD_ALLOWED_HOSTS` | *(unset)* | Comma-separated extra hostnames this hub answers to, for custom DNS names and reverse proxies. Exact names, no wildcards. See [Request addresses](#request-addresses). |
 
 ## Public endpoints
 
@@ -141,6 +143,28 @@ or clear it in **Settings → AI** first. A token pinned by
 hijack: while it is set, both mutating routes refuse with `409` and the
 token cannot be changed over the network at all.
 
+The in-app AI chat (`/api/pages/ai/chat`) runs the same tools as
+`/api/mcp/`, so on an install where you chose *Continue without login* a
+configured token covers it too. FiestaBot in the FiestaBoard web app keeps
+working: a request from the web app's own origin is let through. Any other
+caller needs the token as an `Authorization: Bearer` header, or a signed-in
+session. A wrong token gets a `401`; no credential gets a `403` with
+`"error": "chat_requires_api_token"` and a message saying what this install
+lets you change. This keeps other websites' pages from driving the chat; it
+is not a lock against a script on your network, which could reach the rest
+of the open API anyway. If the hub can't read its stored settings to check
+for a token, the chat answers `503` rather than opening. With no token
+configured, the chat stays open, like the rest of the API.
+
+While `FIESTABOARD_AUTH_ENABLED=false` pins the login off and
+`FIESTABOARD_MCP_TOKEN` is set, creating the first account
+(`POST /auth/setup`) also needs that token as a Bearer, so an anonymous
+caller can't mint a session the chat would accept. When the login is off
+only by preference, setup stays open, because that's how the web UI adds a
+login later and a browser can't hold a pinned token. On that configuration
+the chat rule is a second line of defense, not a boundary: the rest of the
+API is open to anyone who can reach the port anyway.
+
 ## Cross-origin browser access (CORS)
 
 The web UI and the API are served from the same origin (nginx fronts both),
@@ -170,6 +194,94 @@ be combined.
 
 MCP clients such as Claude Desktop and Claude Code are not browsers, so
 CORS never applies to them.
+
+## Request addresses
+
+Before any API route, `/api/mcp/` or the service API runs, FiestaBoard
+checks two addresses on the request:
+
+- **Host.** The hostname the request was sent to must be one this hub
+  answers to. IP addresses, `localhost`, `fiestaboard`, `fiestapi`, their
+  `.local` names, the container hostname and `MDNS_HOSTNAME` (with its
+  `.local` name) work by default, as do the hostnames of
+  `FIESTABOARD_CORS_ORIGINS` and `FIESTABOARD_EXTERNAL_URL`.
+- **Origin.** A browser request from a page must come from this hub's own
+  address or an origin listed in `FIESTABOARD_CORS_ORIGINS`. The finder at
+  `https://fiestaboard.app` may still read `GET /api/discover`, and the
+  OAuth sign-in return to `/api/oauth/callback` still works; neither
+  exception applies to other routes.
+
+This stops a web page you visit, or a hostname that merely points at your
+network, from driving your board. It does not replace sign-in: with sign-in
+off, anything that can reach the hub at an accepted address can still
+administer it.
+
+### Choosing a mode
+
+`FIESTABOARD_REQUEST_ADDRESS_POLICY` decides what happens to a request the
+check would refuse:
+
+| Mode | What happens |
+| --- | --- |
+| `off` | No check. |
+| `warn` *(default)* | The request is served, and a warning is logged that names the address and the setting that would allow it. Each address is logged at most once an hour, and at most 256 addresses an hour are named; past that, one line says the rest are suppressed. |
+| `enforce` | The request is refused: `400` for an unknown hostname, `403` for an unlisted origin. Anonymous cross-origin reads from unlisted origins stop too, so CORS grants only the origins you list. |
+
+`warn` is the default so that upgrading never locks you out of a board you
+reach through a reverse proxy, Home Assistant or a custom DNS name. If you
+reach the board by a machine name it does not know (`raspberrypi.local`,
+`nas`, a Tailscale MagicDNS name), expect one or two warnings an hour until
+you add that name to `FIESTABOARD_ALLOWED_HOSTS`; they are not a fault.
+
+### Moving to enforce
+
+1. Use the board the way you normally do: the web UI from every address
+   you use, Home Assistant, dashboards, MCP clients.
+2. Look in the logs for lines starting with `Request address policy:`. Each
+   one ends with what would allow that request, for example:
+
+   ```bash
+   FIESTABOARD_ALLOWED_HOSTS=board.example,homeassistant.local
+   FIESTABOARD_CORS_ORIGINS=https://dashboard.example
+   FIESTABOARD_EXTERNAL_URL=https://board.example:8443
+   ```
+
+   A request can fail more than one check (an unknown hostname *and* an
+   unlisted origin); the line names everything it needs.
+3. Add those settings and restart, still in `warn`.
+4. Use the board again the same way, including saving a change, and check
+   the logs once more. Repeat until no new `Request address policy:` lines
+   appear.
+5. Set `FIESTABOARD_REQUEST_ADDRESS_POLICY=enforce` and restart.
+
+At startup (unless the policy is `off`), FiestaBoard also logs any entry in these variables that it
+cannot use, such as `https://board.example` in `FIESTABOARD_ALLOWED_HOSTS`
+(hostnames only, no scheme) or a `*` anywhere. Entries are exact names,
+without wildcards. Hostnames with underscores (`fiesta_board`) are accepted.
+
+A few situations need a specific setting:
+
+- **A reverse proxy that terminates HTTPS.** FiestaBoard's own nginx tells
+  the API the scheme of its own connection, which is plain HTTP behind such
+  a proxy, so the browser's `https://` origin never matches the request on
+  its own. Set
+  `FIESTABOARD_EXTERNAL_URL` to the public address (for example
+  `https://board.example`): that one setting allows both the hostname and
+  the origin.
+- **Home Assistant ingress.** The same applies: the browser's scheme does
+  not reach the API. When Home Assistant is served over HTTPS, declare its
+  public address. Ingress headers alone never grant access. In the
+  FiestaBoard add-on, the **External URL** option (`fiestaboard_external_url`) sets
+  `FIESTABOARD_EXTERNAL_URL`; `FIESTABOARD_ALLOWED_HOSTS` and
+  `FIESTABOARD_REQUEST_ADDRESS_POLICY` are not add-on options yet, so the
+  add-on always runs in `warn`.
+- **Links and embeds from other sites.** A cross-site request without an
+  `Origin` header (an image or link on another site, such as a Home
+  Assistant dashboard card, pointing at an API URL) cannot be allowed by
+  any setting, because there is nothing to match. Under `enforce` it is
+  refused, except the OAuth sign-in return.
+
+Restart the service after changing any of these variables.
 
 ## Managing your account
 

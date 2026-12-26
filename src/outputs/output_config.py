@@ -152,10 +152,51 @@ def validate_output_config(
     (:func:`src.plugins.settings_ui.strip_hidden`): the user cannot see them.
     *context* is the board's ``@`` facts (:func:`board_context`).
     """
+    return [
+        f"output_config{''.join(f'.{p}' for p in path)}: {message}"
+        for path, message, _ in _schema_errors(config, schema, context)
+    ]
+
+
+#: Keywords whose schema value is the bound a client can word the message with.
+_LIMIT_KEYWORDS = frozenset(
+    {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems"}
+)
+
+
+def output_config_field_errors(
+    config: Any, schema: Mapping[str, Any], context: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """:func:`validate_output_config`'s errors, each pinned to a field.
+
+    One ``{field, keyword, message}`` per failure: ``field`` is the dotted
+    path inside ``output_config`` (a missing required property names that
+    property), ``keyword`` the JSON-schema rule that failed and ``message``
+    its English text; a bound rule (``maximum``, ``minLength``, …) adds its
+    ``limit``. A client words the message in the reader's language from
+    ``keyword`` and ``limit`` and shows it on the field.
+    """
+    found: list[dict[str, Any]] = []
+    for path, message, error in _schema_errors(config, schema, context):
+        field_path = [str(p) for p in path]
+        if error.validator == "required" and isinstance(error.instance, Mapping):
+            # One error per missing property; its message quotes the name.
+            name = next((n for n in error.validator_value if n not in error.instance and repr(n) in message), None)
+            if name is not None:
+                field_path.append(str(name))
+        entry: dict[str, Any] = {"field": ".".join(field_path), "keyword": error.validator, "message": message}
+        if error.validator in _LIMIT_KEYWORDS and isinstance(error.validator_value, (int, float)):
+            entry["limit"] = error.validator_value
+        found.append(entry)
+    return found
+
+
+def _schema_errors(config: Any, schema: Mapping[str, Any], context: Mapping[str, Any] | None) -> list[tuple]:
+    """``(path, message, error)`` for each schema failure, in path order."""
     from jsonschema import Draft7Validator
 
     from src.plugins.settings_ui import strip_hidden
 
     visible, visible_schema = strip_hidden(config, schema, context)
     errors = sorted(Draft7Validator(visible_schema).iter_errors(visible), key=lambda e: [str(p) for p in e.path])
-    return [f"output_config{''.join(f'.{p}' for p in e.path)}: {e.message}" for e in errors]
+    return [(list(e.path), e.message, e) for e in errors]

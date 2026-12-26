@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -209,15 +209,23 @@ describe("NavigationSidebar bottom nav (below 768px)", () => {
     expect(labels).toEqual(["Home", "Pages", "Schedule", "Displays", "More"]);
   });
 
-  it("lights the Pages tab on /collections, which nests inside Pages", () => {
+  // Review 2026-12: with Collections in More, /collections lit both Pages and
+  // More. One current place: More (its Collections row carries aria-current).
+  it("lights More, not Pages, on /collections, which lives in More", () => {
     mockPathname.mockReturnValue("/collections/c1");
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
-    expect(within(tabBar()).getByRole("link", { name: "Pages" })).toHaveAttribute("aria-current", "page");
+    const pages = within(tabBar()).getByRole("link", { name: "Pages" });
+    expect(pages).not.toHaveAttribute("aria-current");
+    expect(pages).not.toHaveAttribute("data-active");
+    expect(within(tabBar()).getByRole("button", { name: "More" })).toHaveAttribute("data-active");
     expect(within(tabBar()).queryByRole("link", { name: "Collections" })).not.toBeInTheDocument();
   });
 
-  it("opens More with the rest of the IA: Integrations, Staff Picks, Settings, Help & Docs", async () => {
+  // Review 2026-12: below 768px nothing linked to /collections (Pages renders
+  // no Collections entry), so Collections was reachable only by typing its URL.
+  // More now lists it first; the Pages tab still lights on /collections.
+  it("opens More with the rest of the IA: Collections, Integrations, Staff Picks, Settings, Help & Docs", async () => {
     const user = userEvent.setup();
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
@@ -228,7 +236,29 @@ describe("NavigationSidebar bottom nav (below 768px)", () => {
       within(more)
         .getAllByRole("link")
         .map((link) => link.textContent?.trim()),
-    ).toEqual(["Integrations", "Staff Picks", "Settings", "Help & Docs"]);
+    ).toEqual(["Collections", "Integrations", "Staff Picks", "Settings", "Help & Docs"]);
+  });
+
+  it("reaches Collections from More by keyboard, at full width (no rail indent) and lit on /collections", async () => {
+    mockPathname.mockReturnValue("/collections");
+    const user = userEvent.setup();
+    render(<NavigationSidebar />, { wrapper: TestWrapper });
+    within(tabBar()).getByRole("button", { name: "More" }).focus();
+    await user.keyboard("{Enter}");
+    const drawer = await screen.findByRole("dialog", { name: "Navigation menu" });
+    const link = within(within(drawer).getByRole("navigation", { name: "More" })).getByRole("link", {
+      name: "Collections",
+    });
+    expect(link).toHaveAttribute("href", "/collections");
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link.closest("[data-nested]")).toBeNull();
+    // Tab reaches it like any other row.
+    let reached = false;
+    for (let i = 0; i < 20 && !reached; i += 1) {
+      await user.tab();
+      reached = document.activeElement === link;
+    }
+    expect(reached).toBe(true);
   });
 
   it("shows the Settings › Hub group in More, named for the hub, with the hub line at its foot", async () => {
@@ -787,27 +817,35 @@ describe("NavigationSidebar board selector (issue #1246)", () => {
     localStorage.clear();
   });
 
-  function mockBoards(boards: Array<{ id: string; name: string }>) {
+  function mockBoards(boards: Array<{ id: string; name: string; output_config?: Record<string, unknown> }>) {
+    const served = { count: 0 };
     server.use(
-      http.get(`${API_BASE}/settings/board`, () =>
-        HttpResponse.json({
+      http.get(`${API_BASE}/settings/board`, () => {
+        served.count += 1;
+        return HttpResponse.json({
           board_type: "black",
           boards: boards.map((b) => ({ ...b, device_type: "flagship", board_color: "black" })),
           devices: ["flagship"],
-        }),
-      ),
+        });
+      }),
     );
+    return served;
   }
 
   it("hides the selector for single-board installs", async () => {
-    mockBoards([{ id: "default", name: "Flagship" }]);
+    // A real, connected display. An untouched placeholder is "No displays yet",
+    // which keeps the switcher (BB-FH-10).
+    const served = mockBoards([
+      { id: "default", name: "Flagship", output_config: { host: "192.0.2.10", local_api_key: "example_key" } },
+    ]);
 
     render(<NavigationSidebar />, { wrapper: TestWrapper });
 
-    // Give the board-settings query time to resolve, then assert absence.
-    await waitFor(() => {
-      expect(screen.getAllByLabelText("Primary navigation").length).toBeGreaterThan(0);
-    });
+    // Let the board list arrive and render before asserting absence: before
+    // it loads the selector is absent whatever the install looks like.
+    await waitFor(() => expect(served.count).toBeGreaterThan(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getAllByLabelText("Primary navigation").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Select board to manage")).not.toBeInTheDocument();
   });
 

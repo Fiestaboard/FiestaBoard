@@ -351,8 +351,16 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
   );
 
   // What the board shows (live state; Live Output on the primary).
-  const { data: boardState } = useBoardCurrentMessage(scopedBoardId);
+  const {
+    data: boardState,
+    errorUpdateCount: boardStateErrors,
+    refetch: rereadBoardState,
+    isFetching: rereadingBoardState,
+  } = useBoardCurrentMessage(scopedBoardId);
   const liveMessageForBoard = isPrimaryBoard ? (liveOutputMessage ?? null) : null;
+  // A board whose state has never been read and whose last read failed: say
+  // so, rather than flipping the loading drum on every (backed-off) poll.
+  const boardStateUnavailable = !boardState && boardStateErrors > 0 && !liveMessageForBoard;
   const needsPreviewFallback = !!scopedBoardId && !!boardState && boardState.message === null;
   const fallbackPageId = needsPreviewFallback && activePageId && !isCollectionId(activePageId) ? activePageId : null;
   const { data: fallbackPreview } = usePagePreview(fallbackPageId, { enabled: needsPreviewFallback });
@@ -734,7 +742,7 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
           message={displayMessage}
           cells={displayCells}
           layers={displayLayers}
-          isLoading={!boardState && !liveMessageForBoard}
+          isLoading={!boardState && !liveMessageForBoard && !boardStateUnavailable}
           size="md"
           // 07a hero placements (DD-W61): Tile sm edge to edge on a phone;
           // at medium width the medium hero, whose bezel hugs a board that
@@ -748,10 +756,36 @@ export function ActivePageDisplay({ onCompose }: ActivePageDisplayProps = {}) {
       </Flex>
     </BoardContextMenu>
   );
+  const boardUnavailable = boardStateUnavailable ? (
+    <Alert variant="default" data-testid="home-board-unavailable">
+      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription>
+        <Stack gap="2">
+          <Text weight="medium">{t("boardUnavailableTitle")}</Text>
+          <Text size="sm" tone="muted">
+            {t("boardUnavailableBody")}
+          </Text>
+          <Flex>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={rereadingBoardState}
+              disabled={rereadingBoardState}
+              onClick={() => void rereadBoardState()}
+            >
+              {t("boardUnavailableRetry")}
+            </Button>
+          </Flex>
+        </Stack>
+      </AlertDescription>
+    </Alert>
+  ) : null;
   // 07e Appearance "Show the color strip on Home": under the board, never in it.
   const boardWithStrip = (
     <Stack gap="3">
       {boardElement}
+      {boardUnavailable}
       <HomeColorStrip size={phone ? "sm" : "md"} />
     </Stack>
   );

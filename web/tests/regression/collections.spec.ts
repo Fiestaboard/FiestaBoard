@@ -37,11 +37,11 @@ interface CollectionApi {
 }
 
 async function deleteAllCollections(): Promise<void> {
-  const res = await fetch(`${API_URL}/collections`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/collections`, { headers: authHeaders() });
   if (!res.ok) return;
   const data = (await res.json()) as { collections: CollectionApi[] };
   for (const c of data.collections) {
-    await fetch(`${API_URL}/collections/${c.id}`, {
+    await fetch(`${API_URL}/v1/collections/${c.id}`, {
       method: "DELETE",
       headers: authHeaders(),
     });
@@ -49,7 +49,7 @@ async function deleteAllCollections(): Promise<void> {
 }
 
 async function createCollectionApi(name: string, pageIds: string[], intervalSeconds = 30): Promise<CollectionApi> {
-  const res = await fetch(`${API_URL}/collections`, {
+  const res = await fetch(`${API_URL}/v1/collections`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
@@ -82,9 +82,9 @@ function collectionCard(page: Page, name: string): Locator {
 async function openCollection(page: Page, name: string): Promise<void> {
   const card = collectionCard(page, name);
   await expect(card).toBeVisible({ timeout: 15_000 });
-  // Inside the card header, the only <button> is the detail action (it has no
-  // text node, only an svg icon child).
-  await card.getByRole("button").first().click();
+  // The card's one link opens the Collection's editor (a link since the a11y
+  // pass: it navigates, so it reads as navigation and opens in a new tab).
+  await card.getByRole("link").first().click();
 }
 
 /**
@@ -167,7 +167,7 @@ test.describe("regression: collections.list", () => {
         "Collections group pages so the active page can be picked by time, by expression, or by other rules.",
       ),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create Your First Collection" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create Your First Collection" })).toBeVisible();
   });
 
   /**
@@ -193,11 +193,12 @@ test.describe("regression: collections.list", () => {
 
     // The card names the Collection, then the Figma 342:187593 meta: page count,
     // one pass through the rotation (2 × 15 s) and "repeats" (BB-FP-20).
-    await expect(card.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+    await expect(card.getByRole("link", { name: new RegExp(name) })).toBeVisible();
     await expect(card.getByText(/2 pages\s*·\s*30 sec\s*·\s*repeats/)).toBeVisible();
 
-    // Edit pencil is the only button rendered inside the card.
-    await expect(card.getByRole("button").first()).toBeVisible();
+    // The card's detail action is its one link, to the Collection's editor.
+    await expect(card.getByRole("link")).toHaveCount(1);
+    await expect(card.getByRole("link")).toHaveAttribute("href", /^\/collections\/[^/]+$/);
   });
 });
 
@@ -206,11 +207,11 @@ test.describe("regression: collections.list", () => {
 // ---------------------------------------------------------------------------
 
 async function openCreateRoute(page: Page): Promise<Locator> {
-  const firstCta = page.getByRole("button", { name: "Create Your First Collection" });
+  const firstCta = page.getByRole("link", { name: "Create Your First Collection" });
   if (await firstCta.isVisible().catch(() => false)) {
     await firstCta.click();
   } else {
-    await page.getByRole("button", { name: "New Collection" }).first().click();
+    await page.getByRole("link", { name: "New Collection" }).first().click();
   }
   const dialog = page.locator("form");
   await expect(dialog).toBeVisible({ timeout: 10_000 });

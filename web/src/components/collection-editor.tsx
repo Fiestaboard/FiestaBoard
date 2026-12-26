@@ -26,6 +26,7 @@ import { useBeforeUnload, useBlocker } from "react-router";
 import { toast } from "sonner";
 
 import { CollectionForm } from "@/components/collection-form";
+import { useCollectionLiveState } from "@/components/collection-live-state";
 import { CollectionPreview } from "@/components/collection-preview";
 import { collectionScheduleSummary, useAllSchedules } from "@/components/collection-schedule";
 import { CollectionShowNow } from "@/components/collection-show-now";
@@ -34,6 +35,7 @@ import { useViewTransition } from "@/hooks/use-view-transition";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { Collection, CollectionCreate, CollectionUpdate } from "@/lib/api";
 import { api } from "@/lib/api";
+import { focusNextPageHeading } from "@/lib/focus-page-heading";
 
 export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const t = useTranslations("collections");
@@ -62,6 +64,9 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const [testOpen, setTestOpen] = useState(false);
   const [testInput, setTestInput] = useState("");
   const [testAt, setTestAt] = useState<string | undefined>();
+  // Set as Delete is pressed: the preview stops asking the hub about a
+  // Collection that is going away (B15, a 404 dry-run after the delete).
+  const [deleting, setDeleting] = useState(false);
   const sameSavedGeneration = JSON.stringify(collection) === JSON.stringify(loadedCollection);
   // A rotating Collection asks for two of its intervals of timeline, enough for
   // "showing until …" and "Next: …" (BB-FP-22); the hub caps a window at 7 days.
@@ -82,11 +87,12 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       windowSeconds,
     ],
     queryFn: () => api.evaluateCollection(collectionId!, testAt, windowSeconds),
-    enabled: !!collectionId && !!collection,
+    enabled: !!collectionId && !!collection && !deleting,
     retry: false,
     staleTime: 15_000,
     refetchInterval: 30_000,
   });
+  const live = useCollectionLiveState(collectionId);
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
@@ -118,6 +124,8 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       leavingAfterSave.current = true;
       refresh();
       toast.success(t(collectionId ? "toastUpdated" : "toastCreated"));
+      // The form (and its focused Save) unmounts; land on the library's h1 (2.4.3).
+      focusNextPageHeading();
       push("/collections");
     },
     onError: (cause: Error) => {
@@ -127,13 +135,20 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const remove = useMutation({
     mutationFn: () =>
       expectedRevision ? api.deleteCollection(collectionId!, expectedRevision) : api.deleteCollection(collectionId!),
+    onMutate: () => {
+      setDeleting(true);
+      void queryClient.cancelQueries({ queryKey: ["collectionEvaluation", collectionId] });
+    },
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["collectionEvaluation", collectionId] });
       leavingAfterSave.current = true;
       refresh();
       toast.success(t("toastDeleted"));
+      focusNextPageHeading();
       push("/collections");
     },
     onError: (cause: Error) => {
+      setDeleting(false);
       setError(cause.message || t("toastDeleteFailed"));
       setDeleteOpen(false);
     },
@@ -166,7 +181,17 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
             onDirtyChange={onDirtyChange}
             onShowNow={collection ? () => setShowNowOpen(true) : undefined}
             onTestAtTime={collection ? () => setTestOpen(true) : undefined}
-            evaluatedPageId={sameSavedGeneration && !evaluation.isError ? evaluation.data?.page_id : null}
+            // While a display shows it, the list marks the page the display
+            // shows — the same source as the Now panel — not the dry run's pick.
+            evaluatedPageId={
+              !testAt && (live.kind === "live" || live.kind === "override")
+                ? live.kind === "live"
+                  ? (live.current?.pageId ?? null)
+                  : null
+                : sameSavedGeneration && !evaluation.isError
+                  ? evaluation.data?.page_id
+                  : null
+            }
             ruleResults={sameSavedGeneration && !evaluation.isError ? (evaluation.data?.rules ?? undefined) : undefined}
             ruleResultsAt={testAt ? evaluation.data?.at : null}
             preview={
@@ -182,6 +207,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
                       historical={!!testAt}
                       intervalSeconds={interval}
                       schedule={collectionScheduleSummary(collection.id, schedulesData?.schedules, t, tIde, locale)}
+                      live={live}
                     />
                   )
                 : undefined
@@ -190,7 +216,6 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
               setError(null);
               await save.mutateAsync(value);
             }}
-            onCancel={() => push("/collections")}
             onDelete={
               collection
                 ? () => {

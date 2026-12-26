@@ -12,18 +12,18 @@ test.beforeEach(async () => {
 
 test.describe("Error Handling", () => {
   test("API returns 404 for nonexistent page", async () => {
-    const res = await fetch(`${API_URL}/pages/nonexistent-id-12345`);
+    const res = await fetch(`${API_URL}/v1/pages/nonexistent-id-12345`);
     expect(res.status).toBe(404);
   });
 
   test("API returns 404 for nonexistent schedule", async () => {
-    const res = await fetch(`${API_URL}/schedules/nonexistent-id-12345`);
+    const res = await fetch(`${API_URL}/v1/schedules/nonexistent-id-12345`);
     expect(res.status).toBe(404);
   });
 
   test("API rejects invalid page data", async () => {
     // Missing required fields
-    const res = await fetch(`${API_URL}/pages`, {
+    const res = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
@@ -32,7 +32,7 @@ test.describe("Error Handling", () => {
   });
 
   test("API rejects invalid schedule data", async () => {
-    const res = await fetch(`${API_URL}/schedules`, {
+    const res = await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),

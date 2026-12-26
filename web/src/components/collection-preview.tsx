@@ -7,6 +7,8 @@ import { usePagePreview } from "@/hooks/use-board";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { CollectionEvaluation, CollectionSelectionMode, Page } from "@/lib/api";
 
+import type { CollectionLiveState } from "./collection-live-state";
+
 export interface CollectionPreviewProps {
   evaluation?: CollectionEvaluation;
   pages: Page[];
@@ -19,6 +21,8 @@ export interface CollectionPreviewProps {
   intervalSeconds?: number;
   /** "Weekdays 6:00 AM–9:00 AM" when the Schedule runs this Collection. */
   schedule?: string | null;
+  /** Whether a display is running it now; absent reads as unknown (never as live). */
+  live?: CollectionLiveState;
 }
 
 /** A saved-state evaluation, never physical board readback or a guess at a draft. */
@@ -32,10 +36,22 @@ export function CollectionPreview({
   historical = false,
   intervalSeconds,
   schedule,
+  live = { kind: "unknown", displays: [] },
 }: CollectionPreviewProps) {
   const t = useTranslations("collections");
   const locale = useLocale();
-  const selected = !dirty && !failed ? pages.find((p) => p.id === evaluation?.page_id) : undefined;
+  // On a display, the page is the display's own (from the hub), not the dry run's.
+  // Under a live heading only the display's own evidence names a page: with
+  // none current (expired, refresh pending, or not reported) no page is
+  // claimed — never the dry run's pick (independent review 2026-12).
+  // Show now's page is not reported per display either, so it names none.
+  const liveWithoutEvidence =
+    !historical && ((live.kind === "live" && !live.current?.pageId) || live.kind === "override");
+  const livePageId = !historical && live.kind === "live" ? live.current?.pageId : undefined;
+  const selected =
+    !dirty && !failed && !liveWithoutEvidence
+      ? pages.find((p) => p.id === (livePageId ?? evaluation?.page_id))
+      : undefined;
   const preview = usePagePreview(selected?.id ?? null);
   const geometry = selected
     ? {
@@ -51,8 +67,17 @@ export function CollectionPreview({
   // (10 min) · Collection runs … in the Schedule", from the dry run's timeline. A
   // single window has no real end (it is the dry run's horizon), so it claims none.
   const timeline = mode !== "variable" ? (evaluation?.timeline ?? []) : [];
-  const current = timeline.length > 1 && timeline[0].page_id === selected?.id ? timeline[0] : null;
-  const nextPage = current ? pages.find((p) => p.id === timeline[1].page_id) : undefined;
+  // An end is claimed only where it is known: a display's own next check when
+  // the Schedule shows it, the dry run's when nothing shows it ("would"), and
+  // none under Show now, whose end the dry run cannot see.
+  const dryRun = timeline.length > 1 && timeline[0].page_id === selected?.id ? timeline[0] : null;
+  const current =
+    historical || live.kind === "inactive" || live.kind === "unknown"
+      ? dryRun
+      : live.kind === "live" && live.current?.until
+        ? { until: live.current.until }
+        : null;
+  const nextPage = dryRun && current === dryRun ? pages.find((p) => p.id === timeline[1].page_id) : undefined;
   const nextLine = [
     nextPage && intervalSeconds
       ? t("nextPage", { name: nextPage.name, duration: formatDurationLabel(intervalSeconds, locale) })
@@ -61,12 +86,38 @@ export function CollectionPreview({
   ]
     .filter(Boolean)
     .join(" · ");
+  // A dry run of the saved Collection is only "now" on a display that is
+  // running it; otherwise it says what it would show (review 2026-12).
+  const onDisplay = !historical && (live.kind === "live" || live.kind === "override");
+  const heading = historical
+    ? t("testAtTime")
+    : onDisplay
+      ? t(live.kind === "override" ? "liveOnOverride" : "liveOn", { displays: live.displays.join(", ") })
+      : t("notLiveHeading");
+  const overrideLine =
+    !historical && live.kind === "live" && live.overrideDisplays?.length
+      ? t("liveOnOverride", { displays: live.overrideDisplays.join(", ") })
+      : null;
+  const liveNote = historical || onDisplay ? null : t(live.kind === "inactive" ? "notLiveNote" : "liveUnknown");
   return (
-    <Card role="region" aria-label={t(historical ? "testAtTime" : "nowInCollection")} className="p-4 md:p-3 min-w-0">
+    <Card role="region" aria-label={heading} className="p-4 md:p-3 min-w-0">
       <Stack gap="3">
-        <Text size="sm" weight="semibold" className="md:hidden lg:block">
-          {t("nowInCollection")}
-        </Text>
+        <Stack gap="1">
+          {/* Always shown: the tablet's "Now in this Collection" toggle cannot say whether it is live. */}
+          <Text size="sm" weight="semibold">
+            {heading}
+          </Text>
+          {overrideLine && (
+            <Text size="sm" weight="semibold">
+              {overrideLine}
+            </Text>
+          )}
+          {liveNote && (
+            <Text size="sm" tone="muted">
+              {liveNote}
+            </Text>
+          )}
+        </Stack>
         {dirty ? (
           <Text size="sm" tone="muted">
             {t("previewSaveFirst")}
@@ -78,6 +129,10 @@ export function CollectionPreview({
         ) : loading ? (
           <Text size="sm" tone="muted" role="status">
             {t("evaluationLoading")}
+          </Text>
+        ) : liveWithoutEvidence ? (
+          <Text size="sm" tone="muted" role="status">
+            {t("safetyLoading")}
           </Text>
         ) : !selected ? (
           <Text size="sm" tone="muted">
@@ -113,7 +168,10 @@ export function CollectionPreview({
             <Stack gap="2" className="min-w-0 md:flex-1 md:justify-center">
               <Text size="xs" weight="medium">
                 {current
-                  ? t("showingUntil", { name: selected.name, time: formatClock(current.until, locale) })
+                  ? t(onDisplay ? "showingUntil" : "wouldShowUntil", {
+                      name: selected.name,
+                      time: formatClock(current.until, locale),
+                    })
                   : t("evaluatedPage", { name: selected.name })}
               </Text>
               {nextLine && (

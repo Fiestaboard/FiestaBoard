@@ -41,6 +41,10 @@ async function waitForSettledStyles(page: Page) {
     .toBe(0);
 }
 
+// No display runs the seeded Collection, so its preview says what it would show
+// rather than "Now in this Collection" (#2717).
+const NOT_LIVE_PREVIEW = "If it showed now";
+
 const names = ["Morning commute", "Market open", "Weather and surf", "Good morning"];
 async function seed() {
   const ids = [];
@@ -146,9 +150,7 @@ test("07c parity evidence at four widths in both themes and every mode", async (
           } else await expect(capture.getByText(/Saved Collection · cached data/)).toBeVisible();
           if (width === 768 || width === 900) {
             const modes = await capture.getByRole("radiogroup", { name: "Selection Mode" }).boundingBox();
-            const preview = await capture
-              .getByRole("region", { name: "Now in this Collection", exact: true })
-              .boundingBox();
+            const preview = await capture.getByRole("region", { name: NOT_LIVE_PREVIEW, exact: true }).boundingBox();
             expect(modes).not.toBeNull();
             expect(preview).not.toBeNull();
             expect(preview!.y).toBeGreaterThanOrEqual(modes!.y + modes!.height);
@@ -161,11 +163,12 @@ test("07c parity evidence at four widths in both themes and every mode", async (
             }
           }
           if ((width === 768 || width === 900) && mode === "time") {
-            const preview = capture.getByRole("region", { name: "Now in this Collection", exact: true });
+            const preview = capture.getByRole("region", { name: NOT_LIVE_PREVIEW, exact: true });
             const board = await preview.getByRole("img").boundingBox();
-            // "Selected: …", or "… · showing until …" once the dry run's timeline has a next page (BB-FP-22).
+            // "Selected: …", or "… · would show until …" once the dry run's timeline has a
+            // next page (BB-FP-22); "would" because no display runs it (#2717).
             const caption = await preview
-              .getByText(/^Selected:| · showing until /)
+              .getByText(/^Selected:| · would show until /)
               .first()
               .boundingBox();
             expect(board).not.toBeNull();

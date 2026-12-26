@@ -3,13 +3,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ComposePageDialog } from "@/components/compose-page-dialog";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+import { composeRenderWithReport } from "./mocks/compose-render";
 import { FIESTAPANEL_LED_MATRIX, FIESTAPANEL_SPLIT_FLAP } from "./mocks/fiestapanel-models";
 import { server } from "./mocks/server";
+
+// Compose asks the hub for its fit report; answer as the real endpoint does.
+beforeEach(() => {
+  server.use(composeRenderWithReport());
+});
 
 const API_BASE = "/api";
 
@@ -216,6 +222,24 @@ describe("ComposePageDialog", () => {
     expect(overrideSent).toBe(false);
   });
 
+  it("after Save as Page succeeds, focus returns to Save as Page instead of falling to the page (2.4.3)", async () => {
+    server.use(
+      http.post(`${API_BASE}/v1/pages`, () => HttpResponse.json({ id: "p1", name: "Saved" }, { status: 201 })),
+    );
+
+    renderDialog();
+    typeMessage("SAVE ME");
+    fireEvent.click(screen.getByRole("button", { name: /save as page/i }));
+    const nameInput = await screen.findByRole("textbox", { name: /page name/i });
+    fireEvent.change(nameInput, { target: { value: "My One-Off" } });
+    const save = screen.getByRole("button", { name: /^save$/i });
+    save.focus();
+    fireEvent.click(save);
+
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: /page name/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /save as page/i })).toHaveFocus());
+  });
+
   it("surfaces a send failure without closing the dialog", async () => {
     const onOpenChange = vi.fn();
     server.use(
@@ -300,6 +324,48 @@ describe("ComposePageDialog", () => {
     renderDialog({ deviceType: "note" });
     typeMessage("A\nB\nC\nD");
     await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeDisabled());
+  });
+
+  it("warns that a line wider than the board will be cut, and does not send it (B5)", async () => {
+    renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
+    typeMessage("A".repeat(67));
+    const warning = await screen.findByText(/line 1 is 67 characters.*29.*cut/i);
+    // Said in Compose's one polite status region (#2717 S2), not as an alert.
+    expect(warning.closest('[role="status"]')).not.toBeNull();
+    expect(warning.closest('[role="alert"]')).toBeNull();
+    expect(warning).toHaveClass("text-hue-yellow");
+    expect(screen.getByRole("button", { name: /^show now$/i })).toBeDisabled();
+  });
+
+  it("counts a colour tile as one character when checking width", async () => {
+    renderDialog({ deviceType: "note" });
+    typeMessage("{red}" + "A".repeat(14));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/will be cut/i)).not.toBeInTheDocument();
+  });
+
+  it("warns about characters the board cannot show, without blocking the send (B5)", async () => {
+    renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
+    typeMessage("PARTY 🎉");
+    await waitFor(() => expect(screen.getByText(/can.t show.*🎉.*blank/iu)).toBeInTheDocument());
+    // Show now still waits for the fresh preview and its fit report (#2717); the warning does not block it.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+  });
+
+  it("leaves a line with template syntax to the hub's fit report, not the typed width", async () => {
+    renderDialog({ deviceType: "note" });
+    // `{wrap}` is a directive, not six tiles; the line wraps onto the next row.
+    typeMessage("{wrap}ABCDEFGHIJKLMN");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/will be cut/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/can.t show/i)).not.toBeInTheDocument();
+  });
+
+  it("does not call lowercase unsupported: the board shows it in capitals", async () => {
+    renderDialog({ deviceType: "flagship" });
+    typeMessage("hello");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/can.t show/i)).not.toBeInTheDocument();
   });
 
   it("previews the message on an LED destination board as its LED matrix", () => {

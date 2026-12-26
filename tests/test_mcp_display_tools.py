@@ -430,7 +430,9 @@ def test_run_display_action_on_second_model_keeps_saved_pixel_geometry_and_unsav
         "run_display_action",
         board_id=created["id"],
         action="inspect_context",
-        output_config={"host": "192.0.2.99"},
+        # A new host takes the key only when the caller supplies it: the
+        # stored one never follows (tests/test_key_does_not_follow_a_moved_host.py).
+        output_config={"host": "192.0.2.99", "token": STORED_TOKEN},
     )
     assert result["fields"]["model"]["value"] == "divoom_pixoo64"
     assert result["fields"]["geometry"]["value"] == [10, 16]
@@ -512,7 +514,21 @@ def test_generic_display_tools_work_through_published_mcp_protocol(output):
             output_config={"host": "192.0.2.50", "token": STORED_TOKEN},
         )["board"]
         assert created["output_config"]["token"] == "***"
-        invoke("configure_display", board_id=created["id"], output_config={"host": "192.0.2.51"}, name="Wire renamed")
+        # Moving the host needs the key with it (the stored one never follows).
+        refused = rpc(
+            "tools/call",
+            {
+                "name": "configure_display",
+                "arguments": {"board_id": created["id"], "output_config": {"host": "192.0.2.51"}},
+            },
+        )
+        assert refused["isError"] is True and "key_required" in refused["content"][0]["text"]
+        invoke(
+            "configure_display",
+            board_id=created["id"],
+            output_config={"host": "192.0.2.51", "token": STORED_TOKEN},
+            name="Wire renamed",
+        )
         info = invoke("get_display_info", board_id=created["id"])
         assert info["name"] == "Wire renamed"
         assert info["output_config"]["host"] == "192.0.2.51"

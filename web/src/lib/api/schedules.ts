@@ -79,7 +79,7 @@ export interface ScheduleCreate {
   start_time: string;
   end_time?: string | null; // null for open-ended schedule
   day_pattern?: DayPattern; // defaults to "all" server-side
-  custom_days?: string[];
+  custom_days?: string[] | null;
   enabled?: boolean; // Defaults to true
   recurrence_type?: RecurrenceType;
   annual_date?: string | null;
@@ -99,7 +99,8 @@ export interface ScheduleUpdate {
   start_time?: string;
   end_time?: string | null; // null to clear end_time
   day_pattern?: DayPattern;
-  custom_days?: string[];
+  /** null clears a stale list when the entry leaves "custom" (the hub keeps an omitted one). */
+  custom_days?: string[] | null;
   enabled?: boolean;
   recurrence_type?: RecurrenceType;
   annual_date?: string | null;
@@ -226,7 +227,7 @@ export interface ActiveScheduleResponse {
 }
 
 /**
- * What POST/PUT /schedules answer with: the schedule, plus the non-fatal
+ * What POST/PUT /v1/schedules answer with: the schedule, plus the non-fatal
  * page<->board size mismatches of issue #1245. `warnings` is always present
  * and empty when there is nothing to report — reads (GET, list) do not carry
  * it, because compatibility is computed against the payload being written.
@@ -235,7 +236,7 @@ export interface ScheduleWriteResponse extends ScheduleEntry {
   warnings: string[];
 }
 
-/** DELETE /schedules/{id} answers with the id it removed. */
+/** DELETE /v1/schedules/{id} answers with the id it removed. */
 export interface ScheduleDeleteResponse {
   id: string;
 }

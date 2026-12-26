@@ -6,7 +6,7 @@ and deprecated compat endpoints.
 """
 
 from pathlib import Path
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -130,374 +130,50 @@ class TestApplyMQTTConfig:
 
 
 # ---------------------------------------------------------------------------
-# Bay Wheels Stations (lines 1865-2090)
-# ---------------------------------------------------------------------------
-
-
-def _make_station_status_response(station_ids):
-    stations = []
-    for sid in station_ids:
-        stations.append(
-            {
-                "station_id": sid,
-                "num_bikes_available": 5,
-                "num_docks_available": 10,
-                "is_renting": 1,
-                "vehicle_types_available": [
-                    {"vehicle_type_id": "electric_boost", "count": 2},
-                    {"vehicle_type_id": "classic", "count": 3},
-                ],
-            }
-        )
-    mock_resp = Mock()
-    mock_resp.raise_for_status.return_value = None
-    mock_resp.json.return_value = {"data": {"stations": stations}}
-    return mock_resp
-
-
-class TestBayWheelsStations:
-    def test_list_all_stations(self, client):
-        station_info = {
-            "s1": {"name": "Station 1", "lat": 37.77, "lon": -122.42, "address": "123 Main St", "capacity": 20},
-        }
-        status_resp = _make_station_status_response(["s1"])
-        with (
-            patch("src.utils.baywheels.BayWheelsSource._get_station_information", return_value=station_info),
-            patch("requests.get", return_value=status_resp),
-        ):
-            resp = client.get("/baywheels/stations")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["total"] == 1
-        assert data["stations"][0]["electric_bikes"] == 2
-
-    def test_list_all_stations_error(self, client):
-        with (
-            patch("src.utils.baywheels.BayWheelsSource._get_station_information", side_effect=Exception("fail")),
-            patch("requests.get", side_effect=Exception("fail")),
-        ):
-            resp = client.get("/baywheels/stations")
-        assert resp.status_code == 500
-
-    def test_nearby_stations(self, client):
-        nearby = [{"station_id": "s1", "name": "Near", "lat": 37.77, "lon": -122.42}]
-        status_resp = _make_station_status_response(["s1"])
-        with (
-            patch("src.utils.baywheels.BayWheelsSource.find_stations_near_location", return_value=nearby),
-            patch("requests.get", return_value=status_resp),
-        ):
-            resp = client.get("/baywheels/stations/nearby?lat=37.77&lng=-122.42")
-        assert resp.status_code == 200
-        assert resp.json()["count"] == 1
-
-    def test_nearby_stations_error(self, client):
-        with (
-            patch("src.utils.baywheels.BayWheelsSource.find_stations_near_location", side_effect=Exception("err")),
-            patch("requests.get", side_effect=Exception("err")),
-        ):
-            resp = client.get("/baywheels/stations/nearby?lat=37.77&lng=-122.42")
-        assert resp.status_code == 500
-
-    def test_search_by_address(self, client):
-        geocode_resp = Mock()
-        geocode_resp.raise_for_status.return_value = None
-        geocode_resp.json.return_value = [{"lat": "37.77", "lon": "-122.42", "display_name": "SF"}]
-
-        nearby = [{"station_id": "s1", "name": "Near", "lat": 37.77, "lon": -122.42}]
-        status_resp = _make_station_status_response(["s1"])
-
-        with (
-            patch("requests.get", side_effect=[geocode_resp, status_resp]),
-            patch("src.utils.baywheels.BayWheelsSource.find_stations_near_location", return_value=nearby),
-        ):
-            resp = client.get("/baywheels/stations/search?address=Market+St")
-        assert resp.status_code == 200
-        assert "geocoded_location" in resp.json()
-
-    def test_search_address_not_found(self, client):
-        geocode_resp = Mock()
-        geocode_resp.raise_for_status.return_value = None
-        geocode_resp.json.return_value = []
-        with patch("requests.get", return_value=geocode_resp):
-            resp = client.get("/baywheels/stations/search?address=Nowhere")
-        assert resp.status_code == 404
-
-    def test_search_geocode_error(self, client):
-        import requests as req
-
-        with patch("requests.get", side_effect=req.exceptions.ConnectionError("fail")):
-            resp = client.get("/baywheels/stations/search?address=Test")
-        assert resp.status_code == 503
-
-
-# ---------------------------------------------------------------------------
-# Muni Stops (lines 2167-2437)
-# ---------------------------------------------------------------------------
-
-
-class TestMuniStops:
-    @pytest.fixture(autouse=True)
-    def clear_muni_stops_cache(self, monkeypatch):
-        """Ensure module-level cache used by list_all_muni_stops is reset per test."""
-        import src.api_server as _api_server
-
-        monkeypatch.setattr(_api_server, "_muni_stops_cache", None)
-        monkeypatch.setattr(_api_server, "_muni_stops_cache_time", 0.0)
-        yield
-        monkeypatch.setattr(_api_server, "_muni_stops_cache", None)
-        monkeypatch.setattr(_api_server, "_muni_stops_cache_time", 0.0)
-
-    def test_list_muni_stops(self, client):
-        api_response = Mock()
-        api_response.raise_for_status.return_value = None
-        api_response.text = '{"Contents":{"dataObjects":{"ScheduledStopPoint":[{"id":"SF_1234","Name":"Market & 3rd","Location":{"Latitude":"37.79","Longitude":"-122.40"}}]}}}'
-        with (
-            patch(
-                "src.config_manager.ConfigManager.get_plugin_config",
-                lambda self, pid, **kw: {"api_key": "test_key_123"} if pid == "muni" else None,
-            ),
-            patch("requests.get", return_value=api_response),
-        ):
-            resp = client.get("/muni/stops")
-        assert resp.status_code == 200
-        assert resp.json()["total"] == 1
-
-    def test_list_muni_stops_no_api_key(self, client):
-        with patch(
-            "src.config_manager.ConfigManager.get_plugin_config",
-            lambda self, pid, **kw: None,
-        ):
-            resp = client.get("/muni/stops")
-        # May be 400 or 500 depending on how the exception propagates
-        assert resp.status_code in (400, 500)
-
-    def test_list_muni_stops_cached(self, client):
-        """Second call uses cache."""
-        api_response = Mock()
-        api_response.raise_for_status.return_value = None
-        api_response.text = '{"Contents":{"dataObjects":{"ScheduledStopPoint":[{"id":"SF_5678","Name":"Powell","Location":{"Latitude":"37.78","Longitude":"-122.41"}}]}}}'
-        with (
-            patch(
-                "src.config_manager.ConfigManager.get_plugin_config",
-                lambda self, pid, **kw: {"api_key": "test_key_123"} if pid == "muni" else None,
-            ),
-            patch("requests.get", return_value=api_response) as mock_get,
-        ):
-            resp1 = client.get("/muni/stops")
-            resp2 = client.get("/muni/stops")
-        assert resp1.status_code == 200
-        assert resp2.status_code == 200
-        # Second call should hit cache, so requests.get called only once
-        assert mock_get.call_count == 1
-
-    def test_nearby_muni_stops(self, client):
-        stops_data = {
-            "stops": [
-                {"stop_code": "1234", "stop_id": "SF_1234", "name": "Stop A", "lat": 37.79, "lon": -122.40},
-                {"stop_code": "5678", "stop_id": "SF_5678", "name": "Stop B", "lat": 37.80, "lon": -122.41},
-            ],
-            "total": 2,
-        }
-        mock_cache = Mock()
-        mock_cache.is_ready.return_value = False
-        with (
-            patch("src.api_server.list_all_muni_stops", new_callable=AsyncMock, return_value=stops_data),
-            patch("src.utils.transit_cache.get_transit_cache", return_value=mock_cache),
-        ):
-            resp = client.get("/muni/stops/nearby?lat=37.79&lng=-122.40")
-        assert resp.status_code == 200
-        assert "stops" in resp.json()
-
-    def test_nearby_muni_stops_with_routes(self, client):
-        stops_data = {
-            "stops": [
-                {"stop_code": "1234", "stop_id": "SF_1234", "name": "Stop A", "lat": 37.79, "lon": -122.40},
-            ],
-            "total": 1,
-        }
-        mock_cache = Mock()
-        mock_cache.is_ready.return_value = True
-        mock_cache.get_all_stops_for_agency.return_value = {
-            "1234": [{"MonitoredVehicleJourney": {"PublishedLineName": "N"}}]
-        }
-        with (
-            patch("src.api_server.list_all_muni_stops", new_callable=AsyncMock, return_value=stops_data),
-            patch("src.utils.transit_cache.get_transit_cache", return_value=mock_cache),
-        ):
-            resp = client.get("/muni/stops/nearby?lat=37.79&lng=-122.40&radius=5")
-        assert resp.status_code == 200
-        stops = resp.json()["stops"]
-        assert len(stops) >= 1
-
-    def test_search_muni_by_address(self, client):
-        geocode_resp = Mock()
-        geocode_resp.raise_for_status.return_value = None
-        geocode_resp.json.return_value = [{"lat": "37.79", "lon": "-122.40", "display_name": "SF"}]
-
-        nearby_data = {
-            "stops": [{"stop_code": "1", "name": "A", "lat": 37.79, "lon": -122.40, "distance_km": 0.1}],
-            "count": 1,
-        }
-        with (
-            patch("requests.get", return_value=geocode_resp),
-            patch("src.api_server.find_nearby_muni_stops", new_callable=AsyncMock, return_value=nearby_data),
-        ):
-            resp = client.get("/muni/stops/search?address=Market+St")
-        assert resp.status_code == 200
-        assert "geocoded_location" in resp.json()
-
-    def test_search_muni_address_not_found(self, client):
-        geocode_resp = Mock()
-        geocode_resp.raise_for_status.return_value = None
-        geocode_resp.json.return_value = []
-        with patch("requests.get", return_value=geocode_resp):
-            resp = client.get("/muni/stops/search?address=Nowhere")
-        assert resp.status_code == 404
-
-    def test_search_muni_geocode_error(self, client):
-        import requests as req
-
-        with patch("requests.get", side_effect=req.exceptions.ConnectionError("fail")):
-            resp = client.get("/muni/stops/search?address=Test")
-        assert resp.status_code == 503
-
-
-# ---------------------------------------------------------------------------
-# Traffic Geocode & Validate (lines 2556-2680)
-# ---------------------------------------------------------------------------
-
-
-class TestTrafficEndpoints:
-    def test_geocode_success(self, client):
-        mock_resp = Mock()
-        mock_resp.raise_for_status.return_value = None
-        mock_resp.json.return_value = [{"lat": "40.7128", "lon": "-74.0060", "display_name": "NYC"}]
-        with patch("requests.get", return_value=mock_resp):
-            resp = client.post("/traffic/routes/geocode", json={"address": "Times Square"})
-        assert resp.status_code == 200
-        assert resp.json()["lat"] == 40.7128
-
-    def test_geocode_no_address(self, client):
-        resp = client.post("/traffic/routes/geocode", json={})
-        assert resp.status_code == 400
-
-    def test_geocode_not_found(self, client):
-        mock_resp = Mock()
-        mock_resp.raise_for_status.return_value = None
-        mock_resp.json.return_value = []
-        with patch("requests.get", return_value=mock_resp):
-            resp = client.post("/traffic/routes/geocode", json={"address": "XYZ"})
-        assert resp.status_code == 404
-
-    def test_geocode_exception(self, client):
-        with patch("requests.get", side_effect=Exception("network")):
-            resp = client.post("/traffic/routes/geocode", json={"address": "Test"})
-        assert resp.status_code == 500
-
-    def test_validate_route_success(self, client):
-        mock_ts = Mock()
-        mock_ts.fetch_traffic_data.return_value = {"static_duration": 600, "static_duration_minutes": 10}
-        with (
-            patch(
-                "src.config_manager.ConfigManager.get_plugin_config",
-                lambda self, pid, **kw: {"api_key": "test_key"} if pid == "traffic" else None,
-            ),
-            patch("src.utils.traffic.TrafficSource", return_value=mock_ts),
-        ):
-            resp = client.post(
-                "/traffic/routes/validate",
-                json={
-                    "origin": "40.7128,-74.0060",
-                    "destination": "40.7580,-73.9855",
-                    "destination_name": "MIDTOWN",
-                },
-            )
-        assert resp.status_code == 200
-        assert resp.json()["valid"] is True
-
-    def test_validate_route_missing_fields(self, client):
-        resp = client.post("/traffic/routes/validate", json={"origin": "x"})
-        assert resp.status_code == 400
-
-    def test_validate_route_no_api_key(self, client):
-        with patch(
-            "src.config_manager.ConfigManager.get_plugin_config",
-            lambda self, pid, **kw: None,
-        ):
-            resp = client.post("/traffic/routes/validate", json={"origin": "a", "destination": "b"})
-            assert resp.status_code in (200, 400)
-
-    def test_validate_route_empty_data(self, client):
-        mock_ts = Mock()
-        mock_ts.fetch_traffic_data.return_value = None
-        with (
-            patch(
-                "src.config_manager.ConfigManager.get_plugin_config",
-                lambda self, pid, **kw: {"api_key": "test_key"} if pid == "traffic" else None,
-            ),
-            patch("src.utils.traffic.TrafficSource", return_value=mock_ts),
-        ):
-            resp = client.post("/traffic/routes/validate", json={"origin": "a", "destination": "b"})
-        # The upstream Routes API produced no verdict; that is a 502, not a
-        # 200 saying the route is invalid (Phase 2 Task 10a, #1887).
-        assert resp.status_code == 502
-        assert "Routes API" in resp.json()["detail"]
-
-    def test_validate_route_exception(self, client):
-        with (
-            patch(
-                "src.config_manager.ConfigManager.get_plugin_config",
-                lambda self, pid, **kw: {"api_key": "test_key"} if pid == "traffic" else None,
-            ),
-            patch("src.utils.traffic.TrafficSource", side_effect=Exception("boom")),
-        ):
-            resp = client.post("/traffic/routes/validate", json={"origin": "a", "destination": "b"})
-        # An unanticipated error is a 500, not a 200 "valid: false" (#1887).
-        assert resp.status_code == 500
-
-
-# ---------------------------------------------------------------------------
 # Plugin Data (lines 4653-4696)
 # ---------------------------------------------------------------------------
 
 
 class TestPluginData:
+    """GET /v1/plugins/{id}/data — the successor of the retired GET /plugins/{id}/data (#1941)."""
+
+    @staticmethod
+    def _registry(result):
+        registry = Mock()
+        registry.get_plugin.return_value = Mock()
+        registry.fetch_plugin_data.return_value = result
+        return registry
+
     def test_get_plugin_data_success(self, client):
-        # ``formatted_lines`` mirrors the field on PluginResult after the
-        # ``/plugins/{id}/data`` endpoint was fixed to stop referencing the
-        # non-existent ``formatted`` attribute (issue surfaced as a 500).
         mock_result = Mock(
             available=True,
             data={"key": "val"},
             formatted_lines=["line1", "line2"],
             error=None,
         )
-        mock_registry = Mock()
-        mock_registry.get_plugin.return_value = Mock()
-        mock_registry.is_enabled.return_value = True
-        mock_registry.fetch_plugin_data.return_value = mock_result
         with (
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
-            patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
+            patch("src.plugins.routes.get_plugin_registry", return_value=self._registry(mock_result)),
         ):
-            resp = client.get("/plugins/test_plugin/data")
+            resp = client.get("/v1/plugins/test_plugin/data")
         assert resp.status_code == 200
         body = resp.json()
         assert body["available"] is True
-        assert body["formatted_lines"] == ["line1", "line2"]
+        assert body["data"] == {"key": "val"}
+        assert body["lines"] == ["line1", "line2"]
+        assert body["text"] == "line1\nline2"
 
-    def test_get_plugin_data_not_available(self, client):
-        mock_result = Mock(available=False, error="auth failed")
-        mock_registry = Mock()
-        mock_registry.get_plugin.return_value = Mock()
-        mock_registry.is_enabled.return_value = True
-        mock_registry.fetch_plugin_data.return_value = mock_result
+    def test_get_plugin_data_not_available_is_reported_not_refused(self, client):
+        mock_result = Mock(available=False, data=None, formatted_lines=[], error="auth failed")
         with (
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
-            patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
+            patch("src.plugins.routes.get_plugin_registry", return_value=self._registry(mock_result)),
         ):
-            resp = client.get("/plugins/test_plugin/data")
-        assert resp.status_code == 503
+            resp = client.get("/v1/plugins/test_plugin/data")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["available"] is False
+        assert body["error"] == "auth failed"
 
     def test_get_plugin_data_not_found(self, client):
         mock_registry = Mock()
@@ -506,23 +182,12 @@ class TestPluginData:
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
         ):
-            resp = client.get("/plugins/nonexistent/data")
+            resp = client.get("/v1/plugins/nonexistent/data")
         assert resp.status_code == 404
-
-    def test_get_plugin_data_disabled(self, client):
-        mock_registry = Mock()
-        mock_registry.get_plugin.return_value = Mock()
-        mock_registry.is_enabled.return_value = False
-        with (
-            patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
-            patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
-        ):
-            resp = client.get("/plugins/test_plugin/data")
-        assert resp.status_code == 400
 
     def test_get_plugin_data_system_unavailable(self, client):
         with patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", False):
-            resp = client.get("/plugins/test_plugin/data")
+            resp = client.get("/v1/plugins/test_plugin/data")
         assert resp.status_code == 503
 
 
@@ -758,45 +423,36 @@ class TestPluginManagement:
         assert "repository not found" in resp.json()["detail"]
 
     def test_uninstall_deletes_base_plugin_config(self, client):
-        """Regression for #937: uninstalling a base plugin must purge its persisted
-        config so the v2→v3 auto-migration does not treat it as orphaned on the
-        next boot and silently re-install it."""
-        mock_registry = Mock()
-        mock_registry.list_plugins.return_value = [
-            {"id": "muni", "base_plugin_id": "muni", "instance_label": None},
-        ]
-        mock_registry.uninstall_external_plugin.return_value = []
-        mock_cm = Mock()
-        with (
-            patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
-            patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
-            patch("src.plugins.routes.get_config_manager", return_value=mock_cm),
-        ):
-            resp = client.delete("/plugins/muni/uninstall")
-        assert resp.status_code == 200
-        mock_cm.delete_plugin_config.assert_any_call("muni")
+        """A real uninstall purges base config durably, preventing re-migration."""
+        import json
+
+        from tests.test_plugin_uninstall_cleanup_ownership import installed_plugin, join_cleanup_threads
+
+        with installed_plugin() as (manager, registry, code, path), join_cleanup_threads():
+            with patch("src.plugins.routes.get_plugin_registry", return_value=registry):
+                resp = client.delete("/plugins/qa_uninstall/uninstall")
+            assert resp.status_code == 200
+            assert manager.get_plugin_config("qa_uninstall") is None
+            saved = json.loads(path.read_text())
+            assert "qa_uninstall" not in saved["plugins"]
+            assert "qa_uninstall" in saved["removed_plugins"]
+            assert not code.exists()
 
     def test_uninstall_deletes_base_and_instance_configs(self, client):
-        """When the uninstalled plugin has named instances, the endpoint must
-        delete each instance's persisted config AND the base plugin's persisted
-        config (the missing base-id delete is the root cause of #937)."""
-        mock_registry = Mock()
-        mock_registry.list_plugins.return_value = [
-            {"id": "weather:sf", "base_plugin_id": "weather", "instance_label": "sf"},
-            {"id": "weather:nyc", "base_plugin_id": "weather", "instance_label": "nyc"},
-            {"id": "weather", "base_plugin_id": "weather", "instance_label": None},
-        ]
-        mock_registry.uninstall_external_plugin.return_value = []
-        mock_cm = Mock()
-        with (
-            patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
-            patch("src.plugins.routes.get_plugin_registry", return_value=mock_registry),
-            patch("src.plugins.routes.get_config_manager", return_value=mock_cm),
-        ):
-            resp = client.delete("/plugins/weather/uninstall")
-        assert resp.status_code == 200
-        called_keys = {call.args[0] for call in mock_cm.delete_plugin_config.call_args_list}
-        assert called_keys == {"weather:sf", "weather:nyc", "weather"}
+        """Uninstall purges base/instances together and preserves unrelated config."""
+        import json
+
+        from tests.test_plugin_uninstall_cleanup_ownership import installed_plugin, join_cleanup_threads
+
+        with installed_plugin() as (manager, registry, _, path), join_cleanup_threads():
+            manager.set_plugin_config("unrelated", {"enabled": False, "label": "KEEP"})
+            with patch("src.plugins.routes.get_plugin_registry", return_value=registry):
+                resp = client.delete("/plugins/qa_uninstall/uninstall")
+            assert resp.status_code == 200
+            expected = {"unrelated": {"enabled": False, "label": "KEEP"}}
+            assert manager.get_all_plugin_configs() == expected
+            assert json.loads(path.read_text())["plugins"] == expected
+            assert registry.plugins == {}
 
     def test_uninstall_failure_preserves_config(self, client):
         """If the registry refuses the uninstall, the persisted config must NOT
@@ -986,7 +642,7 @@ class TestCollectionErrors:
             patch("src.collections.routes.get_collection_service", return_value=mock_cs),
             patch("src.collections.routes.get_page_service", return_value=mock_ps),
         ):
-            resp = client.post("/collections", json={"name": "Test", "page_ids": ["p1"]})
+            resp = client.post("/v1/collections", json={"name": "Test", "page_ids": ["p1"]})
         assert resp.status_code == 400
         assert "Duplicate" in resp.json()["detail"]
 
@@ -999,7 +655,7 @@ class TestCollectionErrors:
             patch("src.collections.routes.get_collection_service", return_value=mock_cs),
             patch("src.collections.routes.get_page_service", return_value=mock_ps),
         ):
-            resp = client.put("/collections/c1", json={"name": "Updated", "page_ids": ["p1"]})
+            resp = client.put("/v1/collections/c1", json={"name": "Updated", "page_ids": ["p1"]})
         assert resp.status_code == 400
 
 

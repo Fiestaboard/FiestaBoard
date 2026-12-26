@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api_server import app
+from tests.plugin_lifecycle_helpers import support_lifecycle_persistence
 
 
 def _make_addr_info(ip: str, port: int = 80):
@@ -111,24 +112,24 @@ class TestPathTraversal:
     @pytest.mark.parametrize("plugin_id", TRAVERSAL_PLUGIN_IDS)
     def test_get_plugin_unknown_ids_return_404_or_422(self, client, mock_plugin_registry_secure, plugin_id):
         """Requesting an unknown plugin_id (including suspicious ones) returns 404, not a server error."""
-        response = client.get(f"/plugins/{plugin_id}")
+        response = client.get(f"/v1/plugins/{plugin_id}")
         assert response.status_code in (400, 404, 422, 503), (
             f"Expected 4xx for plugin_id={plugin_id!r}, got {response.status_code}"
         )
 
     @pytest.mark.parametrize("plugin_id", TRAVERSAL_PLUGIN_IDS)
     def test_enable_plugin_unknown_ids_return_404_or_422(self, client, mock_plugin_registry_secure, plugin_id):
-        """POST /plugins/{id}/enable with unknown plugin_id returns 404, not a server error."""
-        response = client.post(f"/plugins/{plugin_id}/enable")
+        """PATCH /v1/plugins/{id} enabling an unknown plugin_id returns 404, not a server error."""
+        response = client.patch(f"/v1/plugins/{plugin_id}", json={"enabled": True})
         assert response.status_code in (400, 404, 422, 503), (
             f"Expected 4xx for plugin_id={plugin_id!r}, got {response.status_code}"
         )
 
     @pytest.mark.parametrize("plugin_id", TRAVERSAL_PLUGIN_IDS)
     def test_put_plugin_config_unknown_ids_return_404_or_422(self, client, mock_plugin_registry_secure, plugin_id):
-        """PUT /plugins/{id}/config with unknown plugin_id returns 404, not a server error."""
-        response = client.put(
-            f"/plugins/{plugin_id}/config",
+        """PATCH /v1/plugins/{id} configuring an unknown plugin_id returns 404, not a server error."""
+        response = client.patch(
+            f"/v1/plugins/{plugin_id}",
             json={"config": {"setting": "value"}},
         )
         assert response.status_code in (400, 404, 422, 503), (
@@ -145,10 +146,46 @@ class TestPathTraversal:
 
     def test_response_body_does_not_contain_stack_trace(self, client, mock_plugin_registry_secure):
         """Error responses must not leak Python stack traces."""
-        response = client.get("/plugins/nonexistent_plugin_xyz")
+        response = client.get("/v1/plugins/nonexistent_plugin_xyz")
         body = response.text
         assert "Traceback" not in body
         assert 'File "' not in body
+
+
+def _registry_that_can_describe(plugin_id: str, *, enabled: bool) -> Mock:
+    """A registry Mock whose plugin ``GET``/``PATCH /v1/plugins/{id}`` can render.
+
+    The PATCH successor answers with the full plugin detail read back after
+    the write, so the registry has to carry a manifest with real values.
+    """
+    reg = Mock()
+    manifest = Mock()
+    manifest.name = "Date Time"
+    manifest.version = "1.0.0"
+    manifest.description = "A plugin"
+    manifest.author = "Test"
+    manifest.icon = "clock"
+    manifest.category = "utility"
+    manifest.plugin_type = "data"
+    manifest.settings_schema = {}
+    manifest.raw = {"variables": {}}
+    manifest.max_lengths = {}
+    manifest.env_vars = []
+    manifest.documentation = ""
+    manifest.demo = None
+    reg.get_manifest.return_value = manifest
+    reg.get_plugin.return_value = Mock()
+    reg.is_enabled.return_value = enabled
+    reg.parse_instance_key.return_value = (plugin_id, None)
+    reg.list_instances.return_value = []
+    return reg
+
+
+def _config_manager_without_config() -> Mock:
+    cm = Mock()
+    cm.get_plugin_config.return_value = {}
+    cm.get_plugin_env_overrides.return_value = {}
+    return cm
 
 
 # ===========================================================================
@@ -160,14 +197,14 @@ class TestSensitiveDataMasking:
     """Tests that sensitive config fields are masked in API responses."""
 
     def test_get_plugin_masks_api_key(self, client, mock_plugin_with_sensitive_config):
-        """GET /plugins/{id} must not return the raw api_key value."""
+        """GET /v1/plugins/{id} must not return the raw api_key value."""
         _reg, _cm = mock_plugin_with_sensitive_config
-        response = client.get("/plugins/test_plugin")
+        response = client.get("/v1/plugins/test_plugin")
         assert response.status_code == 200
         data = response.json()
         config = data.get("config", {})
         assert config.get("api_key") != "super-secret-key-abc123", (
-            "Raw api_key must not appear in GET /plugins/{id} response"
+            "Raw api_key must not appear in GET /v1/plugins/{id} response"
         )
         assert config.get("api_key") == "***", "api_key should be masked as '***'"
         assert config.get("location") == "New York", "Non-sensitive fields should pass through unmasked"
@@ -175,7 +212,7 @@ class TestSensitiveDataMasking:
     def test_mask_sensitive_called_on_plugin_get(self, client, mock_plugin_with_sensitive_config):
         """Verify that _mask_sensitive() is called when returning plugin config."""
         _reg, cm = mock_plugin_with_sensitive_config
-        client.get("/plugins/test_plugin")
+        client.get("/v1/plugins/test_plugin")
         cm._mask_sensitive.assert_called()
 
 
@@ -188,23 +225,29 @@ class TestInputValidation:
     """Tests for input validation and malformed request handling."""
 
     def test_put_plugin_config_malformed_json_returns_422(self, client):
-        """PUT /plugins/{id}/config with malformed JSON returns 422."""
+        """PATCH /v1/plugins/{id} with malformed JSON returns 422."""
         with patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True):
-            response = client.put(
-                "/plugins/some_plugin/config",
+            response = client.patch(
+                "/v1/plugins/some_plugin",
                 content=b"not valid json {{{",
                 headers={"Content-Type": "application/json"},
             )
             assert response.status_code == 422
 
-    def test_put_plugin_config_missing_config_field_returns_422(self, client):
-        """PUT /plugins/{id}/config without 'config' key returns 422."""
+    def test_patch_plugin_without_config_or_enabled_returns_400(self, client):
+        """PATCH /v1/plugins/{id} naming neither field is refused, never applied.
+
+        The retired PUT /plugins/{id}/config required ``config`` and answered 422;
+        the PATCH successor takes either field, ignores unknown keys, and refuses
+        a body carrying neither with 400.
+        """
         with patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True):
-            response = client.put(
-                "/plugins/some_plugin/config",
+            response = client.patch(
+                "/v1/plugins/some_plugin",
                 json={"wrong_key": {"setting": "value"}},
             )
-            assert response.status_code == 422
+            assert response.status_code == 400
+            assert response.json()["detail"] == "Send at least one of enabled or config."
 
     def test_logs_endpoint_rejects_invalid_level(self, client):
         """GET /logs with an invalid level value returns 400."""
@@ -288,59 +331,67 @@ class TestPluginEnableDisableAPI:
     """Tests for plugin enable/disable state transitions through the API."""
 
     def test_enable_unknown_plugin_returns_404(self, client, mock_plugin_registry_secure):
-        """POST /plugins/{id}/enable for unknown plugin returns 404."""
-        response = client.post("/plugins/totally_unknown_plugin/enable")
+        """PATCH /v1/plugins/{id} enabling an unknown plugin returns 404."""
+        response = client.patch("/v1/plugins/totally_unknown_plugin", json={"enabled": True})
         assert response.status_code == 404
 
     def test_disable_unknown_plugin_returns_404(self, client, mock_plugin_registry_secure):
-        """POST /plugins/{id}/disable for unknown plugin returns 404."""
-        response = client.post("/plugins/totally_unknown_plugin/disable")
+        """PATCH /v1/plugins/{id} disabling an unknown plugin returns 404."""
+        response = client.patch("/v1/plugins/totally_unknown_plugin", json={"enabled": False})
         assert response.status_code == 404
 
     def test_enable_plugin_success_returns_correct_shape(self, client):
-        """POST /plugins/{id}/enable for known plugin returns success shape."""
+        """PATCH /v1/plugins/{id} enabling a known plugin enables it and answers its detail."""
+        reg = _registry_that_can_describe("date_time", enabled=True)
+        reg.enable_plugin.return_value = True
+        support_lifecycle_persistence(reg)
+        cm = _config_manager_without_config()
         with (
-            patch("src.plugins.routes.get_plugin_registry") as mock_reg_get,
-            patch("src.plugins.routes.get_config_manager") as mock_cm_get,
+            patch("src.plugins.routes.get_plugin_registry", return_value=reg),
+            patch("src.plugins.routes.get_config_manager", return_value=cm),
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.reset_display_service"),
             patch("src.plugins.routes.reset_template_engine"),
         ):
-            reg = Mock()
-            reg.get_plugin.return_value = Mock()
-            reg.enable_plugin.return_value = True
-            mock_reg_get.return_value = reg
-            mock_cm_get.return_value = Mock()
-
-            response = client.post("/plugins/date_time/enable")
+            response = client.patch("/v1/plugins/date_time", json={"enabled": True})
             assert response.status_code == 200
             data = response.json()
-            assert data["plugin_id"] == "date_time"
+            assert data["id"] == "date_time"
             assert data["enabled"] is True
+            # The live change is fenced by a durable write (#2725): the
+            # registry receives a before_change callback that persists it.
+            reg.enable_plugin.assert_called_once()
+            assert reg.enable_plugin.call_args.args == ("date_time",)
+            assert callable(reg.enable_plugin.call_args.kwargs["before_change"])
+            cm.enable_plugin.assert_called_once_with("date_time")
 
     def test_disable_plugin_success_returns_correct_shape(self, client):
-        """POST /plugins/{id}/disable for known plugin returns success shape."""
+        """PATCH /v1/plugins/{id} disabling a known plugin disables it and answers its detail."""
+        reg = _registry_that_can_describe("date_time", enabled=False)
+        reg.disable_plugin.return_value = True
+        support_lifecycle_persistence(reg)
+        cm = _config_manager_without_config()
         with (
-            patch("src.plugins.routes.get_plugin_registry") as mock_reg_get,
-            patch("src.plugins.routes.get_config_manager") as mock_cm_get,
+            patch("src.plugins.routes.get_plugin_registry", return_value=reg),
+            patch("src.plugins.routes.get_config_manager", return_value=cm),
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.reset_display_service"),
             patch("src.plugins.routes.reset_template_engine"),
         ):
-            reg = Mock()
-            reg.get_plugin.return_value = Mock()
-            reg.disable_plugin.return_value = True
-            mock_reg_get.return_value = reg
-            mock_cm_get.return_value = Mock()
-
-            response = client.post("/plugins/date_time/disable")
+            response = client.patch("/v1/plugins/date_time", json={"enabled": False})
             assert response.status_code == 200
             data = response.json()
-            assert data["plugin_id"] == "date_time"
+            assert data["id"] == "date_time"
             assert data["enabled"] is False
+            # The live change is fenced by a durable write (#2725): the
+            # registry receives a before_change callback that persists it.
+            reg.disable_plugin.assert_called_once()
+            assert reg.disable_plugin.call_args.args == ("date_time",)
+            assert callable(reg.disable_plugin.call_args.kwargs["before_change"])
+            cm.disable_plugin.assert_called_once_with("date_time")
 
     def test_enable_plugin_registry_failure_returns_400(self, client):
-        """POST /plugins/{id}/enable when registry returns False gives 400."""
+        """PATCH /v1/plugins/{id} enabling when the registry returns False gives 400."""
         with (
             patch("src.plugins.routes.get_plugin_registry") as mock_reg_get,
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
@@ -350,7 +401,7 @@ class TestPluginEnableDisableAPI:
             reg.enable_plugin.return_value = False
             mock_reg_get.return_value = reg
 
-            response = client.post("/plugins/date_time/enable")
+            response = client.patch("/v1/plugins/date_time", json={"enabled": True})
             assert response.status_code == 400
 
 
@@ -421,18 +472,18 @@ class TestRefreshSecondsBypass:
     """Tests that the API rejects refresh_seconds values below the manifest minimum."""
 
     def test_put_config_with_below_minimum_refresh_returns_400(self, client):
-        """PUT /plugins/{id}/config with refresh_seconds below minimum returns 400."""
+        """PATCH /v1/plugins/{id} with refresh_seconds below minimum returns 400."""
         with (
             patch("src.plugins.routes.get_plugin_registry") as mock_reg_get,
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
         ):
             reg = Mock()
             reg.get_plugin.return_value = Mock()
-            reg.set_plugin_config.return_value = ["Refresh interval must be at least 30 seconds"]
+            reg.validate_plugin_config.return_value = ["Refresh interval must be at least 30 seconds"]
             mock_reg_get.return_value = reg
 
-            response = client.put(
-                "/plugins/some_plugin/config",
+            response = client.patch(
+                "/v1/plugins/some_plugin",
                 json={"config": {"refresh_seconds": 1}},
             )
             assert response.status_code == 400
@@ -440,7 +491,7 @@ class TestRefreshSecondsBypass:
             assert "errors" in data.get("detail", {})
 
     def test_put_config_with_valid_refresh_succeeds(self, client):
-        """PUT /plugins/{id}/config with valid refresh_seconds returns 200."""
+        """PATCH /v1/plugins/{id} with valid refresh_seconds returns 200."""
         with (
             patch("src.plugins.routes.get_plugin_registry") as mock_reg_get,
             patch("src.plugins.routes.get_config_manager") as mock_cm_get,
@@ -448,21 +499,24 @@ class TestRefreshSecondsBypass:
             patch("src.plugins.routes.reset_display_service"),
             patch("src.plugins.routes.reset_template_engine"),
         ):
-            reg = Mock()
-            reg.get_plugin.return_value = Mock()
+            reg = _registry_that_can_describe("some_plugin", enabled=True)
+            reg.validate_plugin_config.return_value = []
             reg.set_plugin_config.return_value = []
+            reg.apply_stored_config.return_value = []
             mock_reg_get.return_value = reg
 
             cm = Mock()
             cm.get_plugin_config.return_value = {"refresh_seconds": 60}
+            cm.get_plugin_env_overrides.return_value = {}
             cm._mask_sensitive.return_value = {"refresh_seconds": 60}
             mock_cm_get.return_value = cm
 
-            response = client.put(
-                "/plugins/some_plugin/config",
+            response = client.patch(
+                "/v1/plugins/some_plugin",
                 json={"config": {"refresh_seconds": 60}},
             )
             assert response.status_code == 200
+            assert response.json()["config"] == {"refresh_seconds": 60}
 
 
 # ===========================================================================

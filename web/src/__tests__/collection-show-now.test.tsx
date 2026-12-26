@@ -51,7 +51,7 @@ beforeEach(() => {
       HttpResponse.json({ pages: [{ id: "p1", name: "Morning", device_type: "flagship" }] }),
     ),
     http.get("/api/v1/collections", () => HttpResponse.json({ collections: [collection] })),
-    http.get("/api/schedules", () => HttpResponse.json({ schedules: [] })),
+    http.get("/api/v1/schedules", () => HttpResponse.json({ schedules: [] })),
   );
 });
 describe("Collection Show now safety", () => {

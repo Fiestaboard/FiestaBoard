@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from src.api_server import app
 from src.outputs import OutputRuntime
+from tests.plugin_lifecycle_helpers import support_lifecycle_persistence
 
 
 @pytest.fixture
@@ -349,7 +350,10 @@ def mock_plugin_registry():
         reg.list_instances.return_value = []
         reg.enable_plugin.return_value = True
         reg.disable_plugin.return_value = True
+        reg.validate_plugin_config.return_value = []
+        support_lifecycle_persistence(reg)
         reg.set_plugin_config.return_value = []
+        reg.apply_stored_config.return_value = []
         from src.plugins.base import PluginResult
 
         reg.fetch_plugin_data.return_value = PluginResult(
@@ -475,7 +479,7 @@ class TestRootAndHealth:
 
     def test_status_success(self, client, mock_service, mock_settings_service):
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
         assert response.status_code == 200
         data = response.json()
         assert "running" in data
@@ -483,7 +487,7 @@ class TestRootAndHealth:
 
     def test_status_no_service(self, client):
         with patch("src.api_server.get_service", return_value=None):
-            response = client.get("/status")
+            response = client.get("/v1/status")
         assert response.status_code == 503
 
 
@@ -554,7 +558,7 @@ class TestConfigEndpoints:
 
     def test_update_general_config_failure(self, client, mock_config_manager):
         mock_config_manager.set_general.return_value = False
-        response = client.put("/config/general", json={"timezone": "Invalid/TZ"})
+        response = client.put("/config/general", json={"timezone": "Europe/Paris"})
         assert response.status_code == 500
 
 
@@ -851,7 +855,7 @@ class TestPluginEndpoints:
         assert response.status_code == 503
 
     def test_get_plugin(self, client, mock_plugin_registry, mock_config_manager):
-        response = client.get("/plugins/weather")
+        response = client.get("/v1/plugins/weather")
         assert response.status_code == 200
         data = response.json()
         assert data["id"] == "weather"
@@ -859,7 +863,7 @@ class TestPluginEndpoints:
 
     def test_get_plugin_not_found(self, client, mock_plugin_registry, mock_config_manager):
         mock_plugin_registry.get_manifest.return_value = None
-        response = client.get("/plugins/nonexistent")
+        response = client.get("/v1/plugins/nonexistent")
         assert response.status_code == 404
 
     def test_get_plugin_manifest(self, client, mock_plugin_registry):
@@ -873,67 +877,75 @@ class TestPluginEndpoints:
 
     def test_update_plugin_config(self, client, mock_plugin_registry, mock_config_manager):
         with patch("src.plugins.routes.reset_display_service"), patch("src.plugins.routes.reset_template_engine"):
-            response = client.put("/plugins/weather/config", json={"config": {"api_key": "test_key_abc123"}})
+            response = client.patch("/v1/plugins/weather", json={"config": {"api_key": "test_key_abc123"}})
         assert response.status_code == 200
         data = response.json()
-        assert data["plugin_id"] == "weather"
+        assert data["id"] == "weather"
+        # Lifecycle contract (#2725): the save is committed under the registry
+        # lock, then the stored config is applied live.
+        mock_plugin_registry.commit_plugin_config.assert_called_once()
+        mock_plugin_registry.apply_stored_config.assert_called_once()
 
     def test_update_plugin_config_not_found(self, client, mock_plugin_registry, mock_config_manager):
         mock_plugin_registry.get_plugin.return_value = None
-        response = client.put("/plugins/nonexistent/config", json={"config": {}})
+        response = client.patch("/v1/plugins/nonexistent", json={"config": {}})
         assert response.status_code == 404
 
     def test_update_plugin_config_validation_error(self, client, mock_plugin_registry, mock_config_manager):
-        mock_plugin_registry.set_plugin_config.return_value = ["api_key is required"]
-        response = client.put("/plugins/weather/config", json={"config": {}})
+        mock_plugin_registry.validate_plugin_config.return_value = ["api_key is required"]
+        response = client.patch("/v1/plugins/weather", json={"config": {}})
         assert response.status_code == 400
 
     def test_update_plugin_config_system_unavailable(self, client):
         with patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", False):
-            response = client.put("/plugins/weather/config", json={"config": {}})
+            response = client.patch("/v1/plugins/weather", json={"config": {}})
         assert response.status_code == 503
 
     def test_enable_plugin(self, client, mock_plugin_registry, mock_config_manager):
         with patch("src.plugins.routes.reset_display_service"), patch("src.plugins.routes.reset_template_engine"):
-            response = client.post("/plugins/weather/enable")
+            response = client.patch("/v1/plugins/weather", json={"enabled": True})
         assert response.status_code == 200
-        assert response.json()["enabled"] is True
+        assert response.json()["id"] == "weather"
+        mock_plugin_registry.enable_plugin.assert_called_once()
 
     def test_enable_plugin_not_found(self, client, mock_plugin_registry):
         mock_plugin_registry.get_plugin.return_value = None
-        response = client.post("/plugins/nonexistent/enable")
+        response = client.patch("/v1/plugins/nonexistent", json={"enabled": True})
         assert response.status_code == 404
 
     def test_enable_plugin_failure(self, client, mock_plugin_registry, mock_config_manager):
         mock_plugin_registry.enable_plugin.return_value = False
-        response = client.post("/plugins/weather/enable")
+        response = client.patch("/v1/plugins/weather", json={"enabled": True})
         assert response.status_code == 400
 
     def test_disable_plugin(self, client, mock_plugin_registry, mock_config_manager):
         with patch("src.plugins.routes.reset_display_service"), patch("src.plugins.routes.reset_template_engine"):
-            response = client.post("/plugins/weather/disable")
+            response = client.patch("/v1/plugins/weather", json={"enabled": False})
         assert response.status_code == 200
-        assert response.json()["enabled"] is False
+        assert response.json()["id"] == "weather"
+        mock_plugin_registry.disable_plugin.assert_called_once()
 
     def test_disable_plugin_not_found(self, client, mock_plugin_registry):
         mock_plugin_registry.get_plugin.return_value = None
-        response = client.post("/plugins/nonexistent/disable")
+        response = client.patch("/v1/plugins/nonexistent", json={"enabled": False})
         assert response.status_code == 404
 
     def test_disable_plugin_failure(self, client, mock_plugin_registry, mock_config_manager):
         mock_plugin_registry.disable_plugin.return_value = False
-        response = client.post("/plugins/weather/disable")
+        response = client.patch("/v1/plugins/weather", json={"enabled": False})
         assert response.status_code == 400
 
     def test_get_plugin_data_not_found(self, client, mock_plugin_registry):
         mock_plugin_registry.get_plugin.return_value = None
-        response = client.get("/plugins/nonexistent/data")
+        response = client.get("/v1/plugins/nonexistent/data")
         assert response.status_code == 404
 
-    def test_get_plugin_data_not_enabled(self, client, mock_plugin_registry):
-        mock_plugin_registry.is_enabled.return_value = False
-        response = client.get("/plugins/weather/data")
-        assert response.status_code == 400
+    def test_get_plugin_data(self, client, mock_plugin_registry):
+        response = client.get("/v1/plugins/weather/data")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data"] == {"temperature": 72}
+        assert data["lines"] == ["72F"]
 
     def test_get_plugin_variables(self, client, mock_plugin_registry):
         response = client.get("/plugins/weather/variables")
@@ -948,14 +960,14 @@ class TestPluginEndpoints:
         assert response.status_code == 404
 
     def test_get_all_plugin_variables(self, client, mock_plugin_registry):
-        response = client.get("/plugins/variables/all")
+        response = client.get("/v1/variables")
         assert response.status_code == 200
         data = response.json()
         assert data["plugin_system_enabled"] is True
 
     def test_get_all_plugin_variables_system_unavailable(self, client, mock_template_engine):
         with patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", False):
-            response = client.get("/plugins/variables/all")
+            response = client.get("/v1/variables")
         assert response.status_code == 200
         data = response.json()
         assert data["plugin_system_enabled"] is False
@@ -1007,7 +1019,7 @@ class TestPluginEndpoints:
 
 class TestTemplateEndpoints:
     def test_get_template_variables(self, client, mock_template_engine):
-        response = client.get("/templates/variables")
+        response = client.get("/v1/variables")
         assert response.status_code == 200
         data = response.json()
         assert "variables" in data
@@ -1195,7 +1207,7 @@ class TestTemplateEndpoints:
 
 class TestPagesEndpoints:
     def test_list_pages(self, client, mock_page_service):
-        response = client.get("/pages")
+        response = client.get("/v1/pages")
         assert response.status_code == 200
         data = response.json()
         assert "pages" in data
@@ -1203,7 +1215,7 @@ class TestPagesEndpoints:
 
     def test_create_page(self, client, mock_page_service):
         response = client.post(
-            "/pages",
+            "/v1/pages",
             json={
                 "name": "Test Page",
                 "type": "template",
@@ -1215,16 +1227,16 @@ class TestPagesEndpoints:
         assert response.json()["id"] == "page1"
 
     def test_get_page(self, client, mock_page_service):
-        response = client.get("/pages/page1")
+        response = client.get("/v1/pages/page1")
         assert response.status_code == 200
 
     def test_get_page_not_found(self, client, mock_page_service):
         mock_page_service.get_page.return_value = None
-        response = client.get("/pages/nonexistent")
+        response = client.get("/v1/pages/nonexistent")
         assert response.status_code == 404
 
     def test_update_page(self, client, mock_page_service):
-        response = client.put("/pages/page1", json={"name": "Updated"})
+        response = client.put("/v1/pages/page1", json={"name": "Updated"})
         assert response.status_code == 200
         # The {"status": "success"} key is gone; the page and its retarget
         # warnings are the whole body now.
@@ -1232,23 +1244,23 @@ class TestPagesEndpoints:
 
     def test_update_page_not_found(self, client, mock_page_service):
         mock_page_service.update_page.return_value = None
-        response = client.put("/pages/nonexistent", json={"name": "Updated"})
+        response = client.put("/v1/pages/nonexistent", json={"name": "Updated"})
         assert response.status_code == 404
 
     def test_update_page_value_error(self, client, mock_page_service):
         mock_page_service.update_page.side_effect = ValueError("Invalid field")
-        response = client.put("/pages/page1", json={"name": "Bad"})
+        response = client.put("/v1/pages/page1", json={"name": "Bad"})
         assert response.status_code == 400
 
     def test_delete_page(self, client, mock_page_service):
-        response = client.delete("/pages/page1")
+        response = client.delete("/v1/pages/page1")
         assert response.status_code == 200
 
     def test_delete_page_not_found(self, client, mock_page_service):
         delete_result = Mock()
         delete_result.deleted = False
         mock_page_service.delete_page.return_value = delete_result
-        response = client.delete("/pages/nonexistent")
+        response = client.delete("/v1/pages/nonexistent")
         assert response.status_code == 404
 
     def test_delete_page_default_created(self, client, mock_page_service):
@@ -1259,7 +1271,7 @@ class TestPagesEndpoints:
         delete_result.new_page_id = "new_default"
         delete_result.new_active_page_id = "new_default"
         mock_page_service.delete_page.return_value = delete_result
-        response = client.delete("/pages/page1")
+        response = client.delete("/v1/pages/page1")
         assert response.status_code == 200
         data = response.json()
         assert data["default_page_created"] is True
@@ -1377,7 +1389,7 @@ class TestPagesEndpoints:
 
 class TestScheduleEndpoints:
     def test_list_schedules(self, client, mock_schedule_service, mock_settings_service):
-        response = client.get("/schedules")
+        response = client.get("/v1/schedules")
         assert response.status_code == 200
         data = response.json()
         assert "schedules" in data
@@ -1386,41 +1398,41 @@ class TestScheduleEndpoints:
         assert data["default_page_revision"] == "default-generation"
 
     def test_list_schedules_all_boards(self, client, mock_schedule_service, mock_settings_service):
-        response = client.get("/schedules?board_id=*")
+        response = client.get("/v1/schedules?board_id=*")
         assert response.status_code == 200
         data = response.json()
         assert data["default_page_id"] is None
 
     def test_get_schedule(self, client, mock_schedule_service):
-        response = client.get("/schedules/sched1")
+        response = client.get("/v1/schedules/sched1")
         assert response.status_code == 200
 
     def test_get_schedule_not_found(self, client, mock_schedule_service):
         mock_schedule_service.get_schedule.return_value = None
-        response = client.get("/schedules/nonexistent")
+        response = client.get("/v1/schedules/nonexistent")
         assert response.status_code == 404
 
-    def test_update_schedule(self, client, mock_schedule_service):
-        response = client.put("/schedules/sched1", json={"page_id": "page2"})
+    def test_update_schedule(self, client, mock_schedule_service, mock_page_service):
+        response = client.put("/v1/schedules/sched1", json={"page_id": "page2"})
         assert response.status_code == 200
 
-    def test_update_schedule_not_found(self, client, mock_schedule_service):
+    def test_update_schedule_not_found(self, client, mock_schedule_service, mock_page_service):
         mock_schedule_service.update_schedule.return_value = None
-        response = client.put("/schedules/nonexistent", json={"page_id": "page2"})
+        response = client.put("/v1/schedules/nonexistent", json={"page_id": "page2"})
         assert response.status_code == 404
 
-    def test_update_schedule_value_error(self, client, mock_schedule_service):
+    def test_update_schedule_value_error(self, client, mock_schedule_service, mock_page_service):
         mock_schedule_service.update_schedule.side_effect = ValueError("Invalid")
-        response = client.put("/schedules/sched1", json={"page_id": "bad"})
+        response = client.put("/v1/schedules/sched1", json={"page_id": "bad"})
         assert response.status_code == 400
 
     def test_delete_schedule(self, client, mock_schedule_service):
-        response = client.delete("/schedules/sched1")
+        response = client.delete("/v1/schedules/sched1")
         assert response.status_code == 200
 
     def test_delete_schedule_not_found(self, client, mock_schedule_service):
         mock_schedule_service.delete_schedule.return_value = False
-        response = client.delete("/schedules/nonexistent")
+        response = client.delete("/v1/schedules/nonexistent")
         assert response.status_code == 404
 
     def test_get_active_schedule_page_manual(self, client, mock_schedule_service, mock_settings_service):
@@ -2168,48 +2180,6 @@ class TestEnableLocalAPI:
 
 
 # ============================================================
-# Stocks Endpoints
-# ============================================================
-
-
-class TestStocksEndpoints:
-    def test_validate_stock_missing_symbol(self, client):
-        response = client.post("/stocks/validate", json={})
-        assert response.status_code == 400
-
-
-# ============================================================
-# Traffic Geocode
-# ============================================================
-
-
-class TestTrafficGeocode:
-    def test_geocode_success(self, client):
-        mock_resp = Mock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = [{"lat": "40.7128", "lon": "-74.0060", "display_name": "NYC"}]
-        mock_resp.raise_for_status = Mock()
-        with patch("requests.get", return_value=mock_resp):
-            response = client.post("/traffic/routes/geocode", json={"address": "NYC"})
-        assert response.status_code == 200
-        data = response.json()
-        assert data["lat"] == 40.7128
-
-    def test_geocode_missing_address(self, client):
-        response = client.post("/traffic/routes/geocode", json={})
-        assert response.status_code == 400
-
-    def test_geocode_not_found(self, client):
-        mock_resp = Mock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = []
-        mock_resp.raise_for_status = Mock()
-        with patch("requests.get", return_value=mock_resp):
-            response = client.post("/traffic/routes/geocode", json={"address": "xyznonexistent"})
-        assert response.status_code == 404
-
-
-# ============================================================
 # Per-board send routing (issue #1244)
 # ============================================================
 
@@ -2524,7 +2494,7 @@ class TestStatusPerBoard:
         mock_service.get_board_client = Mock(side_effect=lambda bid: Mock() if bid == "b1" else None)
 
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
 
         assert response.status_code == 200
         boards = response.json()["boards"]
@@ -2558,7 +2528,7 @@ class TestStatusPerBoard:
         mock_service.board_init_errors = {"b1": "api_key is required"}
 
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
 
         assert response.status_code == 200
         boards = response.json()["boards"]
@@ -2584,7 +2554,7 @@ class TestStatusPerBoard:
         mock_service.get_board_client = Mock(return_value=None)
 
         with patch("src.api_server._service_running", True):
-            boards = client.get("/status").json()["boards"]
+            boards = client.get("/v1/status").json()["boards"]
 
         states = {bid: (b["output_status"] or {}).get("state") for bid, b in boards.items()}
         assert states == {
@@ -2599,7 +2569,7 @@ class TestStatusPerBoard:
     def test_status_keeps_top_level_fields(self, client, mock_service, mock_settings_service):
         _configure_boards(mock_settings_service)
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
         assert response.status_code == 200
         data = response.json()
         assert "running" in data
@@ -2618,7 +2588,7 @@ class TestStatusPerBoardResilience:
         _configure_boards(mock_settings_service)
         mock_service.get_board_client = Mock(side_effect=RuntimeError("runtimes not built yet"))
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
         assert response.status_code == 200
         boards = response.json()["boards"]
         assert boards["b1"]["configured"] is False
@@ -2629,7 +2599,7 @@ class TestStatusPerBoardResilience:
         board_settings.boards = [None, 42, {"no_id": True}]
         mock_settings_service.get_board_settings.return_value = board_settings
         with patch("src.api_server._service_running", True):
-            response = client.get("/status")
+            response = client.get("/v1/status")
         assert response.status_code == 200
         assert response.json()["boards"] == {}
 

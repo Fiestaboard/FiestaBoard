@@ -208,9 +208,12 @@ jobs:
       # Deliberately ONLY the platform's own requirements. A plugin's
       # requirements.txt is never installed on a real box either (#1671),
       # so installing it here would hide exactly what we are sweeping for.
+      # From the lock, so the sweep sees the image's pins (except where the
+      # universal lock forks on Python version: this job runs 3.11, the
+      # image 3.15).
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        pip install --require-hashes -r requirements.txt
 
     - name: Install every registry plugin
       env:

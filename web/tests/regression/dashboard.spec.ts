@@ -32,11 +32,11 @@ test.beforeEach(async ({ context, page }) => {
 // Helpers local to this spec ------------------------------------------------
 
 async function deleteAllPagesAuthed(): Promise<void> {
-  const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
   if (!res.ok) return;
   const data = await res.json();
   for (const p of data.pages || []) {
-    await fetch(`${API_URL}/pages/${p.id}`, {
+    await fetch(`${API_URL}/v1/pages/${p.id}`, {
       method: "DELETE",
       headers: authHeaders(),
     });
@@ -44,7 +44,7 @@ async function deleteAllPagesAuthed(): Promise<void> {
 }
 
 async function createPageAuthed(name: string, template: string[] = ["TEST", "", "", "", "", ""]): Promise<string> {
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ name, type: "template", template }),
@@ -56,7 +56,7 @@ async function createPageAuthed(name: string, template: string[] = ["TEST", "", 
 
 /** Sorted ids of every saved page, for before/after comparison. */
 async function listPageIdsAuthed(): Promise<string[]> {
-  const res = await fetch(`${API_URL}/pages`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() });
   if (!res.ok) throw new Error(`listPages failed: ${res.status}`);
   const data = await res.json();
   return (data.pages || []).map((p: { id: string }) => p.id).sort();
@@ -357,7 +357,7 @@ test.describe("regression: dashboard", () => {
     await deleteAllPagesAuthed();
     const pageId = await createPageAuthed(`ChangeMode ${Date.now()}`);
     // Create a 24/7 schedule so it's always "active" regardless of test time
-    await fetch(`${API_URL}/schedules`, {
+    await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({
@@ -482,7 +482,7 @@ test.describe("regression: dashboard", () => {
     const overridePage = await createPageAuthed(`Override ${Date.now()}`);
 
     // 24/7 schedule + enabled
-    await fetch(`${API_URL}/schedules`, {
+    await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({

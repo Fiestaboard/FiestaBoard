@@ -8,10 +8,13 @@
 // redirectToLoginIfNeeded so streaming 401/409s land on /login too.
 
 import { apiUrl, appUrl, stripBasePath } from "../base-path";
-import { isPanelPath } from "../chromeless";
+import { isPanelPath, isPublicAuthPath } from "../chromeless";
 import { emitApiSuccess } from "./success-events";
 
 const DEFAULT_TIMEOUT_MS = 30000;
+
+/** The /login query flag a 401 redirect sets, so the page can say why it is there. */
+export const SIGNED_OUT_PARAM = "signed_out";
 
 /**
  * On 401 (not authenticated) or 409 setup-required responses, send the
@@ -29,7 +32,9 @@ export function redirectToLoginIfNeeded(res: globalThis.Response): boolean {
   if (typeof window === "undefined") return false;
   // Compare app-relative routes: under HA Ingress the raw pathname is
   // "<prefix>/login", which a bare "/login" check would miss and loop.
-  if (stripBasePath(window.location.pathname).startsWith("/login")) return false;
+  // Every public auth route is exempt, not only /login: a signed-out visitor
+  // on /reset-password or /activate would lose the code they were typing.
+  if (isPublicAuthPath(window.location.pathname)) return false;
   // The FiestaPanel viewer runs on TVs with no session; a stray 401/409
   // from a background query must never bounce the wall display to /login.
   if (isPanelPath(window.location.pathname)) return false;
@@ -53,10 +58,21 @@ export function redirectToLoginIfNeeded(res: globalThis.Response): boolean {
         });
       return false;
     }
-    window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}`));
+    // A 401 means the session this page was using is gone: /login says so
+    // (A20). Setup-required (409, above) carries no such note.
+    redirectToLogin({ signedOut: true });
     return true;
   }
   return false;
+}
+
+/**
+ * Send the browser to /login, coming back to the current page after.
+ * `signedOut` adds the flag that makes /login say the session ended.
+ */
+export function redirectToLogin({ signedOut = false }: { signedOut?: boolean } = {}): void {
+  const flag = signedOut ? `&${SIGNED_OUT_PARAM}=1` : "";
+  window.location.assign(appUrl(`/login?redirect=${loginRedirectTarget()}${flag}`));
 }
 
 /**
@@ -87,19 +103,80 @@ export class ApiError extends Error {
   }
 }
 
+/** One entry of a FastAPI 422 `detail` list. */
+interface ValidationEntry {
+  loc?: unknown;
+  msg?: unknown;
+}
+
+function isValidationList(detail: unknown): detail is ValidationEntry[] {
+  return (
+    Array.isArray(detail) &&
+    detail.length > 0 &&
+    detail.every((entry) => !!entry && typeof entry === "object" && typeof (entry as ValidationEntry).msg === "string")
+  );
+}
+
+/** The field an entry names: the last string in its `loc` (`["body", "boards", 2, "name"]` → `name`). */
+function entryField(entry: ValidationEntry): string | null {
+  if (!Array.isArray(entry.loc)) return null;
+  for (let i = entry.loc.length - 1; i >= 0; i--) {
+    const part = entry.loc[i];
+    if (typeof part === "string" && part !== "body" && part !== "query" && part !== "path") return part;
+  }
+  return null;
+}
+
+/** An entry's message without pydantic's "Value error, " prefix. */
+function entryMessage(entry: ValidationEntry): string {
+  return String(entry.msg).replace(/^Value error, /, "");
+}
+
+/** `broker_port` → `Broker port`. */
+function humanizeField(field: string): string {
+  const words = field.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /**
  * The human-readable message in a FastAPI `detail`. A string is the message;
  * a structured detail (e.g. a partial board write's 502:
- * `{message, partial, failed_regions}`) carries it in `message`; anything
- * else (a 422's list of field errors) is serialized so nothing is dropped.
+ * `{message, partial, failed_regions}`) carries it in `message`; a 422's list
+ * of field errors becomes one sentence per field ("Broker port: Input should
+ * be …."); anything else is serialized so nothing is dropped.
  */
 function detailMessage(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (isValidationList(detail)) {
+    return detail
+      .map((entry) => {
+        const field = entryField(entry);
+        const text = entryMessage(entry);
+        const sentence = /[.!?]$/.test(text) ? text : `${text}.`;
+        return field ? `${humanizeField(field)}: ${sentence}` : sentence;
+      })
+      .join(" ");
+  }
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
     const message = (detail as { message?: unknown }).message;
     if (typeof message === "string" && message) return message;
   }
   return JSON.stringify(detail);
+}
+
+/**
+ * A 422's field errors keyed by the field each names (the last string in its
+ * `loc`), for a form to show inline. Empty for any other error.
+ */
+export function fieldErrorsOf(error: unknown): Record<string, string> {
+  const detail = error instanceof ApiError ? error.detail : undefined;
+  if (!isValidationList(detail)) return {};
+  const errors: Record<string, string> = {};
+  for (const entry of detail) {
+    const field = entryField(entry);
+    if (field && !(field in errors)) errors[field] = entryMessage(entry);
+  }
+  return errors;
 }
 
 /** The ApiError for a non-2xx response, with the hub's `detail` when it sent one. */

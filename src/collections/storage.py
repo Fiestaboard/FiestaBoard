@@ -12,6 +12,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from src.pages.storage import PageRevisionConflict
 from src.storage.json_store import JsonStore
@@ -74,6 +75,10 @@ def _adapt_migration(fn: Callable[[list[dict]], int]) -> Callable[[dict], int]:
     return lambda data: fn(data.get("collections", []))
 
 
+def _is_collections_document(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("collections", []), list)
+
+
 class CollectionStorage:
     """JSON file-based storage for collections."""
 
@@ -83,6 +88,9 @@ class CollectionStorage:
             current_schema_version=CURRENT_SCHEMA_VERSION,
             migrations=[(version, _adapt_migration(fn)) for version, fn in MIGRATIONS],
             label="Collections",
+            # A corrupt file must not crash startup or be overwritten by the next
+            # save (see src/storage/corrupt.py).
+            recover_corrupt=_is_collections_document,
         )
         self.storage_file = self._store.path
 
@@ -92,6 +100,8 @@ class CollectionStorage:
         # bug in a migration, a renamed enum value) never silently deletes a
         # user's collection from disk. Mirrors src/pages/storage.py (#1305).
         self._failed_entries: list[dict] = []
+        #: Bumped on every published change (create/update/delete/reload).
+        self.generation = 0
         self._load()
 
         logger.info(f"CollectionStorage initialized (file: {self.storage_file}, collections: {len(self._collections)})")
@@ -100,8 +110,7 @@ class CollectionStorage:
         """If no collections file exists but a legacy carousels.json does,
         import it.
 
-        Returns True if a legacy import happened (caller should treat as a
-        fresh load needing save).
+        Returns True if a legacy import was saved successfully.
         """
         if self.storage_file.exists():
             return False
@@ -144,6 +153,10 @@ class CollectionStorage:
                 )
                 self._failed_entries.append(raw_snapshot)
 
+        # Commit the converted store before retiring its source. If this fails,
+        # the next start must still find carousels.json and retry the import.
+        self._save()
+
         # Move the legacy file aside so the import is a one-shot operation.
         try:
             backup = legacy_path.with_suffix(".json.pre-collections-backup")
@@ -178,11 +191,11 @@ class CollectionStorage:
     def _load(self) -> None:
         with self.lock:
             self._load_locked()
+            self.generation += 1
 
     def _load_locked(self) -> None:
         # First-run path: import legacy carousels.json if present.
         if self._import_legacy_carousels_if_needed():
-            self._save()
             return
 
         try:
@@ -230,11 +243,12 @@ class CollectionStorage:
             self._save()
             logger.info("Saved migrated collections to storage")
 
-    def _save(self) -> None:
-        """Save collections to storage file atomically via the storage kernel."""
+    def _save(self, collections: dict[str, Collection] | None = None) -> None:
+        """Persist current collections or a candidate without publishing it to readers."""
+        collections = self._collections if collections is None else collections
         try:
             records = []
-            for c in self._collections.values():
+            for c in collections.values():
                 record = c.model_dump(exclude={"revision", "edit_protocol"})
                 if record.get("created_at"):
                     record["created_at"] = record["created_at"].isoformat()
@@ -253,7 +267,7 @@ class CollectionStorage:
 
             self._store.save(data)
 
-            logger.debug(f"Saved {len(self._collections)} collections to storage")
+            logger.debug(f"Saved {len(collections)} collections to storage")
         except OSError as e:
             logger.error(f"Failed to save collections file: {e}")
             raise
@@ -276,8 +290,10 @@ class CollectionStorage:
             if errors:
                 raise ValueError(f"Invalid collection configuration: {errors}")
             collection = collection.model_copy(update={"revision": str(uuid.uuid4())}, deep=True)
-            self._collections[collection.id] = collection
-            self._save()
+            collections = self._collections | {collection.id: collection}
+            self._save(collections)
+            self._collections = collections
+            self.generation += 1
         logger.info(f"Created collection: {collection.id} ({collection.name})")
         return collection
 
@@ -308,8 +324,10 @@ class CollectionStorage:
         if errors:
             raise ValueError(f"Invalid collection configuration: {errors}")
 
-        self._collections[collection_id] = updated
-        self._save()
+        collections = self._collections | {collection_id: updated}
+        self._save(collections)
+        self._collections = collections
+        self.generation += 1
         logger.info(f"Updated collection: {collection_id}")
         return updated
 
@@ -324,8 +342,11 @@ class CollectionStorage:
             self.check_revision(collection_id, expected_revision)
             if collection_id not in self._collections:
                 return False
-            del self._collections[collection_id]
-            self._save()
+            collections = self._collections.copy()
+            del collections[collection_id]
+            self._save(collections)
+            self._collections = collections
+            self.generation += 1
         logger.info(f"Deleted collection: {collection_id}")
         return True
 

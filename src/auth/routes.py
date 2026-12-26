@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import secrets
+import threading
 import time
 from typing import Literal
 
@@ -168,6 +170,7 @@ def _clear_session_cookie(response: Response) -> None:
 _FAILED_ATTEMPTS: dict = {}
 _LOCKOUT_THRESHOLD = 10
 _LOCKOUT_WINDOW_SECONDS = 60
+_ATTEMPTS_LOCK = threading.Lock()
 
 
 def _client_ip(request: Request) -> str:
@@ -178,24 +181,45 @@ def _client_ip(request: Request) -> str:
     return "unknown"
 
 
-def _check_lockout(ip: str) -> None:
+def _check_lockout(ip: str) -> float:
+    """Reserve one sign-in attempt for ``ip``, or answer 429 if the window is full.
+
+    The check and the reservation happen together under one lock, *before*
+    the slow password hash. Checking first and recording the failure after
+    the hash let concurrent wrong passwords all pass the check while the count
+    was still zero (QA C5: 48 of 60 reached the hash against a limit of 10).
+
+    The reservation counts as a failed attempt. A caller whose attempt
+    succeeds calls :func:`_clear_failures`; one whose request turned out not
+    to be a credential attempt at all calls :func:`_release_attempt` with the
+    returned stamp.
+    """
     now = time.time()
-    attempts = [t for t in _FAILED_ATTEMPTS.get(ip, []) if now - t < _LOCKOUT_WINDOW_SECONDS]
-    _FAILED_ATTEMPTS[ip] = attempts
-    if len(attempts) >= _LOCKOUT_THRESHOLD:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed login attempts. Try again later.",
-            headers={"Retry-After": "60"},
-        )
+    with _ATTEMPTS_LOCK:
+        attempts = [t for t in _FAILED_ATTEMPTS.get(ip, []) if now - t < _LOCKOUT_WINDOW_SECONDS]
+        if len(attempts) >= _LOCKOUT_THRESHOLD:
+            _FAILED_ATTEMPTS[ip] = attempts
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many failed login attempts. Try again later.",
+                headers={"Retry-After": "60"},
+            )
+        attempts.append(now)
+        _FAILED_ATTEMPTS[ip] = attempts
+    return now
 
 
-def _record_failure(ip: str) -> None:
-    _FAILED_ATTEMPTS.setdefault(ip, []).append(time.time())
+def _release_attempt(ip: str, stamp: float) -> None:
+    """Give back a reservation from :func:`_check_lockout` that was not a failed attempt."""
+    with _ATTEMPTS_LOCK:
+        attempts = _FAILED_ATTEMPTS.get(ip)
+        if attempts and stamp in attempts:
+            attempts.remove(stamp)
 
 
 def _clear_failures(ip: str) -> None:
-    _FAILED_ATTEMPTS.pop(ip, None)
+    with _ATTEMPTS_LOCK:
+        _FAILED_ATTEMPTS.pop(ip, None)
 
 
 # --- Stored-MCP-token possession gate --------------------------------------
@@ -239,6 +263,35 @@ def _guard_stored_mcp_token(request: Request, svc) -> None:
             detail=(
                 "This install has a stored MCP token. Present it as a Bearer "
                 "token to enable login, or clear the token first."
+            ),
+        )
+
+
+def _guard_env_mcp_token_when_pinned_off(request: Request) -> None:
+    """Refuse an anonymous first-user setup while ops pin sign-in off and a token.
+
+    With ``FIESTABOARD_AUTH_ENABLED`` pinned off, creating the first user can
+    never turn sign-in on; what it does hand back is a session, and a session
+    is one of the two credentials the AI chat accepts while an API token is
+    configured. So when ``FIESTABOARD_MCP_TOKEN`` is also set, provisioning
+    needs that token as a Bearer, as a stored token already does.
+
+    Not applied when sign-in is off only by preference: there the web UI's
+    "add a login" flow runs ``/auth/setup`` from a browser that cannot hold
+    an env-pinned token, and gating it would leave no way to enable login
+    short of changing the environment.
+    """
+    if _auth_env_override() != "disabled":
+        return
+    pinned = os.environ.get("FIESTABOARD_MCP_TOKEN", "").strip()
+    if not pinned:
+        return
+    supplied = _bearer_token(request)
+    if not supplied or not secrets.compare_digest(pinned, supplied):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Sign-in is pinned off and an API token is set. Present the token as a Bearer token to create a user."
             ),
         )
 
@@ -330,6 +383,7 @@ def auth_setup(payload: SetupRequest, request: Request, response: Response) -> S
     # is an independent path to it, so gate it on the same stored-MCP-token
     # possession check rather than leaving a bypass open.
     _guard_stored_mcp_token(request, svc)
+    _guard_env_mcp_token_when_pinned_off(request)
     try:
         svc.create_initial_user(payload.username, payload.password)
     except AlreadySetup:
@@ -349,17 +403,17 @@ def auth_setup(payload: SetupRequest, request: Request, response: Response) -> S
 def auth_login(payload: LoginRequest, request: Request, response: Response) -> SimpleResponse:
     """Verify credentials and issue a session cookie."""
     ip = _client_ip(request)
-    _check_lockout(ip)
+    reservation = _check_lockout(ip)
     svc = get_auth_service()
     try:
         token = svc.authenticate(payload.username, payload.password, remember=payload.remember_me)
     except SetupRequired:
+        _release_attempt(ip, reservation)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="No user has been created. Call /auth/setup first.",
         ) from None
     except InvalidCredentials:
-        _record_failure(ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
@@ -432,7 +486,6 @@ def auth_password_reset(payload: PasswordResetRequest, request: Request) -> Pass
     ip = _client_ip(request)
     _check_lockout(ip)
     if redeem(payload.code, payload.new_password) is None:
-        _record_failure(ip)
         raise AuthFlowError("invalid_grant", "That reset code is invalid or has expired. Run the reset command again.")
     return PasswordResetResponse()
 

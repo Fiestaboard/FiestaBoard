@@ -78,7 +78,21 @@ describe("Settings toasts follow the language (BB-C-20)", () => {
     await toGerman();
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     await userEvent.setup().upload(input, new File(['{"hello": 1}'], "notes.json", { type: "application/json" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(de.settings.backup.notABackup));
+    // Kept until dismissed: the reader has to go and find another file (A20).
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(de.settings.backup.notABackup, { duration: Infinity }),
+    );
+  });
+
+  it("rejects a file that is not JSON in its own words, not the parser's, until dismissed", async () => {
+    const { container } = render(withClient(<BackupSettings />));
+    await toGerman();
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.setup().upload(input, new File(["not json {"], "notes.json", { type: "application/json" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(de.settings.backup.invalidJson, { duration: Infinity }),
+    );
+    expect(de.settings.backup.invalidJson).not.toMatch(/\{error\}|Unexpected|token/);
   });
 
   it("confirms a saved AI provider in German", async () => {

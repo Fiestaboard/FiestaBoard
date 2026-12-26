@@ -287,6 +287,21 @@ describe("notification settings", () => {
     await waitFor(() => expect(browser.disableBrowserPush).toHaveBeenCalledOnce());
   });
 
+  it("titles its alerts one level under the section, not as an h5 (1.3.1)", async () => {
+    vi.mocked(browser.readBrowserPush).mockResolvedValue({ permission: "denied", subscribed: false });
+    show();
+    // Settings is h1, the Notifications section h2, so the alert reads as h3.
+    expect(
+      await screen.findByRole("heading", { level: 3, name: "Notifications blocked by the browser" }),
+    ).toBeVisible();
+  });
+
+  it("titles the sign-in alert at the same level (1.3.1)", async () => {
+    server.use(http.get("/api/push/status", () => HttpResponse.json({}, { status: 401 })));
+    show();
+    expect(await screen.findByRole("heading", { level: 3, name: "Sign in to enable notifications" })).toBeVisible();
+  });
+
   it("requires a browser session when the hub has authentication disabled", async () => {
     server.use(http.get("/api/push/status", () => HttpResponse.json({}, { status: 401 })));
     show();

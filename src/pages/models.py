@@ -8,12 +8,13 @@ Pages can be:
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     Field,
     FieldSerializationInfo,
+    StringConstraints,
     computed_field,
     field_serializer,
     field_validator,
@@ -41,6 +42,15 @@ from src.pages.tags import clean_tags
 from src.settings.service import VALID_OUTPUT_TARGETS
 
 PageType = Literal["single", "composite", "template"]
+
+#: A page name on write: trimmed, then 1-100 characters. ``min_length``
+#: alone counted spaces, so "   " made a nameless page (QA B6). Page, the
+#: stored model, keeps the plain constraint so a stored name still loads.
+PageName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+#: Write-side cap on identifier-sized page strings (display_type and a
+#: ``plugin:<id>`` transition_strategy).
+PAGE_IDENTIFIER_MAX = 200
 
 
 def _require_panel_grid(device_type, grid_rows, grid_cols) -> None:
@@ -304,16 +314,19 @@ class PageContent(ExtensibleDocument):
             return {k: v for k, v in value.items() if k not in PAGE_SHARE_EXCLUDED}
         return value
 
-    name: str = Field(min_length=1, max_length=100)
+    name: PageName
     type: PageType
     device_type: DeviceType = Field(default=DEFAULT_DEVICE_TYPE)
-    display_type: str | None = None
+    # Identifier-sized strings are bounded on write (QA C6: 900 KB values
+    # were stored). Page, the stored model, stays unbounded so nothing on
+    # disk stops loading.
+    display_type: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     rows: list[RowConfig] | None = None
     template: list[str] | None = None
     line_metadata: list[LineMetadata] | None = None
     duration_seconds: int = Field(default=300, ge=10, le=3600)
     # Transition settings (per-page override)
-    transition_strategy: str | None = None
+    transition_strategy: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     transition_interval_ms: int | None = Field(default=None, ge=0, le=MAX_TRANSITION_STEP_INTERVAL_MS)
     transition_step_size: int | None = Field(default=None, ge=1)
     # Plugin demo page tracking
@@ -380,18 +393,18 @@ class PageUpdate(BaseModel):
     """
 
     expected_revision: str | None = Field(default=None, min_length=1, max_length=128)
-    name: str | None = Field(default=None, min_length=1, max_length=100)
+    name: PageName | None = None
     # Device/size retarget (issue #1250). Converting between geometries is
     # lossy (content that doesn't fit is truncated at render time) — the
     # editor confirms shrinking retargets before saving.
     device_type: DeviceType | None = None
-    display_type: str | None = None
+    display_type: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     rows: list[RowConfig] | None = None
     template: list[str] | None = None
     line_metadata: list[LineMetadata] | None = None
     duration_seconds: int | None = Field(default=None, ge=10, le=3600)
     # Transition settings (per-page override, use ... sentinel to leave unchanged)
-    transition_strategy: str | None = None
+    transition_strategy: str | None = Field(default=None, max_length=PAGE_IDENTIFIER_MAX)
     transition_interval_ms: int | None = Field(default=None, ge=0, le=MAX_TRANSITION_STEP_INTERVAL_MS)
     transition_step_size: int | None = Field(default=None, ge=1)
     # Note-array dimensions (only used when device_type is "note_array")
@@ -440,7 +453,7 @@ class PageUpdate(BaseModel):
 
 
 class PageListResponse(BaseModel):
-    """``GET /pages`` — every saved page, plus the count."""
+    """``GET /v1/pages`` — every saved page, plus the count."""
 
     pages: list[Page]
     total: int
@@ -460,7 +473,7 @@ class IncompatibleReference(BaseModel):
 
 
 class PageUpdateResponse(BaseModel):
-    """``PUT /pages/{page_id}`` — the updated page and its stale references.
+    """``PUT /v1/pages/{page_id}`` — the updated page and its stale references.
 
     Not a bare ``Page`` because the retarget warning is genuine payload, not
     an envelope: the editor shows it to the user after a size change.
@@ -473,7 +486,7 @@ class PageUpdateResponse(BaseModel):
 
 
 class PageDeleteResponse(BaseModel):
-    """``DELETE /pages/{page_id}`` — the deleted id plus what else moved.
+    """``DELETE /v1/pages/{page_id}`` — the deleted id plus what else moved.
 
     Deleting the last page auto-creates a default welcome page, and deleting
     the active page re-points the active reference; both are reported here so

@@ -41,6 +41,16 @@ Bearer-token paths (``/mcp/*`` and ``/v1/*``):
     configured token is a credential the operator asked for, not a
     formality that the UI login toggle can switch off. With no token
     configured, nothing changes for anyone.
+
+The AI chat route (``/pages/ai/chat``):
+    It runs the same tools as ``/mcp`` on the caller's behalf, so with
+    sign-in off and a token configured it is covered by that token too: it
+    takes the bearer, a valid session cookie, or a same-origin browser
+    request (the web UI's drawer cannot hold the token), and refuses anyone
+    else (401 for a wrong bearer, 403 ``chat_requires_api_token`` for none,
+    503 when the token store cannot be read). With sign-in on it keeps the
+    ordinary session check; with sign-in off and no token the whole API is
+    open by the operator's choice, and so is the chat.
 """
 
 from __future__ import annotations
@@ -56,12 +66,16 @@ from starlette.responses import JSONResponse
 
 from .device_models import AuthFlowError
 from .device_service import MOBILE_TOKEN_PREFIX, TV_TOKEN_PREFIX, DeviceService
+from .origins import is_portal_origin
 from .scopes import CONTROL, TV_PANELS, permits, requires_step_up
 from .service import (
     SESSION_COOKIE_NAME,
+    _auth_env_override,
     auth_mode,
+    configured_mcp_token,
     get_auth_service,
     mcp_token,
+    mcp_token_source,
     verify_mcp_bearer,
 )
 from .session_store import SessionLimit
@@ -173,6 +187,45 @@ def _accepts_bearer(path: str) -> bool:
     return _is_mcp_path(path) or _is_v1_path(path)
 
 
+def _is_chat_agent_path(path: str) -> bool:
+    """The AI chat route, which runs MCP tools for the caller (both nginx regimes)."""
+    return path in ("/pages/ai/chat", "/api/pages/ai/chat")
+
+
+def _is_same_origin_browser(request: Request) -> bool:
+    """A browser request from the web portal's own origin.
+
+    The Origin must be the portal's, and fetch metadata, when the browser
+    sends it, must agree (a page elsewhere cannot set either).
+    """
+    site = request.headers.get("sec-fetch-site")
+    if site is not None and site != "same-origin":
+        return False
+    return is_portal_origin(request)
+
+
+def _chat_token_detail() -> str:
+    """What the chat's 403 tells the caller, given what this install can change."""
+    signin_pinned_off = _auth_env_override() == "disabled"
+    token_pinned = mcp_token_source() == "env"
+    fixes = []
+    if not signin_pinned_off:
+        fixes.append("turn on sign-in")
+    if not token_pinned:
+        fixes.append("clear the API token in Settings → AI")
+    advice = ", or ".join(fixes)
+    detail = (
+        "AI chat from outside the FiestaBoard web app needs the API token while one is configured. "
+        "Send it as a Bearer token"
+    )
+    detail += f", {advice}." if advice else "."
+    if signin_pinned_off:
+        detail += " Sign-in is turned off by FIESTABOARD_AUTH_ENABLED."
+    if token_pinned:
+        detail += " The token is set by FIESTABOARD_MCP_TOKEN."
+    return detail
+
+
 def _bearer_from(request: Request) -> str | None:
     """Pull the token from an ``Authorization: Bearer <token>`` header."""
     header = request.headers.get("authorization", "")
@@ -268,6 +321,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
             if _is_mcp_path(path):
                 return _mcp_unauthorized()
 
+        if mode == "disabled" and _is_chat_agent_path(path):
+            response = await self._chat_token_gate(request)
+            if response is not None:
+                return response
+            return await call_next(request)
+
         if mode == "disabled":
             return await call_next(request)
 
@@ -305,6 +364,51 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # handlers that want to know who's calling.
         request.scope["auth_user"] = username
         return await call_next(request)
+
+    async def _chat_token_gate(self, request: Request) -> JSONResponse | None:
+        """The AI chat with sign-in off: a refusal, or ``None`` to let it through.
+
+        With a token configured the chat reaches the tool surface the token
+        protects, so it takes the token, or a session that is still valid,
+        as /mcp does. The web UI's own drawer cannot send the token, so a
+        same-origin browser request is let through too: that keeps the
+        chat closed to other sites' pages, not to a script that sets its own
+        Origin, which on such an install could call the open REST API anyway.
+        Every approval and tool rule still applies inside the chat.
+        """
+        try:
+            token = await run_in_threadpool(configured_mcp_token)
+        except Exception:
+            # Cannot tell whether a token is set: stay shut.
+            logger.exception("AI chat: the API token store is unreadable")
+            return JSONResponse(
+                {
+                    "error": "temporarily_unavailable",
+                    "detail": "Authentication storage is unavailable. Try again shortly.",
+                },
+                status_code=503,
+            )
+        if token is None:
+            return None
+        supplied = _bearer_from(request)
+        if supplied is not None:
+            if not await run_in_threadpool(verify_mcp_bearer, supplied):
+                return _mcp_unauthorized()
+            # Its own kind: an account may be called "api-token" too.
+            request.scope["auth_kind"] = "token"
+            request.scope["auth_user"] = "api-token"
+            return None
+        cookie = request.cookies.get(SESSION_COOKIE_NAME)
+        svc = await run_in_threadpool(get_auth_service)
+        username = await run_in_threadpool(svc.verify_session, cookie) if cookie else None
+        if username:
+            request.scope["auth_user"] = username
+            return None
+        if _is_same_origin_browser(request):
+            return None
+        # 403, not 401: with sign-in off the web UI's 401 handler would send
+        # the browser to /login, which bounces straight back.
+        return JSONResponse({"error": "chat_requires_api_token", "detail": _chat_token_detail()}, status_code=403)
 
     async def _dispatch_native(self, request: Request, call_next, token: str):
         """A TV or phone Bearer. Checked in every auth mode, before any public path.

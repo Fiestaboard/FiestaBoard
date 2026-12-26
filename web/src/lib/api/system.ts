@@ -25,6 +25,19 @@ export interface ConfigSummary {
   [key: string]: boolean | string | number | null | undefined;
 }
 
+/** `GET /health`: the unauthenticated liveness probe (`src/service_api/models.py` `HealthResponse`). */
+export interface HealthResponse {
+  status: string;
+  service_running: boolean;
+  version: string;
+  /**
+   * Store files that were unusable at startup and moved aside as
+   * `<name>.corrupt-<timestamp>` in the data directory (#2733), until the
+   * hub's quarantine notice is removed. Absent from a hub that predates it.
+   */
+  quarantined_stores?: string[];
+}
+
 // Debug types. Bare bodies with no `{ status: "success" }` envelope since the
 // Phase 2 debug slice; failures arrive as real status codes and `fetchApi`
 // throws them (a paused board is 409, a throttled write 429, an unreachable
@@ -293,6 +306,7 @@ export const systemApi = {
   // `GET /v1/status` is `GET /status`'s own handler behind a new path.
   getStatus: () => fetchApi<StatusResponse>("/v1/status"),
   getConfig: () => fetchApi<ConfigSummary>("/config"),
+  getHealth: () => fetchApi<HealthResponse>("/health"),
   // Mutations (actions)
   startService: () => fetchApi<ServiceStateResponse>("/start", { method: "POST" }),
   stopService: () => fetchApi<ServiceStateResponse>("/stop", { method: "POST" }),
@@ -384,6 +398,7 @@ export const systemApi = {
     fetchApi<{
       restored_files: string[];
       skipped_files: string[];
+      ignored_sections?: string[];
       pre_restore_backup_suffix: string;
       pre_restore_backup_files: string[];
       plugins: {

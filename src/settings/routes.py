@@ -30,16 +30,18 @@ them.
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 from datetime import UTC
 
 import requests
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.api_deprecation import deprecation_notice, flat_board_fields_notice
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.auth import phone_policy
 from src.board_send_executor import run_board_send
 from src.collections.service import resolve_active_page_id, resolve_next_check_seconds
@@ -107,7 +109,7 @@ from .models import (
     UndoTemporaryOverrideRequest,
     WizardStateBody,
 )
-from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, page_transition
+from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, BoardNotFoundError, page_transition
 from .service import temporary_override_payload as _temporary_override_payload
 
 logger = logging.getLogger(__name__)
@@ -240,7 +242,7 @@ async def get_ai_settings(request: Request = None):
     return {**block, "tv_chat_supported": True}
 
 
-@router.put("/settings/ai", response_model=AiProvidersResponse)
+@router.put("/settings/ai", response_model=AiProvidersResponse, responses=errors(400))
 async def update_ai_settings(request: AiProvidersUpdate, http_request: Request = None):
     """Update AI provider configuration.
 
@@ -271,7 +273,10 @@ async def update_ai_settings(request: AiProvidersUpdate, http_request: Request =
                 ),
                 status_code=400,
             )
-    updated = cm.set_ai_providers(changes)
+    try:
+        updated = cm.set_ai_providers(changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     # A provider that was signed in and is now gone (or back on an API key)
     # leaves no tokens behind.
     from src.ai.sign_in import forget_removed_providers
@@ -334,11 +339,19 @@ async def test_ai_provider(request: AiTestRequest, http_request: Request = None)
         )
 
     if isinstance(draft, dict):
-        provider = dict(draft)
+        from src.config_manager import restore_ai_provider_headers
+
+        provider = copy.deepcopy(draft)
+        if not provider.get("id") and provider_id:
+            provider["id"] = provider_id
         if provider.get("api_key") == "***":
             stored_id = provider.get("id") or provider_id
             stored = cm.get_ai_provider(stored_id) if stored_id else None
             provider["api_key"] = (stored or {}).get("api_key", "")
+        try:
+            restore_ai_provider_headers(provider, cm.get_ai_providers().get("providers", []))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     else:
         block = cm.get_ai_providers()
         if not block.get("providers"):
@@ -402,6 +415,16 @@ async def update_silence_schedule(request: SilenceScheduleRequest):
                 detail="page_id is required when mode is 'page'",
             )
         page_id = request.page_id
+        # The page the board goes to when the window opens must exist: a
+        # ref to nothing stored with a 200 (walk S-f). Same 400 schedules
+        # give an unknown page (QA B7). A remembered choice outside page mode
+        # (below) is not checked, so a page deleted since never blocks saving
+        # the times.
+        if is_collection_id(page_id):
+            if not get_collection_service().get_collection(page_id):
+                raise HTTPException(status_code=400, detail=f"Collection not found: {page_id}")
+        elif not get_page_service().get_page(page_id):
+            raise HTTPException(status_code=400, detail=f"Page not found: {page_id}")
     elif request.page_id:
         # Preserve a previously selected page even when mode is not "page",
         # so the user can toggle back without losing their choice.
@@ -756,7 +779,10 @@ async def set_active_page(request: SetActivePageRequest):
             if _board_is_paused(board_id):
                 logger.info("Board is paused - skipping immediate active-page send")
                 paused = True
-            if not silenced and not paused:
+            # Mixed collections are valid, but the selected member may be one
+            # of their warned-about misfits. The engine skips it too.
+            fits = not is_collection_id(page_id) or check_ref_board_compatibility(render_page_id, board_id).ok
+            if not silenced and not paused and fits:
                 result = page_service.preview_page(render_page_id, force_refresh=True, **render_kw(send_client))
                 if result and result.available:
                     resolved = page_transition(
@@ -1300,6 +1326,7 @@ async def update_board_settings(request: BoardSettingsUpdate, http_request: Requ
                         ),
                         status_code=400,
                     )
+            _check_board_entries(provided["boards"], before)
             board = settings_service.set_boards(provided["boards"])
             resized = _resized_boards(before, board.boards)
             # Drop each resized board's old-shape frames BEFORE rebuilding
@@ -1319,6 +1346,43 @@ async def update_board_settings(request: BoardSettingsUpdate, http_request: Requ
         status_code=400,
         detail="One of board_type, devices, or boards is required",
     )
+
+
+def _check_board_entries(boards: list[dict], before: list[dict]) -> None:
+    """422 for a board entry whose identity fields are malformed.
+
+    ``device_type: 12345`` and ``name: null`` used to be accepted, and then
+    every GET /v1/boards/{id} answered 500. Checks only fields that are new or
+    differ from the stored board, so a client echoing every board back can
+    still save around an older odd record. A trimmed name is written back.
+    """
+    from src.outputs.registry import output_registry
+
+    stored = {b.get("id"): b for b in before}
+    errors: list[dict] = []
+
+    def fail(index: int, field: str, msg: str) -> None:
+        errors.append({"loc": ("body", "boards", index, field), "msg": msg, "type": "value_error"})
+
+    for index, entry in enumerate(boards):
+        existing = stored.get(entry.get("id")) or {}
+        changed = [f for f in ("device_type", "name", "output") if f in entry and entry[f] != existing.get(f)]
+        if "device_type" in changed and not (isinstance(entry["device_type"], str) and entry["device_type"].strip()):
+            fail(index, "device_type", "device_type must be a non-empty string")
+        if "name" in changed:
+            name = entry["name"]
+            if not isinstance(name, str) or not name.strip():
+                fail(index, "name", "name must be a non-empty string")
+            else:
+                entry["name"] = name.strip()
+        if "output" in changed:
+            output = entry["output"]
+            if not isinstance(output, str):
+                fail(index, "output", "output must be a string")
+            elif output.strip() and output_registry().get(output.strip()) is None:
+                fail(index, "output", f"output {output.strip()!r} is not installed")
+    if errors:
+        raise RequestValidationError(errors)
 
 
 def _resized_boards(before: list[dict], after: list[dict]) -> list[tuple[dict, dict]]:
@@ -1386,7 +1450,7 @@ async def add_board_instance(request: AddBoardRequest):
 @router.delete(
     "/settings/board/{board_id}",
     response_model=BoardSettingsResponse,
-    responses={**ERROR_400, **ERROR_409},
+    responses={**ERROR_400, **ERROR_404, **ERROR_409},
     dependencies=[flat_board_fields_notice()],
 )
 async def remove_board_instance(board_id: str):
@@ -1411,6 +1475,8 @@ async def remove_board_instance(board_id: str):
     settings_service = get_settings_service()
     try:
         board = settings_service.remove_board(board_id)
+    except BoardNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     reinitialize_board_clients()
@@ -1916,7 +1982,7 @@ async def set_hdmi_kiosk(request: HdmiKioskRequest):
             timeout=10,
         )
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Could not reach the updater sidecar: {e}") from e
+        raise internal_error(e, "Reaching the updater sidecar", status_code=502, logger=logger) from e
     if resp.status_code == 404:
         # Fleet sidecar predates the hdmi verbs. The Pi's boot service pulls
         # the newest sidecar image on every boot, so a reboot upgrades it.

@@ -18,7 +18,7 @@ test("a newly switched LED panel renders canvas pixels and keeps fit modes on sc
     const ledPanel = await request(`/panels/${panel.id}`, "PATCH", { render_style: "led_matrix" });
     expect(ledPanel.cols).toBe(32);
     expect(ledPanel.rows).toBe(13);
-    const created = await request("/pages", "POST", {
+    const created = await request("/v1/pages", "POST", {
       name: "Pixel E2E",
       type: "template",
       device_type: "panel",
@@ -71,7 +71,7 @@ test("a newly switched LED panel renders canvas pixels and keeps fit modes on sc
       }
     }
   } finally {
-    if (pageId) await request(`/pages/${pageId}`, "DELETE");
+    if (pageId) await request(`/v1/pages/${pageId}`, "DELETE");
     await request(`/panels/${panel.id}`, "DELETE");
   }
 });

@@ -148,7 +148,10 @@ function storedBoard(board: BoardOverride): BoardRecord {
 }
 
 /** `options.others` adds more boards after the rendered one (give each an `id`). */
-function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?: BoardOverride[] } = {}) {
+function setupBoard(
+  board: BoardOverride,
+  options: { status?: StatusFor; others?: BoardOverride[]; health?: Record<string, unknown> } = {},
+) {
   const state: { boards: BoardRecord[] } = {
     boards: [storedBoard(board), ...(options.others ?? []).map(storedBoard)],
   };
@@ -174,6 +177,7 @@ function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?
               active_page_id: null,
               error: null,
               output_status: status ? status(b) : null,
+              ...(options.health ? { health: options.health } : {}),
             },
           ]),
         ),
@@ -375,8 +379,10 @@ describe("DisplaySettings — board name field (#1792)", () => {
     expect(put.body).toBeNull();
   });
 
-  it("clearing the name saves an empty string and shows the restored default", async () => {
-    const user = userEvent.setup();
+  // The hub refuses a blank board name (422, "name must be a non-empty
+  // string") since #2740; it used to store "" and restore "My Board". A blank
+  // name is now stopped here, before any request (FABLE-2745 walk, B2).
+  it("clearing the name sends nothing and asks for a name", async () => {
     const put = setupBoard({ device_type: "flagship", name: "Kitchen Board" });
     render(<DisplayEditor boardId="default" />, { wrapper: TestWrapper });
     const card = await screen.findByTestId("board-card");
@@ -385,16 +391,13 @@ describe("DisplaySettings — board name field (#1792)", () => {
     fireEvent.change(nameInput, { target: { value: "   " } });
     fireEvent.blur(nameInput);
 
-    await waitFor(() => expect(put.count).toBe(1));
-    expect(put.body!.boards![0].name).toBe("");
-    // The backend restores its default, and the field must show what is
-    // actually stored — not the empty string the user left behind.
-    expect(await screen.findByText("My Board")).toBeInTheDocument();
-    await waitFor(() => expect(nameInput.value).toBe("My Board"));
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      "Enter a name for this display. It can't be empty.",
+    );
+    await expectNoFurtherPuts(put, 0);
   });
 
-  it("re-blurring after a clear does not fire a second identical PUT", async () => {
-    const user = userEvent.setup();
+  it("re-blurring a blank name still sends nothing", async () => {
     const put = setupBoard({ device_type: "flagship", name: "Kitchen Board" });
     render(<DisplayEditor boardId="default" />, { wrapper: TestWrapper });
     const card = await screen.findByTestId("board-card");
@@ -402,16 +405,9 @@ describe("DisplaySettings — board name field (#1792)", () => {
     const nameInput = (await within(card).findByLabelText("Name")) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "" } });
     fireEvent.blur(nameInput);
-
-    await waitFor(() => expect(put.count).toBe(1));
-    await screen.findByText("My Board");
-
-    // A field left showing "" while the server holds "My Board" reads as
-    // changed on every blur. Each PUT re-runs _reinitialize_board_clients()
-    // and rewrites config.json, so the repeat is not merely cosmetic.
     fireEvent.focus(nameInput);
     fireEvent.blur(nameInput);
-    await expectNoFurtherPuts(put, 1);
+    await expectNoFurtherPuts(put, 0);
   });
 });
 
@@ -623,6 +619,19 @@ describe("DisplaySettings — a Vestaboard's settings screen (from its manifest)
     await user.type(within(card).getByLabelText(/Board IP Address/), "1");
     await blurAndSave(user, put);
     expect(savedConfig(put)).toMatchObject({ host: "192.168.0.401", local_api_key: "***" });
+  });
+
+  // A21: a password field outside a form makes the browser warn and keeps
+  // password managers away.
+  it("keeps the API key field inside a form", async () => {
+    const user = userEvent.setup();
+    setupBoard({ device_type: "flagship", api_mode: "local", host: "192.168.0.40", local_api_key: "***" });
+    const card = await renderAndExpand(user);
+    expect(
+      within(card)
+        .getByLabelText(/Local API Key/)
+        .closest("form"),
+    ).not.toBeNull();
   });
 
   it("typing over a saved secret replaces it; clearing what was typed restores it", async () => {
@@ -1084,6 +1093,65 @@ describe("DisplaySettings — the board card's badge is its output's status", ()
     await blurAndSave(user, put);
 
     await waitFor(() => expect(within(card).getByTestId("board-status-badge")).toHaveTextContent("Connected"));
+  });
+
+  describe("Connected only once the hub has reached the board", () => {
+    const configured: StatusFor = () => ({ state: "connected", message: "" });
+    const health = (overrides: Record<string, unknown>) => ({
+      last_connected_at: null,
+      last_update_at: null,
+      latency_ms: null,
+      last_error_at: null,
+      last_error: null,
+      reachable: null,
+      breaker_open: false,
+      ...overrides,
+    });
+    const board = { device_type: "flagship", api_mode: "local", local_api_key: "***", host: "192.0.2.11" };
+
+    it("says Not connected yet for a board added without a connection test", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, { status: configured, health: health({}) });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Not connected yet");
+      expect(badge).toHaveAttribute("data-state", "never_connected");
+      expect(within(card).queryByText("Connected")).not.toBeInTheDocument();
+    });
+
+    it("says Not connected yet, not Connected, when the first attempt failed", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: false, last_error: "unreachable", last_error_at: "2026-12-26T09:00:00Z" }),
+      });
+      const card = await renderAndExpand(user);
+      expect(await within(card).findByTestId("board-status-badge")).toHaveTextContent("Not connected yet");
+    });
+
+    it("says Offline for a board the hub reached before but not now", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: false, last_connected_at: "2026-12-26T08:00:00Z", last_error: "timeout" }),
+      });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Offline");
+      expect(badge).toHaveAttribute("data-state", "offline");
+    });
+
+    it("says Connected once the hub has reached it", async () => {
+      const user = userEvent.setup();
+      setupBoard(board, {
+        status: configured,
+        health: health({ reachable: true, last_connected_at: "2026-12-26T09:00:00Z" }),
+      });
+      const card = await renderAndExpand(user);
+      const badge = await within(card).findByTestId("board-status-badge");
+      expect(badge).toHaveTextContent("Connected");
+      expect(badge).toHaveAttribute("data-state", "connected");
+    });
   });
 
   it("no badge when the output has nothing to say", async () => {

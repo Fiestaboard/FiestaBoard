@@ -61,6 +61,7 @@ import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { pushApi } from "@/lib/api/push";
 import { sessionsApi } from "@/lib/api/sessions";
+import { useDocumentTitle } from "@/lib/document-title";
 import { INSET_ROW, INSET_ROW_GROUP } from "@/lib/list-row-inset";
 import { browserHostname } from "@/lib/network-hint";
 import {
@@ -117,6 +118,11 @@ export default function SettingsPage() {
     [showAccount],
   );
   const active = resolveSettingsSection(sectionParam, visible);
+  const tMeta = useTranslations("metadata");
+  // The tab names the open section, or Settings at the index (2.4.2).
+  useDocumentTitle(
+    tMeta("titleFormat", { name: sectionParam && active ? tHub(`sections.${active}.title`) : t("title") }),
+  );
   const rowMeta = useRowMeta({
     username,
     sessions: !!authStatus?.session_management_supported && !!username,
@@ -185,13 +191,13 @@ export default function SettingsPage() {
   const showDetail = !belowRail || !!sectionParam;
 
   const list = (
-    <Stack gap="4" data-slot="settings-index">
+    <Stack gap="4" data-slot="settings-index" className="min-w-0">
       <Card data-slot="settings-hub-card" className="py-4">
         <CardContent className="px-4">
           <Flex align="center" gap="3">
             <FiestaIcon size={32} className="shrink-0" />
             <Stack gap="0.5" className="min-w-0">
-              <Text weight="semibold" className="truncate">
+              <Text weight="semibold" className="truncate" title={hubName}>
                 {hubName}
               </Text>
               <HubLine hub={hub} />
@@ -218,7 +224,10 @@ export default function SettingsPage() {
       {/* 07e `320:8881`: Heading/2xl on a phone (xl beside the list), and
           under it only the hub it belongs to (Text/xs) — BB-FC-1. */}
       <Stack gap="1">
-        <Heading level={belowRail ? 1 : 2} size={belowRail ? "2xl" : "xl"} id={detailTitleId}>
+        {/* Level 2 at every width: on a phone the page's h1 is the visually
+            hidden "Settings" above, so the section's h3 cards never skip a
+            level (1.3.1) and the outline matches the one beside the list. */}
+        <Heading level={2} size={belowRail ? "2xl" : "xl"} id={detailTitleId}>
           {tHub(`sections.${active}.title`)}
         </Heading>
         <Text size="xs" tone="muted" data-slot="settings-detail-meta">
@@ -246,6 +255,9 @@ export default function SettingsPage() {
         <PhoneIndexHeader title={t("title")} />
       ) : belowRail && sectionParam ? (
         <Box>
+          <Heading level={1} className="sr-only">
+            {t("title")}
+          </Heading>
           <ViewTransitionLink
             href="/settings"
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand focus-ring rounded-md"
@@ -393,9 +405,11 @@ function SettingsGroupList({ label, sections, active, title, meta }: SettingsGro
   const labelId = useId();
   if (sections.length === 0) return null;
   return (
-    <Stack gap="2">
+    <Stack gap="2" className="min-w-0">
       {/* Flush with the card edge (07e `320:7936`: "YOU" at x 16). */}
-      <Text id={labelId} size="xs" tone="muted" weight="medium" className="uppercase">
+      {/* One line however long the hub's name: cut with an ellipsis, the whole
+          label in the tooltip (A17). */}
+      <Text id={labelId} size="xs" tone="muted" weight="medium" className="truncate uppercase" title={label}>
         {label}
       </Text>
       {/* 07e "Settings row": rows sit inset in the card (its border plus 4px),

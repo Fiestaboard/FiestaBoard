@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format, isValid, parse, parseISO } from "date-fns";
 import { createContext, useContext, useMemo } from "react";
 
+import { useHubSetUp } from "@/hooks/use-hub-set-up";
 import { api } from "@/lib/api";
 import { isChromelessPath } from "@/lib/chromeless";
 
@@ -83,11 +84,13 @@ export function FormatPreferencesProvider({ children }: { children: React.ReactN
   // The FiestaPanel TV viewer must not fire this authenticated query — see
   // CurrentBoardProvider for why this reads window.location, not useLocation().
   const chromeless = typeof window !== "undefined" && isChromelessPath(window.location.pathname);
+  // Before the first admin account exists every settings read is a 409.
+  const hubSetUp = useHubSetUp({ enabled: !chromeless });
   const { data: allSettings } = useQuery({
     queryKey: ["all-settings"],
     queryFn: api.getAllSettings,
     staleTime: 1000 * 60 * 5,
-    enabled: !chromeless,
+    enabled: !chromeless && hubSetUp,
   });
 
   const timeFormat: TimeFormat = (allSettings?.general?.time_format as TimeFormat) ?? "12h";

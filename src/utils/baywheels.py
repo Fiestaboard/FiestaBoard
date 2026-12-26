@@ -1,5 +1,12 @@
 """Bay Wheels (Lyft) GBFS feed integration.
 
+Kept as a host-compat module for external plugins. Nothing in this repo
+imports it any more (the ``/baywheels/*`` routes were retired in
+FiestaBoard 11, #1915), but ``fiestaboard-plugin--lyft-bike-share`` tests
+import ``BayWheelsSource`` and ``STATION_STATUS_URL``, and its CI checks this
+repo out unpinned. ``tests/test_plugin_host_compat.py`` pins the import
+surface.
+
 Fetches bike availability data from the Bay Wheels GBFS station_status.json endpoint.
 Provides electric and classic bike counts with color-coded status based on availability.
 Supports multiple stations with aggregate statistics and location-based discovery.

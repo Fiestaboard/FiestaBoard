@@ -103,7 +103,7 @@ test.describe("Multi-Board and Schedule", () => {
     const pageId = await createPage("Schedule API Test Page");
     await createSchedule(pageId, "10:00", "14:00", "weekdays");
 
-    const listRes = await fetch(`${API_URL}/schedules`);
+    const listRes = await fetch(`${API_URL}/v1/schedules`);
     expect(listRes.ok).toBe(true);
     const listData = await listRes.json();
     expect(Array.isArray(listData.schedules)).toBe(true);
@@ -126,14 +126,14 @@ test.describe("Multi-Board and Schedule", () => {
     await createSchedule(pageA, "09:00", "12:00", "weekdays", board1Id);
     await createSchedule(pageB, "14:00", "18:00", "weekdays", board2Id);
 
-    const list1 = await fetch(`${API_URL}/schedules?board_id=${encodeURIComponent(board1Id)}`);
+    const list1 = await fetch(`${API_URL}/v1/schedules?board_id=${encodeURIComponent(board1Id)}`);
     expect(list1.ok).toBe(true);
     const data1 = await list1.json();
     expect(data1.schedules).toHaveLength(1);
     expect(data1.schedules[0].start_time).toBe("09:00");
     expect(data1.schedules[0].end_time).toBe("12:00");
 
-    const list2 = await fetch(`${API_URL}/schedules?board_id=${encodeURIComponent(board2Id)}`);
+    const list2 = await fetch(`${API_URL}/v1/schedules?board_id=${encodeURIComponent(board2Id)}`);
     expect(list2.ok).toBe(true);
     const data2 = await list2.json();
     expect(data2.schedules).toHaveLength(1);

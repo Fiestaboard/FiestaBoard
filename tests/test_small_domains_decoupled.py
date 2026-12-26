@@ -89,12 +89,6 @@ with (
 ):
     listed = asyncio.run(routes.list_displays())
     assert listed.total == 1, listed
-    one = asyncio.run(routes.get_display("weather"))
-    assert one.message == "SUNNY 72F", one
-    # The deprecation headers are a route dependency (#1911), not a handler
-    # parameter, so the handler is called bare.
-    raw = asyncio.run(routes.get_display_raw("weather"))
-    assert raw.data == {"temp": 72}, raw
     batch = asyncio.run(routes.get_displays_raw_batch(DisplayRawBatchRequest(display_types=["weather"])))
     assert batch.total == 1, batch
     sent = asyncio.run(routes.send_display("weather"))
@@ -102,7 +96,7 @@ with (
     assert sent.target == "ui", sent
 
 display_service.get_available_displays.assert_called_once()
-assert display_service.get_display.call_count == 4
+assert display_service.get_display.call_count == 2
 settings_service.get_output_settings.assert_called_once()
 
 assert "src.api_server" not in sys.modules, "a displays handler imported src.api_server"

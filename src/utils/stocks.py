@@ -1,5 +1,12 @@
 """Stock market data source using yfinance (Yahoo Finance).
 
+Kept as a host-compat module for external plugins. Nothing in this repo
+imports it any more (the ``/stocks/*`` routes were retired in FiestaBoard
+11, #1915), but ``fiestaboard-plugin--stocks`` tests import
+``StocksSource``, ``TIME_WINDOW_MAP`` and ``POPULAR_STOCKS`` and patch
+``src.utils.stocks.yf``, and its CI checks this repo out unpinned.
+``tests/test_plugin_host_compat.py`` pins the import surface.
+
 Supports multiple stock symbol monitoring with price and percentage change tracking.
 Optional Finnhub integration for symbol search and autocomplete.
 """

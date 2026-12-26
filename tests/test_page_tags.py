@@ -20,7 +20,7 @@ from tests.test_v1_contract import client  # noqa: F401 - fixtures
 
 
 def _create(client, name="Menu", **fields):
-    return client.post("/pages", json={"name": name, "type": "template", "template": ["HI"], **fields})
+    return client.post("/v1/pages", json={"name": name, "type": "template", "template": ["HI"], **fields})
 
 
 def _ok(client, name="Menu", **fields):
@@ -61,19 +61,19 @@ def test_sixteen_tags_of_thirty_two_characters_are_fine(client):
 
 def test_put_replaces_clears_or_keeps_tags(client):
     page = _ok(client, tags=["A"])
-    assert client.put(f"/pages/{page['id']}", json={"tags": ["B", "C"]}).json()["page"]["tags"] == ["B", "C"]
-    assert client.put(f"/pages/{page['id']}", json={"name": "Renamed"}).json()["page"]["tags"] == ["B", "C"]
-    assert client.put(f"/pages/{page['id']}", json={"tags": []}).json()["page"]["tags"] == []
+    assert client.put(f"/v1/pages/{page['id']}", json={"tags": ["B", "C"]}).json()["page"]["tags"] == ["B", "C"]
+    assert client.put(f"/v1/pages/{page['id']}", json={"name": "Renamed"}).json()["page"]["tags"] == ["B", "C"]
+    assert client.put(f"/v1/pages/{page['id']}", json={"tags": []}).json()["page"]["tags"] == []
 
 
 def test_put_is_strict_too(client):
     page = _ok(client)
-    assert client.put(f"/pages/{page['id']}", json={"tags": ["x" * 40]}).status_code == 422
+    assert client.put(f"/v1/pages/{page['id']}", json={"tags": ["x" * 40]}).status_code == 422
 
 
 def test_a_tag_only_change_records_no_saved_version(client):
     page = _ok(client)
-    client.put(f"/pages/{page['id']}", json={"tags": ["Lunch"]})
+    client.put(f"/v1/pages/{page['id']}", json={"tags": ["Lunch"]})
     assert len(client.get(f"/pages/{page['id']}/revisions").json()["revisions"]) == 1
 
 
@@ -88,7 +88,7 @@ def test_a_draft_never_changes_tags(client):
     assert isinstance(response.json()["detail"], str)
     assert "PUT /pages/" in response.json()["detail"]
     assert client.get(f"/pages/{page['id']}/draft").status_code == 404
-    assert client.get(f"/pages/{page['id']}").json()["tags"] == ["Keep"]
+    assert client.get(f"/v1/pages/{page['id']}").json()["tags"] == ["Keep"]
 
 
 def test_a_draft_without_tags_still_publishes_and_keeps_the_page_tags(client):
@@ -129,10 +129,10 @@ def test_the_list_filters_by_tag_case_insensitively(client):
     a = _ok(client, "A", tags=["Morning"])
     _ok(client, "B", tags=["Evening"])
     c = _ok(client, "C", tags=["morning", "Evening"])
-    body = client.get("/pages", params={"tag": "MORNING"}).json()
+    body = client.get("/v1/pages", params={"tag": "MORNING"}).json()
     assert sorted(p["id"] for p in body["pages"]) == sorted([a["id"], c["id"]])
     assert body["total"] == 2
-    assert client.get("/pages").json()["total"] == 3
+    assert client.get("/v1/pages").json()["total"] == 3
 
 
 def test_the_tag_facet_counts_pages(client):
@@ -156,7 +156,7 @@ def test_tags_survive_a_restart(client):
 
     page = _ok(client, tags=["Kept"])
     _drop_all_singletons()
-    assert client.get(f"/pages/{page['id']}").json()["tags"] == ["Kept"]
+    assert client.get(f"/v1/pages/{page['id']}").json()["tags"] == ["Kept"]
 
 
 @pytest.mark.parametrize(
@@ -177,7 +177,7 @@ def test_stored_tags_load_leniently(client, _isolated_data_dir, stored, loaded):
     from tests.conftest import _drop_all_singletons
 
     _drop_all_singletons()
-    response = client.get(f"/pages/{page['id']}")
+    response = client.get(f"/v1/pages/{page['id']}")
     assert response.status_code == 200
     assert response.json()["tags"] == loaded
 

@@ -55,13 +55,13 @@ def exploding_engine(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# GET /templates/variables
+# GET /v1/variables (successor of the retired GET /templates/variables)
 # ---------------------------------------------------------------------------
 
 
 def test_variables_advertises_the_board_colour_codes_by_value(client):
     """These integers are flap codes. A wrong one paints the wrong colour."""
-    body = client.get("/templates/variables").json()
+    body = client.get("/v1/variables").json()
     assert body["colors"] == {
         "red": 63,
         "orange": 64,
@@ -75,7 +75,7 @@ def test_variables_advertises_the_board_colour_codes_by_value(client):
 
 
 def test_variables_advertises_the_symbol_and_filter_catalogs(client):
-    body = client.get("/templates/variables").json()
+    body = client.get("/v1/variables").json()
     assert body["symbols"] == [
         "sun",
         "star",
@@ -97,7 +97,7 @@ def test_variables_advertises_the_symbol_and_filter_catalogs(client):
 
 
 def test_variables_documents_the_fill_space_syntax_the_editor_inserts(client):
-    body = client.get("/templates/variables").json()
+    body = client.get("/v1/variables").json()
     assert body["formatting"]["fill_space"]["syntax"] == "{{fill_space}}"
     assert body["formatting"]["fill_space_repeat"]["syntax"] == "{{fill_space_repeat:pattern}}"
     assert body["syntax_examples"]["variable"] == "{{weather.temperature}}"
@@ -106,7 +106,7 @@ def test_variables_documents_the_fill_space_syntax_the_editor_inserts(client):
 
 
 def test_variables_carries_the_plugin_catalogs_even_when_empty(client):
-    body = client.get("/templates/variables").json()
+    body = client.get("/v1/variables").json()
     for key in ("variables", "max_lengths", "variable_metadata", "variable_groups"):
         assert key in body, key
         assert isinstance(body[key], dict)
@@ -179,7 +179,7 @@ def test_validate_joins_a_list_template_into_lines(client):
 
 
 def test_formula_functions_describes_each_function_for_the_picker(client):
-    response = client.get("/templates/formula-functions")
+    response = client.get("/v1/functions")
     assert response.status_code == 200
     functions = response.json()["functions"]
     assert functions["IF"] == {

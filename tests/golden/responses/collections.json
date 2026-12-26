@@ -4,7 +4,7 @@
     {
       "label": "list_collections_empty",
       "method": "GET",
-      "path_template": "/collections",
+      "path_template": "/v1/collections",
       "status": 200,
       "shape": {
         "collections": [],
@@ -14,7 +14,7 @@
     {
       "label": "create_collection_ok",
       "method": "POST",
-      "path_template": "/collections",
+      "path_template": "/v1/collections",
       "status": 201,
       "shape": {
         "created_at": "str",
@@ -38,7 +38,7 @@
     {
       "label": "create_collection_unknown_page",
       "method": "POST",
-      "path_template": "/collections",
+      "path_template": "/v1/collections",
       "status": 400,
       "shape": {
         "detail": "str"
@@ -47,14 +47,11 @@
     {
       "label": "create_collection_invalid",
       "method": "POST",
-      "path_template": "/collections",
+      "path_template": "/v1/collections",
       "status": 422,
       "shape": {
         "detail": [
           {
-            "input": {
-              "name": "str"
-            },
             "loc": [
               "str",
               "str"
@@ -68,7 +65,7 @@
     {
       "label": "list_collections",
       "method": "GET",
-      "path_template": "/collections",
+      "path_template": "/v1/collections",
       "status": 200,
       "shape": {
         "collections": [
@@ -97,7 +94,7 @@
     {
       "label": "get_collection_ok",
       "method": "GET",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 200,
       "shape": {
         "created_at": "str",
@@ -121,7 +118,7 @@
     {
       "label": "get_collection_missing",
       "method": "GET",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -130,7 +127,7 @@
     {
       "label": "update_collection_ok",
       "method": "PUT",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 200,
       "shape": {
         "created_at": "str",
@@ -154,7 +151,7 @@
     {
       "label": "update_collection_unknown_page",
       "method": "PUT",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 400,
       "shape": {
         "detail": "str"
@@ -163,7 +160,7 @@
     {
       "label": "update_collection_missing",
       "method": "PUT",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -172,7 +169,7 @@
     {
       "label": "delete_collection_ok",
       "method": "DELETE",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 200,
       "shape": {
         "id": "str"
@@ -181,7 +178,7 @@
     {
       "label": "delete_collection_missing",
       "method": "DELETE",
-      "path_template": "/collections/{collection_id}",
+      "path_template": "/v1/collections/{collection_id}",
       "status": 404,
       "shape": {
         "detail": "str"

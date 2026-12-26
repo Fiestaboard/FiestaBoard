@@ -74,6 +74,7 @@ chat: a rule written there is a rule the model never reads.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import json
@@ -116,7 +117,7 @@ except ImportError:  # pragma: no cover
     ToolAnnotations = None  # type: ignore[assignment,misc]
     logger.warning(
         "mcp package not installed — FiestaBoard MCP server is disabled. "
-        "Add `mcp>=2.0.0` to requirements.txt and rebuild the container."
+        "Add `mcp>=2.0.0` to requirements.in, run scripts/lock_python_deps.sh, and rebuild the container."
     )
 
 
@@ -194,6 +195,64 @@ def _mask_settings_block(cm: Any, block: Any) -> Any:
     from .outputs.description import mask_output_settings
 
     return cm._mask_sensitive(mask_output_settings(_serialize(block)))
+
+
+def _backup_schema_supported(schema: Any) -> bool:
+    """Whether the declarative masker can visit every schema branch.
+
+    Output masking supports properties/items. Other schema branches must
+    not turn an assistant export into an unmasked configuration dump.
+    """
+    if isinstance(schema, bool):
+        return True
+    if not isinstance(schema, dict):
+        return False
+    # Only properties/items introduce schema branches the shared masker
+    # understands. Unknown keywords fail closed, including future schema
+    # applicators; UI annotations and ordinary value constraints do not.
+    supported = {
+        "$schema",
+        "$id",
+        "$anchor",
+        "$comment",
+        "title",
+        "description",
+        "type",
+        "default",
+        "examples",
+        "enum",
+        "const",
+        "required",
+        "readOnly",
+        "writeOnly",
+        "deprecated",
+        "format",
+        "pattern",
+        "minLength",
+        "maxLength",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "minProperties",
+        "maxProperties",
+        "properties",
+        "items",
+        "additionalProperties",
+        "secret",
+    }
+    if any(key not in supported and not key.startswith("ui:") for key in schema):
+        return False
+    if "additionalProperties" in schema and not isinstance(schema["additionalProperties"], bool):
+        return False
+    properties = schema.get("properties", {})
+    if not isinstance(properties, dict) or not all(_backup_schema_supported(value) for value in properties.values()):
+        return False
+    return "items" not in schema or _backup_schema_supported(schema["items"])
 
 
 def _rest_error(exc: Any) -> Exception:
@@ -734,13 +793,14 @@ def _build_mcp_server() -> Any:
         """
         from .config_manager import get_config_manager
         from .plugins import get_plugin_registry
+        from .plugins.service import PluginService
 
         registry = get_plugin_registry()
         cm = get_config_manager()
         plugins = registry.list_plugins()
         for p in plugins:
             cfg = cm.get_plugin_config(p["id"])
-            p["config"] = cm._mask_sensitive(cfg) if cfg else {}
+            p["config"] = PluginService(registry=registry, config_manager=cm).mask_config(cfg, p["id"])
             p["configured"] = bool(cfg)
         return _serialize(plugins)
 
@@ -801,7 +861,9 @@ def _build_mcp_server() -> Any:
             "total_pages": max(1, -(-total // page_size)),
         }
 
-    @_tool(destructive=False, open_world=True)
+    # Destructive: it loads new code into the hub, which no other tool call
+    # undoes (uninstalling does not unrun an import).
+    @_tool(destructive=True, open_world=True)
     async def install_plugin(
         plugin_id: str | None = None,
         auto_enable: bool = True,
@@ -874,7 +936,9 @@ def _build_mcp_server() -> Any:
         Args:
             plugin_id: The plugin identifier (from list_installed_plugins()).
         """
-        return ops_executors.uninstall_plugin(plugin_id)
+        # Off the event loop: uninstall waits on the plugin's directory lock,
+        # which an update holds across its git fetch.
+        return await asyncio.to_thread(ops_executors.uninstall_plugin, plugin_id)
 
     @_tool(destructive=False, idempotent=True)
     async def configure_plugin(plugin_id: str, config: dict[str, Any]) -> dict[str, Any]:
@@ -916,7 +980,7 @@ def _build_mcp_server() -> Any:
         """
         return ops_executors.configure_plugin(plugin_id, config)
 
-    @_tool(destructive=False, idempotent=True, open_world=True)
+    @_tool(destructive=True, idempotent=True, open_world=True)
     async def update_plugin(plugin_id: str) -> dict[str, Any]:
         """Update an installed plugin to its latest version from its git remote.
 
@@ -962,7 +1026,7 @@ def _build_mcp_server() -> Any:
         """
         return await ops_executors.check_plugin_updates()
 
-    @_tool(destructive=False, idempotent=True, open_world=True)
+    @_tool(destructive=True, idempotent=True, open_world=True)
     async def update_all_plugins() -> dict[str, Any]:
         """Fetch and reload every external plugin with a pending update.
 
@@ -2505,8 +2569,9 @@ def _build_mcp_server() -> Any:
                   provider list; each entry: id, name, protocol
                   ("openai" | "anthropic"), base_url, models (list),
                   default_model). Existing providers keep their stored
-                  api_key; a new provider is saved without one until the
-                  user adds it in the web UI. Never pass api_key or headers.
+                  api_key unless their base_url changes; a new or moved
+                  provider is saved without one until the user adds it in
+                  the web UI. Never pass api_key or headers.
                 - release_channel: channel ("stable" | "beta") — switches the
                   install's update channel via the updater sidecar; the
                   container restarts on the new image.
@@ -3210,9 +3275,25 @@ def _build_mcp_server() -> Any:
         For a restorable file the user downloads it from Settings → Backup.
         """
         from .backup import get_backup_service
-        from .config_manager import get_config_manager
+        from .config_manager import get_config_manager, mask_ai_provider_headers
+        from .outputs.output_config import mask_output_config
+        from .plugins.registry import get_plugin_settings_schema
 
-        return _mask_settings_block(get_config_manager(), get_backup_service().build_backup())
+        backup = _mask_settings_block(get_config_manager(), get_backup_service().build_backup())
+        config = backup.get("data", {}).get("config")
+        if isinstance(config, dict):
+            if "ai_providers" in config:
+                config["ai_providers"] = mask_ai_provider_headers(config["ai_providers"])
+            plugins = config.get("plugins")
+            if isinstance(plugins, dict):
+                for plugin_id, settings in plugins.items():
+                    schema = get_plugin_settings_schema(plugin_id)
+                    plugins[plugin_id] = (
+                        mask_output_config(settings, schema)
+                        if schema is not None and _backup_schema_supported(schema)
+                        else {}
+                    )
+        return backup
 
     @_tool(read_only=True, open_world=True)
     async def test_ai_provider(provider_id: str | None = None, model: str | None = None) -> dict[str, Any]:
@@ -3594,8 +3675,11 @@ def build_streamable_http_app() -> Any:
     allows Host headers matching ``127.0.0.1:*``/``localhost:*``/``[::1]:*``.
     FiestaBoard is reached over the LAN by IP, hostname, or
     ``fiestaboard.local`` — none of which match — so the default would 421
-    every legitimate request. We opt out and rely on the auth layer
-    (``FIESTABOARD_AUTH_ENABLED``) for access control instead.
+    every legitimate request. We opt out: the enclosing API applies its shared
+    request-address policy (``src/auth/request_boundary.py``) before this
+    mount, including when sign-in is off, so the same configured LAN/proxy
+    hosts work here. Access control is the auth layer's
+    (``FIESTABOARD_AUTH_ENABLED``, the MCP bearer token).
     """
     if mcp_server is None:
         return None

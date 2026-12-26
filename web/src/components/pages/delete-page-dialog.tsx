@@ -11,22 +11,24 @@ import {
   AlertDialogTitle,
   Text,
 } from "@fiestaboard/ui";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { nudgeDisplay, useRefreshHomeStatus } from "@/components/home/use-home-data";
 import { formatWallTime } from "@/components/ide/ide-format";
 import { useForgetLibraryReturn } from "@/components/pages/library-return";
-import { usePages } from "@/hooks/use-board";
+import { useBoardSettings, usePages } from "@/hooks/use-board";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { PageDeleteResponse } from "@/lib/api";
 import { api } from "@/lib/api";
 import { endShowNowToast } from "@/lib/ide/state-toasts";
 import type { LibraryShowing } from "@/lib/library-page-state";
 import {
+  blockerReasons,
   deleteConflictBlockers,
   type PageDeleteBlocker,
+  pageUsageBlockers,
   RETRY_TOAST_MS,
   usePageDeleteErrorToast,
 } from "@/lib/page-delete-error";
@@ -115,6 +117,36 @@ export function DeletePageDialog({
   const { data: library } = usePages();
   const forgetLibraryReturn = useForgetLibraryReturn();
   const [pending, setPending] = useState(false);
+
+  // B9: what still uses the page, read fresh as the confirm opens. Any of it
+  // makes the hub refuse, so the confirm says so and offers no Delete. A
+  // failed read leaves the plain confirm; the hub's 409 still explains.
+  const { data: boardSettings } = useBoardSettings({ enabled: open });
+  const usages = useQuery({
+    queryKey: ["pageUsages", page.id],
+    enabled: open,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async () => {
+      const [all, collections, settings] = await Promise.all([
+        api.getSchedules("*"),
+        api.getCollections(),
+        api.getBoardSettings(),
+      ]);
+      const defaults = await Promise.all(
+        (settings.boards ?? []).map(async (board) => ({
+          boardId: board.id,
+          pageId: (await api.getSchedules(board.id)).default_page_id,
+        })),
+      );
+      return pageUsageBlockers(page.id, {
+        entries: all.schedules,
+        defaults,
+        collections: collections.collections ?? [],
+      });
+    },
+  });
+  const inUse = usages.data?.length ? blockerReasons(usages.data, { boards: boardSettings?.boards ?? [], t }) : [];
 
   const showingLine = deleteShowingLine(showing, { t, locale });
   const held = showing.filter((now) => now.held);
@@ -226,7 +258,20 @@ export function DeletePageDialog({
       <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{tHeader("deleteTitle", { name: page.name })}</AlertDialogTitle>
-          {showingLine && detail ? (
+          {inUse.length > 0 ? (
+            <AlertDialogDescription className="grid gap-2" data-delete-in-use="">
+              <Text as="span" size="sm" weight="medium" className="text-foreground">
+                {t("deleteInUse")}
+              </Text>
+              <Text as="span" size="sm" tone="muted" className="grid gap-1">
+                {inUse.map((reason) => (
+                  <Text as="span" size="sm" tone="muted" key={reason}>
+                    {reason}
+                  </Text>
+                ))}
+              </Text>
+            </AlertDialogDescription>
+          ) : showingLine && detail ? (
             <AlertDialogDescription className="grid gap-2">
               <Text as="span" size="sm" weight="medium" className="text-foreground" data-delete-showing="">
                 {showingLine}
@@ -243,6 +288,7 @@ export function DeletePageDialog({
         <AlertDialogFooter className="max-sm:gap-2">
           <AlertDialogCancel className="max-sm:h-12">{tCommon("cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            disabled={inUse.length > 0}
             onClick={() => {
               onDeleteStart?.();
               void run();

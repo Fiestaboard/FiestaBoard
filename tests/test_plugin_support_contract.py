@@ -12,22 +12,16 @@ route                                         verdict
                                               home-assistant-entity-picker.tsx``
 ``POST /generic-data/test-fetch``             **converted** — ``web/src/components/
                                               plugin-settings/json-path-mapper-field.tsx``
-``GET /baywheels/stations{,/nearby,/search}`` deprecated — no UI consumer
-``GET /muni/stops{,/nearby,/search}``         deprecated — no UI consumer
-``GET /stocks/search``                        deprecated — no UI consumer
-``POST /stocks/validate``                     deprecated — no UI consumer
-``POST /traffic/routes/{geocode,validate}``   deprecated — no UI consumer
-``GET /transit/cache/status``                 deprecated — no client of any kind
+``GET /baywheels/stations{,/nearby,/search}`` retired in v11 — no UI consumer
+``GET /muni/stops{,/nearby,/search}``         retired in v11 — no UI consumer
+``GET /stocks/search``                        retired in v11 — no UI consumer
+``POST /stocks/validate``                     retired in v11 — no UI consumer
+``POST /traffic/routes/{geocode,validate}``   retired in v11 — no UI consumer
+``GET /transit/cache/status``                 retired in v11 — no client of any kind
 ============================================  ==========================================
 
-The eleven deprecated routes keep serving their exact current contract (see
-``docs/internal/reference/API_CONVENTIONS.md`` §"Deprecation, never deletion":
-two of them are documented as public API in shipped plugin SETUP guides, so a
-third-party integration we cannot see may call them). They are marked
-``deprecated=True`` in the OpenAPI schema and tracked for removal in #1915;
-that flag is pinned below so a later refactor cannot quietly un-deprecate them
-— and neither can it delete them, which would break an integration this repo
-cannot see (two are published as public API in shipped plugin SETUP guides).
+The eleven were deprecated with a ``Sunset`` of 1 Dec 2026 (#1915) and retired
+in v11: each answers ``410 Gone`` now (``tests/test_retired_routes.py``).
 
 This file is the pre-conversion recording of the two converted routes.
 """
@@ -121,7 +115,12 @@ def test_entities_is_503_when_home_assistant_cannot_be_reached(client):
     with patch(HA_SOURCE, return_value=_ha_source()), patch("requests.get", side_effect=OSError("refused")):
         resp = client.get("/home-assistant/entities")
     assert resp.status_code == 503
-    assert resp.json()["detail"].startswith("Failed to fetch entities:")
+    # CHANGED (QA C2): was "Failed to fetch entities: <exception text>"; the
+    # exception (which can quote the Home Assistant URL) now goes to the log
+    # under the reference instead of into the body.
+    detail = resp.json()["detail"]
+    assert detail.startswith("Fetching Home Assistant entities failed (ref ")
+    assert "refused" not in detail
 
 
 # ===========================================================================
@@ -222,41 +221,16 @@ def test_test_fetch_sends_the_interpolated_headers_the_caller_asked_for(client):
 
 
 # ===========================================================================
-# The eleven deprecated plugin-specific routes
+# The eleven plugin-specific routes were retired in v11 (#1915): each now
+# answers 410 Gone, pinned in tests/test_retired_routes.py. The two converted
+# routes above stay live and undeprecated.
 # ===========================================================================
-
-DEPRECATED_ROUTES = {
-    ("GET", "/baywheels/stations"),
-    ("GET", "/baywheels/stations/nearby"),
-    ("GET", "/baywheels/stations/search"),
-    ("GET", "/muni/stops"),
-    ("GET", "/muni/stops/nearby"),
-    ("GET", "/muni/stops/search"),
-    ("GET", "/stocks/search"),
-    ("POST", "/stocks/validate"),
-    ("POST", "/traffic/routes/geocode"),
-    ("POST", "/traffic/routes/validate"),
-    ("GET", "/transit/cache/status"),
-}
 
 
 def _legacy_records():
     from tests.test_route_inventory import build_route_metadata
 
     return {(m, r["path"]): r for r in build_route_metadata() for m in r["methods"]}
-
-
-def test_every_plugin_specific_legacy_route_is_still_served():
-    """Deprecation, never deletion — a removed route breaks integrations we cannot see."""
-    served = set(_legacy_records())
-    assert served >= DEPRECATED_ROUTES, sorted(DEPRECATED_ROUTES - served)
-
-
-def test_every_plugin_specific_legacy_route_is_marked_deprecated_in_the_schema():
-    """The OpenAPI flag is the only signal a third-party caller ever sees (#1915)."""
-    records = _legacy_records()
-    undeprecated = sorted(key for key in DEPRECATED_ROUTES if not records[key]["route"].deprecated)
-    assert undeprecated == [], undeprecated
 
 
 def test_the_two_converted_routes_are_not_marked_deprecated():
