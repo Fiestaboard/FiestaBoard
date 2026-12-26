@@ -157,18 +157,23 @@ def plugin_config_needs_key(plugin_id: str, config: Any, *, merge: bool) -> bool
     if not isinstance(config, dict):
         return False
     from src.config_manager import get_config_manager, unmask_sensitive_values
+    from src.plugins.registry import get_plugin_settings_schema
 
     from .key_reentry import moves_a_secret
 
+    # The manifest's own secret annotations count, not only legacy key names.
+    # Resolved before any config read: the registry lock precedes the config lock.
+    schema = get_plugin_settings_schema(plugin_id)
     manager = get_config_manager()
     stored = manager.get_plugin_config(plugin_id, include_env_overrides=False) or {}
     live = manager.get_plugin_config(plugin_id) or {}
     if not live:
         return False
     env_only = {key: value for key, value in live.items() if stored.get(key) != value}
-    saved = unmask_sensitive_values({**stored, **config} if merge else config, stored)
-    # The masked view every plugin read answers with (PluginService.mask_config).
-    masked = manager._mask_sensitive(live)
+    saved = unmask_sensitive_values({**stored, **config} if merge else config, stored, schema)
+    # The masked view every plugin read answers with (PluginService.mask_config),
+    # falling back to legacy names when the manifest is unavailable.
+    masked = manager._mask_sensitive(live, schema=schema)
     # Judged twice: as the plugin runs now (environment values on top) and as
     # saved (what it runs with once an environment variable is removed).
     return moves_a_secret(live, {**saved, **env_only}, masked, config) or moves_a_secret(live, saved, masked, config)

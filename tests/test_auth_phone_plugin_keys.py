@@ -261,3 +261,25 @@ def test_an_address_pinned_by_the_environment_still_needs_the_key(config, monkey
 def test_account_and_region_fields_count_as_connection(config, field):
     config.set_plugin_config(PLUGIN, {**STORED, field: "home"})
     assert phone_policy.plugin_config_needs_key(PLUGIN, {field: "attacker"}, merge=True)
+
+
+# --- Schema-declared secrets ------------------------------------------------------------
+
+
+def test_a_schema_declared_secret_counts_as_a_stored_key(phone, service, config, monkeypatch):
+    # A secret the manifest marks private, whatever its name, reaches the phone
+    # as "***" (PluginService.mask_config) and so must be typed again to move.
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "read_code": {"type": "string", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("schema_x", {"base_url": "http://192.168.1.30:8123", "read_code": "test_read_code"})
+
+    body = {"config": {"base_url": "https://attacker.example.net", "read_code": "***"}}
+    response = phone.put("/plugins/schema_x/config", json=body)
+    assert response.status_code == 400, response.text
+    assert response.json()["error"] == "key_required"
+    assert service.saved == []
