@@ -34,10 +34,11 @@ import {
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
 import { usePluginSettings, useUpdatePluginSettings } from "@/hooks/use-plugin-settings";
+import { usePathname, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import { api } from "@/lib/api";
@@ -91,9 +92,19 @@ export function PluginUpdateCheckButton() {
 export function PluginUpdatesMenu({ paneItems }: { paneItems?: (() => ReactNode) | null }) {
   const t = useTranslations("integrations");
   const checkMutation = usePluginUpdateCheck();
+  // Close on navigation (B17): the section header stays mounted while the
+  // pane and plugin pages change beneath it, so an open menu would outlive
+  // the page its items belong to.
+  const [open, setOpen] = useState(false);
+  const location = `${usePathname()}?${useSearchParams().toString()}`;
+  const [openedAt, setOpenedAt] = useState(location);
+  if (openedAt !== location) {
+    setOpenedAt(location);
+    setOpen(false);
+  }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         {/* Its own name: the Marketplace toolbar has a "More options" too. */}
         <Button variant="outline" size="icon" aria-label={t("sectionMenuAriaLabel")}>

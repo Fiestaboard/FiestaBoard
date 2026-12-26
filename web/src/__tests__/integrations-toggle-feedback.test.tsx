@@ -141,3 +141,16 @@ describe("integration on/off toasts (B16)", () => {
     expect(toasts.error.mock.calls[0][0]).toMatch(/^Couldn’t turn Countdown off/);
   });
 });
+
+// B17: the switch was only a checkbox in the header's "…" menu; the pane shows it.
+describe("the detail pane's own on/off switch (B17)", () => {
+  it("shows a visible, labelled switch in the pane that turns the integration off", async () => {
+    const user = userEvent.setup();
+    const pane = await openPane(user, "Countdown");
+    const toggle = within(pane).getByRole("switch", { name: "Enabled" });
+    expect(toggle).toBeVisible();
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(toggles).toEqual(["disable countdown"]));
+  });
+});

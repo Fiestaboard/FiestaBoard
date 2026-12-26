@@ -1597,6 +1597,7 @@ export function InstalledPluginRow({
   // 07d's pane has no switch, version chips or tabs: its name, version and
   // source, its switch, README and live values sit in the header menu.
   const paneMenuLabelId = useId();
+  const paneSwitchId = useId();
   useIntegrationPaneMenu(!fullPage && isConfigOpen, () => (
     // One labelled group, so "Enabled" is read as this integration's.
     <DropdownMenuGroup aria-labelledby={paneMenuLabelId}>
@@ -2012,7 +2013,24 @@ export function InstalledPluginRow({
               </DropdownMenu>
             </Flex>
           ) : (
-            statusBadge
+            // The on/off switch is visible in the pane, not only as a checkbox
+            // in the header's "…" menu (B17).
+            <Flex align="center" gap="3">
+              {statusBadge}
+              {!hasNoToggle && (
+                <Flex align="center" gap="2">
+                  <Label htmlFor={paneSwitchId} className="text-sm font-normal">
+                    {t("paneMenu.enabled")}
+                  </Label>
+                  <Switch
+                    id={paneSwitchId}
+                    checked={plugin.enabled}
+                    onCheckedChange={(checked) => onToggle(plugin.id, checked)}
+                    disabled={isToggling}
+                  />
+                </Flex>
+              )}
+            </Flex>
           )}
         </Flex>
         {showAddInstance && (
