@@ -2383,7 +2383,8 @@
       "button": "Configurer un nom d'utilisateur et un mot de passe",
       "submitting": "Activation…",
       "failure": "Impossible d'activer la connexion"
-    }
+    },
+    "passwordIncorrect": "Votre mot de passe actuel est incorrect. Vérifiez-le et réessayez."
   },
   "bootGate": {
     "waiting": "En attente de démarrage…",

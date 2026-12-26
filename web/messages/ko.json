@@ -2383,7 +2383,8 @@
       "button": "사용자 이름과 비밀번호 설정",
       "submitting": "활성화 중…",
       "failure": "로그인을 활성화할 수 없습니다"
-    }
+    },
+    "passwordIncorrect": "현재 비밀번호가 올바르지 않습니다. 확인한 뒤 다시 시도하세요."
   },
   "bootGate": {
     "waiting": "시작을 기다리는 중…",

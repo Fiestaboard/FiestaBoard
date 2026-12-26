@@ -306,6 +306,24 @@ describe("LoginPage sign-in form (07e Sign in `326:40175` / `326:34407`)", () =>
     expect(password).toHaveFocus();
     expect(screen.getByRole("alert")).toHaveTextContent(/Check caps lock and try again/i);
   });
+
+  // A12: the lockout reads in the reader's language, not the server's English detail.
+  it("explains a sign-in lockout in its own words", async () => {
+    server.use(
+      http.post("/api/auth/login", () =>
+        HttpResponse.json({ detail: "SERVER ENGLISH: locked out" }, { status: 429 }),
+      ),
+    );
+    render(<LoginPage />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/Username/i), "maya");
+    await user.type(screen.getByLabelText(/^Password$/i), "wrong-password");
+    await user.click(screen.getByRole("button", { name: /^Sign in$/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Too many failed login attempts. Please wait a minute and try again.");
+    expect(alert).not.toHaveTextContent("SERVER ENGLISH");
+  });
 });
 
 it("keeps the docs footnote as one sentence on the first-run picker (BB-C-10)", async () => {

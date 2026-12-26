@@ -2383,7 +2383,8 @@
       "button": "Bir kullanıcı adı ve parola ayarla",
       "submitting": "Etkinleştiriliyor…",
       "failure": "Oturum açma etkinleştirilemedi"
-    }
+    },
+    "passwordIncorrect": "Mevcut şifreniz doğru değil. Kontrol edip tekrar deneyin."
   },
   "bootGate": {
     "waiting": "Başlatılması bekleniyor…",

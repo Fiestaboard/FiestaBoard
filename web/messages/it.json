@@ -2383,7 +2383,8 @@
       "button": "Configura un nome utente e una password",
       "submitting": "Attivazione…",
       "failure": "Impossibile attivare l'accesso"
-    }
+    },
+    "passwordIncorrect": "La password attuale non è corretta. Controllala e riprova."
   },
   "bootGate": {
     "waiting": "In attesa di avvio…",

@@ -2383,7 +2383,8 @@
       "button": "Configurar um nome de utilizador e palavra-passe",
       "submitting": "A ativar…",
       "failure": "Não foi possível ativar o início de sessão"
-    }
+    },
+    "passwordIncorrect": "Sua senha atual não está correta. Verifique-a e tente novamente."
   },
   "bootGate": {
     "waiting": "A aguardar o início…",

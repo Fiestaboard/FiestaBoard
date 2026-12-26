@@ -2383,7 +2383,8 @@
       "button": "Konfigurera ett användarnamn och lösenord",
       "submitting": "Aktiverar…",
       "failure": "Det gick inte att aktivera inloggning"
-    }
+    },
+    "passwordIncorrect": "Ditt nuvarande lösenord stämmer inte. Kontrollera det och försök igen."
   },
   "bootGate": {
     "waiting": "Väntar på start…",

@@ -193,7 +193,8 @@ export default function LoginPage() {
           return;
         }
         if (res.status === 429) {
-          setFormError(res.detail || t("tooManyAttempts"));
+          // Our own words: the server's detail is English only.
+          setFormError(t("tooManyAttempts"));
         } else if (res.status === 401) {
           // Our own words, not the server's English detail: the alert has a
           // title and a hint in the reader's language. The password goes, so
@@ -242,7 +243,7 @@ export default function LoginPage() {
           return;
         }
         if (res.status === 409) {
-          setFormError(res.detail || t("adminExists"));
+          setFormError(t("adminExists"));
           setStatus((s) => (s ? { ...s, setup_required: false } : s));
         } else {
           setFormError(res.detail || t("setupFailedStatus", { status: res.status }));

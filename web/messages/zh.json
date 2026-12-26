@@ -2383,7 +2383,8 @@
       "button": "设置用户名和密码",
       "submitting": "正在开启…",
       "failure": "无法开启登录"
-    }
+    },
+    "passwordIncorrect": "当前密码不正确。请检查后重试。"
   },
   "bootGate": {
     "waiting": "正在等待启动…",

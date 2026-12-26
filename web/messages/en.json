@@ -2290,7 +2290,8 @@
       "button": "Set up a username & password",
       "submitting": "Enabling…",
       "failure": "Could not enable login"
-    }
+    },
+    "passwordIncorrect": "Your current password isn't right. Check it and try again."
   },
   "bootGate": {
     "waiting": "Waiting to start…",

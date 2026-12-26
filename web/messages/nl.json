@@ -2383,7 +2383,8 @@
       "button": "Een gebruikersnaam en wachtwoord instellen",
       "submitting": "Inschakelen…",
       "failure": "Kon aanmelden niet inschakelen"
-    }
+    },
+    "passwordIncorrect": "Je huidige wachtwoord klopt niet. Controleer het en probeer het opnieuw."
   },
   "bootGate": {
     "waiting": "Wachten op opstarten…",

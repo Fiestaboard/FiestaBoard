@@ -2383,7 +2383,8 @@
       "button": "Skonfiguruj nazwę użytkownika i hasło",
       "submitting": "Włączanie…",
       "failure": "Nie udało się włączyć logowania"
-    }
+    },
+    "passwordIncorrect": "Bieżące hasło jest nieprawidłowe. Sprawdź je i spróbuj ponownie."
   },
   "bootGate": {
     "waiting": "Oczekiwanie na uruchomienie…",

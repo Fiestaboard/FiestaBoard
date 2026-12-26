@@ -2383,7 +2383,8 @@
       "button": "Configurar un nombre de usuario y contraseña",
       "submitting": "Activando…",
       "failure": "No se pudo activar el inicio de sesión"
-    }
+    },
+    "passwordIncorrect": "Tu contraseña actual no es correcta. Revísala e inténtalo de nuevo."
   },
   "bootGate": {
     "waiting": "Esperando para iniciar…",

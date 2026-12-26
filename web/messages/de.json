@@ -2383,7 +2383,8 @@
       "button": "Benutzernamen & Passwort einrichten",
       "submitting": "Wird aktiviert…",
       "failure": "Anmeldung konnte nicht aktiviert werden"
-    }
+    },
+    "passwordIncorrect": "Dein aktuelles Passwort ist nicht richtig. Prüfe es und versuche es erneut."
   },
   "bootGate": {
     "waiting": "Warten auf den Start…",
