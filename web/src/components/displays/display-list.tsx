@@ -24,6 +24,7 @@ import { useBelowRail } from "@/hooks/use-below-rail";
 import { queryKeys, usePages } from "@/hooks/use-board";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { PANELS_QUERY_KEY } from "@/hooks/use-panel-targets";
+import { useSignInEnabled } from "@/hooks/use-sign-in-enabled";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, sessionsApi } from "@/lib/api";
 import { isDisplayOffline, panelViewer } from "@/lib/status-banners";
@@ -62,10 +63,12 @@ export function DisplayList({
     })),
   });
   const { data: panels } = useQuery({ queryKey: PANELS_QUERY_KEY, queryFn: () => api.listPanels() });
+  const signInOn = useSignInEnabled();
   const { data: sessions } = useQuery({
     queryKey: ["auth-sessions", "viewers"],
     queryFn: () => sessionsApi.listSessions(),
-    enabled: displays.boards.some(isVirtualBoard),
+    // Signed-in TVs exist only with sign-in on (B20).
+    enabled: displays.boards.some(isVirtualBoard) && signInOn,
     retry: false,
     refetchInterval: 60_000,
   });

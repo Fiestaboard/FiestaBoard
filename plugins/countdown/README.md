@@ -81,7 +81,7 @@ The Countdown plugin shows the remaining days, hours, minutes, and seconds until
 | enabled | boolean | false | Enable/disable the plugin |
 | event_name | string | "Event" | Name of the event to count down to |
 | target_datetime | string | *(required)* | Target date/time in ISO format (e.g., `2027-01-01T00:00:00`) |
-| timezone | string | "America/Los_Angeles" | IANA timezone name |
+| timezone | string | Hub timezone | IANA timezone name; empty uses the hub's timezone |
 | count_up | boolean | false | Count up from the target instead of down to it. While the target is still in the future, the plugin counts down to it, then counts up once it passes |
 
 ## Features

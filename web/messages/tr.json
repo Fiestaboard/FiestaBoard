@@ -349,6 +349,7 @@
     "noMatches": "Eşleşen sayfa yok",
     "searchCount": "{total} sayfadan {count} tanesi",
     "loadError": "Sayfalar yüklenemedi. Aramanız korunuyor.",
+    "loadErrorNoSearch": "Sayfalar yüklenemedi.",
     "retryLoading": "Sayfaları yüklemeyi yeniden dene",
     "cardActions": "{name} için işlemler",
     "duplicate": "Çoğalt",
@@ -386,7 +387,8 @@
     "tryAgain": "Tekrar dene",
     "deletePinnedDetail": "{board} bunun yerine başka bir sayfa gösterecek. Geri alınamaz.",
     "toastDeletedBoardShows": "“{name}” silindi · {board} artık “{page}” gösteriyor",
-    "toastDeletedBoardShowsOther": "“{name}” silindi · {board} başka bir sayfa gösteriyor"
+    "toastDeletedBoardShowsOther": "“{name}” silindi · {board} başka bir sayfa gösteriyor",
+    "deleteInUse": "Kullanımdayken silinemez:"
   },
   "collections": {
     "title": "Döngüler",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "kaldır / bırak",
     "reorderKeysMove": "taşı",
@@ -784,7 +786,10 @@
       "repairRepeats": "Bu haftalık kaydı tekrarlandığı tüm günlerde değiştirir.",
       "repaired": "Başlangıç güncellendi",
       "undo": "Geri al",
-      "repairFailed": "Kayıt güncellenemedi."
+      "repairFailed": "Kayıt güncellenemedi.",
+      "allDay": "Tüm gün",
+      "sunNeedsLocation": "{sun} (konum gerekli) · {time} kullanılıyor",
+      "gapsNoDefault": "Boşluklar için varsayılan sayfa ayarlanmadı."
     },
     "adapter": {
       "display": "Ekran",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "{pluginName} yapılandırması kaydedildi",
     "toastConfigSaveFailed": "Yapılandırma kaydedilemedi: {error}",
     "toastCopied": "{variable} kopyalandı",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} değiştirilemedi: {error}",
+    "toastTurnedOn": "{name} açıldı",
+    "toastTurnedOff": "{name} kapatıldı",
+    "toastTurnOnFailed": "{name} açılamadı: {error}",
+    "toastTurnOffFailed": "{name} kapatılamadı: {error}",
     "byAuthor": "{author} tarafından",
     "colorRules": {
       "title": "Dinamik Renkler",
@@ -1651,7 +1658,9 @@
     "showOn": "Gösterilecek yer",
     "toastSentNoBoard": "Şu an panoda",
     "notSentYet": "Henüz gönderilmedi",
-    "notSentYetOn": "Henüz gönderilmedi · {board}"
+    "notSentYetOn": "Henüz gönderilmedi · {board}",
+    "lineTooWide": "{line}. satır {length} karakter; bu pano {width} karakter gösterir. Kalanı kesilecek.",
+    "unsupportedChars": "Bu pano {chars} gösteremez: boş kareler olarak görünecekler."
   },
   "importFromBoard": {
     "title": "Bu şablon {board} panosunun şu anda gösterdiğiyle değiştirilsin mi?",

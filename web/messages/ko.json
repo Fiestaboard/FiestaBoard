@@ -349,6 +349,7 @@
     "noMatches": "일치하는 페이지가 없습니다",
     "searchCount": "전체 {total}개 중 {count}개 페이지",
     "loadError": "페이지를 불러올 수 없습니다. 검색 조건은 유지됩니다.",
+    "loadErrorNoSearch": "페이지를 불러올 수 없습니다.",
     "retryLoading": "페이지 불러오기 재시도",
     "cardActions": "{name} 작업",
     "duplicate": "복제",
@@ -386,7 +387,8 @@
     "tryAgain": "다시 시도",
     "deletePinnedDetail": "{board}에는 대신 다른 페이지가 표시됩니다. 되돌릴 수 없습니다.",
     "toastDeletedBoardShows": "“{name}” 삭제됨 · {board}에 이제 “{page}” 표시",
-    "toastDeletedBoardShowsOther": "“{name}” 삭제됨 · {board}에 다른 페이지 표시"
+    "toastDeletedBoardShowsOther": "“{name}” 삭제됨 · {board}에 다른 페이지 표시",
+    "deleteInUse": "사용 중이라 삭제할 수 없습니다:"
   },
   "collections": {
     "title": "캐러셀",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "들기 / 놓기",
     "reorderKeysMove": "이동",
@@ -784,7 +786,10 @@
       "repairRepeats": "이 주간 항목이 반복되는 모든 날짜에 적용합니다.",
       "repaired": "시작 시간 업데이트됨",
       "undo": "실행 취소",
-      "repairFailed": "항목을 업데이트하지 못했습니다."
+      "repairFailed": "항목을 업데이트하지 못했습니다.",
+      "allDay": "하루 종일",
+      "sunNeedsLocation": "{sun} (위치 필요) · {time} 사용",
+      "gapsNoDefault": "빈 시간에 사용할 기본 페이지가 설정되지 않았습니다."
     },
     "adapter": {
       "display": "디스플레이",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "{pluginName} 설정이 저장되었습니다",
     "toastConfigSaveFailed": "설정 저장에 실패했습니다: {error}",
     "toastCopied": "{variable} 복사됨",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} 전환에 실패했습니다: {error}",
+    "toastTurnedOn": "{name}을(를) 켰습니다",
+    "toastTurnedOff": "{name}을(를) 껐습니다",
+    "toastTurnOnFailed": "{name}을(를) 켜지 못했습니다: {error}",
+    "toastTurnOffFailed": "{name}을(를) 끄지 못했습니다: {error}",
     "byAuthor": "{author} 제작",
     "colorRules": {
       "title": "동적 색상",
@@ -1651,7 +1658,9 @@
     "showOn": "표시할 위치",
     "toastSentNoBoard": "지금 보드에 표시 중",
     "notSentYet": "아직 보내지 않음",
-    "notSentYetOn": "아직 보내지 않음 · {board}"
+    "notSentYetOn": "아직 보내지 않음 · {board}",
+    "lineTooWide": "{line}번째 줄은 {length}자입니다. 이 보드는 {width}자까지 표시합니다. 나머지는 잘립니다.",
+    "unsupportedChars": "이 보드는 {chars}을(를) 표시할 수 없습니다. 빈 칸으로 표시됩니다."
   },
   "importFromBoard": {
     "title": "이 템플릿을 {board}이(가) 지금 표시하는 내용으로 바꿀까요?",

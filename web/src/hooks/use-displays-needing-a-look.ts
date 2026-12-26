@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isVirtualBoard } from "@/components/settings/output-boards";
 import { useStatus } from "@/hooks/use-board";
 import { PANELS_QUERY_KEY } from "@/hooks/use-panel-targets";
+import { useSignInEnabled } from "@/hooks/use-sign-in-enabled";
 import { api, type BoardInstance, sessionsApi } from "@/lib/api";
 import { isDisplayOffline, panelViewer } from "@/lib/status-banners";
 
@@ -28,11 +29,13 @@ export function useDisplaysNeedingALook(boards: ReadonlyArray<BoardInstance>, { 
     staleTime: 60_000,
     enabled: anyPanel,
   });
+  // Signed-in TVs exist only with sign-in on; off, the list is never asked for (B20).
+  const signInOn = useSignInEnabled();
   const { data: sessions } = useQuery({
     queryKey: VIEWER_SESSIONS_QUERY_KEY,
     queryFn: () => sessionsApi.listSessions(),
-    enabled: anyPanel,
-    // Sign-in off answers 401: viewers are unknown, so nothing is flagged.
+    enabled: anyPanel && signInOn,
+    // Viewers unknown (sign-in off, or the read failed): nothing is flagged.
     retry: false,
     refetchInterval: 60_000,
   });

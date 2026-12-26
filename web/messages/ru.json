@@ -349,6 +349,7 @@
     "noMatches": "Нет подходящих страниц",
     "searchCount": "{count} из {total} страниц",
     "loadError": "Не удалось загрузить страницы. Условия поиска сохранены.",
+    "loadErrorNoSearch": "Не удалось загрузить страницы.",
     "retryLoading": "Повторить загрузку страниц",
     "cardActions": "Действия для {name}",
     "duplicate": "Дублировать",
@@ -386,7 +387,8 @@
     "tryAgain": "Повторить",
     "deletePinnedDetail": "{board} покажет вместо неё другую страницу. Это нельзя отменить.",
     "toastDeletedBoardShows": "«{name}» удалена · {board} теперь показывает «{page}»",
-    "toastDeletedBoardShowsOther": "«{name}» удалена · {board} показывает другую страницу"
+    "toastDeletedBoardShowsOther": "«{name}» удалена · {board} показывает другую страницу",
+    "deleteInUse": "Её нельзя удалить, пока она используется:"
   },
   "collections": {
     "title": "Карусели",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "поднять / опустить",
     "reorderKeysMove": "переместить",
@@ -784,7 +786,10 @@
       "repairRepeats": "Изменяет еженедельную запись во все дни её повторения.",
       "repaired": "Начало обновлено",
       "undo": "Отменить",
-      "repairFailed": "Не удалось обновить запись."
+      "repairFailed": "Не удалось обновить запись.",
+      "allDay": "Весь день",
+      "sunNeedsLocation": "{sun} (нужно местоположение) · используется {time}",
+      "gapsNoDefault": "Страница по умолчанию для промежутков не задана."
     },
     "adapter": {
       "display": "Дисплей",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "Конфигурация {pluginName} сохранена",
     "toastConfigSaveFailed": "Не удалось сохранить конфигурацию: {error}",
     "toastCopied": "Скопировано: {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Не удалось переключить {pluginId}: {error}",
+    "toastTurnedOn": "{name}: включено",
+    "toastTurnedOff": "{name}: выключено",
+    "toastTurnOnFailed": "Не удалось включить {name}: {error}",
+    "toastTurnOffFailed": "Не удалось выключить {name}: {error}",
     "byAuthor": "от {author}",
     "colorRules": {
       "title": "Динамические цвета",
@@ -1651,7 +1658,9 @@
     "showOn": "Показать на",
     "toastSentNoBoard": "Сейчас на табло",
     "notSentYet": "Ещё не отправлено",
-    "notSentYetOn": "Ещё не отправлено · {board}"
+    "notSentYetOn": "Ещё не отправлено · {board}",
+    "lineTooWide": "В строке {line} {length} символов; это табло показывает {width}. Остальное будет обрезано.",
+    "unsupportedChars": "Это табло не может показать {chars}: на их месте будут пустые ячейки."
   },
   "importFromBoard": {
     "title": "Заменить этот шаблон тем, что {board} показывает сейчас?",

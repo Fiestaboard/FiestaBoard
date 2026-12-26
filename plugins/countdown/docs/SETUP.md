@@ -30,7 +30,7 @@ In the FiestaBoard web UI:
 1. Click **Configure** on the Countdown card.
 2. Set the **Event Name** — for example, `Last Day of School`.
 3. Set the **Target Date & Time** in ISO 8601 format — for example, `2027-01-01T00:00:00`.
-4. Set the **Timezone** (defaults to `America/Los_Angeles`). The picker autocompletes IANA names.
+4. Set the **Timezone**, or leave it empty to use the hub's timezone (Settings). The picker autocompletes IANA names.
 5. Optionally toggle **Count Up (Days Since)** to count upward from a past date — for example, an anniversary or "days since launch". If the target is still in the future, the plugin counts down to it, then counts up once it passes.
 6. Click **Save Changes**.
 
@@ -79,7 +79,7 @@ Save the page. On the next refresh, your board will show the countdown.
 | `enabled` | boolean | No | `false` | Enable or disable the plugin |
 | `event_name` | string | No | `Event` | Name shown via `{{countdown.event_name}}` |
 | `target_datetime` | string | Yes | — | Target date/time in ISO 8601 format (e.g. `2027-01-01T00:00:00`) |
-| `timezone` | string | No | `America/Los_Angeles` | IANA timezone name |
+| `timezone` | string | No | Hub timezone | IANA timezone name; empty uses the hub's timezone |
 | `count_up` | boolean | No | `false` | Count up from the target instead of down to it. A future target counts down until it arrives, then counts up |
 
 ### Environment variables

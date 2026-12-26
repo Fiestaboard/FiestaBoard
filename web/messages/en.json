@@ -305,6 +305,7 @@
     "noMatches": "No matching pages",
     "searchCount": "{count} of {total} pages",
     "loadError": "Could not load pages. Your search is kept.",
+    "loadErrorNoSearch": "Could not load pages.",
     "retryLoading": "Retry loading pages",
     "cardActions": "Actions for {name}",
     "duplicate": "Duplicate",
@@ -342,7 +343,8 @@
     "tryAgain": "Try again",
     "deletePinnedDetail": "{board} will show another page instead. You can’t undo this.",
     "toastDeletedBoardShows": "“{name}” deleted · {board} now shows “{page}”",
-    "toastDeletedBoardShowsOther": "“{name}” deleted · {board} shows another page"
+    "toastDeletedBoardShowsOther": "“{name}” deleted · {board} shows another page",
+    "deleteInUse": "It can’t be deleted while it’s in use:"
   },
   "collections": {
     "title": "Collections",
@@ -455,7 +457,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "lift / drop",
     "reorderKeysMove": "move",
@@ -740,7 +742,10 @@
       "repairRepeats": "Changes this weekly entry on every day it repeats.",
       "repaired": "Entry start updated",
       "undo": "Undo",
-      "repairFailed": "Could not update the entry."
+      "repairFailed": "Could not update the entry.",
+      "allDay": "All day",
+      "sunNeedsLocation": "{sun} (needs a location) · using {time}",
+      "gapsNoDefault": "No default page is set for gaps."
     },
     "adapter": {
       "display": "Display",
@@ -898,8 +903,10 @@
     "toastConfigSaved": "{pluginName} configuration saved",
     "toastConfigSaveFailed": "Failed to save configuration: {error}",
     "toastCopied": "Copied {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Failed to toggle {pluginId}: {error}",
+    "toastTurnedOn": "{name} turned on",
+    "toastTurnedOff": "{name} turned off",
+    "toastTurnOnFailed": "Couldn’t turn {name} on: {error}",
+    "toastTurnOffFailed": "Couldn’t turn {name} off: {error}",
     "byAuthor": "by {author}",
     "colorRules": {
       "title": "Dynamic Colors",
@@ -1607,7 +1614,9 @@
     "notSentYet": "Not sent yet",
     "notSentYetOn": "Not sent yet · {board}",
     "descriptionNoBoard": "Shows on the board when you choose Show now. Nothing reaches the board before that.",
-    "toastSentNoBoard": "On the board now"
+    "toastSentNoBoard": "On the board now",
+    "lineTooWide": "Line {line} is {length} characters; this board shows {width}. The rest will be cut.",
+    "unsupportedChars": "This board can't show {chars}: they will show as blank tiles."
   },
   "serviceStatus": {
     "disconnectedAriaLabel": "Cannot reach the app. Check your network or that FiestaBoard is running.",

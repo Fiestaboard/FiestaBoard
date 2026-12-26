@@ -70,6 +70,7 @@ import {
   type ScheduleUpdate,
   type SilenceMode,
 } from "@/lib/api";
+import { collectionFitsBoard, pagesCompatibleWithBoard } from "@/lib/board-dimensions";
 import { extractTimeFromDate, getDayNameFromDate, type ResolvedSilenceSchedule } from "@/lib/schedule-calendar";
 import { orderScheduleDays } from "@/lib/schedule-overlap";
 import { scheduleTimezone } from "@/lib/schedule-timezone";
@@ -696,16 +697,29 @@ export default function SchedulePage() {
           </Tooltip>
           <SelectContent>
             <SelectItem value={NO_DEFAULT_PAGE}>{t("noDefault")}</SelectItem>
-            {pagesData?.pages.map((page) => (
-              <SelectItem key={page.id} value={page.id}>
-                {page.name}
-              </SelectItem>
-            ))}
-            {collectionsData?.collections?.map((collection) => (
-              <SelectItem key={collection.id} value={collection.id}>
-                {collection.name} {t("collectionSuffix")}
-              </SelectItem>
-            ))}
+            {/* Only what fits the board, by the entry picker's rule; the
+                current default stays so the Select never goes blank (B8). */}
+            {pages
+              .filter(
+                (page) => page.id === defaultPageId || !currentBoard || pagesCompatibleWithBoard(page, currentBoard),
+              )
+              .map((page) => (
+                <SelectItem key={page.id} value={page.id}>
+                  {page.name}
+                </SelectItem>
+              ))}
+            {collectionsData?.collections
+              ?.filter(
+                (collection) =>
+                  collection.id === defaultPageId ||
+                  !currentBoard ||
+                  collectionFitsBoard(collection, pages, currentBoard),
+              )
+              .map((collection) => (
+                <SelectItem key={collection.id} value={collection.id}>
+                  {collection.name} {t("collectionSuffix")}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
 
@@ -962,6 +976,7 @@ export default function SchedulePage() {
               prefillEndTime={prefillData?.endTime}
               prefillDayPattern={prefillData?.dayPattern}
               prefillCustomDays={prefillData?.customDays}
+              sunUnavailable={locationData !== undefined && !locationConfigured}
               notice={(draft) => (
                 <ScheduleEntryConflict
                   draft={draft}

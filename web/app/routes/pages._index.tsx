@@ -223,9 +223,12 @@ export default function PagesPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Text size="xs" tone="muted">
-              {t("libraryCount", { count: pageCount })}
-            </Text>
+            {/* No count until the pages are in: beside a load error "0 pages" is untrue (B21). */}
+            {pagesData && (
+              <Text size="xs" tone="muted">
+                {t("libraryCount", { count: pageCount })}
+              </Text>
+            )}
           </Flex>
         }
         right={

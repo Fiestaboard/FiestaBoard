@@ -349,6 +349,7 @@
     "noMatches": "Geen overeenkomende pagina’s",
     "searchCount": "{count} van {total} pagina’s",
     "loadError": "Pagina’s konden niet worden geladen. Je zoekopdracht blijft behouden.",
+    "loadErrorNoSearch": "Pagina’s konden niet worden geladen.",
     "retryLoading": "Pagina’s opnieuw laden",
     "cardActions": "Acties voor {name}",
     "duplicate": "Dupliceren",
@@ -386,7 +387,8 @@
     "tryAgain": "Opnieuw proberen",
     "deletePinnedDetail": "{board} toont in plaats daarvan een andere pagina. Dit kun je niet ongedaan maken.",
     "toastDeletedBoardShows": "‘{name}’ verwijderd · {board} toont nu ‘{page}’",
-    "toastDeletedBoardShowsOther": "‘{name}’ verwijderd · {board} toont een andere pagina"
+    "toastDeletedBoardShowsOther": "‘{name}’ verwijderd · {board} toont een andere pagina",
+    "deleteInUse": "Deze kan niet worden verwijderd zolang hij in gebruik is:"
   },
   "collections": {
     "title": "Carrousels",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "optillen / neerzetten",
     "reorderKeysMove": "verplaatsen",
@@ -784,7 +786,10 @@
       "repairRepeats": "Wijzigt dit wekelijkse item op elke herhalingsdag.",
       "repaired": "Begintijd bijgewerkt",
       "undo": "Ongedaan maken",
-      "repairFailed": "Kon het item niet bijwerken."
+      "repairFailed": "Kon het item niet bijwerken.",
+      "allDay": "Hele dag",
+      "sunNeedsLocation": "{sun} (locatie nodig) · gebruikt {time}",
+      "gapsNoDefault": "Er is geen standaardpagina ingesteld voor tussenruimtes."
     },
     "adapter": {
       "display": "Scherm",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "{pluginName}-configuratie opgeslagen",
     "toastConfigSaveFailed": "Configuratie opslaan mislukt: {error}",
     "toastCopied": "{variable} gekopieerd",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} in-/uitschakelen mislukt: {error}",
+    "toastTurnedOn": "{name} ingeschakeld",
+    "toastTurnedOff": "{name} uitgeschakeld",
+    "toastTurnOnFailed": "Kan {name} niet inschakelen: {error}",
+    "toastTurnOffFailed": "Kan {name} niet uitschakelen: {error}",
     "byAuthor": "door {author}",
     "colorRules": {
       "title": "Dynamische kleuren",
@@ -1651,7 +1658,9 @@
     "showOn": "Tonen op",
     "toastSentNoBoard": "Nu op het bord",
     "notSentYet": "Nog niet verzonden",
-    "notSentYetOn": "Nog niet verzonden · {board}"
+    "notSentYetOn": "Nog niet verzonden · {board}",
+    "lineTooWide": "Regel {line} heeft {length} tekens; dit bord toont er {width}. De rest wordt afgekapt.",
+    "unsupportedChars": "Dit bord kan {chars} niet tonen: ze verschijnen als lege tegels."
   },
   "importFromBoard": {
     "title": "Deze sjabloon vervangen door wat {board} nu toont?",

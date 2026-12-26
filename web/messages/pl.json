@@ -349,6 +349,7 @@
     "noMatches": "Brak pasujących stron",
     "searchCount": "{count} z {total} stron",
     "loadError": "Nie udało się wczytać stron. Wyszukiwanie zostało zachowane.",
+    "loadErrorNoSearch": "Nie udało się wczytać stron.",
     "retryLoading": "Ponów wczytywanie stron",
     "cardActions": "Działania dla {name}",
     "duplicate": "Duplikuj",
@@ -386,7 +387,8 @@
     "tryAgain": "Spróbuj ponownie",
     "deletePinnedDetail": "{board} pokaże zamiast niej inną stronę. Tego nie można cofnąć.",
     "toastDeletedBoardShows": "Usunięto „{name}” · {board} pokazuje teraz „{page}”",
-    "toastDeletedBoardShowsOther": "Usunięto „{name}” · {board} pokazuje inną stronę"
+    "toastDeletedBoardShowsOther": "Usunięto „{name}” · {board} pokazuje inną stronę",
+    "deleteInUse": "Nie można jej usunąć, dopóki jest używana:"
   },
   "collections": {
     "title": "Karuzele",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "podnieś / upuść",
     "reorderKeysMove": "przesuń",
@@ -784,7 +786,10 @@
       "repairRepeats": "Zmienia wpis tygodniowy we wszystkie dni powtarzania.",
       "repaired": "Zmieniono czas rozpoczęcia",
       "undo": "Cofnij",
-      "repairFailed": "Nie można zaktualizować wpisu."
+      "repairFailed": "Nie można zaktualizować wpisu.",
+      "allDay": "Cały dzień",
+      "sunNeedsLocation": "{sun} (wymaga lokalizacji) · używa {time}",
+      "gapsNoDefault": "Nie ustawiono domyślnej strony dla przerw."
     },
     "adapter": {
       "display": "Wyświetlacz",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "Konfiguracja {pluginName} zapisana",
     "toastConfigSaveFailed": "Nie udało się zapisać konfiguracji: {error}",
     "toastCopied": "Skopiowano {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Nie udało się przełączyć {pluginId}: {error}",
+    "toastTurnedOn": "Włączono {name}",
+    "toastTurnedOff": "Wyłączono {name}",
+    "toastTurnOnFailed": "Nie udało się włączyć {name}: {error}",
+    "toastTurnOffFailed": "Nie udało się wyłączyć {name}: {error}",
     "byAuthor": "autor: {author}",
     "colorRules": {
       "title": "Kolory dynamiczne",
@@ -1651,7 +1658,9 @@
     "showOn": "Pokaż na",
     "toastSentNoBoard": "Teraz na tablicy",
     "notSentYet": "Jeszcze nie wysłano",
-    "notSentYetOn": "Jeszcze nie wysłano · {board}"
+    "notSentYetOn": "Jeszcze nie wysłano · {board}",
+    "lineTooWide": "Wiersz {line} ma {length} znaków; ta tablica pokazuje {width}. Reszta zostanie ucięta.",
+    "unsupportedChars": "Ta tablica nie może pokazać {chars}: pojawią się jako puste pola."
   },
   "importFromBoard": {
     "title": "Zastąpić ten szablon tym, co {board} pokazuje teraz?",

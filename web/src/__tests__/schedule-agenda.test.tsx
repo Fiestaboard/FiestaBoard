@@ -105,3 +105,8 @@ it("does not repeat today's solar overlap claim onto a different dated agenda", 
   expect(screen.queryByText("Overlap")).not.toBeInTheDocument();
   expect(screen.getByText("Morning page")).toBeInTheDocument();
 });
+it("says plainly when an empty day's gaps have no default page (B12)", () => {
+  render(<ScheduleAgenda date={new Date(2026, 10, 15)} schedules={[entry]} pages={pages} onEdit={vi.fn()} />);
+  expect(screen.getByText("No default page is set for gaps.")).toBeInTheDocument();
+  expect(screen.queryByText(/Gaps use/)).not.toBeInTheDocument();
+});

@@ -231,6 +231,29 @@ describe("Pages library search and sorting", () => {
     expect(screen.getByRole("combobox", { name: "Sort pages" })).toHaveTextContent("Updated, newest first");
   });
 
+  // B21: an error says only what is true: no "0 pages" beside it, and the
+  // search is mentioned only when there is one.
+  it("shows no page count and says the search is kept when pages fail to load with a search", async () => {
+    sessionStorage.setItem(
+      "fiestaboard_pages_library_query",
+      JSON.stringify({ text: "weather", sort: "updated-desc" }),
+    );
+    server.use(http.get("/api/v1/pages", () => HttpResponse.json({ detail: "unavailable" }, { status: 503 })));
+    renderLibrary();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load pages. Your search is kept.");
+    expect(screen.queryByText(/^\d+ pages?$/)).not.toBeInTheDocument();
+  });
+
+  it("does not mention a search when none is active and pages fail to load", async () => {
+    sessionStorage.removeItem("fiestaboard_pages_library_query");
+    server.use(http.get("/api/v1/pages", () => HttpResponse.json({ detail: "unavailable" }, { status: 503 })));
+    renderLibrary();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load pages.");
+    expect(alert).not.toHaveTextContent(/search/i);
+    expect(screen.queryByText(/^\d+ pages?$/)).not.toBeInTheDocument();
+  });
+
   it("retains loaded pages and the query after a failed background page refetch", async () => {
     const user = userEvent.setup();
     const view = renderLibrary();

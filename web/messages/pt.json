@@ -349,6 +349,7 @@
     "noMatches": "Nenhuma página correspondente",
     "searchCount": "{count} de {total} páginas",
     "loadError": "Não foi possível carregar as páginas. A pesquisa foi mantida.",
+    "loadErrorNoSearch": "Não foi possível carregar as páginas.",
     "retryLoading": "Tentar carregar páginas novamente",
     "cardActions": "Ações de {name}",
     "duplicate": "Duplicar",
@@ -386,7 +387,8 @@
     "tryAgain": "Tentar novamente",
     "deletePinnedDetail": "{board} vai mostrar outra página no lugar. Não é possível desfazer.",
     "toastDeletedBoardShows": "“{name}” excluída · {board} agora mostra “{page}”",
-    "toastDeletedBoardShowsOther": "“{name}” excluída · {board} mostra outra página"
+    "toastDeletedBoardShowsOther": "“{name}” excluída · {board} mostra outra página",
+    "deleteInUse": "Não pode ser excluída enquanto estiver em uso:"
   },
   "collections": {
     "title": "Carrosséis",
@@ -499,7 +501,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "levantar / soltar",
     "reorderKeysMove": "mover",
@@ -784,7 +786,10 @@
       "repairRepeats": "Altera esta entrada semanal em todos os dias de repetição.",
       "repaired": "Início atualizado",
       "undo": "Desfazer",
-      "repairFailed": "Não foi possível atualizar a entrada."
+      "repairFailed": "Não foi possível atualizar a entrada.",
+      "allDay": "O dia todo",
+      "sunNeedsLocation": "{sun} (precisa de uma localização) · usando {time}",
+      "gapsNoDefault": "Nenhuma página padrão definida para os intervalos."
     },
     "adapter": {
       "display": "Tela",
@@ -942,8 +947,10 @@
     "toastConfigSaved": "Configuração de {pluginName} salva",
     "toastConfigSaveFailed": "Falha ao salvar configuração: {error}",
     "toastCopied": "{variable} copiado",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Falha ao alternar {pluginId}: {error}",
+    "toastTurnedOn": "{name} ativado",
+    "toastTurnedOff": "{name} desativado",
+    "toastTurnOnFailed": "Não foi possível ativar {name}: {error}",
+    "toastTurnOffFailed": "Não foi possível desativar {name}: {error}",
     "byAuthor": "por {author}",
     "colorRules": {
       "title": "Cores Dinâmicas",
@@ -1651,7 +1658,9 @@
     "showOn": "Mostrar em",
     "toastSentNoBoard": "Agora no quadro",
     "notSentYet": "Ainda não enviado",
-    "notSentYetOn": "Ainda não enviado · {board}"
+    "notSentYetOn": "Ainda não enviado · {board}",
+    "lineTooWide": "A linha {line} tem {length} caracteres; este painel mostra {width}. O resto será cortado.",
+    "unsupportedChars": "Este painel não consegue mostrar {chars}: aparecerão como espaços em branco."
   },
   "importFromBoard": {
     "title": "Substituir este modelo pelo que {board} mostra agora?",

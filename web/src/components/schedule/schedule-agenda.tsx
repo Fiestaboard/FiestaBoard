@@ -36,6 +36,41 @@ interface ScheduleAgendaProps {
   activePageId?: string | null;
   now?: Date;
   sunTimesMap?: Record<string, { sunrise: string; sunset: string }>;
+  /** Sun times cannot be worked out (no location): solar entries use their saved fallback times. */
+  sunUnavailable?: boolean;
+}
+/**
+ * How a sunrise/sunset entry is marked (B10): "Starts at sunrise", or with no
+ * location "Sunrise (needs a location) · using 9:00 AM", so a fallback time is
+ * never read as today's sun time. Null for an entry on fixed times.
+ */
+export function useSolarNote(): (
+  entry: ScheduleEntry,
+  options: { sunUnavailable?: boolean; formatTime: (hhmm: string) => string },
+) => string | null {
+  const t = useTranslations("schedule.agenda");
+  const ta = useTranslations("schedule.adapter");
+  const tf = useTranslations("schedule.scheduleEntryForm");
+  return (entry, { sunUnavailable, formatTime }) => {
+    const sides = [
+      { type: entry.start_type, time: entry.start_time, edge: "startsAtSun" },
+      { type: entry.end_type, time: entry.end_time, edge: "endsAtSun" },
+    ].filter(
+      (side): side is { type: "sunrise" | "sunset"; time: string; edge: string } =>
+        side.type === "sunrise" || side.type === "sunset",
+    );
+    if (sides.length === 0) return null;
+    return sides
+      .map((side) =>
+        sunUnavailable && side.time
+          ? t("sunNeedsLocation", {
+              sun: tf(side.type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset"),
+              time: formatTime(side.time),
+            })
+          : ta(`${side.edge}.${side.type}`),
+      )
+      .join(" · ");
+  };
 }
 export function ScheduleAgenda({
   showDate = true,
@@ -50,6 +85,7 @@ export function ScheduleAgenda({
   overlaps = [],
   defaultPageId,
   sunTimesMap,
+  sunUnavailable,
   activePageId,
   now,
 }: ScheduleAgendaProps) {
@@ -67,6 +103,7 @@ export function ScheduleAgenda({
     const [hour, minute] = value.split(":").map(Number);
     return time(new Date(2000, 0, 1, hour, minute));
   };
+  const solarNote = useSolarNote();
   const week = schedulesToCalendarEvents(schedules, startOfWeek(date), pages, collections, sunTimesMap);
   const events = week
     .filter((event) => isSameDay(event.start, date))
@@ -83,6 +120,14 @@ export function ScheduleAgenda({
       : undefined;
     const start = half === "morning" && other ? other.start : event.start;
     const end = half === "evening" && other ? other.end : event.end;
+    // An entry that fills its day (an open-ended one from 12:00 AM runs to
+    // the end of the day) is "All day", as on Week, not "12:00 AM – 12:00 AM" (B11).
+    if (
+      isSameDay(start, end) &&
+      start.getHours() * 60 + start.getMinutes() === 0 &&
+      end.getHours() * 60 + end.getMinutes() >= 1439
+    )
+      return t("allDay");
     return `${time(start)} – ${time(end)}`;
   };
   const today = now && isSameDay(now, date) ? now.getHours() * 60 + now.getMinutes() : null;
@@ -91,10 +136,10 @@ export function ScheduleAgenda({
   const dayGaps = (supportsDatedGaps(schedules) ? gaps : []).filter((gap) =>
     gap.days.some((day) => day.toLowerCase().slice(0, 3) === dayName.slice(0, 3)),
   );
-  const fallback =
+  const defaultName =
     pages.find((page) => page.id === defaultPageId)?.name ??
-    collections.find((collection) => collection.id === defaultPageId)?.name ??
-    t("noDefault");
+    collections.find((collection) => collection.id === defaultPageId)?.name;
+  const fallback = defaultName ?? t("noDefault");
   const minute = (value: string) => {
     const [hour, minutes] = value.split(":").map(Number);
     return hour * 60 + minutes;
@@ -134,7 +179,12 @@ export function ScheduleAgenda({
                 <AgendaRow
                   title={event.title}
                   time={range(event)}
-                  detail={isCollectionId(event.resource.pageId) ? t("collection") : t("page")}
+                  detail={[
+                    isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+                    solarNote(event.resource.originalSchedule, { sunUnavailable, formatTime: clock }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   kind={
                     datedOverlaps.some(
                       (overlap) =>
@@ -161,7 +211,11 @@ export function ScheduleAgenda({
                 today < (gap.end_time === "23:59" ? 1440 : minute(gap.end_time))
                   ? { kind: "now" as const, title: `${t("gap")} · ${fallback}` }
                   : { kind: "gap" as const, title: fallback })}
-                time={`${clock(gap.start_time)} – ${clock(gap.end_time)}`}
+                time={
+                  gap.start_time === "00:00" && gap.end_time === "23:59"
+                    ? t("allDay")
+                    : `${clock(gap.start_time)} – ${clock(gap.end_time)}`
+                }
                 detail={t("default")}
                 labels={labels}
                 trailing={null}
@@ -187,7 +241,11 @@ export function ScheduleAgenda({
         <Box className="rounded-xl border bg-card p-5">
           <Text size="sm">{t("empty")}</Text>
           <Text size="sm" tone="muted">
-            {supportsDatedGaps(schedules) ? t("gapUses", { name: fallback }) : t("datedGapsUnavailable")}
+            {!supportsDatedGaps(schedules)
+              ? t("datedGapsUnavailable")
+              : defaultName
+                ? t("gapUses", { name: defaultName })
+                : t("gapsNoDefault")}
           </Text>
         </Box>
       )}
