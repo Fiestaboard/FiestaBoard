@@ -68,6 +68,16 @@ jobs:
               # Python guards verify known fixes in both developer lockfiles.
               - 'package-lock.json'
               - 'web/package-lock.json'
+              # Repo-root deployment config the Python suite parses or runs
+              # (test_nginx_security_headers runs both nginx configs and the
+              # entrypoint's frame-header function in a real nginx). Guarded
+              # by tests/test_ci_path_filters.py.
+              - 'nginx.conf'
+              - 'nginx-dev.conf'
+              - 'entrypoint.sh'
+              - 'supervisord.conf'
+              - 'supervisord-dev.conf'
+              - 'docker-compose*.yml'
             ui:
               - 'web/**'
               - 'Dockerfile'
