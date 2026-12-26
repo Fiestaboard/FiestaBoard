@@ -27,6 +27,6 @@ describe("redirectToLoginIfNeeded on public auth routes", () => {
   it("still redirects a 401 on an app page", () => {
     const assign = stubLocation("/settings");
     expect(redirectToLoginIfNeeded(new Response("{}", { status: 401 }))).toBe(true);
-    expect(assign).toHaveBeenCalledWith("/login?redirect=%2Fsettings");
+    expect(assign).toHaveBeenCalledWith("/login?redirect=%2Fsettings&signed_out=1");
   });
 });
