@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
 from src.api_deprecation import FLAT_BOARD_FIELDS_NOTE
 from src.config import SilenceMode
@@ -54,10 +54,25 @@ class MqttSettingsUpdate(BaseModel):
 
     enabled: StrictBool | None = None
     broker_host: str | None = None
-    broker_port: int | None = None
+    broker_port: int | None = Field(default=None, ge=1, le=65535)
     username: str | None = None
     password: str | None = None
-    external_url: str | None = None
+    #: Empty clears the "Visit" link; anything else must be an http(s) URL.
+    external_url: str | None = Field(default=None, max_length=2048)
+
+    @field_validator("external_url")
+    @classmethod
+    def _external_url_is_http(cls, value: str | None) -> str | None:
+        # Write-side only: MqttSettingsResponse stays unconstrained, so a value
+        # stored before this check keeps loading (QA A8).
+        if not value:
+            return value
+        from urllib.parse import urlsplit
+
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or not parts.hostname or any(c.isspace() for c in value):
+            raise ValueError("external_url must be an http:// or https:// URL")
+        return value
 
 
 # ---------------------------------------------------------------------------
