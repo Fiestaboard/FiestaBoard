@@ -1556,7 +1556,8 @@
       "updateHint": "Sustituir la dirección y la clave de esta pantalla.",
       "saveFailed": "No se pudo guardar la pantalla. Vuelve a intentarlo.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Omitir la prueba de conexión y añadir esta pantalla sin probar"
     },
     "review": {
       "display": "Pantalla",

@@ -1556,7 +1556,8 @@
       "updateHint": "Adresse und Schlüssel für dieses Display ersetzen.",
       "saveFailed": "Das Display konnte nicht gespeichert werden. Versuche es erneut.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Verbindungstest überspringen und dieses Display ungetestet hinzufügen"
     },
     "review": {
       "display": "Display",

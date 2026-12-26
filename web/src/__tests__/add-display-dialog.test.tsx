@@ -173,6 +173,38 @@ describe("Add a display", () => {
     ]);
   });
 
+  // A14: as the wizard's "Skip for now" and a plugin's "skip the test", a
+  // Vestaboard can be added untested, but only by saying so.
+  it("adds an untested Vestaboard only after the skip is ticked", async () => {
+    const { calls, onCreated } = setup();
+    await choose(/Vestaboard/);
+    await userEvent.type(await screen.findByLabelText("Address"), "192.0.2.70");
+    await userEvent.type(screen.getByLabelText("Local API key"), "test_key");
+    expect(screen.getByRole("button", { name: "Add display" })).toBeDisabled();
+    await userEvent.click(screen.getByLabelText("Skip the connection test and add this display untested"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add display" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Add display" }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith("note-1"));
+    expect(calls.add).toEqual([
+      expect.objectContaining({
+        output: "vestaboard",
+        output_config: { api_mode: "local", host: "192.0.2.70", local_api_key: "test_key" },
+      }),
+    ]);
+  });
+
+  it("forgets a ticked skip once the connection settings change", async () => {
+    setup();
+    await choose(/Vestaboard/);
+    await userEvent.type(await screen.findByLabelText("Address"), "192.0.2.70");
+    await userEvent.type(screen.getByLabelText("Local API key"), "test_key");
+    await userEvent.click(screen.getByLabelText("Skip the connection test and add this display untested"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add display" })).toBeEnabled());
+    await userEvent.type(screen.getByLabelText("Address"), "1");
+    expect(screen.getByLabelText("Skip the connection test and add this display untested")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Add display" })).toBeDisabled();
+  });
+
   it("installs a bundled output when chosen, then creates its board from its own screen", async () => {
     const { calls, onCreated } = setup([
       ...BUILT_INS,

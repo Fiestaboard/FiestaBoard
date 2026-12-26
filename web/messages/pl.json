@@ -1556,7 +1556,8 @@
       "updateHint": "Zastąp adres i klucz tego ekranu.",
       "saveFailed": "Nie udało się zapisać ekranu. Spróbuj ponownie.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Pomiń test połączenia i dodaj ten ekran bez testowania"
     },
     "review": {
       "display": "Ekran",

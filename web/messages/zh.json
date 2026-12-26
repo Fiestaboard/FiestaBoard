@@ -1556,7 +1556,8 @@
       "updateHint": "替换此显示屏的地址和密钥。",
       "saveFailed": "无法保存显示屏。请重试。",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "跳过连接测试，直接添加此未经测试的显示屏"
     },
     "review": {
       "display": "显示屏",

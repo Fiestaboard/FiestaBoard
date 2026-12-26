@@ -1556,7 +1556,8 @@
       "updateHint": "Substituir o endereço e a chave desta tela.",
       "saveFailed": "Não foi possível salvar a tela. Tente novamente.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Pular o teste de conexão e adicionar esta tela sem testar"
     },
     "review": {
       "display": "Tela",

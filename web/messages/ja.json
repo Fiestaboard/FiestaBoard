@@ -1556,7 +1556,8 @@
       "updateHint": "このディスプレイのアドレスとキーを置き換えます。",
       "saveFailed": "ディスプレイを保存できませんでした。再試行してください。",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "接続テストをスキップして、このディスプレイを未検証のまま追加する"
     },
     "review": {
       "display": "ディスプレイ",

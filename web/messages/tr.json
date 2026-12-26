@@ -1556,7 +1556,8 @@
       "updateHint": "Bu ekranın adresini ve anahtarını değiştirin.",
       "saveFailed": "Ekran kaydedilemedi. Tekrar deneyin.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Bağlantı testini atla ve bu ekranı test etmeden ekle"
     },
     "review": {
       "display": "Ekran",

@@ -1556,7 +1556,8 @@
       "updateHint": "Sostituisci l’indirizzo e la chiave di questo schermo.",
       "saveFailed": "Impossibile salvare lo schermo. Riprova.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Salta il test di connessione e aggiungi questo schermo senza testarlo"
     },
     "review": {
       "display": "Schermo",

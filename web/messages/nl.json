@@ -1556,7 +1556,8 @@
       "updateHint": "Het adres en de sleutel voor dit scherm vervangen.",
       "saveFailed": "Het scherm kon niet worden opgeslagen. Probeer het opnieuw.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Verbindingstest overslaan en dit scherm ongetest toevoegen"
     },
     "review": {
       "display": "Scherm",

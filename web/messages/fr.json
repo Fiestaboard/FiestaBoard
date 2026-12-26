@@ -1556,7 +1556,8 @@
       "updateHint": "Remplacer l’adresse et la clé de cet écran.",
       "saveFailed": "Impossible d’enregistrer l’écran. Réessayez.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Ignorer le test de connexion et ajouter cet écran sans le tester"
     },
     "review": {
       "display": "Écran",

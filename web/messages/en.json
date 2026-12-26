@@ -1512,7 +1512,8 @@
       "updateHint": "Replace the address and key for this display.",
       "saveFailed": "Could not save the display. Try again.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Skip the connection test and add this display untested"
     },
     "review": {
       "display": "Display",

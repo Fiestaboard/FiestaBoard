@@ -5,6 +5,7 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
+  Checkbox,
   Flex,
   Grid,
   Input,
@@ -70,6 +71,12 @@ interface StepBoardSetupProps {
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
   requireTest?: boolean;
+  /**
+   * With `requireTest`, offer an explicit "add it untested" checkbox, as an
+   * output plugin's setup does (Displays → Add a display). The wizard has its
+   * own "Skip for now" instead.
+   */
+  allowSkipTest?: boolean;
   replacePlaceholder?: boolean;
   createdBoardId?: string;
   /** Told when an already connected board is found, so the caller can label its primary action. */
@@ -85,6 +92,7 @@ export function StepBoardSetup({
   isLoading,
   setIsLoading,
   requireTest = false,
+  allowSkipTest = false,
   replacePlaceholder = true,
   createdBoardId,
   onExistingChange,
@@ -100,6 +108,7 @@ export function StepBoardSetup({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [knownSelection, setKnownSelection] = useState<{ boardId: string; value: string } | null>(null);
+  const [skipTest, setSkipTest] = useState(false);
   const busy = useRef(false);
   const revision = useRef(0);
   const alive = useRef(true);
@@ -155,10 +164,12 @@ export function StepBoardSetup({
   const fieldsValid =
     topologyValid && !!name.trim() && !!secret.trim() && (mode === "cloud" || (!!host.trim() && !hostProblem));
   const failed = result?.status === "error";
+  const offerSkip = requireTest && allowSkipTest && !config.connectionVerified;
+  const skipping = offerSkip && skipTest;
   const valid =
     !lookup.pending &&
     !lookup.error &&
-    (keep || (fieldsValid && !failed && (!requireTest || config.connectionVerified)));
+    (keep || (fieldsValid && (skipping || (!failed && (!requireTest || config.connectionVerified)))));
 
   useEffect(() => {
     onValidChange(valid);
@@ -168,6 +179,7 @@ export function StepBoardSetup({
     revision.current++;
     setResult(null);
     setError(null);
+    setSkipTest(false);
     onConfigChange({ ...next, connectionVerified: false });
   };
   const connection = (values: Record<string, unknown>) => change({ ...config, output_config: values });
@@ -458,6 +470,16 @@ export function StepBoardSetup({
               </Button>
             )}
           </Flex>
+          {offerSkip && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={skipTest}
+                disabled={isLoading}
+                onChange={(event) => setSkipTest(event.target.checked)}
+              />
+              {t("skipTest")}
+            </label>
+          )}
         </>
       )}
       {error && (

@@ -1556,7 +1556,8 @@
       "updateHint": "Ersätt adressen och nyckeln för den här skärmen.",
       "saveFailed": "Kunde inte spara skärmen. Försök igen.",
       "typeFlagship": "Flagship · 22 × 6",
-      "typeNote": "Note · 15 × 3"
+      "typeNote": "Note · 15 × 3",
+      "skipTest": "Hoppa över anslutningstestet och lägg till denna skärm utan test"
     },
     "review": {
       "display": "Skärm",
