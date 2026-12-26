@@ -34,6 +34,7 @@ def solar_schedule_client():
     import src.schedules.service as schedule_module
     import src.settings.service as settings_module
     from src.pages.routes import router as page_router
+    from src.v1 import router as v1_router
 
     with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
         root = Path(directory)
@@ -60,9 +61,12 @@ def solar_schedule_client():
         app = FastAPI()
         app.include_router(page_router)
         app.include_router(routes.router)
+        # Page and schedule CRUD moved to /v1 (#1941); the legacy POST /pages,
+        # POST /schedules and GET /schedules/{id} now answer 410/405.
+        app.include_router(v1_router)
         with TestClient(app) as client:
             page = client.post(
-                "/pages",
+                "/v1/pages",
                 json={
                     "name": "Solar fixture",
                     "type": "template",
@@ -72,7 +76,7 @@ def solar_schedule_client():
             )
             assert page.status_code == 201, page.text
             created = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "page_id": page.json()["id"],
                     "start_time": "12:00",
@@ -107,7 +111,7 @@ class TestSunTimesWithoutCivilTwilight(unittest.TestCase):
         with solar_schedule_client() as (client, created, _, _):
             expected = sunrise(Observer(LATITUDE, LONGITUDE), date=DAY, tzinfo=ZoneInfo(TIMEZONE)).strftime("%H:%M")
             self.assertEqual(created["resolved_start_time"], expected)
-            self.assertEqual(client.get("/schedules/" + created["id"]).json()["resolved_start_time"], expected)
+            self.assertEqual(client.get("/v1/schedules/" + created["id"]).json()["resolved_start_time"], expected)
 
     def test_schedule_http_selects_page_after_available_sunrise(self):
         with solar_schedule_client() as (client, _, page_id, _):
