@@ -127,7 +127,6 @@ class TestPluginConfigPersistence(unittest.TestCase):
         self.assertEqual(self.plugin.changes, [(expected, expected)])
         self.assertEqual(self.resets, ["display", "template"])
 
-
     def test_config_save_after_a_concurrent_uninstall_is_refused_and_writes_nothing(self):
         from src.plugins.errors import PluginNotFound
 

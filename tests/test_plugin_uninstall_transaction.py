@@ -512,7 +512,6 @@ class UninstallTransaction(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(manager.config_generation, generation)
 
-
     # ── committed caches never fence later work (review M1) ─────────────
 
     @staticmethod
