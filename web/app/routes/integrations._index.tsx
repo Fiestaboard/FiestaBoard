@@ -1477,6 +1477,8 @@ export function InstalledPluginRow({
    * Residual: a write between this read and the PATCH is unseen (no config
    * revision on the hub).
    */
+  /** The fields the last preflight stopped on, for the sign-in's message. */
+  const latestConflicts = useRef<string[]>([]);
   const preflight = async (draft: Record<string, unknown>) => {
     const fresh = loadedConfig(await api.getPlugin(plugin.id));
     const { rebased, conflicts } = rebaseDraft(draft, savedValues, fresh);
@@ -1484,8 +1486,19 @@ export function InstalledPluginRow({
     setConfigValues(rebased);
     setAdopted(adoptedDependents(draft, rebased));
     setRemoteConflicts(conflicts);
+    latestConflicts.current = conflicts;
     return conflicts.length > 0 ? null : rebased;
   };
+  /**
+   * "Changed on the hub…: Event Name, Units." The full schema's titles: the
+   * sign-in's app fields are left out of the form's schema but can conflict.
+   */
+  const conflictMessage = (keys: string[]) =>
+    t("remoteConflict", {
+      fields: keys
+        .map((key) => (settingsSchema.properties[key] as { title?: string } | undefined)?.title ?? key)
+        .join(", "),
+    });
   const saveConfigForSignIn = async () => {
     // Never overlaps a Save of the same plugin (two writes could land out of order).
     if (formLocked) throw new Error(t("saveInProgress"));
@@ -1498,7 +1511,8 @@ export function InstalledPluginRow({
     try {
       // Same preflight as Save: no sign-in over a change made elsewhere.
       const ready = await preflight(submitted);
-      if (!ready) throw new Error(t("remoteConflict", { fields: "" }).trim());
+      // Named (FABLE-2717 S5: it read "…editing: . Save keeps…").
+      if (!ready) throw new Error(conflictMessage(latestConflicts.current));
       submitted = ready;
       const stored = await api.updatePluginConfig(plugin.id, submitted);
       saveOk = true;
@@ -2089,9 +2103,7 @@ export function InstalledPluginRow({
             {/* Says the form has edits Save would write (polite, once). */}
             {remoteConflicts.length > 0 && (
               <Text size="sm" tone="warning" role="alert" className="self-center">
-                {t("remoteConflict", {
-                  fields: remoteConflicts.map((key) => formSchema.properties[key]?.title ?? key).join(", "),
-                })}
+                {conflictMessage(remoteConflicts)}
               </Text>
             )}
             <Text as="span" size="sm" tone="muted" role="status" className="self-center">

@@ -1737,6 +1737,27 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
     expect(state.patches).toHaveLength(0);
     expect(state.authorize).toBe(0);
   });
+
+  // FABLE-2717 S5: the message named no field ("…editing: . Save keeps…").
+  it("names the field that changed elsewhere when the sign-in stops (mocked OAuth)", async () => {
+    const state = musicFixture();
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    await user.type(await screen.findByLabelText("Client ID"), "app-A");
+    state.stored = { ...state.stored, client_id: "app-Z" }; // same field, elsewhere
+    await user.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    const { toast } = await import("sonner");
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Changed on the hub while you were editing: Client ID."),
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining("editing: ."));
+    expect(state.patches).toHaveLength(0);
+  });
 });
 
 // FABLE-2717 S3: a rebase that adopts another client's parent and child
