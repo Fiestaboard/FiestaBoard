@@ -53,7 +53,8 @@
     "opensInNewTab": "(otwiera się w nowej karcie)",
     "notificationsRegionLabel": "Powiadomienia",
     "versionShort": "v{version}",
-    "characterCount": "{count} z {max} znaków"
+    "characterCount": "{count} z {max} znaków",
+    "saveFieldErrors": "Sprawdź zaznaczone ustawienia i zapisz ponownie."
   },
   "metadata": {
     "appTitle": "Panel FiestaBoard",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Strony dopasowano do nowego rozmiaru tablicy: {pages}.",
     "resizeStaleRefs": "Nowy rozmiar tablicy nie mieści już tych stron: {pages}. Edytuj je, inaczej nie będą wyświetlane na tej tablicy.",
     "boardRenamed": "Zmieniono nazwę wyświetlacza",
-    "transitionSaved": "Zapisano przejście"
+    "transitionSaved": "Zapisano przejście",
+    "boardNameRequired": "Wpisz nazwę tego wyświetlacza. Nie może być pusta."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Podgląd",
     "flapSpeedInactive": "Animacje boarda są wyłączone, więc szybkość obrotu nie ma znaczenia.",
     "flapSpeedScreenOnlyNote": "To ustawienie steruje tylko podglądem tablicy na ekranie. Zmień tempo urządzenia w sekcji Wyświetlacze → Odtwarzanie → Przejścia tablicy.",
-    "instanceNameRequired": "Wpisz nazwę tego huba. Nie może być pusta."
+    "instanceNameRequired": "Wpisz nazwę tego huba. Nie może być pusta.",
+    "timezoneRefused": "Hub nie mógł użyć strefy {zone}. Wybierz inną strefę czasową."
   },
   "monitor": {
     "title": "Monitor",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "URL, którego przeglądarka używa do dotarcia do FiestaBoard — pokazywany jako link „Visit\" na stronie urządzenia w Home Assistant.",
     "toastSaved": "Ustawienia MQTT zapisane",
     "hidePassword": "Ukryj hasło",
-    "showPassword": "Pokaż hasło"
+    "showPassword": "Pokaż hasło",
+    "portInvalid": "Użyj portu od 1 do 65535.",
+    "externalUrlInvalid": "Zacznij od http:// lub https://, na przykład http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Wybierz encję Home Assistant",

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "./mocks/server";
 
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+
 vi.mock("@/hooks/use-router", () => ({
   useRouter: () => ({
     push: vi.fn(),
@@ -17,6 +19,8 @@ vi.mock("@/hooks/use-router", () => ({
   }),
   usePathname: () => "/settings",
 }));
+
+import { toast } from "sonner";
 
 import { MqttSettingsCard } from "@/components/settings/mqtt-settings";
 
@@ -172,5 +176,82 @@ describe("MqttSettingsCard", () => {
 
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument());
     expect(screen.getByLabelText("Broker Host")).toHaveValue("broker.example.com");
+  });
+  describe("when the hub refuses the broker settings (422)", () => {
+    function refuse() {
+      server.use(
+        http.get(`${API_BASE}/settings/mqtt`, () =>
+          HttpResponse.json({
+            enabled: false,
+            broker_host: "localhost",
+            broker_port: 1883,
+            username: "",
+            password: "",
+            external_url: "",
+          }),
+        ),
+        http.put(`${API_BASE}/settings/mqtt`, () =>
+          HttpResponse.json(
+            {
+              detail: [
+                {
+                  loc: ["body", "broker_port"],
+                  msg: "Input should be less than or equal to 65535",
+                  type: "less_than_equal",
+                  ctx: { le: 65535 },
+                },
+                {
+                  loc: ["body", "external_url"],
+                  msg: "Value error, external_url must be an http:// or https:// URL",
+                  type: "value_error",
+                },
+              ],
+            },
+            { status: 422 },
+          ),
+        ),
+      );
+    }
+
+    async function submitBadValues() {
+      const user = userEvent.setup();
+      render(<MqttSettingsCard />, { wrapper: TestWrapper });
+      await user.click(await screen.findByText("Broker configuration"));
+      const port = screen.getByLabelText("Port");
+      await user.clear(port);
+      await user.type(port, "99999");
+      const url = screen.getByLabelText("External URL");
+      await user.type(url, "not a url");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      return { user, port, url };
+    }
+
+    it("marks each refused field and says what to fix under it", async () => {
+      refuse();
+      const { port, url } = await submitBadValues();
+      await waitFor(() => expect(port).toHaveAttribute("aria-invalid", "true"));
+      expect(port).toHaveAccessibleDescription("Use a port from 1 to 65535.");
+      expect(url).toHaveAttribute("aria-invalid", "true");
+      expect(url).toHaveAccessibleDescription(
+        expect.stringContaining("Start with http:// or https://, for example http://192.168.1.50:4420."),
+      );
+    });
+
+    it("toasts words, not the hub's JSON", async () => {
+      refuse();
+      await submitBadValues();
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      const shown = String(vi.mocked(toast.error).mock.calls.at(-1)?.[0]);
+      expect(shown).toBe("Check the highlighted settings, then save again.");
+    });
+
+    it("clears a field's message once that field is edited", async () => {
+      refuse();
+      const { user, port, url } = await submitBadValues();
+      await waitFor(() => expect(port).toHaveAttribute("aria-invalid", "true"));
+      await user.type(port, "{Backspace}");
+      expect(port).not.toHaveAttribute("aria-invalid");
+      expect(url).toHaveAttribute("aria-invalid", "true");
+    });
   });
 });

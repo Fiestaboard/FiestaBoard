@@ -53,7 +53,8 @@
     "opensInNewTab": "(ouvre dans un nouvel onglet)",
     "notificationsRegionLabel": "Notifications",
     "versionShort": "v{version}",
-    "characterCount": "{count} sur {max} caractères"
+    "characterCount": "{count} sur {max} caractères",
+    "saveFieldErrors": "Vérifiez les réglages signalés, puis enregistrez à nouveau."
   },
   "metadata": {
     "appTitle": "Panneau FiestaBoard",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Pages adaptées à la nouvelle taille du tableau : {pages}.",
     "resizeStaleRefs": "La nouvelle taille du tableau ne convient plus à ces pages : {pages}. Modifiez-les, sinon elles ne s'afficheront pas sur ce tableau.",
     "boardRenamed": "Écran renommé",
-    "transitionSaved": "Transition enregistrée"
+    "transitionSaved": "Transition enregistrée",
+    "boardNameRequired": "Saisissez un nom pour cet écran. Il ne peut pas être vide."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Aperçu",
     "flapSpeedInactive": "Les animations du board sont désactivées : la vitesse de basculement n'a aucun effet.",
     "flapSpeedScreenOnlyNote": "Ce réglage contrôle uniquement l’aperçu du tableau à l’écran. Modifiez la cadence du matériel dans Écrans → Lecture → Transitions du tableau.",
-    "instanceNameRequired": "Saisissez un nom pour ce hub. Il ne peut pas être vide."
+    "instanceNameRequired": "Saisissez un nom pour ce hub. Il ne peut pas être vide.",
+    "timezoneRefused": "Le hub n’a pas pu utiliser {zone}. Choisissez un autre fuseau horaire."
   },
   "monitor": {
     "title": "Moniteur",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "L'URL que votre navigateur utilise pour atteindre FiestaBoard — affichée comme un lien « Visiter » sur la page de l'appareil dans Home Assistant.",
     "toastSaved": "Paramètres MQTT enregistrés",
     "hidePassword": "Masquer le mot de passe",
-    "showPassword": "Afficher le mot de passe"
+    "showPassword": "Afficher le mot de passe",
+    "portInvalid": "Utilisez un port compris entre 1 et 65535.",
+    "externalUrlInvalid": "Commencez par http:// ou https://, par exemple http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Sélectionner une entité Home Assistant",

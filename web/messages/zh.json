@@ -53,7 +53,8 @@
     "opensInNewTab": "（在新标签页中打开）",
     "notificationsRegionLabel": "通知",
     "versionShort": "v{version}",
-    "characterCount": "{count} / {max} 个字符"
+    "characterCount": "{count} / {max} 个字符",
+    "saveFieldErrors": "请检查标出的设置，然后再次保存。"
   },
   "metadata": {
     "appTitle": "FiestaBoard 控制台",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "已将页面调整为看板的新尺寸：{pages}。",
     "resizeStaleRefs": "看板的新尺寸已无法容纳这些页面：{pages}。请编辑它们，否则它们不会在此看板上显示。",
     "boardRenamed": "已重命名显示屏",
-    "transitionSaved": "已保存过渡效果"
+    "transitionSaved": "已保存过渡效果",
+    "boardNameRequired": "请输入此显示屏的名称，不能为空。"
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "预览",
     "flapSpeedInactive": "board 动画已关闭，因此翻转速度不起作用。",
     "flapSpeedScreenOnlyNote": "此设置仅控制屏幕上的看板预览。要更改实际设备的时间设置，请前往显示设备 → 播放 → 看板过渡。",
-    "instanceNameRequired": "请输入此中枢的名称，名称不能为空。"
+    "instanceNameRequired": "请输入此中枢的名称，名称不能为空。",
+    "timezoneRefused": "中枢无法使用 {zone}。请选择其他时区。"
   },
   "monitor": {
     "title": "监视器",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "您浏览器用来访问 FiestaBoard 的 URL — 在 Home Assistant 的设备页面上显示为 \"Visit\" 链接。",
     "toastSaved": "MQTT 设置已保存",
     "hidePassword": "隐藏密码",
-    "showPassword": "显示密码"
+    "showPassword": "显示密码",
+    "portInvalid": "请使用 1 到 65535 之间的端口。",
+    "externalUrlInvalid": "请以 http:// 或 https:// 开头，例如 http://192.168.1.50:4420。"
   },
   "homeAssistantPicker": {
     "title": "选择 Home Assistant 实体",

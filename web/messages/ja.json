@@ -53,7 +53,8 @@
     "opensInNewTab": "(新しいタブで開きます)",
     "notificationsRegionLabel": "通知",
     "versionShort": "v{version}",
-    "characterCount": "{count} / {max} 文字"
+    "characterCount": "{count} / {max} 文字",
+    "saveFieldErrors": "ハイライトされた設定を確認してから、もう一度保存してください。"
   },
   "metadata": {
     "appTitle": "FiestaBoard コントロール",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "ボードの新しいサイズに合わせてページを移動しました：{pages}。",
     "resizeStaleRefs": "ボードの新しいサイズにこれらのページが収まらなくなりました：{pages}。編集しないとこのボードに表示されません。",
     "boardRenamed": "ディスプレイの名前を変更しました",
-    "transitionSaved": "トランジションを保存しました"
+    "transitionSaved": "トランジションを保存しました",
+    "boardNameRequired": "このディスプレイの名前を入力してください。空欄にはできません。"
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "プレビュー",
     "flapSpeedInactive": "ボードアニメーションがオフのため、反転速度は影響しません。",
     "flapSpeedScreenOnlyNote": "この設定は画面上のボードプレビューにのみ適用されます。実機のタイミングは「ディスプレイ → 再生 → ボードのトランジション」で変更してください。",
-    "instanceNameRequired": "このハブの名前を入力してください。空にはできません。"
+    "instanceNameRequired": "このハブの名前を入力してください。空にはできません。",
+    "timezoneRefused": "ハブで {zone} を使用できませんでした。別のタイムゾーンを選択してください。"
   },
   "monitor": {
     "title": "モニター",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "ブラウザが FiestaBoard にアクセスするための URL — Home Assistant のデバイスページに「Visit」リンクとして表示されます。",
     "toastSaved": "MQTT 設定を保存しました",
     "hidePassword": "パスワードを非表示",
-    "showPassword": "パスワードを表示"
+    "showPassword": "パスワードを表示",
+    "portInvalid": "1〜65535 のポートを指定してください。",
+    "externalUrlInvalid": "http:// または https:// で始めてください（例: http://192.168.1.50:4420）。"
   },
   "homeAssistantPicker": {
     "title": "Home Assistant エンティティを選択",

@@ -53,7 +53,8 @@
     "opensInNewTab": "(yeni sekmede açılır)",
     "notificationsRegionLabel": "Bildirimler",
     "versionShort": "v{version}",
-    "characterCount": "{count} / {max} karakter"
+    "characterCount": "{count} / {max} karakter",
+    "saveFieldErrors": "İşaretli ayarları kontrol edip yeniden kaydedin."
   },
   "metadata": {
     "appTitle": "FiestaBoard Kontrol",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Sayfalar panonun yeni boyutuna taşındı: {pages}.",
     "resizeStaleRefs": "Panonun yeni boyutu artık bu sayfalara uymuyor: {pages}. Düzenlemezseniz bu panoda gösterilmezler.",
     "boardRenamed": "Ekran yeniden adlandırıldı",
-    "transitionSaved": "Geçiş kaydedildi"
+    "transitionSaved": "Geçiş kaydedildi",
+    "boardNameRequired": "Bu ekran için bir ad girin. Boş bırakılamaz."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Önizleme",
     "flapSpeedInactive": "Board animasyonları kapalı, bu yüzden çevirme hızının etkisi yok.",
     "flapSpeedScreenOnlyNote": "Bu yalnızca ekrandaki pano önizlemesini kontrol eder. Donanım zamanlamasını Ekranlar → Oynatma → Pano geçişleri bölümünden değiştirin.",
-    "instanceNameRequired": "Bu hub için bir ad girin. Boş bırakılamaz."
+    "instanceNameRequired": "Bu hub için bir ad girin. Boş bırakılamaz.",
+    "timezoneRefused": "Hub {zone} saat dilimini kullanamadı. Başka bir saat dilimi seçin."
   },
   "monitor": {
     "title": "Monitör",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "Tarayıcınızın FiestaBoard'a erişmek için kullandığı URL — Home Assistant'taki cihaz sayfasında \"Visit\" bağlantısı olarak gösterilir.",
     "toastSaved": "MQTT ayarları kaydedildi",
     "hidePassword": "Şifreyi gizle",
-    "showPassword": "Şifreyi göster"
+    "showPassword": "Şifreyi göster",
+    "portInvalid": "1 ile 65535 arasında bir bağlantı noktası kullanın.",
+    "externalUrlInvalid": "http:// veya https:// ile başlayın, örneğin http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Home Assistant Varlığı Seç",

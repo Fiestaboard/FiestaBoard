@@ -16,7 +16,7 @@ import { PageBuilder } from "@/components/page-builder";
 import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
 import { ThemeProvider } from "@/hooks/use-theme";
 import type { BoardInstance, BoardSettings, Page, TemplateRenderResponse } from "@/lib/api";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 import { server } from "./mocks/server";
 
@@ -168,6 +168,24 @@ describe("PageBuilder on an LED page with canvases (LED-A)", () => {
     vi.mocked(api.getBoardSettings).mockResolvedValue(settings);
     vi.mocked(api.getPage).mockResolvedValue(PAGE);
     vi.mocked(api.renderTemplate).mockResolvedValue(GOOD);
+  });
+
+  it("reads a refused canvas from the hub's field list, not from the toast wording", async () => {
+    // The ApiError's message is the readable sentence for toasts; the canvas
+    // editor still needs the structured 422 to point at the canvas it names.
+    const user = userEvent.setup();
+    renderEditor();
+    await waitFor(() => expect(shown.at(-1)).toEqual({ message: RENDERED, layers: [LAYER] }), { timeout: 5000 });
+
+    const detail = [{ loc: ["body", "canvases", 0, "area"], msg: "area is outside the board", type: "value_error" }];
+    vi.mocked(api.renderTemplate).mockRejectedValue(new ApiError("Area: area is outside the board.", 422, detail));
+    const calls = vi.mocked(api.renderTemplate).mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    await user.click(await screen.findByRole("button", { name: "Add canvas" }));
+    await waitFor(() => expect(vi.mocked(api.renderTemplate).mock.calls.length).toBeGreaterThan(calls));
+    expect(await screen.findByTestId("canvas-error")).toHaveTextContent(
+      "logo can't be drawn as set. Check its fields.",
+    );
   });
 
   it("keeps the last good board and its layers when a canvas edit is refused", async () => {

@@ -53,7 +53,8 @@
     "opensInNewTab": "(öppnas i en ny flik)",
     "notificationsRegionLabel": "Aviseringar",
     "versionShort": "v{version}",
-    "characterCount": "{count} av {max} tecken"
+    "characterCount": "{count} av {max} tecken",
+    "saveFieldErrors": "Kontrollera de markerade inställningarna och spara igen."
   },
   "metadata": {
     "appTitle": "FiestaBoard-styrning",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Sidor flyttade till tavlans nya storlek: {pages}.",
     "resizeStaleRefs": "Tavlans nya storlek passar inte längre de här sidorna: {pages}. Redigera dem, annars visas de inte på den här tavlan.",
     "boardRenamed": "Skärmen har bytt namn",
-    "transitionSaved": "Övergången har sparats"
+    "transitionSaved": "Övergången har sparats",
+    "boardNameRequired": "Ange ett namn för den här skärmen. Det får inte vara tomt."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Förhandsvisning",
     "flapSpeedInactive": "Board-animationer är avstängda, så vändhastigheten spelar ingen roll.",
     "flapSpeedScreenOnlyNote": "Detta styr endast tavelförhandsvisningen på skärmen. Ändra hårdvarans tidsinställningar under Skärmar → Uppspelning → Tavlans övergångar.",
-    "instanceNameRequired": "Ange ett namn på den här hubben. Det får inte vara tomt."
+    "instanceNameRequired": "Ange ett namn på den här hubben. Det får inte vara tomt.",
+    "timezoneRefused": "Hubben kunde inte använda {zone}. Välj en annan tidszon."
   },
   "monitor": {
     "title": "Monitor",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "URL:en din webbläsare använder för att nå FiestaBoard — visas som ”Visit”-länk på enhetssidan i Home Assistant.",
     "toastSaved": "MQTT-inställningar sparade",
     "hidePassword": "Dölj lösenord",
-    "showPassword": "Visa lösenord"
+    "showPassword": "Visa lösenord",
+    "portInvalid": "Använd en port från 1 till 65535.",
+    "externalUrlInvalid": "Börja med http:// eller https://, till exempel http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Välj Home Assistant-entitet",

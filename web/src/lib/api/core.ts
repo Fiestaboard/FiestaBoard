@@ -103,19 +103,80 @@ export class ApiError extends Error {
   }
 }
 
+/** One entry of a FastAPI 422 `detail` list. */
+interface ValidationEntry {
+  loc?: unknown;
+  msg?: unknown;
+}
+
+function isValidationList(detail: unknown): detail is ValidationEntry[] {
+  return (
+    Array.isArray(detail) &&
+    detail.length > 0 &&
+    detail.every((entry) => !!entry && typeof entry === "object" && typeof (entry as ValidationEntry).msg === "string")
+  );
+}
+
+/** The field an entry names: the last string in its `loc` (`["body", "boards", 2, "name"]` → `name`). */
+function entryField(entry: ValidationEntry): string | null {
+  if (!Array.isArray(entry.loc)) return null;
+  for (let i = entry.loc.length - 1; i >= 0; i--) {
+    const part = entry.loc[i];
+    if (typeof part === "string" && part !== "body" && part !== "query" && part !== "path") return part;
+  }
+  return null;
+}
+
+/** An entry's message without pydantic's "Value error, " prefix. */
+function entryMessage(entry: ValidationEntry): string {
+  return String(entry.msg).replace(/^Value error, /, "");
+}
+
+/** `broker_port` → `Broker port`. */
+function humanizeField(field: string): string {
+  const words = field.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /**
  * The human-readable message in a FastAPI `detail`. A string is the message;
  * a structured detail (e.g. a partial board write's 502:
- * `{message, partial, failed_regions}`) carries it in `message`; anything
- * else (a 422's list of field errors) is serialized so nothing is dropped.
+ * `{message, partial, failed_regions}`) carries it in `message`; a 422's list
+ * of field errors becomes one sentence per field ("Broker port: Input should
+ * be …."); anything else is serialized so nothing is dropped.
  */
 function detailMessage(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (isValidationList(detail)) {
+    return detail
+      .map((entry) => {
+        const field = entryField(entry);
+        const text = entryMessage(entry);
+        const sentence = /[.!?]$/.test(text) ? text : `${text}.`;
+        return field ? `${humanizeField(field)}: ${sentence}` : sentence;
+      })
+      .join(" ");
+  }
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
     const message = (detail as { message?: unknown }).message;
     if (typeof message === "string" && message) return message;
   }
   return JSON.stringify(detail);
+}
+
+/**
+ * A 422's field errors keyed by the field each names (the last string in its
+ * `loc`), for a form to show inline. Empty for any other error.
+ */
+export function fieldErrorsOf(error: unknown): Record<string, string> {
+  const detail = error instanceof ApiError ? error.detail : undefined;
+  if (!isValidationList(detail)) return {};
+  const errors: Record<string, string> = {};
+  for (const entry of detail) {
+    const field = entryField(entry);
+    if (field && !(field in errors)) errors[field] = entryMessage(entry);
+  }
+  return errors;
 }
 
 /** The ApiError for a non-2xx response, with the hub's `detail` when it sent one. */

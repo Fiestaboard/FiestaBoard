@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Text, type TimezoneOption, TimezonePicker as UITimezonePicker } from "@fiestaboard/ui";
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 
 import { useTranslations } from "@/i18n/translations";
 import { ALL_TIMEZONES } from "@/lib/timezone-utils";
@@ -33,10 +33,21 @@ interface TimezonePickerProps {
   disabled?: boolean;
   onValidationChange?: (isValid: boolean) => void;
   id?: string;
+  /** A caller's message about the field (e.g. the hub refused the zone), shown under it and announced with it. */
+  error?: string;
 }
 
-export function TimezonePicker({ value, onChange, className, disabled, onValidationChange, id }: TimezonePickerProps) {
+export function TimezonePicker({
+  value,
+  onChange,
+  className,
+  disabled,
+  onValidationChange,
+  id,
+  error,
+}: TimezonePickerProps) {
   const t = useTranslations("timezonePicker");
+  const messageId = useId();
 
   // Validity is a property of the STORED value, not of the text currently in
   // the box. The package's own `onValidityChange` reports the latter, which
@@ -51,6 +62,8 @@ export function TimezonePicker({ value, onChange, className, disabled, onValidat
     onValidationChange?.(isValid);
   }, [isValid, onValidationChange]);
 
+  const showMessage = !!error || (!isValid && !!value);
+
   return (
     <Box className={cn("relative", className)}>
       <UITimezonePicker
@@ -64,11 +77,13 @@ export function TimezonePicker({ value, onChange, className, disabled, onValidat
         // must name the field: an aria-label would override it (2.5.3).
         aria-label={id ? undefined : t("ariaLabel")}
         labels={{ placeholder: t("placeholder"), list: t("optionsAriaLabel") }}
-        className={cn(!isValid && value && "border-destructive")}
+        aria-invalid={showMessage ? true : undefined}
+        aria-describedby={showMessage ? messageId : undefined}
+        className={cn(showMessage && "border-destructive")}
       />
-      {!isValid && value && (
-        <Text size="xs" tone="destructive" className="mt-1">
-          {t("invalidTimezone")}
+      {showMessage && (
+        <Text id={messageId} size="xs" tone="destructive" className="mt-1">
+          {error || t("invalidTimezone")}
         </Text>
       )}
     </Box>

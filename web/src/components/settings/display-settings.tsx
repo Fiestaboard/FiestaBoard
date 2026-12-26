@@ -114,14 +114,23 @@ export function BoardNameField({
     setDraft(storedName);
   }
 
+  // A blank name is refused by the hub (422); say so here, before any request.
+  const [blank, setBlank] = useState(false);
+
   const handleBlur = () => {
     const trimmed = draft.trim();
     // Show what will actually be stored, so re-blurring is a no-op.
     setDraft(trimmed);
+    if (!trimmed) {
+      setBlank(true);
+      return;
+    }
     if (trimmed !== storedName) {
       onRename(trimmed);
     }
   };
+
+  const errorId = `board-name-${board.id}-error`;
 
   return (
     <Stack gap="1">
@@ -135,12 +144,22 @@ export function BoardNameField({
         // Matches the backend cap, so the field never shows more than what
         // will actually be stored.
         maxLength={MAX_BOARD_NAME_LENGTH}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (e.target.value.trim()) setBlank(false);
+        }}
         onBlur={handleBlur}
         placeholder={t("boardNamePlaceholder")}
         disabled={disabled}
+        aria-invalid={blank ? true : undefined}
+        aria-describedby={blank ? errorId : undefined}
         data-testid="board-name-input"
       />
+      {blank && (
+        <Text id={errorId} role="alert" size="xs" tone="destructive">
+          {t("boardNameRequired")}
+        </Text>
+      )}
     </Stack>
   );
 }

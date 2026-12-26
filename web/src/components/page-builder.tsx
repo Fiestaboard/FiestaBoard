@@ -2789,7 +2789,11 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       // the board keeps its last good frame, text and layers alike, and the
       // error says what was not applied (LED-A, #2695). A 422 never blanks it.
       if (debouncedCanvases.length > 0) {
-        setCanvasError(error.message);
+        // The canvas editor reads a 422's field list to point at the canvas
+        // and field it names; the message is only the toast's wording of it.
+        setCanvasError(
+          error instanceof ApiError && Array.isArray(error.detail) ? JSON.stringify(error.detail) : error.message,
+        );
         return;
       }
       setPreview(null);

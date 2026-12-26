@@ -725,6 +725,48 @@ describe("/displays/:boardId", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Display renamed"));
   });
 
+  it("blocks a blank name before any request and says why under the field", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.clear(name);
+    await userEvent.tab();
+    expect(await screen.findByText("Enter a name for this display. It can't be empty.")).toBeInTheDocument();
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription("Enter a name for this display. It can't be empty.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls.put).toHaveLength(0);
+    await userEvent.type(name, "Galley");
+    expect(name).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("words a hub refusal of a rename instead of showing its JSON", async () => {
+    setup([KITCHEN, DESK]);
+    server.use(
+      http.put(`${API}/settings/board`, () =>
+        HttpResponse.json(
+          {
+            detail: [
+              { loc: ["body", "boards", 0, "name"], msg: "name must be a non-empty string", type: "value_error" },
+            ],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    vi.mocked(toast.error).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.type(name, "!");
+    await userEvent.tab();
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(String(vi.mocked(toast.error).mock.calls.at(-1)?.[0])).toBe("Name: name must be a non-empty string.");
+  });
+
   it("groups playback controls in a named region for the route display", async () => {
     setup([KITCHEN, DESK]);
     params.boardId = "desk";

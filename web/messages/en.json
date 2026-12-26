@@ -53,7 +53,8 @@
     "opensInNewTab": "(opens in new tab)",
     "notificationsRegionLabel": "Notifications",
     "versionShort": "v{version}",
-    "characterCount": "{count} of {max} characters"
+    "characterCount": "{count} of {max} characters",
+    "saveFieldErrors": "Check the highlighted settings, then save again."
   },
   "metadata": {
     "appTitle": "FiestaBoard Control",
@@ -1891,7 +1892,8 @@
     "resizeMovedPages": "Pages moved to the board's new size: {pages}.",
     "resizeStaleRefs": "The board's new size no longer fits these pages: {pages}. Edit them or they won't display on this board.",
     "boardRenamed": "Display renamed",
-    "transitionSaved": "Transition saved"
+    "transitionSaved": "Transition saved",
+    "boardNameRequired": "Enter a name for this display. It can't be empty."
   },
   "displays": {
     "fleet": {
@@ -2544,7 +2546,8 @@
     "welcomeSendError": "Failed to send",
     "welcomeDefault": "Leave empty to use the default greeting",
     "timezoneLabel": "Timezone",
-    "instanceNameRequired": "Enter a name for this hub. It can't be empty."
+    "instanceNameRequired": "Enter a name for this hub. It can't be empty.",
+    "timezoneRefused": "The hub couldn't use {zone}. Pick another time zone."
   },
   "monitor": {
     "title": "Monitor",
@@ -2634,7 +2637,9 @@
     "externalUrlHint": "The URL your browser uses to reach FiestaBoard — shown as a \"Visit\" link on the device page in Home Assistant.",
     "toastSaved": "MQTT settings saved",
     "hidePassword": "Hide password",
-    "showPassword": "Show password"
+    "showPassword": "Show password",
+    "portInvalid": "Use a port from 1 to 65535.",
+    "externalUrlInvalid": "Start with http:// or https://, for example http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Select Home Assistant Entity",

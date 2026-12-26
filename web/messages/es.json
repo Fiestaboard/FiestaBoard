@@ -53,7 +53,8 @@
     "opensInNewTab": "(se abre en una pestaña nueva)",
     "notificationsRegionLabel": "Notificaciones",
     "versionShort": "v{version}",
-    "characterCount": "{count} de {max} caracteres"
+    "characterCount": "{count} de {max} caracteres",
+    "saveFieldErrors": "Revisa los ajustes marcados y vuelve a guardar."
   },
   "metadata": {
     "appTitle": "Panel de FiestaBoard",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Páginas ajustadas al nuevo tamaño del tablero: {pages}.",
     "resizeStaleRefs": "El nuevo tamaño del tablero ya no admite estas páginas: {pages}. Edítalas o no se mostrarán en este tablero.",
     "boardRenamed": "Pantalla renombrada",
-    "transitionSaved": "Transición guardada"
+    "transitionSaved": "Transición guardada",
+    "boardNameRequired": "Escribe un nombre para esta pantalla. No puede estar vacío."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Vista previa",
     "flapSpeedInactive": "Las animaciones de la pantalla están desactivadas, así que la velocidad de giro no tiene efecto.",
     "flapSpeedScreenOnlyNote": "Esto solo controla la vista previa del tablero en pantalla. Cambia los tiempos del dispositivo en Pantallas → Reproducción → Transiciones del tablero.",
-    "instanceNameRequired": "Escribe un nombre para este hub. No puede estar vacío."
+    "instanceNameRequired": "Escribe un nombre para este hub. No puede estar vacío.",
+    "timezoneRefused": "El hub no pudo usar {zone}. Elige otra zona horaria."
   },
   "monitor": {
     "title": "Monitor",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "La URL que tu navegador usa para acceder a FiestaBoard — se muestra como un enlace «Visitar» en la página del dispositivo en Home Assistant.",
     "toastSaved": "Ajustes MQTT guardados",
     "hidePassword": "Ocultar contraseña",
-    "showPassword": "Mostrar contraseña"
+    "showPassword": "Mostrar contraseña",
+    "portInvalid": "Usa un puerto entre 1 y 65535.",
+    "externalUrlInvalid": "Empieza por http:// o https://, por ejemplo http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Seleccionar entidad de Home Assistant",

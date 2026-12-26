@@ -53,7 +53,8 @@
     "opensInNewTab": "(abre em uma nova aba)",
     "notificationsRegionLabel": "Notificações",
     "versionShort": "v{version}",
-    "characterCount": "{count} de {max} caracteres"
+    "characterCount": "{count} de {max} caracteres",
+    "saveFieldErrors": "Verifique as configurações destacadas e salve novamente."
   },
   "metadata": {
     "appTitle": "Painel FiestaBoard",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Páginas ajustadas ao novo tamanho do painel: {pages}.",
     "resizeStaleRefs": "O novo tamanho do painel não comporta mais estas páginas: {pages}. Edite-as ou elas não serão exibidas neste painel.",
     "boardRenamed": "Tela renomeada",
-    "transitionSaved": "Transição salva"
+    "transitionSaved": "Transição salva",
+    "boardNameRequired": "Digite um nome para esta tela. Ele não pode ficar vazio."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Pré-visualização",
     "flapSpeedInactive": "As animações do board estão desligadas, por isso a velocidade de viragem não tem efeito.",
     "flapSpeedScreenOnlyNote": "Esta opção controla apenas a pré-visualização do painel na tela. Altere os tempos do dispositivo em Telas → Reprodução → Transições do painel.",
-    "instanceNameRequired": "Digite um nome para este hub. Ele não pode ficar vazio."
+    "instanceNameRequired": "Digite um nome para este hub. Ele não pode ficar vazio.",
+    "timezoneRefused": "O hub não pôde usar {zone}. Escolha outro fuso horário."
   },
   "monitor": {
     "title": "Monitor",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "O URL que o seu navegador usa para alcançar o FiestaBoard — mostrado como link “Visit” na página do dispositivo no Home Assistant.",
     "toastSaved": "Configurações MQTT salvas",
     "hidePassword": "Ocultar senha",
-    "showPassword": "Mostrar senha"
+    "showPassword": "Mostrar senha",
+    "portInvalid": "Use uma porta de 1 a 65535.",
+    "externalUrlInvalid": "Comece com http:// ou https://, por exemplo http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Selecionar entidade do Home Assistant",

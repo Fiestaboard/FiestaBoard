@@ -26,7 +26,26 @@ import { SettingsPanel } from "@/components/settings/settings-panel";
 import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import type { MqttSettings } from "@/lib/api";
-import { api } from "@/lib/api";
+import { api, fieldErrorsOf } from "@/lib/api";
+
+/** The fields this form can mark when the hub refuses them. */
+const INLINE_FIELDS = ["broker_host", "broker_port", "external_url"] as const;
+type InlineField = (typeof INLINE_FIELDS)[number];
+
+/** This form's own words for a refused field; others show the hub's message. */
+const LOCALIZED: Partial<Record<InlineField, "portInvalid" | "externalUrlInvalid">> = {
+  broker_port: "portInvalid",
+  external_url: "externalUrlInvalid",
+};
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <Text id={id} size="xs" tone="destructive">
+      {message}
+    </Text>
+  );
+}
 
 export function MqttSettingsCard() {
   const t = useTranslations("mqttSettings");
@@ -34,6 +53,9 @@ export function MqttSettingsCard() {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<Partial<MqttSettings>>({});
+  // The hub's 422, per field, worded for this form; a field's entry clears
+  // when it is edited.
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<InlineField, string>>>({});
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ["mqtt-settings"],
@@ -56,12 +78,32 @@ export function MqttSettingsCard() {
       queryClient.invalidateQueries({ queryKey: ["mqtt-settings"] });
       queryClient.invalidateQueries({ queryKey: ["mqtt-status"] });
       setDraft({});
+      setFieldErrors({});
       toast.success(t("toastSaved"));
     },
     onError: (err: Error) => {
-      toast.error(err.message);
+      const refused = fieldErrorsOf(err);
+      const inline: Partial<Record<InlineField, string>> = {};
+      for (const field of INLINE_FIELDS) {
+        if (refused[field]) inline[field] = LOCALIZED[field] ? t(LOCALIZED[field]) : refused[field];
+      }
+      setFieldErrors(inline);
+      toast.error(Object.keys(inline).length > 0 ? tCommon("saveFieldErrors") : err.message);
     },
   });
+
+  /** Edit one field of the draft, dropping the hub's complaint about it. */
+  const edit = <K extends keyof MqttSettings>(field: K, value: MqttSettings[K]) => {
+    setDraft((d) => ({ ...d, [field]: value }));
+    if ((INLINE_FIELDS as readonly string[]).includes(field)) {
+      setFieldErrors((errors) => {
+        if (!(field in errors)) return errors;
+        const next = { ...errors };
+        delete next[field as InlineField];
+        return next;
+      });
+    }
+  };
 
   const merged: MqttSettings = {
     enabled: false,
@@ -147,10 +189,13 @@ export function MqttSettingsCard() {
                 <Input
                   id="mqtt-broker-host"
                   value={merged.broker_host}
-                  onChange={(e) => setDraft((d) => ({ ...d, broker_host: e.target.value }))}
+                  onChange={(e) => edit("broker_host", e.target.value)}
                   placeholder="localhost"
+                  aria-invalid={fieldErrors.broker_host ? true : undefined}
+                  aria-describedby={fieldErrors.broker_host ? "mqtt-broker-host-error" : undefined}
                   className="h-8 text-xs font-mono"
                 />
+                <FieldError id="mqtt-broker-host-error" message={fieldErrors.broker_host} />
               </Stack>
               <Stack gap="1">
                 <Label htmlFor="mqtt-broker-port" className="text-xs">
@@ -160,10 +205,13 @@ export function MqttSettingsCard() {
                   id="mqtt-broker-port"
                   type="number"
                   value={merged.broker_port}
-                  onChange={(e) => setDraft((d) => ({ ...d, broker_port: Number(e.target.value) }))}
+                  onChange={(e) => edit("broker_port", Number(e.target.value))}
                   placeholder="1883"
+                  aria-invalid={fieldErrors.broker_port ? true : undefined}
+                  aria-describedby={fieldErrors.broker_port ? "mqtt-broker-port-error" : undefined}
                   className="h-8 text-xs font-mono"
                 />
+                <FieldError id="mqtt-broker-port-error" message={fieldErrors.broker_port} />
               </Stack>
             </Grid>
 
@@ -175,7 +223,7 @@ export function MqttSettingsCard() {
                 <Input
                   id="mqtt-username"
                   value={merged.username}
-                  onChange={(e) => setDraft((d) => ({ ...d, username: e.target.value }))}
+                  onChange={(e) => edit("username", e.target.value)}
                   placeholder={t("optional")}
                   className="h-8 text-xs"
                 />
@@ -187,7 +235,7 @@ export function MqttSettingsCard() {
                 <SecretInput
                   id="mqtt-password"
                   value={merged.password === "***" ? "" : merged.password}
-                  onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))}
+                  onChange={(e) => edit("password", e.target.value)}
                   placeholder={settings?.password === "***" ? t("passwordSet") : t("optional")}
                   revealDisabled={merged.password === "***"}
                   showLabel={t("showPassword")}
@@ -204,11 +252,16 @@ export function MqttSettingsCard() {
               <Input
                 id="mqtt-external-url"
                 value={merged.external_url}
-                onChange={(e) => setDraft((d) => ({ ...d, external_url: e.target.value }))}
+                onChange={(e) => edit("external_url", e.target.value)}
                 placeholder={t("externalUrlPlaceholder")}
+                aria-invalid={fieldErrors.external_url ? true : undefined}
+                aria-describedby={
+                  fieldErrors.external_url ? "mqtt-external-url-error mqtt-external-url-hint" : "mqtt-external-url-hint"
+                }
                 className="h-8 text-xs font-mono"
               />
-              <Text tone="muted" className="text-[10px]">
+              <FieldError id="mqtt-external-url-error" message={fieldErrors.external_url} />
+              <Text id="mqtt-external-url-hint" tone="muted" className="text-[10px]">
                 {t("externalUrlHint")}
               </Text>
             </Stack>

@@ -53,7 +53,8 @@
     "opensInNewTab": "(wird in einem neuen Tab geöffnet)",
     "notificationsRegionLabel": "Benachrichtigungen",
     "versionShort": "v{version}",
-    "characterCount": "{count} von {max} Zeichen"
+    "characterCount": "{count} von {max} Zeichen",
+    "saveFieldErrors": "Prüfen Sie die markierten Einstellungen und speichern Sie dann erneut."
   },
   "metadata": {
     "appTitle": "FiestaBoard-Steuerung",
@@ -1984,7 +1985,8 @@
     "resizeMovedPages": "Seiten an die neue Größe des Boards angepasst: {pages}.",
     "resizeStaleRefs": "Die neue Größe des Boards passt nicht mehr zu diesen Seiten: {pages}. Bearbeiten Sie sie, sonst werden sie auf diesem Board nicht angezeigt.",
     "boardRenamed": "Display umbenannt",
-    "transitionSaved": "Übergang gespeichert"
+    "transitionSaved": "Übergang gespeichert",
+    "boardNameRequired": "Geben Sie einen Namen für dieses Display ein. Er darf nicht leer sein."
   },
   "displays": {
     "fleet": {
@@ -2637,7 +2639,8 @@
     "flapSpeedPreviewLabel": "Vorschau",
     "flapSpeedInactive": "Board-Animationen sind aus, die Umklappgeschwindigkeit hat daher keine Wirkung.",
     "flapSpeedScreenOnlyNote": "Dies steuert nur die Tafelvorschau auf dem Bildschirm. Ändern Sie das Timing der Hardware unter Displays → Wiedergabe → Tafelübergänge.",
-    "instanceNameRequired": "Gib einen Namen für diesen Hub ein. Er darf nicht leer sein."
+    "instanceNameRequired": "Gib einen Namen für diesen Hub ein. Er darf nicht leer sein.",
+    "timezoneRefused": "Der Hub konnte {zone} nicht verwenden. Wählen Sie eine andere Zeitzone."
   },
   "monitor": {
     "title": "Monitor",
@@ -2727,7 +2730,9 @@
     "externalUrlHint": "Die URL, mit der Ihr Browser FiestaBoard erreicht – wird als \"Besuchen\"-Link auf der Geräteseite in Home Assistant angezeigt.",
     "toastSaved": "MQTT-Einstellungen gespeichert",
     "hidePassword": "Passwort ausblenden",
-    "showPassword": "Passwort anzeigen"
+    "showPassword": "Passwort anzeigen",
+    "portInvalid": "Verwenden Sie einen Port von 1 bis 65535.",
+    "externalUrlInvalid": "Beginnen Sie mit http:// oder https://, zum Beispiel http://192.168.1.50:4420."
   },
   "homeAssistantPicker": {
     "title": "Home Assistant-Entität auswählen",
