@@ -49,6 +49,12 @@ recurring-ical-events>=3.8.2
 # Timezone support (used by santa_tracker, visual_clock, stardate, calendar_sub plugins)
 pytz>=2026.5
 
+# IANA tz database for zoneinfo. python:3.15-slim's system database lacks the
+# legacy aliases (Asia/Calcutta, US/Pacific, Europe/Kiev, ...), which Debian
+# moved to a separate package. Timezone validation uses zoneinfo, so declare
+# tzdata directly instead of relying on icalendar / python-dateutil pulling it in.
+tzdata>=2026.6
+
 # Regular expressions for user-written template patterns. The stdlib `re` has
 # no timeout, so a pattern a page author writes could backtrack forever and
 # stall the render loop that drives the board; this one takes `timeout=`.
