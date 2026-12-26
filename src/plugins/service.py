@@ -699,9 +699,18 @@ class PluginService:
             raise PluginNotFound(f"Plugin not found: {plugin_id}")
 
         def forget_connections(connection_ids: list[str]) -> None:
+            # Every connection gets its chance: one failing store entry must
+            # not leave the others' tokens behind for a plugin that is gone.
             oauth_service = self.oauth_service
+            failed: list[str] = []
             for identity in connection_ids:
-                oauth_service.forget(identity)
+                try:
+                    oauth_service.forget(identity)
+                except Exception:
+                    logger.exception("Could not forget the OAuth connection of uninstalled plugin '%s'", identity)
+                    failed.append(identity)
+            if failed:
+                raise PluginOperationFailed(f"Could not forget OAuth connections: {', '.join(failed)}")
 
         errors = registry.uninstall_external_plugin(plugin_id, on_committed=forget_connections)
         if errors:

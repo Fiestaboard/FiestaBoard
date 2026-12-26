@@ -599,6 +599,23 @@ class UninstallTransaction(unittest.TestCase):
             self.assertFalse(trash.exists(), "install left the plugin's committed trash behind")
             self.assertTrue(neighbour.exists(), "install swept another plugin's trash")
 
+    def test_oauth_cleanup_continues_through_every_connection_then_reports(self):
+        with fixtures.installed_plugin() as (manager, registry, code, _):
+            oauth = Mock()
+
+            def forget(identity):
+                if identity == "qa_uninstall:one":
+                    raise OSError("synthetic OAuth store error")
+
+            oauth.forget.side_effect = forget
+            with patch("src.oauth.service.get_oauth_service", return_value=oauth), fixtures.join_cleanup_threads():
+                with self.assertRaises(PluginOperationFailed):
+                    self.service(manager, registry).uninstall("qa_uninstall")
+            forgotten = [call.args[0] for call in oauth.forget.call_args_list]
+            self.assertEqual(sorted(forgotten), ["qa_uninstall", "qa_uninstall:one", "qa_uninstall:two"])
+            self.assertFalse(code.exists())
+            self.assertTrue(manager.is_plugin_removed("qa_uninstall"))
+
 
 if __name__ == "__main__":
     unittest.main()
