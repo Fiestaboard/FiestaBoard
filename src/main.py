@@ -286,6 +286,9 @@ class BoardRuntime:
         # of the next collection-boundary check for this board. 0.0 means
         # "check immediately".
         self.next_collection_check: float = 0.0
+        # CollectionService.generation when this board's deadline was last
+        # checked against the collections, so an edit re-reads the cadence.
+        self.collection_generation: int | None = None
         self.last_refresh_at: float | None = None
 
         # Render short-circuit memo (issue #1883): the triple
@@ -1485,52 +1488,64 @@ class DisplayService:
 
         Every board, not only the primary; never a paused board (hands-off,
         maybe unplugged — the same rule as the read-back poll).
+        A failure recovering one board must not skip the rest of the pass.
         """
         settings = get_settings_service()
         for key, rt in list(self.runtimes.items()):
-            poll = getattr(rt.client, "poll_device", None)
-            if not callable(poll):
-                continue
-            board_id = rt.board_id or key
-            if settings.is_paused(board_id=board_id) is True:
-                continue
             try:
-                interval = settings.get_polling_settings(board_id=board_id).board_read_interval_local
-            except ValueError:
-                continue  # settings removal can precede runtime teardown
-            now = time.monotonic()
-            if (
-                rt.device_poll_attempted_at is not None
-                and now - rt.device_poll_attempted_at + POLL_CADENCE_SLACK_SECONDS < interval
-            ):
-                continue
-            rt.device_poll_attempted_at = now
-            news = poll()
-            if not isinstance(news, DevicePoll):
-                continue
-            moved = bool(news.config)
-            if moved:
-                settings.update_board_output_config(board_id, news.config)
-            if news.restarted or moved:
-                logger.info(
-                    "Board %s: its device %s; re-sending the board's content",
-                    board_id,
-                    "moved to new settings" if moved else "restarted",
-                )
-                self.invalidate_board_content(key)
-            elif news.overwritten is True:
-                rt.showing_out_of_band = True
-                if rt.overwritten_at is None:
-                    # The first report is the detection: a device may keep
-                    # reporting the same overwrite until core writes it again.
-                    rt.overwritten_at = time.time()
-                    logger.info("Board %s: another client wrote its device", board_id)
-                self._restore_after_overwrite(rt, board_id, settings, key=key)
-            elif isinstance(news.native_selection, NativePageSelection) and rt.native_playlist is not None:
-                selected = news.native_selection.page_id
-                members = {entry.page_id for entry in rt.native_playlist.entries}
-                rt.native_selection = NativePageSelection(selected if selected in members else None)
-                rt.last_active_page_id = rt.native_selection.page_id
+                self._poll_output_device_once(key, rt, settings)
+            except Exception:
+                logger.exception("Board %s: output device recovery failed", rt.board_id or key)
+
+    def _poll_output_device_once(self, key: str, rt: BoardRuntime, settings) -> None:
+        """Poll and recover one board without owning the rest of the pass."""
+        poll = getattr(rt.client, "poll_device", None)
+        if not callable(poll):
+            return
+        board_id = rt.board_id or key
+        if settings.is_paused(board_id=board_id) is True:
+            return
+        try:
+            interval = settings.get_polling_settings(board_id=board_id).board_read_interval_local
+        except ValueError:
+            return  # settings removal can precede runtime teardown
+        now = time.monotonic()
+        if (
+            rt.device_poll_attempted_at is not None
+            and now - rt.device_poll_attempted_at + POLL_CADENCE_SLACK_SECONDS < interval
+        ):
+            return
+        rt.device_poll_attempted_at = now
+        news = poll()
+        # A settings rebuild may retire this runtime while the device is polled.
+        # Never publish an old connection's settings, recovery or native selection.
+        if self.runtimes.get(key) is not rt:
+            return
+        if not isinstance(news, DevicePoll):
+            return
+        moved = bool(news.config)
+        if moved:
+            settings.update_board_output_config(board_id, news.config)
+        if news.restarted or moved:
+            logger.info(
+                "Board %s: its device %s; re-sending the board's content",
+                board_id,
+                "moved to new settings" if moved else "restarted",
+            )
+            self.invalidate_board_content(key)
+        elif news.overwritten is True:
+            rt.showing_out_of_band = True
+            if rt.overwritten_at is None:
+                # The first report is the detection: a device may keep
+                # reporting the same overwrite until core writes it again.
+                rt.overwritten_at = time.time()
+                logger.info("Board %s: another client wrote its device", board_id)
+            self._restore_after_overwrite(rt, board_id, settings, key=key)
+        elif isinstance(news.native_selection, NativePageSelection) and rt.native_playlist is not None:
+            selected = news.native_selection.page_id
+            members = {entry.page_id for entry in rt.native_playlist.entries}
+            rt.native_selection = NativePageSelection(selected if selected in members else None)
+            rt.last_active_page_id = rt.native_selection.page_id
 
     def displayed_page_id(self, board_id=None) -> str | None:
         """The last confirmed visible page, including hardware button selection.
@@ -3663,10 +3678,26 @@ class DisplayService:
                 now = time.time()
                 self._ensure_primary_runtime()
                 collection_due = set()
+                generation = get_collection_service().generation
                 for rt in list(self.runtimes.values()):
+                    board_id = self._get_first_board_id() if rt is self._primary_runtime() else rt.board_id
+                    if rt.collection_generation != generation:
+                        # An accepted edit may shorten the cadence while the
+                        # old deadline is still far in the future. Checked
+                        # only when a collection changed, not on every tick
+                        # (schedule evaluation for every board at 1 Hz).
+                        rt.collection_generation = generation
+                        try:
+                            if settings_service.is_paused(board_id=board_id) is not True:
+                                ref_id = self._get_active_ref_id(board_id)
+                                if ref_id and is_collection_id(ref_id):
+                                    secs = get_collection_service().seconds_until_next_check(ref_id, now)
+                                    if secs is not None:
+                                        rt.next_collection_check = min(rt.next_collection_check, now + max(1, secs))
+                        except Exception:
+                            logger.exception("Board %s: could not refresh the collection deadline", board_id)
                     if now < rt.next_collection_check:
                         continue
-                    board_id = self._get_first_board_id() if rt is self._primary_runtime() else rt.board_id
                     try:
                         rt.next_collection_check = now + settings_service.get_polling_interval(board_id=board_id)
                     except ValueError:
@@ -3675,8 +3706,7 @@ class DisplayService:
                         continue
                     ref_id = self._get_active_ref_id(board_id)
                     if ref_id and is_collection_id(ref_id):
-                        collection_service = get_collection_service()
-                        secs = collection_service.seconds_until_next_check(ref_id, now)
+                        secs = get_collection_service().seconds_until_next_check(ref_id, now)
                         if secs is not None:
                             collection_due.add(board_id)
                             rt.next_collection_check = now + max(1, secs)

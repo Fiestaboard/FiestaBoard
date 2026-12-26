@@ -1730,6 +1730,7 @@ gate all use.
 | `status` | `string` | yes | — |
 | `service_running` | `boolean` | yes | — |
 | `version` | `string` | yes | — |
+| `quarantined_stores` | array of `string` | no | default `[]` |
 
 ### `HealthSummary` {#schema-healthsummary}
 

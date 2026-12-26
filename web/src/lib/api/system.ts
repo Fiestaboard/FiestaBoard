@@ -384,6 +384,7 @@ export const systemApi = {
     fetchApi<{
       restored_files: string[];
       skipped_files: string[];
+      ignored_sections?: string[];
       pre_restore_backup_suffix: string;
       pre_restore_backup_files: string[];
       plugins: {

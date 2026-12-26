@@ -96,6 +96,7 @@ class JsonStore:
         current_schema_version: int = 0,
         migrations: Sequence[Migration] = (),
         label: str | None = None,
+        recover_corrupt: Callable[[Any], bool] | None = None,
     ):
         """Create a store for one JSON file.
 
@@ -111,6 +112,11 @@ class JsonStore:
                 mutates the raw loaded object in place and returns a count.
             label: Name used in migration log lines (defaults to the file
                 stem).
+            recover_corrupt: Opt-in shape check. When given, a file that does
+                not parse or fails it is moved aside and replaced by the newest
+                valid pre-restore snapshot, or treated as absent
+                (:func:`src.storage.corrupt.quarantine_corrupt_file`), instead
+                of raising on every start.
         """
         path = Path(filename_or_path)
         if len(path.parts) == 1:
@@ -119,6 +125,7 @@ class JsonStore:
         self._version = current_schema_version
         self._migrations = list(migrations)
         self._label = label or path.stem
+        self._recover_corrupt = recover_corrupt
         self._lock = threading.RLock()
         self.runtime_revision = str(uuid.uuid4())
         self._data: Any = None
@@ -163,8 +170,22 @@ class JsonStore:
                 return None
             # builtins.open (not Path.open) so existing tests can patch
             # builtins.open to inject I/O errors.
-            with open(self._path) as f:  # noqa: PTH123
-                data = json.load(f)
+            try:
+                with open(self._path) as f:  # noqa: PTH123
+                    data = json.load(f)
+            except ValueError as exc:
+                if self._recover_corrupt is None:
+                    raise
+                data = self._quarantine(f"invalid JSON: {exc}")
+            else:
+                if self._recover_corrupt is not None and not self._recover_corrupt(data):
+                    # A newer build's file may legitimately have another
+                    # shape: refuse it (read-only latch) before judging it.
+                    self._reject_future_schema(data)
+                    data = self._quarantine("unexpected document shape")
+            if data is None:
+                self._data = None
+                return None
             self._reject_future_schema(data)
             if self._migrations_pending(data):
                 self._backup_before_migration(data)
@@ -176,6 +197,11 @@ class JsonStore:
             # Failed/absent-file loads and cached saves keep the refusal latched.
             self._refused_future_schema = False
             return data
+
+    def _quarantine(self, reason: str) -> Any | None:
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        return quarantine_corrupt_file(self._path, label=self._label, reason=reason, valid=self._recover_corrupt)
 
     def save(self, data: Any) -> None:
         """Atomically persist *data*, stamping ``schema_version`` on

@@ -10,11 +10,10 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from src.backup.service import BACKUP_FILE_MARKER, BACKUP_SCHEMA_VERSION, BackupService
+from src.backup.service import BACKUP_FILE_MARKER, BACKUP_SCHEMA_VERSION, BackupError, BackupService
 from src.pages.models import Page, PageUpdate
 from src.pages.service import PageService
 from src.pages.storage import PageStorage
-from src.storage.json_store import SchemaTooNewError
 
 
 @pytest.fixture
@@ -138,13 +137,17 @@ def test_unreadable_restored_schema_does_not_leave_old_live_pages(storage, page,
         "schema_version": BACKUP_SCHEMA_VERSION,
         "data": {"pages": {"schema_version": 999, "pages": []}},
     }
-    with pytest.raises(SchemaTooNewError):
+    before = storage.storage_file.read_bytes()
+    # The dry run loads the document with the real owner first, so a schema
+    # this build cannot read is refused before any live file is written.
+    with pytest.raises(BackupError, match="newer version of FiestaBoard"):
         BackupService(data_dir=storage.storage_file.parent).import_from_dict(backup, reinstall_plugins=False)
-    # Restore is not transactional, but cached requests cannot keep reading
-    # or conditionally saving pages from the pre-restore document.
-    assert service.get_page(page.id) is None
-    assert service.update_page(page.id, PageUpdate(name="stale", expected_revision=page.revision)) is None
-    assert json.loads(storage.storage_file.read_text())["schema_version"] == 999
+    assert storage.storage_file.read_bytes() == before
+    assert not list(storage.storage_file.parent.glob("*.pre-restore-*"))
+    # Nothing changed, so the live owner (and an editor's revision) is intact.
+    restored = service.get_page(page.id)
+    assert restored.name == page.name
+    assert restored.revision == page.revision
 
 
 def test_valid_restore_recovers_same_owner_after_future_schema_refusal(storage, page, monkeypatch):
@@ -157,13 +160,10 @@ def test_valid_restore_recovers_same_owner_after_future_schema_refusal(storage, 
         "data": {"pages": json.loads(storage.storage_file.read_text())},
     }
     future = {**valid, "data": {"pages": {"schema_version": 999, "pages": []}}}
-    with pytest.raises(SchemaTooNewError):
+    before = storage.storage_file.read_bytes()
+    with pytest.raises(BackupError, match="newer version of FiestaBoard"):
         backup.import_from_dict(future, reinstall_plugins=False)
-    # A refused future document remains protected until explicitly replaced
-    # and successfully loaded, even through unconditional legacy writes.
-    with pytest.raises(SchemaTooNewError):
-        storage.create(Page(name="Cannot overwrite future data", type="template", template=["guard"]))
-    assert json.loads(storage.storage_file.read_text())["schema_version"] == 999
+    assert storage.storage_file.read_bytes() == before
     with patch("src.backup.service._reload_services", return_value=[]):
         result = backup.import_from_dict(valid, reinstall_plugins=False)
     assert result["status"] == "success"

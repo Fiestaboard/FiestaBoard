@@ -104,7 +104,15 @@ async def root():
 @router.get("/health", response_model=HealthResponse)
 async def health():
     """Health check endpoint."""
-    return HealthResponse(status="ok", service_running=_loop_is_running(), version=__version__)
+    from src.paths import get_data_dir
+    from src.storage.corrupt import quarantined_stores
+
+    return HealthResponse(
+        status="ok",
+        service_running=_loop_is_running(),
+        version=__version__,
+        quarantined_stores=quarantined_stores(get_data_dir()),
+    )
 
 
 @router.head("/health", response_model=HealthResponse)
