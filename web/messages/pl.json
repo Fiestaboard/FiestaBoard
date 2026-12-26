@@ -786,7 +786,8 @@
       "repaired": "Zmieniono czas rozpoczęcia",
       "undo": "Cofnij",
       "repairFailed": "Nie można zaktualizować wpisu.",
-      "allDay": "Cały dzień"
+      "allDay": "Cały dzień",
+      "sunNeedsLocation": "{sun} (wymaga lokalizacji) · używa {time}"
     },
     "adapter": {
       "display": "Wyświetlacz",

@@ -786,7 +786,8 @@
       "repaired": "開始時刻を更新しました",
       "undo": "元に戻す",
       "repairFailed": "予定を更新できませんでした。",
-      "allDay": "終日"
+      "allDay": "終日",
+      "sunNeedsLocation": "{sun}（位置情報が必要）· {time} を使用"
     },
     "adapter": {
       "display": "ディスプレイ",

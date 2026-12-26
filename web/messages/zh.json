@@ -786,7 +786,8 @@
       "repaired": "已更新开始时间",
       "undo": "撤销",
       "repairFailed": "无法更新日程。",
-      "allDay": "全天"
+      "allDay": "全天",
+      "sunNeedsLocation": "{sun}（需要位置）· 使用 {time}"
     },
     "adapter": {
       "display": "显示屏",

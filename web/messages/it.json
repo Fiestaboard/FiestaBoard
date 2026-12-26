@@ -786,7 +786,8 @@
       "repaired": "Inizio aggiornato",
       "undo": "Annulla",
       "repairFailed": "Impossibile aggiornare la voce.",
-      "allDay": "Tutto il giorno"
+      "allDay": "Tutto il giorno",
+      "sunNeedsLocation": "{sun} (serve una posizione) · usa {time}"
     },
     "adapter": {
       "display": "Display",

@@ -976,6 +976,7 @@ export default function SchedulePage() {
               prefillEndTime={prefillData?.endTime}
               prefillDayPattern={prefillData?.dayPattern}
               prefillCustomDays={prefillData?.customDays}
+              sunUnavailable={locationData !== undefined && !locationConfigured}
               notice={(draft) => (
                 <ScheduleEntryConflict
                   draft={draft}

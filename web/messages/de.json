@@ -786,7 +786,8 @@
       "repaired": "Beginn aktualisiert",
       "undo": "Rückgängig",
       "repairFailed": "Eintrag konnte nicht geändert werden.",
-      "allDay": "Ganztägig"
+      "allDay": "Ganztägig",
+      "sunNeedsLocation": "{sun} (Standort erforderlich) · verwendet {time}"
     },
     "adapter": {
       "display": "Display",

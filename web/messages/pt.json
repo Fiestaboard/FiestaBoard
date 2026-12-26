@@ -786,7 +786,8 @@
       "repaired": "Início atualizado",
       "undo": "Desfazer",
       "repairFailed": "Não foi possível atualizar a entrada.",
-      "allDay": "O dia todo"
+      "allDay": "O dia todo",
+      "sunNeedsLocation": "{sun} (precisa de uma localização) · usando {time}"
     },
     "adapter": {
       "display": "Tela",

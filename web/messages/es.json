@@ -786,7 +786,8 @@
       "repaired": "Inicio actualizado",
       "undo": "Deshacer",
       "repairFailed": "No se pudo actualizar la entrada.",
-      "allDay": "Todo el día"
+      "allDay": "Todo el día",
+      "sunNeedsLocation": "{sun} (necesita una ubicación) · usando {time}"
     },
     "adapter": {
       "display": "Pantalla",

@@ -786,7 +786,8 @@
       "repaired": "Begintijd bijgewerkt",
       "undo": "Ongedaan maken",
       "repairFailed": "Kon het item niet bijwerken.",
-      "allDay": "Hele dag"
+      "allDay": "Hele dag",
+      "sunNeedsLocation": "{sun} (locatie nodig) · gebruikt {time}"
     },
     "adapter": {
       "display": "Scherm",

@@ -786,7 +786,8 @@
       "repaired": "시작 시간 업데이트됨",
       "undo": "실행 취소",
       "repairFailed": "항목을 업데이트하지 못했습니다.",
-      "allDay": "하루 종일"
+      "allDay": "하루 종일",
+      "sunNeedsLocation": "{sun} (위치 필요) · {time} 사용"
     },
     "adapter": {
       "display": "디스플레이",

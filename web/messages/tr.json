@@ -786,7 +786,8 @@
       "repaired": "Başlangıç güncellendi",
       "undo": "Geri al",
       "repairFailed": "Kayıt güncellenemedi.",
-      "allDay": "Tüm gün"
+      "allDay": "Tüm gün",
+      "sunNeedsLocation": "{sun} (konum gerekli) · {time} kullanılıyor"
     },
     "adapter": {
       "display": "Ekran",

@@ -29,7 +29,7 @@ import {
 } from "@/lib/schedule-calendar";
 import { weeklyConflictRepair } from "@/lib/schedule-conflict-repair";
 
-import { ScheduleAgenda, type ScheduleView, supportsDatedGaps } from "./schedule-agenda";
+import { ScheduleAgenda, type ScheduleView, supportsDatedGaps, useSolarNote } from "./schedule-agenda";
 import { ScheduleCopy } from "./schedule-copy";
 import { useOverlapText } from "./schedule-entry-conflict";
 import { ScheduleLookup } from "./schedule-lookup";
@@ -119,6 +119,8 @@ export function ScheduleWorkspace({
     retry: false,
   });
   const sunTimesMap = sun.data?.location_configured ? sun.data.dates : undefined;
+  const sunUnavailable = needsSun && (sun.isError || (!!sun.data && !sun.data.location_configured));
+  const solarNote = useSolarNote();
   const current = useQuery({
     queryKey: ["schedule-agenda-active", boardId],
     queryFn: () => api.getActiveSchedule(boardId),
@@ -145,7 +147,15 @@ export function ScheduleWorkspace({
     start: minute(event.start, event.start),
     end: endMinute(event.end, event.start),
     title: event.title,
-    meta: isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+    meta: [
+      isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+      solarNote(event.resource.originalSchedule, {
+        sunUnavailable,
+        formatTime: (hhmm) => time(Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))),
+      }),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     conflict: (supportsDatedGaps(schedules) ? overlaps : []).some(
       (overlap) =>
         overlap.schedule1_id === event.resource.scheduleId || overlap.schedule2_id === event.resource.scheduleId,
@@ -417,6 +427,7 @@ export function ScheduleWorkspace({
                   defaultPageId={defaultPageId}
                   silenceSchedule={silenceSchedule}
                   sunTimesMap={sunTimesMap}
+                  sunUnavailable={sunUnavailable}
                   now={today}
                   activePageId={
                     current.data?.source === "schedule" && !current.data.temporary_override?.active

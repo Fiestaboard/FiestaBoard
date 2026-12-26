@@ -786,7 +786,8 @@
       "repaired": "Start uppdaterad",
       "undo": "Ångra",
       "repairFailed": "Kunde inte uppdatera posten.",
-      "allDay": "Hela dagen"
+      "allDay": "Hela dagen",
+      "sunNeedsLocation": "{sun} (kräver en plats) · använder {time}"
     },
     "adapter": {
       "display": "Skärm",

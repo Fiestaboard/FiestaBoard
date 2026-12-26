@@ -786,7 +786,8 @@
       "repaired": "Début mis à jour",
       "undo": "Annuler",
       "repairFailed": "Impossible de modifier l’entrée.",
-      "allDay": "Toute la journée"
+      "allDay": "Toute la journée",
+      "sunNeedsLocation": "{sun} (nécessite une position) · utilise {time}"
     },
     "adapter": {
       "display": "Écran",

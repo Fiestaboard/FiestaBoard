@@ -742,7 +742,8 @@
       "repaired": "Entry start updated",
       "undo": "Undo",
       "repairFailed": "Could not update the entry.",
-      "allDay": "All day"
+      "allDay": "All day",
+      "sunNeedsLocation": "{sun} (needs a location) · using {time}"
     },
     "adapter": {
       "display": "Display",

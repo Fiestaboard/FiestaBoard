@@ -36,6 +36,41 @@ interface ScheduleAgendaProps {
   activePageId?: string | null;
   now?: Date;
   sunTimesMap?: Record<string, { sunrise: string; sunset: string }>;
+  /** Sun times cannot be worked out (no location): solar entries use their saved fallback times. */
+  sunUnavailable?: boolean;
+}
+/**
+ * How a sunrise/sunset entry is marked (B10): "Starts at sunrise", or with no
+ * location "Sunrise (needs a location) · using 9:00 AM", so a fallback time is
+ * never read as today's sun time. Null for an entry on fixed times.
+ */
+export function useSolarNote(): (
+  entry: ScheduleEntry,
+  options: { sunUnavailable?: boolean; formatTime: (hhmm: string) => string },
+) => string | null {
+  const t = useTranslations("schedule.agenda");
+  const ta = useTranslations("schedule.adapter");
+  const tf = useTranslations("schedule.scheduleEntryForm");
+  return (entry, { sunUnavailable, formatTime }) => {
+    const sides = [
+      { type: entry.start_type, time: entry.start_time, edge: "startsAtSun" },
+      { type: entry.end_type, time: entry.end_time, edge: "endsAtSun" },
+    ].filter(
+      (side): side is { type: "sunrise" | "sunset"; time: string; edge: string } =>
+        side.type === "sunrise" || side.type === "sunset",
+    );
+    if (sides.length === 0) return null;
+    return sides
+      .map((side) =>
+        sunUnavailable && side.time
+          ? t("sunNeedsLocation", {
+              sun: tf(side.type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset"),
+              time: formatTime(side.time),
+            })
+          : ta(`${side.edge}.${side.type}`),
+      )
+      .join(" · ");
+  };
 }
 export function ScheduleAgenda({
   showDate = true,
@@ -50,6 +85,7 @@ export function ScheduleAgenda({
   overlaps = [],
   defaultPageId,
   sunTimesMap,
+  sunUnavailable,
   activePageId,
   now,
 }: ScheduleAgendaProps) {
@@ -67,6 +103,7 @@ export function ScheduleAgenda({
     const [hour, minute] = value.split(":").map(Number);
     return time(new Date(2000, 0, 1, hour, minute));
   };
+  const solarNote = useSolarNote();
   const week = schedulesToCalendarEvents(schedules, startOfWeek(date), pages, collections, sunTimesMap);
   const events = week
     .filter((event) => isSameDay(event.start, date))
@@ -142,7 +179,12 @@ export function ScheduleAgenda({
                 <AgendaRow
                   title={event.title}
                   time={range(event)}
-                  detail={isCollectionId(event.resource.pageId) ? t("collection") : t("page")}
+                  detail={[
+                    isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+                    solarNote(event.resource.originalSchedule, { sunUnavailable, formatTime: clock }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   kind={
                     datedOverlaps.some(
                       (overlap) =>
