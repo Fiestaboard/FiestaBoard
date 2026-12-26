@@ -23,8 +23,12 @@ FastAPI's own schema-validation failure and publishes
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 
@@ -112,3 +116,54 @@ def errors(*status_codes: int, models: dict[int, type[BaseModel]] | None = None)
         code: {"model": overrides.get(code, _model_for(code)), "description": _DESCRIPTIONS[code]}
         for code in status_codes
     }
+
+
+# ---------------------------------------------------------------------------
+# 422 handler
+# ---------------------------------------------------------------------------
+
+#: Cap on how many per-field errors one 422 reports, and on the length of each
+#: string in it. A hostile body can produce thousands of errors, and a
+#: validator's message (or a dict key in ``loc``) can carry submitted text.
+_MAX_VALIDATION_ERRORS = 50
+_MAX_ERROR_TEXT = 200
+
+
+def _bounded_text(value: Any) -> str:
+    text = str(value)
+    return text if len(text) <= _MAX_ERROR_TEXT else text[: _MAX_ERROR_TEXT - 1] + "\u2026"
+
+
+def _safe_loc(loc: Iterable[Any]) -> list[str | int]:
+    return [part if isinstance(part, int) and not isinstance(part, bool) else _bounded_text(part) for part in loc]
+
+
+def validation_error_detail(errors: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reduce pydantic error dicts to ``{loc, msg, type}``.
+
+    Deliberately drops ``input`` and ``ctx``: ``input`` is the submitted value
+    (a password, a 900 KB string, a structure nested thousands of levels deep),
+    and re-encoding it is what made FastAPI's default handler recurse into a
+    500 (QA C3) and reflect secrets back to the caller (QA C9).
+    """
+    detail: list[dict[str, Any]] = []
+    for error in errors:
+        if len(detail) >= _MAX_VALIDATION_ERRORS:
+            break
+        detail.append(
+            {
+                "loc": _safe_loc(error.get("loc", ())),
+                "msg": _bounded_text(error.get("msg", "")),
+                "type": _bounded_text(error.get("type", "")),
+            }
+        )
+    return detail
+
+
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """App-wide replacement for FastAPI's default 422 handler.
+
+    Same list-shaped body the web client and :class:`HTTPValidationError`
+    describe, built without touching the raw input.
+    """
+    return JSONResponse(status_code=422, content={"detail": validation_error_detail(exc.errors())})

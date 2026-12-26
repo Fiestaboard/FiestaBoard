@@ -13,6 +13,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
@@ -31,6 +32,7 @@ from . import (  # noqa: E402,F401  (re-export)
     log_store,
 )
 from .api_deprecation import deprecation_notice  # noqa: E402
+from .api_errors import request_validation_exception_handler  # noqa: E402
 from .auth import is_auth_enabled  # noqa: E402
 from .auth.middleware import AuthMiddleware  # noqa: E402
 from .auth.routes import router as auth_router  # noqa: E402
@@ -658,6 +660,11 @@ def cors_settings() -> dict:
 
 # Add CORS middleware
 app.add_middleware(CORSMiddleware, **cors_settings())
+
+# 422s are built from loc/msg/type only: FastAPI's default handler re-encodes
+# the submitted input, which recursed into a 500 on deeply nested JSON and
+# echoed passwords back in the body (QA C3, C9).
+app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 
 
 # ---------------------------------------------------------------------------
