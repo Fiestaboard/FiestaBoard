@@ -866,7 +866,8 @@ describe("SchemaForm - clearing an optional string", () => {
   const schema: JSONSchema = {
     type: "object",
     properties: {
-      mac: { type: "string", title: "Device MAC address", pattern: "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$" },
+      // The hub checks the manifest's `pattern`; the form only has to leave an emptied field out.
+      mac: { type: "string", title: "Device MAC address" },
       tags: { type: "array", title: "Tags", items: { type: "string" } },
     },
   };

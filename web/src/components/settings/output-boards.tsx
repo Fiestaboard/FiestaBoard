@@ -208,7 +208,7 @@ export function OutputBoardSettings({
     // A form, so the browser has one around its password fields (an API key);
     // nothing submits it: settings save as they go or with the button below.
     // An action's input dialog stops its own submit from bubbling here.
-    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()} noValidate>
+    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()}>
       <Stack
         gap="3"
         onBlur={

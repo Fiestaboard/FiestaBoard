@@ -297,7 +297,7 @@ export function StepBoardSetup({
   return (
     // A form, so the browser has one around the API key's password field;
     // nothing submits it (Test and Add are the dialog's own buttons).
-    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()} noValidate>
+    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()}>
       <Stack gap="4">
         {known && (
           <ExistingDisplayChoice
