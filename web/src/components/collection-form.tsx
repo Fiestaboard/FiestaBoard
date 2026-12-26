@@ -38,11 +38,12 @@ import {
   Text,
 } from "@fiestaboard/ui";
 import { ChevronLeft, Clock, Plus, Send, Trash2 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CollectionPageList, pageShapeLabel } from "@/components/collection-page-list";
 import { useMediaQuery } from "@/components/home/use-media-query";
+import Link from "@/components/smart-link";
 import { VariableRuleRow } from "@/components/variable-rule-row";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useLocale, useTranslations } from "@/i18n/translations";
@@ -162,7 +163,10 @@ interface CollectionFormProps {
   collection?: Collection;
   pages: Page[];
   onSubmit: (data: CollectionCreate | CollectionUpdate) => Promise<void>;
-  onCancel: () => void;
+  /** Where the "‹ Collections" link at the top goes. */
+  backHref?: string;
+  /** Called when that link is followed. */
+  onCancel?: () => void;
   onDelete?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   onShowNow?: () => void;
@@ -178,6 +182,7 @@ export function CollectionForm({
   collection,
   pages,
   onSubmit,
+  backHref = "/collections",
   onCancel,
   onDelete,
   onDirtyChange,
@@ -271,14 +276,30 @@ export function CollectionForm({
 
   const availablePages = useMemo(() => pages.filter((p) => !selectedPageIds.includes(p.id)), [pages, selectedPageIds]);
 
+  // Adding the last page unmounts the Add page menu, trigger and all, and
+  // focus would fall to <body> (2.4.3). It goes to the row just added.
+  const pageListRef = useRef<HTMLDivElement>(null);
+  const focusAddedPage = useRef<string | null>(null);
   const handleAddPage = useCallback(
     (pageId: string) => {
       if (!selectedPageIds.includes(pageId)) {
+        if (availablePages.length === 1) focusAddedPage.current = pageId;
         setSelectedPageIds((prev) => [...prev, pageId]);
       }
     },
-    [selectedPageIds],
+    [selectedPageIds, availablePages.length],
   );
+  useEffect(() => {
+    const pageId = focusAddedPage.current;
+    if (!pageId || !selectedPageIds.includes(pageId)) return;
+    focusAddedPage.current = null;
+    const name = pages.find((p) => p.id === pageId)?.name || pageId;
+    const label = t(selectionMode === "time" ? "pageActions" : "removePage", { name });
+    const control = [...(pageListRef.current?.querySelectorAll<HTMLElement>("button[aria-label]") ?? [])].find(
+      (button) => button.getAttribute("aria-label") === label,
+    );
+    control?.focus();
+  }, [selectedPageIds, pages, selectionMode, t]);
 
   const handleRemovePage = useCallback(
     (index: number) => {
@@ -517,9 +538,12 @@ export function CollectionForm({
   return (
     <Box as="form" onSubmit={handleSubmit} className="space-y-5 min-w-0">
       <Flex align="center" gap="3" wrap className="max-md:flex-col max-md:items-start">
-        <Button type="button" variant="ghost" size={coarsePointer ? "touch" : "default"} onClick={onCancel}>
-          <ChevronLeft aria-hidden="true" />
-          {t("title")}
+        {/* A link back, not a button that pushes (2.1.1, 4.1.2). */}
+        <Button asChild variant="ghost" size={coarsePointer ? "touch" : "default"}>
+          <Link href={backHref} onClick={onCancel}>
+            <ChevronLeft aria-hidden="true" />
+            {t("title")}
+          </Link>
         </Button>
         <Stack gap="0.5" className="flex-1 min-w-40 max-md:flex-none max-md:w-full">
           <Heading level={1} size="2xl" className="md:text-xl lg:text-2xl">
@@ -722,7 +746,7 @@ export function CollectionForm({
             {selectionMode !== "variable" && (
               <>
                 {/* Selected Pages (reorderable) */}
-                <Stack gap="2">
+                <Stack gap="2" ref={pageListRef}>
                   <Label>{t("pagesInCollection")}</Label>
                   <Text size="xs" tone="muted">
                     {/* The hint follows the pointer, like the rows (DD-W27): touch copy for a

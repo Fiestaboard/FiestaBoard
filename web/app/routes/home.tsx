@@ -28,6 +28,7 @@ import { useHubConnection } from "@/hooks/use-hub-connection";
 import { useHubIdentity } from "@/hooks/use-hub-identity";
 import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
+import { useDocumentTitle } from "@/lib/document-title";
 import { getSetupStatus } from "@/lib/setup-detection";
 
 /**
@@ -45,6 +46,10 @@ export default function Home() {
   const router = useRouter();
   const { triggerWizard } = useWizard();
   const t = useTranslations("home");
+  const tMeta = useTranslations("metadata");
+  const tCompose = useTranslations("composeDialog");
+  // The tab names the screen, and the compose dialog while it is open (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: composeOpen ? tCompose("title") : t("title") }));
   const connection = useHubConnection();
   const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
   const td = useTranslations("displays");

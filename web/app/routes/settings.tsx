@@ -61,6 +61,7 @@ import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { pushApi } from "@/lib/api/push";
 import { sessionsApi } from "@/lib/api/sessions";
+import { useDocumentTitle } from "@/lib/document-title";
 import { INSET_ROW, INSET_ROW_GROUP } from "@/lib/list-row-inset";
 import { browserHostname } from "@/lib/network-hint";
 import {
@@ -117,6 +118,11 @@ export default function SettingsPage() {
     [showAccount],
   );
   const active = resolveSettingsSection(sectionParam, visible);
+  const tMeta = useTranslations("metadata");
+  // The tab names the open section, or Settings at the index (2.4.2).
+  useDocumentTitle(
+    tMeta("titleFormat", { name: sectionParam && active ? tHub(`sections.${active}.title`) : t("title") }),
+  );
   const rowMeta = useRowMeta({
     username,
     sessions: !!authStatus?.session_management_supported && !!username,
@@ -218,7 +224,10 @@ export default function SettingsPage() {
       {/* 07e `320:8881`: Heading/2xl on a phone (xl beside the list), and
           under it only the hub it belongs to (Text/xs) — BB-FC-1. */}
       <Stack gap="1">
-        <Heading level={belowRail ? 1 : 2} size={belowRail ? "2xl" : "xl"} id={detailTitleId}>
+        {/* Level 2 at every width: on a phone the page's h1 is the visually
+            hidden "Settings" above, so the section's h3 cards never skip a
+            level (1.3.1) and the outline matches the one beside the list. */}
+        <Heading level={2} size={belowRail ? "2xl" : "xl"} id={detailTitleId}>
           {tHub(`sections.${active}.title`)}
         </Heading>
         <Text size="xs" tone="muted" data-slot="settings-detail-meta">
@@ -246,6 +255,9 @@ export default function SettingsPage() {
         <PhoneIndexHeader title={t("title")} />
       ) : belowRail && sectionParam ? (
         <Box>
+          <Heading level={1} className="sr-only">
+            {t("title")}
+          </Heading>
           <ViewTransitionLink
             href="/settings"
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand focus-ring rounded-md"

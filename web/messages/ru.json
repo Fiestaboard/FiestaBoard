@@ -59,7 +59,9 @@
     "appTitle": "Управление FiestaBoard",
     "appDescription": "Центр управления вашим перекидным табло",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Новая страница"
+    "newPage": "Новая страница",
+    "signIn": "Вход",
+    "setup": "Настройка"
   },
   "navigation": {
     "home": "Главная",
@@ -987,6 +989,7 @@
     "authorColumn": "Автор",
     "addedColumn": "Добавлен",
     "noInstalledMatch": "Ни один установленный плагин не соответствует «{query}»",
+    "installedSearchCount": "{count, plural, =0 {Нет подходящих установленных интеграций} one {Найдена # установленная интеграция} few {Найдено # установленные интеграции} many {Найдено # установленных интеграций} other {Найдено # установленной интеграции}}",
     "noPluginsInstalled": "Плагины ещё не установлены",
     "headToMarketplace": "Перейдите на вкладку Marketplace, чтобы найти и установить плагины.",
     "browseMarketplace": "Обзор Marketplace",

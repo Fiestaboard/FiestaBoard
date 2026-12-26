@@ -1045,7 +1045,11 @@ describe("Displays on a phone", () => {
     );
     const back = await screen.findByRole("link", { name: "Displays" });
     expect(back).toHaveAttribute("href", "/displays");
-    expect(await screen.findByRole("heading", { level: 1, name: "Kitchen" })).toBeInTheDocument();
+    // The name is the visible title, at h2 under the section's h1 as beside the
+    // rail: the display's cards are h3, and an h1 name skipped a level (1.3.1).
+    expect(await screen.findByRole("heading", { level: 2, name: "Kitchen" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Displays" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole("navigation", { name: /breadcrumb/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back to Displays" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Now showing" })).not.toBeInTheDocument();
@@ -1090,8 +1094,41 @@ describe("Displays on a phone", () => {
         </DisplaysSection>
       </QueryClientProvider>,
     );
-    const heading = await screen.findByRole("heading", { level: 1, name: "Kitchen" });
+    const heading = await screen.findByRole("heading", { level: 2, name: "Kitchen" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("shows the list without a tab panel when there are no tabs (1.3.1, 4.1.2)", async () => {
+    asPhone();
+    setup([KITCHEN]);
+    renderWith(
+      <DisplaysSection>
+        <DisplaysPage />
+      </DisplaysSection>,
+    );
+    expect(await screen.findAllByTestId("display-card")).not.toHaveLength(0);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
+});
+
+describe("Displays tab titles (2.4.2)", () => {
+  it("names the list, then the open display", async () => {
+    setup([KITCHEN, DESK]);
+    const { unmount } = renderWith(
+      <DisplaysSection>
+        <DisplaysPage />
+      </DisplaysSection>,
+    );
+    await waitFor(() => expect(document.title).toBe("Displays · FiestaBoard"));
+    unmount();
+    params.boardId = "kitchen";
+    renderWith(
+      <DisplaysSection>
+        <DisplayPage />
+      </DisplaysSection>,
+    );
+    await waitFor(() => expect(document.title).toBe("Kitchen · FiestaBoard"));
   });
 });
 

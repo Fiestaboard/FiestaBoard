@@ -63,6 +63,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { AuthStatusResponse } from "@/lib/api";
 import { SIGNED_OUT_PARAM } from "@/lib/api/core";
 import { apiUrl, appUrl } from "@/lib/base-path";
+import { useDocumentTitle } from "@/lib/document-title";
 import { hubLineStatus } from "@/lib/hub-identity";
 import { browserHostname } from "@/lib/network-hint";
 import { safeRedirect } from "@/lib/safe-redirect";
@@ -111,6 +112,9 @@ export default function LoginPage() {
   // Sent here by a 401 from a page that was signed in (lib/api/core.ts).
   const signedOut = searchParams.get(SIGNED_OUT_PARAM) === "1";
   const t = useTranslations("login");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: tMeta("signIn") }));
   const tCommon = useTranslations("common");
   const tReset = useTranslations("passwordReset");
 

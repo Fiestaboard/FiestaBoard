@@ -59,7 +59,9 @@
     "appTitle": "FiestaBoard-bediening",
     "appDescription": "Bedieningscentrum voor je split-flap-display",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Nieuwe pagina"
+    "newPage": "Nieuwe pagina",
+    "signIn": "Inloggen",
+    "setup": "Instellen"
   },
   "navigation": {
     "home": "Start",
@@ -987,6 +989,7 @@
     "authorColumn": "Auteur",
     "addedColumn": "Toegevoegd",
     "noInstalledMatch": "Geen geïnstalleerde plugins komen overeen met \"{query}\"",
+    "installedSearchCount": "{count, plural, =0 {Geen geïnstalleerde integraties gevonden} one {# geïnstalleerde integratie gevonden} other {# geïnstalleerde integraties gevonden}}",
     "noPluginsInstalled": "Nog geen plugins geïnstalleerd",
     "headToMarketplace": "Ga naar het Marketplace-tabblad om plugins te ontdekken en installeren.",
     "browseMarketplace": "Marketplace verkennen",

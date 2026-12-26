@@ -216,6 +216,24 @@ describe("ComposePageDialog", () => {
     expect(overrideSent).toBe(false);
   });
 
+  it("after Save as Page succeeds, focus returns to Save as Page instead of falling to the page (2.4.3)", async () => {
+    server.use(
+      http.post(`${API_BASE}/v1/pages`, () => HttpResponse.json({ id: "p1", name: "Saved" }, { status: 201 })),
+    );
+
+    renderDialog();
+    typeMessage("SAVE ME");
+    fireEvent.click(screen.getByRole("button", { name: /save as page/i }));
+    const nameInput = await screen.findByRole("textbox", { name: /page name/i });
+    fireEvent.change(nameInput, { target: { value: "My One-Off" } });
+    const save = screen.getByRole("button", { name: /^save$/i });
+    save.focus();
+    fireEvent.click(save);
+
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: /page name/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /save as page/i })).toHaveFocus());
+  });
+
   it("surfaces a send failure without closing the dialog", async () => {
     const onOpenChange = vi.fn();
     server.use(

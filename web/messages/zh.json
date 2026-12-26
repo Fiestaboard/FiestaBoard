@@ -59,7 +59,9 @@
     "appTitle": "FiestaBoard 控制台",
     "appDescription": "您的翻牌显示屏控制中心",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "新页面"
+    "newPage": "新页面",
+    "signIn": "登录",
+    "setup": "设置"
   },
   "navigation": {
     "home": "首页",
@@ -987,6 +989,7 @@
     "authorColumn": "作者",
     "addedColumn": "添加日期",
     "noInstalledMatch": "没有已安装的插件匹配 \"{query}\"",
+    "installedSearchCount": "{count, plural, =0 {没有匹配的已安装集成} other {# 个已安装集成匹配}}",
     "noPluginsInstalled": "尚未安装插件",
     "headToMarketplace": "前往 Marketplace 选项卡发现并安装插件。",
     "browseMarketplace": "浏览 Marketplace",

@@ -20,11 +20,15 @@ import { useTranslations } from "@/i18n/translations";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/core";
 import { appUrl } from "@/lib/base-path";
+import { useDocumentTitle } from "@/lib/document-title";
 
 const RESET_COMMAND = "docker compose exec -u appuser fiestaboard python -m src.auth.password_reset";
 
 export default function ResetPassword() {
   const t = useTranslations("passwordReset");
+  const tMeta = useTranslations("metadata");
+  // The tab names the screen (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: t("title") }));
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");

@@ -59,7 +59,9 @@
     "appTitle": "FiestaBoard Kontrol",
     "appDescription": "Split-flap ekranınız için kontrol merkezi",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Yeni sayfa"
+    "newPage": "Yeni sayfa",
+    "signIn": "Giriş yap",
+    "setup": "Kurulum"
   },
   "navigation": {
     "home": "Ana Sayfa",
@@ -987,6 +989,7 @@
     "authorColumn": "Yazar",
     "addedColumn": "Eklenme",
     "noInstalledMatch": "\"{query}\" ile eşleşen kurulu eklenti yok",
+    "installedSearchCount": "{count, plural, =0 {Eşleşen yüklü entegrasyon yok} one {# yüklü entegrasyon eşleşiyor} other {# yüklü entegrasyon eşleşiyor}}",
     "noPluginsInstalled": "Henüz eklenti kurulmadı",
     "headToMarketplace": "Eklentileri keşfedip kurmak için Marketplace sekmesine gidin.",
     "browseMarketplace": "Marketplace'i Gezin",

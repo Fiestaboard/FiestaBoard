@@ -155,3 +155,32 @@ describe("Home page - board not configured banner", () => {
     consoleSpy.mockRestore();
   });
 });
+
+describe("Home tab title (2.4.2)", () => {
+  it("names Home, and the compose dialog while it is open", async () => {
+    server.use(
+      http.get(`${API_BASE}/settings/board`, () =>
+        HttpResponse.json({
+          boards: [
+            {
+              id: "connected",
+              name: "Board",
+              device_type: "flagship",
+              output: "vestaboard",
+              output_config: { host: "192.0.2.60", local_api_key: "***" },
+            },
+          ],
+        }),
+      ),
+      http.get(`${API_BASE}/config/validate`, () =>
+        HttpResponse.json({ valid: true, is_first_run: false, errors: [], missing_fields: [] }),
+      ),
+    );
+    render(<Home />, { wrapper: TestWrapper });
+    await screen.findByRole("heading", { level: 1, name: "Home" });
+    await waitFor(() => expect(document.title).toBe("Home · FiestaBoard"));
+    await userEvent.click(screen.getByRole("button", { name: "Compose a message" }));
+    await screen.findByRole("dialog", { name: /compose a message/i });
+    await waitFor(() => expect(document.title).toBe("Compose a message · FiestaBoard"));
+  });
+});

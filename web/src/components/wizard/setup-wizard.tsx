@@ -5,9 +5,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { TimezonePicker } from "@/components/ui/timezone-picker";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/document-title";
 import { HUB_NAME_MAX_LENGTH } from "@/lib/hub-identity";
 import { clearWizardProgress, getWizardProgress, markWizardComplete, saveWizardProgress } from "@/lib/setup-detection";
 
@@ -27,6 +29,11 @@ import { WizardFrame } from "./wizard-frame";
 export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
   const t = useTranslations("wizard");
   const tc = useTranslations("common");
+  const tMeta = useTranslations("metadata");
+  // The tab says where the reader is (2.4.2); the step is the page's h1.
+  useDocumentTitle(tMeta("titleFormat", { name: tMeta("setup") }));
+  // The footer's DOM order follows its visual order at each width (2.4.3).
+  const wideFooter = useMediaQuery("(min-width: 768px)");
   const router = useRouter();
   const queryClient = useQueryClient();
   const [saved] = useState(getWizardProgress);
@@ -178,63 +185,78 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
       progressLabel={t("progressLabel")}
       eyebrow={currentStep ? t("stepOf", { current: currentStep, total: 4 }) : undefined}
       footer={
-        currentStep < 4 ? (
-          <Flex
-            justify="between"
-            gap="2"
-            className="flex-col-reverse md:min-h-25 md:flex-row md:items-center [&_button]:max-md:min-h-11 [&_button]:max-md:w-full"
-          >
-            {currentStep === 0 ? (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  finish("skipped", "/settings/system");
-                }}
-              >
-                {t("intro.restore")}
-              </Button>
-            ) : (
-              // A ghost text button, as 07e draws Back (`324:24067`, BB-FC-11).
-              <Button variant="ghost" onClick={back} disabled={isLoading}>
-                {tc("back")}
-              </Button>
-            )}
-            <Flex gap="2" className="flex-col-reverse md:flex-row">
-              {currentStep === 1 && (
-                <Button variant="ghost" disabled={isLoading} onClick={() => finish("skipped")}>
-                  {t("chooseOutput.skipTitle")}
-                </Button>
-              )}
-              {currentStep === 2 && (
-                <Button variant="ghost" disabled={isLoading} onClick={() => void next(true)}>
-                  {t("skipForNow")}
-                </Button>
-              )}
-              {currentStep === 3 && (
+        currentStep < 4
+          ? (() => {
+              const backButton =
+                currentStep === 0 ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      finish("skipped", "/settings/system");
+                    }}
+                  >
+                    {t("intro.restore")}
+                  </Button>
+                ) : (
+                  // A ghost text button, as 07e draws Back (`324:24067`, BB-FC-11).
+                  <Button variant="ghost" onClick={back} disabled={isLoading}>
+                    {tc("back")}
+                  </Button>
+                );
+              const skipButton =
+                currentStep === 1 ? (
+                  <Button variant="ghost" disabled={isLoading} onClick={() => finish("skipped")}>
+                    {t("chooseOutput.skipTitle")}
+                  </Button>
+                ) : currentStep === 2 ? (
+                  <Button variant="ghost" disabled={isLoading} onClick={() => void next(true)}>
+                    {t("skipForNow")}
+                  </Button>
+                ) : currentStep === 3 ? (
+                  <Button
+                    variant="ghost"
+                    disabled={isLoading}
+                    onClick={() => {
+                      setPluginConfig((config) => ({
+                        ...config,
+                        date_time: { ...config.date_time, enabled: false },
+                        registry_selected: [],
+                      }));
+                      setCurrentStep(4);
+                    }}
+                  >
+                    {t("skipForNow")}
+                  </Button>
+                ) : null;
+              const primaryButton = (
                 <Button
-                  variant="ghost"
-                  disabled={isLoading}
-                  onClick={() => {
-                    setPluginConfig((config) => ({
-                      ...config,
-                      date_time: { ...config.date_time, enabled: false },
-                      registry_selected: [],
-                    }));
-                    setCurrentStep(4);
-                  }}
+                  disabled={isLoading || (currentStep === 0 ? nameMissing : !canProceed)}
+                  onClick={() => void next()}
                 >
-                  {t("skipForNow")}
+                  {currentStep === 0 ? t("intro.start") : t("continue")}
                 </Button>
-              )}
-              <Button
-                disabled={isLoading || (currentStep === 0 ? nameMissing : !canProceed)}
-                onClick={() => void next()}
-              >
-                {currentStep === 0 ? t("intro.start") : t("continue")}
-              </Button>
-            </Flex>
-          </Flex>
-        ) : null
+              );
+              // A phone stacks the actions primary first, then the skip, then
+              // Back, and the DOM follows that order so Tab runs top to bottom
+              // (it used to be flex-col-reverse over a Back-first DOM). From
+              // 768px they sit in a row: Back on the left, the rest on the right.
+              return wideFooter ? (
+                <Flex justify="between" gap="2" className="min-h-25 flex-row items-center">
+                  {backButton}
+                  <Flex gap="2" className="flex-row">
+                    {skipButton}
+                    {primaryButton}
+                  </Flex>
+                </Flex>
+              ) : (
+                <Flex direction="col" gap="2" className="[&_button]:min-h-11 [&_button]:w-full">
+                  {primaryButton}
+                  {skipButton}
+                  {backButton}
+                </Flex>
+              );
+            })()
+          : null
       }
     >
       <Stack gap="4" ref={contentRef}>

@@ -20,6 +20,13 @@ html {
   scroll-padding-bottom: calc(var(--bottom-nav-offset, 0px) + env(safe-area-inset-bottom) + 0.75rem);
 }
 
+/* "Skip to content" moves focus to <main> (tabindex -1, set by the app's
+   MainContent). It is a landing point, not a control, so it draws no ring
+   around the whole page. TODO(FiestaUI): own this with the tabIndex. */
+#main-content:focus {
+  outline: none;
+}
+
 /* FiestaUI alpha.2 reserves a root gutter even behind viewport-wide mobile
    dialogs, clipping their right edge. Keep the page's stable gutter when the
    modal closes and on desktop. TODO(FiestaUI): own this in the overlay scroll

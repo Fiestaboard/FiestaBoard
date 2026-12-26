@@ -30,7 +30,7 @@ import {
 } from "@fiestaboard/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Save } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DevicePreview } from "@/components/device-preview";
@@ -156,6 +156,16 @@ export function ComposePageDialog({
   const [text, setText] = useState("");
   const [debouncedText, setDebouncedText] = useState("");
   const [showSaveForm, setShowSaveForm] = useState(false);
+  // Closing the save form after a save removes the focused Save button while
+  // the dialog stays open; focus goes back to the Save as Page button that
+  // opened the form instead of falling to <body> (WCAG 2.4.3).
+  const refocusSaveAs = useRef(false);
+  const saveAsRef = useCallback((button: HTMLButtonElement | null) => {
+    if (button && refocusSaveAs.current) {
+      refocusSaveAs.current = false;
+      button.focus();
+    }
+  }, []);
   const [pageName, setPageName] = useState("");
   // null follows the default (07a preselects the next change, which may load
   // after the dialog opens); a tap on a chip pins the choice.
@@ -269,6 +279,7 @@ export function ComposePageDialog({
     onSuccess: (_result, page) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pages });
       toast.success(t("toastSaved", { pageName: page.name }));
+      refocusSaveAs.current = true;
       setShowSaveForm(false);
     },
     onError: (error: Error) => {
@@ -487,7 +498,13 @@ export function ComposePageDialog({
     </Button>
   );
   const saveButton = !showSaveForm && (
-    <Button variant="outline" size={buttonSize} onClick={() => setShowSaveForm(true)} disabled={isEmpty}>
+    <Button
+      ref={saveAsRef}
+      variant="outline"
+      size={buttonSize}
+      onClick={() => setShowSaveForm(true)}
+      disabled={isEmpty}
+    >
       <Save className="mr-1.5 h-4 w-4" />
       {t("saveAsPage")}
     </Button>
