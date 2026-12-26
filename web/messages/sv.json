@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Senast ansluten {time} · Schemat fortsätter på hubben",
-    "offlineMetaNever": "Inte nådd sedan hubben startade · Schemat fortsätter på hubben"
+    "offlineMetaNever": "Inte nådd sedan hubben startade · Schemat fortsätter på hubben",
+    "quarantineTitle": "Viss sparad data gick inte att läsa och har lagts åt sidan",
+    "quarantineDetail": "När hubben startade kunde den inte läsa {stores}. Varje fil har sparats med namnet <namn>.corrupt-<datum och tid> i hubbens datamapp, och hubben startade från den senaste säkerhetskopian eller med standardvärden. Återställ en säkerhetskopia för att få tillbaka dina data.",
+    "quarantineRestore": "Återställ en säkerhetskopia"
   },
   "editorHeaderPhone": {
     "draftSaved": "Utkast sparat",

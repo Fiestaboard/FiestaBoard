@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Laatst verbonden {time} · Het schema loopt door op de hub",
-    "offlineMetaNever": "Niet bereikt sinds de hub startte · Het schema loopt door op de hub"
+    "offlineMetaNever": "Niet bereikt sinds de hub startte · Het schema loopt door op de hub",
+    "quarantineTitle": "Sommige opgeslagen gegevens waren onleesbaar en zijn apart gezet",
+    "quarantineDetail": "Bij het starten kon de hub {stores} niet lezen. Elk bestand is bewaard als <naam>.corrupt-<datum en tijd> in de gegevensmap van de hub, en de hub is gestart vanaf de nieuwste back-upsnapshot of met de standaardwaarden. Zet een back-up terug om je gegevens terug te krijgen.",
+    "quarantineRestore": "Back-up terugzetten"
   },
   "editorHeaderPhone": {
     "draftSaved": "Concept opgeslagen",

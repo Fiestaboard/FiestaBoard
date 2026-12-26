@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Çevrimdışı",
     "offlineMeta": "Son bağlantı {time} · Program hub üzerinde çalışmaya devam ediyor",
-    "offlineMetaNever": "Hub başladığından beri ulaşılamadı · Program hub üzerinde çalışmaya devam ediyor"
+    "offlineMetaNever": "Hub başladığından beri ulaşılamadı · Program hub üzerinde çalışmaya devam ediyor",
+    "quarantineTitle": "Kayıtlı verilerin bir kısmı okunamadı ve kenara ayrıldı",
+    "quarantineDetail": "Hub başlarken {stores} okunamadı. Her dosya hub'ın veri klasöründe <ad>.corrupt-<tarih ve saat> adıyla saklandı ve hub en yeni yedek anlık görüntüsünden ya da varsayılanlardan başladı. Verilerinizi geri getirmek için bir yedeği geri yükleyin.",
+    "quarantineRestore": "Yedeği geri yükle"
   },
   "editorHeaderPhone": {
     "draftSaved": "Taslak kaydedildi",

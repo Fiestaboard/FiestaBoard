@@ -1,10 +1,22 @@
 "use client";
 
-import { Alert, AlertDescription, Button, Flex, Grid, Input, Label, Stack, Text } from "@fiestaboard/ui";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Flex,
+  Grid,
+  Input,
+  Label,
+  Stack,
+  StatusBannerAction,
+  Text,
+} from "@fiestaboard/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { StoreQuarantineBanner } from "@/components/status-banners/store-quarantine-banner";
 import { TimezonePicker } from "@/components/ui/timezone-picker";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "@/hooks/use-router";
@@ -31,6 +43,7 @@ import { WizardFrame } from "./wizard-frame";
 export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
   const t = useTranslations("wizard");
   const tc = useTranslations("common");
+  const tBanners = useTranslations("statusBanners");
   const tMeta = useTranslations("metadata");
   // The tab says where the reader is (2.4.2); the step is the page's h1.
   useDocumentTitle(tMeta("titleFormat", { name: tMeta("setup") }));
@@ -274,6 +287,16 @@ export function SetupWizard({ onComplete }: { onComplete?: () => void }) {
       }
     >
       <Stack gap="4" ref={contentRef}>
+        {/* A corrupt-store restart can land here: say why, with the way to restore (#2733). */}
+        {currentStep === 0 && (
+          <StoreQuarantineBanner
+            action={
+              <StatusBannerAction onClick={() => finish("skipped", "/settings/system")}>
+                {tBanners("quarantineRestore")}
+              </StatusBannerAction>
+            }
+          />
+        )}
         {currentStep === 0 && (
           <>
             <Grid gap="1.5">

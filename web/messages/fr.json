@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Hors ligne",
     "offlineMeta": "Dernière connexion {time} · Le programme continue sur le hub",
-    "offlineMetaNever": "Pas joint depuis le démarrage du hub · Le programme continue sur le hub"
+    "offlineMetaNever": "Pas joint depuis le démarrage du hub · Le programme continue sur le hub",
+    "quarantineTitle": "Certaines données enregistrées étaient illisibles et ont été mises de côté",
+    "quarantineDetail": "Au démarrage, le hub n’a pas pu lire {stores}. Chaque fichier a été conservé, renommé <nom>.corrupt-<date et heure> dans le dossier de données du hub, et le hub est reparti de l’instantané de sauvegarde le plus récent ou des valeurs par défaut. Restaurez une sauvegarde pour récupérer vos données.",
+    "quarantineRestore": "Restaurer une sauvegarde"
   },
   "editorHeaderPhone": {
     "draftSaved": "Brouillon enregistré",

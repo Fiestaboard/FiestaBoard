@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Sin conexión",
     "offlineMeta": "Última conexión {time} · El horario sigue en el hub",
-    "offlineMetaNever": "Sin contacto desde que arrancó el hub · El horario sigue en el hub"
+    "offlineMetaNever": "Sin contacto desde que arrancó el hub · El horario sigue en el hub",
+    "quarantineTitle": "No se pudieron leer algunos datos guardados y se apartaron",
+    "quarantineDetail": "Al iniciarse, el hub no pudo leer {stores}. Cada archivo se conservó con el nombre <nombre>.corrupt-<fecha y hora> en la carpeta de datos del hub, y el hub arrancó desde la copia de seguridad más reciente o con los valores predeterminados. Restaura una copia de seguridad para recuperar tus datos.",
+    "quarantineRestore": "Restaurar una copia de seguridad"
   },
   "editorHeaderPhone": {
     "draftSaved": "Borrador guardado",

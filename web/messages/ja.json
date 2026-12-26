@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "オフライン",
     "offlineMeta": "最終接続 {time}・スケジュールはハブで動作中",
-    "offlineMetaNever": "ハブの起動以来未接続・スケジュールはハブで動作中"
+    "offlineMetaNever": "ハブの起動以来未接続・スケジュールはハブで動作中",
+    "quarantineTitle": "保存済みデータの一部を読み込めなかったため、別に保管しました",
+    "quarantineDetail": "ハブの起動時に {stores} を読み込めませんでした。各ファイルはハブのデータフォルダーに <名前>.corrupt-<日時> という名前で保管され、ハブは最新のバックアップスナップショットまたは初期設定から起動しました。データを戻すにはバックアップを復元してください。",
+    "quarantineRestore": "バックアップを復元"
   },
   "editorHeaderPhone": {
     "draftSaved": "下書きを保存しました",

@@ -4028,7 +4028,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Last connected {time} · Schedule keeps running on the hub",
-    "offlineMetaNever": "Not reached since the hub started · Schedule keeps running on the hub"
+    "offlineMetaNever": "Not reached since the hub started · Schedule keeps running on the hub",
+    "quarantineTitle": "Some saved data couldn't be read and was set aside",
+    "quarantineDetail": "When the hub started it couldn't read {stores}. Each file was kept, renamed to <name>.corrupt-<date and time> in the hub's data folder, and the hub started from the newest backup snapshot or from defaults. Restore a backup to bring your data back.",
+    "quarantineRestore": "Restore a backup"
   },
   "importFromBoard": {
     "title": "Replace this template with what {board} shows now?",

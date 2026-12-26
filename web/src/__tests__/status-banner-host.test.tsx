@@ -542,3 +542,40 @@ describe("StatusBannerHost guarantees", () => {
     expect(screen.queryByRole("group", { name: /paused/ })).not.toBeInTheDocument();
   });
 });
+
+describe("StatusBannerHost — data set aside at startup (store quarantine)", () => {
+  function quarantined(stores: string[]) {
+    server.use(
+      http.get(`${API}/health`, () =>
+        HttpResponse.json({ status: "ok", service_running: true, version: "11.0.0", quarantined_stores: stores }),
+      ),
+    );
+  }
+
+  it("says on Home which data was set aside and where, with the way to restore it", async () => {
+    setup();
+    quarantined(["config.json", "pages.json"]);
+    render(<StatusBannerHost fleet />, { wrapper: Wrapper });
+    const banner = await screen.findByTestId("store-quarantine-banner");
+    expect(banner).toHaveTextContent("Some saved data couldn't be read and was set aside");
+    expect(banner).toHaveTextContent("config.json, pages.json");
+    expect(banner).toHaveTextContent("renamed to <name>.corrupt-<date and time> in the hub's data folder");
+    expect(screen.getByRole("link", { name: "Restore a backup" })).toHaveAttribute("href", "/settings/system");
+  });
+
+  it("shows nothing when no store was set aside", async () => {
+    setup();
+    quarantined([]);
+    render(<StatusBannerHost fleet />, { wrapper: Wrapper });
+    await settle();
+    expect(screen.queryByTestId("store-quarantine-banner")).not.toBeInTheDocument();
+  });
+
+  it("stays off a display's own page, which is about that display", async () => {
+    setup();
+    quarantined(["config.json"]);
+    render(<StatusBannerHost boardId="kitchen" />, { wrapper: Wrapper });
+    await settle();
+    expect(screen.queryByTestId("store-quarantine-banner")).not.toBeInTheDocument();
+  });
+});

@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Zuletzt verbunden {time} · Der Zeitplan läuft auf dem Hub weiter",
-    "offlineMetaNever": "Seit dem Hub-Start nicht erreicht · Der Zeitplan läuft auf dem Hub weiter"
+    "offlineMetaNever": "Seit dem Hub-Start nicht erreicht · Der Zeitplan läuft auf dem Hub weiter",
+    "quarantineTitle": "Einige gespeicherte Daten konnten nicht gelesen werden und wurden beiseitegelegt",
+    "quarantineDetail": "Beim Start konnte der Hub {stores} nicht lesen. Jede Datei wurde aufbewahrt, im Datenordner des Hubs in <Name>.corrupt-<Datum und Uhrzeit> umbenannt, und der Hub hat mit dem neuesten Sicherungsstand oder den Standardwerten begonnen. Stellen Sie eine Sicherung wieder her, um Ihre Daten zurückzuholen.",
+    "quarantineRestore": "Sicherung wiederherstellen"
   },
   "editorHeaderPhone": {
     "draftSaved": "Entwurf gespeichert",

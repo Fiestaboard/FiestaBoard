@@ -29,6 +29,8 @@ import {
 } from "@/lib/status-banners";
 import { cn } from "@/lib/utils";
 
+import { StoreQuarantineBanner } from "./store-quarantine-banner";
+
 /** Where the hub-unreachable banner's "Connection help" goes. */
 export const CONNECTION_HELP_URL = "https://fiestaboard.app/docs/troubleshooting#web-ui-issues";
 
@@ -186,6 +188,8 @@ export function StatusBannerHost({ boardId, exclude = [], fleet = false, classNa
           onCheckViewers={() => void refetchSessions()}
         />
       ) : null}
+      {/* Hub-wide (#2733): store files set aside at startup, until restored. */}
+      {fleet && online ? <StoreQuarantineBanner /> : null}
       {/* Fleet-wide (#1829): every board that failed to start, not only this one. */}
       {fleet && online ? <BoardInitErrorBanner /> : null}
       {fleet && online && !banner ? <SilenceImminentBanner /> : null}

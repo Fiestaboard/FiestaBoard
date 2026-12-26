@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "오프라인",
     "offlineMeta": "마지막 연결 {time} · 일정은 허브에서 계속 실행됨",
-    "offlineMetaNever": "허브 시작 후 연결되지 않음 · 일정은 허브에서 계속 실행됨"
+    "offlineMetaNever": "허브 시작 후 연결되지 않음 · 일정은 허브에서 계속 실행됨",
+    "quarantineTitle": "저장된 데이터 일부를 읽을 수 없어 따로 보관했습니다",
+    "quarantineDetail": "허브를 시작할 때 {stores}을(를) 읽을 수 없었습니다. 각 파일은 허브 데이터 폴더에 <이름>.corrupt-<날짜 및 시간>으로 이름이 바뀌어 보관되었고, 허브는 가장 최근 백업 스냅샷 또는 기본값으로 시작했습니다. 데이터를 되돌리려면 백업을 복원하세요.",
+    "quarantineRestore": "백업 복원"
   },
   "editorHeaderPhone": {
     "draftSaved": "초안 저장됨",

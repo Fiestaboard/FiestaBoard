@@ -145,3 +145,27 @@ describe("the setup wizard's timezone", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });
+
+describe("the setup wizard after data was set aside", () => {
+  it("explains a quarantine instead of a silent first run", async () => {
+    browserReports("America/New_York");
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json({ status: "ok", service_running: true, version: "11.0.0", quarantined_stores: ["config.json"] }),
+      ),
+    );
+    renderWizard();
+    const banner = await screen.findByTestId("store-quarantine-banner");
+    expect(banner).toHaveTextContent("config.json");
+    // The wizard's own way out to Settings → System (as "Restore from a backup…").
+    expect(screen.getByRole("button", { name: "Restore a backup" })).toBeInTheDocument();
+  });
+
+  it("shows no quarantine notice on an ordinary first run", async () => {
+    browserReports("America/New_York");
+    renderWizard();
+    await screen.findByRole("button", { name: "Get started" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId("store-quarantine-banner")).not.toBeInTheDocument();
+  });
+});

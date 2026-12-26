@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Ultima connessione {time} · Il programma continua sull'hub",
-    "offlineMetaNever": "Non raggiunto dall'avvio dell'hub · Il programma continua sull'hub"
+    "offlineMetaNever": "Non raggiunto dall'avvio dell'hub · Il programma continua sull'hub",
+    "quarantineTitle": "Alcuni dati salvati non erano leggibili e sono stati messi da parte",
+    "quarantineDetail": "All’avvio l’hub non è riuscito a leggere {stores}. Ogni file è stato conservato, rinominato <nome>.corrupt-<data e ora> nella cartella dati dell’hub, e l’hub è ripartito dall’istantanea di backup più recente o dalle impostazioni predefinite. Ripristina un backup per recuperare i tuoi dati.",
+    "quarantineRestore": "Ripristina un backup"
   },
   "editorHeaderPhone": {
     "draftSaved": "Bozza salvata",

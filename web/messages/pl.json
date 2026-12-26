@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "Offline",
     "offlineMeta": "Ostatnie połączenie {time} · Harmonogram działa dalej na hubie",
-    "offlineMetaNever": "Brak połączenia od uruchomienia huba · Harmonogram działa dalej na hubie"
+    "offlineMetaNever": "Brak połączenia od uruchomienia huba · Harmonogram działa dalej na hubie",
+    "quarantineTitle": "Części zapisanych danych nie udało się odczytać i odłożono je na bok",
+    "quarantineDetail": "Podczas uruchamiania hub nie mógł odczytać: {stores}. Każdy plik zachowano pod nazwą <nazwa>.corrupt-<data i godzina> w folderze danych huba, a hub uruchomił się z najnowszej migawki kopii zapasowej lub z ustawień domyślnych. Przywróć kopię zapasową, aby odzyskać dane.",
+    "quarantineRestore": "Przywróć kopię zapasową"
   },
   "editorHeaderPhone": {
     "draftSaved": "Szkic zapisany",

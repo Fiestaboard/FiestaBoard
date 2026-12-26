@@ -4077,7 +4077,10 @@
     "hubVersion": "FiestaBoard {version}",
     "offlineBadge": "离线",
     "offlineMeta": "上次连接 {time} · 日程仍在中枢上运行",
-    "offlineMetaNever": "中枢启动后未连接 · 日程仍在中枢上运行"
+    "offlineMetaNever": "中枢启动后未连接 · 日程仍在中枢上运行",
+    "quarantineTitle": "部分已保存的数据无法读取，已被移到一旁",
+    "quarantineDetail": "中枢启动时无法读取 {stores}。每个文件都已保留，并在中枢的数据文件夹中重命名为 <名称>.corrupt-<日期和时间>，中枢已从最新的备份快照或默认设置启动。请恢复备份以找回你的数据。",
+    "quarantineRestore": "恢复备份"
   },
   "editorHeaderPhone": {
     "draftSaved": "草稿已保存",
