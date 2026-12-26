@@ -143,12 +143,16 @@ token cannot be changed over the network at all.
 
 The in-app AI chat (`/api/pages/ai/chat`) runs the same tools as
 `/api/mcp/`, so on an install where you chose *Continue without login* a
-configured token covers it too. The chat then needs that token as an
-`Authorization: Bearer` header, or a signed-in session. A wrong token gets a
-`401`; no credential gets a `403` with `"error": "chat_requires_api_token"`.
-A browser on such an install has neither, so FiestaBot shows that message
-until you turn the login on or clear the token. With no token configured,
-the chat stays open, like the rest of the API.
+configured token covers it too. FiestaBot in the FiestaBoard web app keeps
+working: a request from the web app's own origin is let through. Any other
+caller needs the token as an `Authorization: Bearer` header, or a signed-in
+session. A wrong token gets a `401`; no credential gets a `403` with
+`"error": "chat_requires_api_token"` and a message saying what this install
+lets you change. This keeps other websites' pages from driving the chat; it
+is not a lock against a script on your network, which could reach the rest
+of the open API anyway. If the hub can't read its stored settings to check
+for a token, the chat answers `503` rather than opening. With no token
+configured, the chat stays open, like the rest of the API.
 
 While `FIESTABOARD_AUTH_ENABLED=false` pins the login off and
 `FIESTABOARD_MCP_TOKEN` is set, creating the first account
