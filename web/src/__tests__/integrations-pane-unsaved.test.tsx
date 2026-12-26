@@ -1738,3 +1738,59 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
     expect(state.authorize).toBe(0);
   });
 });
+
+// FABLE-2717 S3: a rebase that adopts another client's parent and child
+// (a `remote-options` field with depends_on) must not let the child's
+// "parent moved, so clear me" effect turn into a local edit that Save then
+// writes, empty, over the other client's value.
+describe("Integrations FABLE-2717 S3: an adopted parent change does not clear its adopted child", () => {
+  const dependent = {
+    event_name: { type: "string", title: "Event Name" },
+    agency: { type: "string", title: "Transit Agency", enum: ["SF", "AC"], enumNames: ["SF Muni", "AC Transit"] },
+    stop_code: {
+      type: "string",
+      title: "Stop",
+      "ui:widget": "remote-options",
+      "ui:options": { options_id: "stops", depends_on: ["agency"] },
+    },
+  };
+
+  it("saves the other client's stop with its agency after a refresh rebased both into the draft", async () => {
+    countdownStored = { event_name: "Launch", agency: "SF", stop_code: "13915" };
+    const patches: Array<{ config: Record<string, unknown> }> = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, dependent)),
+      http.post("/api/plugins/countdown/options/stops", () =>
+        HttpResponse.json({
+          options: [
+            { value: "13915", label: "Market St & 5th" },
+            { value: "55555", label: "Broadway & 14th" },
+          ],
+        }),
+      ),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        countdownStored = { ...body.config };
+        return detail(countdown, countdownStored, dependent);
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    // Another client moves the agency and picks a stop under it.
+    countdownStored = { ...countdownStored, agency: "AC", stop_code: "55555" };
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugin", "countdown"] });
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Transit Agency" })).toHaveTextContent("AC Transit"),
+    );
+    // Let the child field's parent-change effect run.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0].config).toEqual({ event_name: "Draft test", agency: "AC", stop_code: "55555" });
+  });
+});

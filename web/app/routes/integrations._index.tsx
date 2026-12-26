@@ -1124,8 +1124,10 @@ type SaveOutcome = { ok: boolean };
  * read, before every save (Save and sign-in) and when a hidden draft comes
  * back (review of 317743ff).
  */
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const isCleared = (value: unknown) =>
+  value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 function rebaseDraft(draft: Record<string, unknown>, base: Record<string, unknown>, fresh: Record<string, unknown>) {
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const keys = new globalThis.Set([...Object.keys(fresh), ...Object.keys(base), ...Object.keys(draft)]);
   const rebased: Record<string, unknown> = { ...draft };
   const conflicts: string[] = [];
@@ -1307,6 +1309,26 @@ export function InstalledPluginRow({
   // Fields the hub changed under a field this form also changed, since the
   // last read (shown before Save; the draft is kept).
   const [remoteConflicts, setRemoteConflicts] = useState<string[]>([]);
+  // Fields the last read brought in from the hub (FABLE-2717 S3). A dependent
+  // field (`remote-options` with depends_on) clears itself when its parent
+  // moves; when the hub moved both, that clear is not the user's edit and
+  // must not be saved over the other client's value. Reset by the next real edit.
+  const [adopted, setAdopted] = useState<ReadonlySet<string>>(() => new globalThis.Set());
+  /** The dependent fields a read moved from one answered value to another. */
+  const adoptedDependents = (before: Record<string, unknown>, after: Record<string, unknown>): ReadonlySet<string> =>
+    new globalThis.Set(
+      Object.keys(after).filter((key) => {
+        const options = (settingsSchema.properties[key] as { "ui:options"?: { depends_on?: unknown[] } } | undefined)?.[
+          "ui:options"
+        ];
+        return (
+          (options?.depends_on?.length ?? 0) > 0 &&
+          !isCleared(before[key]) &&
+          !isCleared(after[key]) &&
+          !same(before[key], after[key])
+        );
+      }),
+    );
   // A kept pane draft comes back only on this mount's first read (a remount);
   // later reads never re-apply it over what this mount already holds.
   const [firstRead, setFirstRead] = useState(true);
@@ -1321,9 +1343,11 @@ export function InstalledPluginRow({
       if (kept && keptBase) {
         const { rebased, conflicts } = rebaseDraft(kept, keptBase, loaded);
         setConfigValues(rebased);
+        setAdopted(adoptedDependents(kept, rebased));
         setRemoteConflicts(conflicts);
       } else {
         setConfigValues(kept ?? loaded);
+        setAdopted(adoptedDependents(configValues, kept ?? loaded));
         setRemoteConflicts([]);
       }
     } else {
@@ -1334,6 +1358,7 @@ export function InstalledPluginRow({
       // revision to check (documented residual).
       const { rebased, conflicts } = rebaseDraft(configValues, savedValues, loaded);
       setConfigValues(rebased);
+      setAdopted(adoptedDependents(configValues, rebased));
       setRemoteConflicts(conflicts);
     }
     setSavedValues(loaded);
@@ -1368,7 +1393,36 @@ export function InstalledPluginRow({
   }, [pane, detailsLoaded, plugin.id, isDirty, configValues, savedValues]);
 
   // An edit to a field the hub refused clears that field's message.
-  const updateConfigValues = (next: Record<string, unknown>) => {
+  const updateConfigValues = (proposed: Record<string, unknown>) => {
+    // Nothing changes while this plugin's save is out (not even a field's own effect).
+    if (formLocked) return;
+    // A field the last read adopted from the hub, clearing itself while every
+    // adopted value still stands, is a dependent field reacting to its adopted
+    // parent: keep the hub's value (FABLE-2717 S3).
+    // The field's effect runs once, in the commit that adopted its parent, so
+    // each adopted key is spared once; a later clear is the user's.
+    const next = { ...proposed };
+    const spared = new globalThis.Set<string>();
+    const adoptionStands = [...adopted].every(
+      (key) => same(proposed[key], configValues[key]) || isCleared(proposed[key]),
+    );
+    if (adopted.size > 0 && adoptionStands) {
+      for (const key of adopted) {
+        if (
+          !same(proposed[key], configValues[key]) &&
+          isCleared(proposed[key]) &&
+          same(configValues[key], savedValues[key])
+        ) {
+          next[key] = configValues[key];
+          spared.add(key);
+        }
+      }
+    }
+    if (same(next, configValues)) {
+      if (spared.size > 0) setAdopted(new globalThis.Set([...adopted].filter((key) => !spared.has(key))));
+      return;
+    }
+    if (adopted.size > 0) setAdopted(new globalThis.Set());
     leaving.current = false;
     setConfigValues(next);
     setSaveError(null);
@@ -1428,6 +1482,7 @@ export function InstalledPluginRow({
     const { rebased, conflicts } = rebaseDraft(draft, savedValues, fresh);
     setSavedValues(fresh);
     setConfigValues(rebased);
+    setAdopted(adoptedDependents(draft, rebased));
     setRemoteConflicts(conflicts);
     return conflicts.length > 0 ? null : rebased;
   };
