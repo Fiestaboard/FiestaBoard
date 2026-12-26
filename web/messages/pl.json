@@ -785,7 +785,8 @@
       "repairRepeats": "Zmienia wpis tygodniowy we wszystkie dni powtarzania.",
       "repaired": "Zmieniono czas rozpoczęcia",
       "undo": "Cofnij",
-      "repairFailed": "Nie można zaktualizować wpisu."
+      "repairFailed": "Nie można zaktualizować wpisu.",
+      "allDay": "Cały dzień"
     },
     "adapter": {
       "display": "Wyświetlacz",

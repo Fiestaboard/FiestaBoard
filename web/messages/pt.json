@@ -785,7 +785,8 @@
       "repairRepeats": "Altera esta entrada semanal em todos os dias de repetição.",
       "repaired": "Início atualizado",
       "undo": "Desfazer",
-      "repairFailed": "Não foi possível atualizar a entrada."
+      "repairFailed": "Não foi possível atualizar a entrada.",
+      "allDay": "O dia todo"
     },
     "adapter": {
       "display": "Tela",

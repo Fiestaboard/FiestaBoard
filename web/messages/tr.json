@@ -785,7 +785,8 @@
       "repairRepeats": "Bu haftalık kaydı tekrarlandığı tüm günlerde değiştirir.",
       "repaired": "Başlangıç güncellendi",
       "undo": "Geri al",
-      "repairFailed": "Kayıt güncellenemedi."
+      "repairFailed": "Kayıt güncellenemedi.",
+      "allDay": "Tüm gün"
     },
     "adapter": {
       "display": "Ekran",

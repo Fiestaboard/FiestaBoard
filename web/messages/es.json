@@ -785,7 +785,8 @@
       "repairRepeats": "Cambia esta entrada semanal todos los días que se repite.",
       "repaired": "Inicio actualizado",
       "undo": "Deshacer",
-      "repairFailed": "No se pudo actualizar la entrada."
+      "repairFailed": "No se pudo actualizar la entrada.",
+      "allDay": "Todo el día"
     },
     "adapter": {
       "display": "Pantalla",

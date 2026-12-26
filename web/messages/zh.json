@@ -785,7 +785,8 @@
       "repairRepeats": "更改此每周日程的所有重复日期。",
       "repaired": "已更新开始时间",
       "undo": "撤销",
-      "repairFailed": "无法更新日程。"
+      "repairFailed": "无法更新日程。",
+      "allDay": "全天"
     },
     "adapter": {
       "display": "显示屏",

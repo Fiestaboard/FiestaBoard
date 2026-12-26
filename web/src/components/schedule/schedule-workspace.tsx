@@ -128,13 +128,22 @@ export function ScheduleWorkspace({
   const silence = silenceSchedule?.enabled ? silenceToCalendarEvents(silenceSchedule, weekStart, pages) : [];
   const minute = (value: Date, day: Date) =>
     isSameDay(value, day) ? value.getHours() * 60 + value.getMinutes() : 1440;
+  // An end at the end of the day (the calendar's 23:59:59.999) is midnight,
+  // 1440, as the agenda says it: "12:00 AM", not "11:59 PM" (BB-C-6, B11).
+  const endMinute = (value: Date, day: Date) => {
+    const at = minute(value, day);
+    return at === 1439 ? 1440 : at;
+  };
+  // A span that fills the day reads "All day" here as in the agenda (B11).
+  const span = (start: number, end: number) =>
+    start === 0 && end === 1440 ? t("allDay") : `${time(start)} – ${time(end)}`;
   const time = (value: number) =>
     new Date(2000, 0, 1, 0, value).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true });
   const entries: WeekCalendarEntry[] = events.map((event) => ({
     id: event.id,
     day: column(event.start),
     start: minute(event.start, event.start),
-    end: minute(event.end, event.start),
+    end: endMinute(event.end, event.start),
     title: event.title,
     meta: isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
     conflict: (supportsDatedGaps(schedules) ? overlaps : []).some(
@@ -425,7 +434,7 @@ export function ScheduleWorkspace({
           {selectedEntry && (
             <WeekCalendarInspector
               title={selected!.title}
-              description={`${time(minute(selected!.start, selected!.start))} – ${time(minute(selected!.end, selected!.start))} · ${boardName ?? ""}`}
+              description={`${span(minute(selected!.start, selected!.start), endMinute(selected!.end, selected!.start))} · ${boardName ?? ""}`}
               conflict={conflict ? describeOverlap(conflict, selectedEntry.id, schedules) : undefined}
               conflictActions={
                 repairStart && onRepair ? (

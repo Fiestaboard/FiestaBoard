@@ -785,7 +785,8 @@
       "repairRepeats": "この週間予定のすべての繰り返し日に適用します。",
       "repaired": "開始時刻を更新しました",
       "undo": "元に戻す",
-      "repairFailed": "予定を更新できませんでした。"
+      "repairFailed": "予定を更新できませんでした。",
+      "allDay": "終日"
     },
     "adapter": {
       "display": "ディスプレイ",

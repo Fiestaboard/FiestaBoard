@@ -785,7 +785,8 @@
       "repairRepeats": "Ändert diesen wöchentlichen Eintrag an allen Wiederholungstagen.",
       "repaired": "Beginn aktualisiert",
       "undo": "Rückgängig",
-      "repairFailed": "Eintrag konnte nicht geändert werden."
+      "repairFailed": "Eintrag konnte nicht geändert werden.",
+      "allDay": "Ganztägig"
     },
     "adapter": {
       "display": "Display",

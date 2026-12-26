@@ -785,7 +785,8 @@
       "repairRepeats": "Wijzigt dit wekelijkse item op elke herhalingsdag.",
       "repaired": "Begintijd bijgewerkt",
       "undo": "Ongedaan maken",
-      "repairFailed": "Kon het item niet bijwerken."
+      "repairFailed": "Kon het item niet bijwerken.",
+      "allDay": "Hele dag"
     },
     "adapter": {
       "display": "Scherm",

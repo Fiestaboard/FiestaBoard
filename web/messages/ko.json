@@ -785,7 +785,8 @@
       "repairRepeats": "이 주간 항목이 반복되는 모든 날짜에 적용합니다.",
       "repaired": "시작 시간 업데이트됨",
       "undo": "실행 취소",
-      "repairFailed": "항목을 업데이트하지 못했습니다."
+      "repairFailed": "항목을 업데이트하지 못했습니다.",
+      "allDay": "하루 종일"
     },
     "adapter": {
       "display": "디스플레이",

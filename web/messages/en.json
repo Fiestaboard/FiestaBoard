@@ -741,7 +741,8 @@
       "repairRepeats": "Changes this weekly entry on every day it repeats.",
       "repaired": "Entry start updated",
       "undo": "Undo",
-      "repairFailed": "Could not update the entry."
+      "repairFailed": "Could not update the entry.",
+      "allDay": "All day"
     },
     "adapter": {
       "display": "Display",

@@ -785,7 +785,8 @@
       "repairRepeats": "Modifica questa voce settimanale in tutti i giorni di ripetizione.",
       "repaired": "Inizio aggiornato",
       "undo": "Annulla",
-      "repairFailed": "Impossibile aggiornare la voce."
+      "repairFailed": "Impossibile aggiornare la voce.",
+      "allDay": "Tutto il giorno"
     },
     "adapter": {
       "display": "Display",

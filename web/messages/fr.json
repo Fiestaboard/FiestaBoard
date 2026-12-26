@@ -785,7 +785,8 @@
       "repairRepeats": "Modifie cette entrée hebdomadaire pour tous ses jours de répétition.",
       "repaired": "Début mis à jour",
       "undo": "Annuler",
-      "repairFailed": "Impossible de modifier l’entrée."
+      "repairFailed": "Impossible de modifier l’entrée.",
+      "allDay": "Toute la journée"
     },
     "adapter": {
       "display": "Écran",

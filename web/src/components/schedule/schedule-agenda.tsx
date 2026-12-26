@@ -83,6 +83,14 @@ export function ScheduleAgenda({
       : undefined;
     const start = half === "morning" && other ? other.start : event.start;
     const end = half === "evening" && other ? other.end : event.end;
+    // An entry that fills its day (an open-ended one from 12:00 AM runs to
+    // the end of the day) is "All day", as on Week, not "12:00 AM – 12:00 AM" (B11).
+    if (
+      isSameDay(start, end) &&
+      start.getHours() * 60 + start.getMinutes() === 0 &&
+      end.getHours() * 60 + end.getMinutes() >= 1439
+    )
+      return t("allDay");
     return `${time(start)} – ${time(end)}`;
   };
   const today = now && isSameDay(now, date) ? now.getHours() * 60 + now.getMinutes() : null;
@@ -161,7 +169,11 @@ export function ScheduleAgenda({
                 today < (gap.end_time === "23:59" ? 1440 : minute(gap.end_time))
                   ? { kind: "now" as const, title: `${t("gap")} · ${fallback}` }
                   : { kind: "gap" as const, title: fallback })}
-                time={`${clock(gap.start_time)} – ${clock(gap.end_time)}`}
+                time={
+                  gap.start_time === "00:00" && gap.end_time === "23:59"
+                    ? t("allDay")
+                    : `${clock(gap.start_time)} – ${clock(gap.end_time)}`
+                }
                 detail={t("default")}
                 labels={labels}
                 trailing={null}

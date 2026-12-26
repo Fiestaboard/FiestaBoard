@@ -785,7 +785,8 @@
       "repairRepeats": "Ändrar denna veckopost alla dagar den upprepas.",
       "repaired": "Start uppdaterad",
       "undo": "Ångra",
-      "repairFailed": "Kunde inte uppdatera posten."
+      "repairFailed": "Kunde inte uppdatera posten.",
+      "allDay": "Hela dagen"
     },
     "adapter": {
       "display": "Skärm",
