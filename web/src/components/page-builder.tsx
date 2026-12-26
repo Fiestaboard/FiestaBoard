@@ -4927,16 +4927,24 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       e.stopPropagation();
       done();
     };
+    // The tap's compatibility mousedown comes first: its default action would focus what is
+    // under the finger now, taking the focus off the input row that just took it.
+    const keepFocus = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
     // A new gesture means that click never came: nothing more is swallowed.
     const next = () => done();
     const timer = window.setTimeout(() => done(), 700);
     const done = () => {
       window.clearTimeout(timer);
       window.removeEventListener("click", stop, true);
+      window.removeEventListener("mousedown", keepFocus, true);
       window.removeEventListener("pointerdown", next, true);
       swallowDone.current = null;
     };
     window.addEventListener("click", stop, true);
+    window.addEventListener("mousedown", keepFocus, true);
     window.addEventListener("pointerdown", next, true);
     swallowDone.current = done;
   };
