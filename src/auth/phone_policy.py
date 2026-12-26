@@ -173,10 +173,26 @@ def plugin_config_needs_key(plugin_id: str, config: Any, *, merge: bool) -> bool
     saved = unmask_sensitive_values({**stored, **config} if merge else config, stored, schema)
     # The masked view every plugin read answers with (PluginService.mask_config),
     # falling back to legacy names when the manifest is unavailable.
-    masked = manager._mask_sensitive(live, schema=schema)
+    masked = _expand_masked_containers(manager._mask_sensitive(live, schema=schema), live)
     # Judged twice: as the plugin runs now (environment values on top) and as
     # saved (what it runs with once an environment variable is removed).
     return moves_a_secret(live, {**saved, **env_only}, masked, config) or moves_a_secret(live, saved, masked, config)
+
+
+def _expand_masked_containers(masked: Any, raw: Any) -> Any:
+    """*masked* with each whole-object secret spelled out leaf by leaf.
+
+    A secret object or list reads back as one ``"***"`` and an echoed ``"***"``
+    restores all of it, so every string inside it is a stored key for the
+    re-entry rule (which compares scalar leaves).
+    """
+    if masked == MASK and isinstance(raw, (dict, list)):
+        return redact(raw, inside_secret=True)
+    if isinstance(masked, dict) and isinstance(raw, dict):
+        return {key: _expand_masked_containers(value, raw.get(key)) for key, value in masked.items()}
+    if isinstance(masked, list) and isinstance(raw, list) and len(masked) == len(raw):
+        return [_expand_masked_containers(value, item) for value, item in zip(masked, raw, strict=True)]
+    return masked
 
 
 PLUGIN_KEY_DETAIL = "Enter the plugin's key again: its address or sign-in settings changed."

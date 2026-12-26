@@ -283,3 +283,36 @@ def test_a_schema_declared_secret_counts_as_a_stored_key(phone, service, config,
     assert response.status_code == 400, response.text
     assert response.json()["error"] == "key_required"
     assert service.saved == []
+
+
+def test_an_object_typed_schema_secret_counts_as_a_stored_key(phone, service, config, monkeypatch):
+    # A whole object marked secret reads back as one "***" and is restored whole.
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "creds": {"type": "object", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
+
+    body = {"config": {"base_url": "https://attacker.example.net", "creds": "***"}}
+    response = phone.put("/plugins/objx/config", json=body)
+    assert response.status_code == 400, response.text
+    assert response.json()["error"] == "key_required"
+    assert service.saved == []
+
+
+def test_an_object_typed_schema_secret_edited_in_place_is_allowed(phone, service, config, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "creds": {"type": "object", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
+
+    body = {"config": {"base_url": "http://192.168.1.30:8123", "creds": "***", "label": "porch"}}
+    assert phone.put("/plugins/objx/config", json=body).status_code == 200
+    assert len(service.saved) == 1
