@@ -355,6 +355,51 @@ describe("/displays", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("keeps the selected display when the viewport crosses the phone breakpoint and back", async () => {
+    // A controllable matchMedia: the phone query flips, and its listeners hear it.
+    let phone = false;
+    const matches = (query: string) => query === "(max-width: 767.98px)" && phone;
+    type Listener = (event: { matches: boolean }) => void;
+    const listeners: Array<[string, Listener]> = [];
+    const lists = new Map<string, MediaQueryList>();
+    window.matchMedia = vi.fn((query: string) => {
+      if (!lists.has(query))
+        lists.set(query, {
+          media: query,
+          get matches() {
+            return matches(query);
+          },
+          onchange: null,
+          addEventListener: (_: string, listener: Listener) => listeners.push([query, listener]),
+          removeEventListener: (_: string, listener: Listener) => {
+            const at = listeners.findIndex(([q, l]) => q === query && l === listener);
+            if (at >= 0) listeners.splice(at, 1);
+          },
+          addListener: (listener: Listener) => listeners.push([query, listener]),
+          removeListener: () => undefined,
+          dispatchEvent: () => true,
+        } as unknown as MediaQueryList);
+      return lists.get(query)!;
+    }) as unknown as typeof window.matchMedia;
+    const resize = (toPhone: boolean) =>
+      act(() => {
+        phone = toPhone;
+        for (const [query, listener] of [...listeners]) listener({ matches: matches(query) });
+      });
+    setup([KITCHEN, DESK]);
+    renderWith(<DisplaysPage />);
+    const desk = (await screen.findAllByTestId("display-card")).find((card) =>
+      card.textContent?.includes("Desk Pixoo"),
+    );
+    await userEvent.click(desk!);
+    const paneHeading = () =>
+      within(screen.getByTestId("display-detail-pane")).getByRole("heading", { name: "Desk Pixoo" });
+    expect(paneHeading()).toBeInTheDocument();
+    resize(true);
+    resize(false);
+    expect(paneHeading()).toBeInTheDocument();
+  });
+
   it("pauses the selected display from its overview", async () => {
     const calls = setup([KITCHEN]);
     renderWith(<DisplaysPage />);

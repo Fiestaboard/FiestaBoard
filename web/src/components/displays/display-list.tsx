@@ -13,7 +13,6 @@ import {
   Text,
 } from "@fiestaboard/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { BoardSizeIndicator } from "@/components/board-size-indicator";
 import { BOARD_DETAIL_KEY } from "@/components/home/use-home-data";
@@ -37,8 +36,17 @@ import { DisplayChangePageButton } from "./display-header-actions";
 /** Fleet facts stay hub-sourced; an absent health report never means Online. */
 export function DisplayList({
   outputName,
+  selection,
+  onSelectionChange,
 }: {
   outputName: (board: ReturnType<typeof useDisplayBoards>["boards"][number]) => string;
+  /**
+   * The display the detail pane shows. Owned by the page: the list remounts
+   * when the page swaps its phone and rail layouts, and a selection held here
+   * fell back to the first display each time.
+   */
+  selection: string | null;
+  onSelectionChange: (boardId: string) => void;
 }) {
   const t = useTranslations("displays.fleet");
   const td = useTranslations("displays");
@@ -47,7 +55,6 @@ export function DisplayList({
   const phone = useBelowRail();
   const compact = useMediaQuery("(max-width: 1023.98px)");
   const displays = useDisplayBoards();
-  const [selection, setSelection] = useState<string | null>(null);
   const selected = displays.boards.find((board) => board.id === selection) ?? displays.boards[0];
   const { data: pages } = usePages();
   // Same shared poll as `displays.statusFor`: a failed refresh is not evidence now.
@@ -157,7 +164,7 @@ export function DisplayList({
                           onClick={(event) => {
                             if (phone || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                             event.preventDefault();
-                            setSelection(board.id);
+                            onSelectionChange(board.id);
                           }}
                         />
                       }

@@ -50,6 +50,9 @@ export default function DisplaysPage() {
   const displays = useDisplayBoards();
   const { data: outputs } = useOutputs();
   const [tab, setTab] = useState<Tab>(() => (searchParams.get("tab") === "marketplace" ? "marketplace" : "displays"));
+  // Held here, not in the list: the phone and rail layouts are different trees,
+  // so crossing the breakpoint remounts the list.
+  const [selection, setSelection] = useState<string | null>(null);
   const outputName = (board: BoardInstance) => outputDisplayName(board.output, outputs);
 
   // Shared with the marketplace and the section (same key): the tab's count.
@@ -69,7 +72,7 @@ export default function DisplaysPage() {
   ) : displays.boards.length === 0 ? (
     <Text tone="muted">{t("empty")}</Text>
   ) : (
-    <DisplayList outputName={outputName} />
+    <DisplayList outputName={outputName} selection={selection} onSelectionChange={setSelection} />
   );
 
   // 07d `320:17086` draws no tabs on a phone: Add display reaches the outputs
