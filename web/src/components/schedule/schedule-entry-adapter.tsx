@@ -40,6 +40,8 @@ type Props = ComponentPropsWithoutRef<typeof LegacyScheduleEntryForm> & {
   locked?: boolean;
   /** The user changed a field themselves (not the walkthrough or a repair). */
   onUserChange?: () => void;
+  /** No location: a sunrise/sunset time is the saved fallback, said as such (B10). */
+  sunUnavailable?: boolean;
 };
 const DAYS: ScheduleDay[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 function canonicalDays(values: string[] | null | undefined): ScheduleDay[] | null {
@@ -78,11 +80,13 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     onDirtyChange,
     locked = false,
     onUserChange,
+    sunUnavailable = false,
   },
   ref,
 ) {
   const t = useTranslations("schedule.scheduleEntryForm");
   const ta = useTranslations("schedule.adapter");
+  const tg = useTranslations("schedule.agenda");
   const td = useTranslations("daySelector");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -170,6 +174,14 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     : currentBoard && selected && !pagesCompatibleWithBoard(selected, currentBoard)
       ? t("incompatiblePageWarning")
       : null;
+  // "Today: 06:52", or with no location the fallback said as one:
+  // "Sunrise (needs a location) · using 09:00" (B10).
+  const resolvedLine = (type: string | undefined, time: string | null | undefined) =>
+    !time
+      ? undefined
+      : sunUnavailable && (type === "sunrise" || type === "sunset")
+        ? tg("sunNeedsLocation", { sun: t(type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset"), time })
+        : t("resolvedTime", { time });
   const labels: ScheduleEntryFormLabels = {
     target: t("pageOrCollection"),
     targetPlaceholder: t("selectPageOrCollection"),
@@ -191,7 +203,9 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     offset: () => t("sunOffset"),
     sunOffset: (minutes, type) =>
       `${t(type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset")} ${minutes >= 0 ? "+" : ""}${minutes}`,
-    resolvedTime: (time) => t("resolvedTime", { time }),
+    // The kit prints this under a sunrise/sunset choice with the time passed
+    // below; that is already the whole sentence (B10).
+    resolvedTime: (text) => text,
     repeat: t("recurrenceLabel"),
     weekly: t("recurrenceWeekly"),
     everyYear: t("recurrenceAnnual"),
@@ -303,8 +317,8 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
             })),
           ]}
           display={currentBoard?.name}
-          resolvedStartTime={schedule?.resolved_start_time}
-          resolvedEndTime={schedule?.resolved_end_time ?? undefined}
+          resolvedStartTime={resolvedLine(value.start_type, schedule?.resolved_start_time)}
+          resolvedEndTime={resolvedLine(value.end_type, schedule?.resolved_end_time)}
           onDelete={onDelete}
           busy={busy}
           layout={layout}

@@ -36,10 +36,38 @@ describe("useDisplaysNeedingALook", () => {
         HttpResponse.json({ panels: [{ id: "panel-den", board_id: "den", is_display: false }] }),
       ),
       http.get("/api/auth/sessions", () => HttpResponse.json({ sessions: [] })),
+      http.get("/api/auth/status", () =>
+        HttpResponse.json({ enabled: true, authenticated: true, setup_required: false, mode: "enabled" }),
+      ),
     );
     const { result } = renderHook(() => useDisplaysNeedingALook([kitchen, den, hall]), { wrapper });
     await waitFor(() => expect(result.current.has("hall")).toBe(true));
     await waitFor(() => expect(result.current.has("den")).toBe(true));
     expect(result.current.has("kitchen")).toBe(false);
+  });
+
+  // B20: sign-in off answers 401, so the TV list is never asked for.
+  it("never asks for signed-in TVs with sign-in off", async () => {
+    let sessionReads = 0;
+    let statusReads = 0;
+    server.use(
+      http.get("/api/v1/status", () => HttpResponse.json({ boards: { den: { health: { reachable: null } } } })),
+      http.get("/api/panels", () =>
+        HttpResponse.json({ panels: [{ id: "panel-den", board_id: "den", is_display: false }] }),
+      ),
+      http.get("/api/auth/status", () => {
+        statusReads += 1;
+        return HttpResponse.json({ enabled: false, authenticated: false, setup_required: false, mode: "disabled" });
+      }),
+      http.get("/api/auth/sessions", () => {
+        sessionReads += 1;
+        return HttpResponse.json({ error: "unauthorized" }, { status: 401 });
+      }),
+    );
+    const { result } = renderHook(() => useDisplaysNeedingALook([den]), { wrapper });
+    await waitFor(() => expect(statusReads).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(sessionReads).toBe(0);
+    expect(result.current.has("den")).toBe(false);
   });
 });

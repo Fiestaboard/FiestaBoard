@@ -64,6 +64,9 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const [testOpen, setTestOpen] = useState(false);
   const [testInput, setTestInput] = useState("");
   const [testAt, setTestAt] = useState<string | undefined>();
+  // Set as Delete is pressed: the preview stops asking the hub about a
+  // Collection that is going away (B15, a 404 dry-run after the delete).
+  const [deleting, setDeleting] = useState(false);
   const sameSavedGeneration = JSON.stringify(collection) === JSON.stringify(loadedCollection);
   // A rotating Collection asks for two of its intervals of timeline, enough for
   // "showing until …" and "Next: …" (BB-FP-22); the hub caps a window at 7 days.
@@ -84,7 +87,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       windowSeconds,
     ],
     queryFn: () => api.evaluateCollection(collectionId!, testAt, windowSeconds),
-    enabled: !!collectionId && !!collection,
+    enabled: !!collectionId && !!collection && !deleting,
     retry: false,
     staleTime: 15_000,
     refetchInterval: 30_000,
@@ -132,7 +135,12 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
   const remove = useMutation({
     mutationFn: () =>
       expectedRevision ? api.deleteCollection(collectionId!, expectedRevision) : api.deleteCollection(collectionId!),
+    onMutate: () => {
+      setDeleting(true);
+      void queryClient.cancelQueries({ queryKey: ["collectionEvaluation", collectionId] });
+    },
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["collectionEvaluation", collectionId] });
       leavingAfterSave.current = true;
       refresh();
       toast.success(t("toastDeleted"));
@@ -140,6 +148,7 @@ export function CollectionEditor({ collectionId }: { collectionId?: string }) {
       push("/collections");
     },
     onError: (cause: Error) => {
+      setDeleting(false);
       setError(cause.message || t("toastDeleteFailed"));
       setDeleteOpen(false);
     },

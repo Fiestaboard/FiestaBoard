@@ -352,6 +352,7 @@
     "noMatches": "No hay páginas coincidentes",
     "searchCount": "{count} de {total} páginas",
     "loadError": "No se pudieron cargar las páginas. Se conserva tu búsqueda.",
+    "loadErrorNoSearch": "No se pudieron cargar las páginas.",
     "retryLoading": "Reintentar cargar páginas",
     "cardActions": "Acciones de {name}",
     "duplicate": "Duplicar",
@@ -389,7 +390,8 @@
     "tryAgain": "Reintentar",
     "deletePinnedDetail": "{board} mostrará otra página en su lugar. No se puede deshacer.",
     "toastDeletedBoardShows": "«{name}» eliminada · {board} ahora muestra «{page}»",
-    "toastDeletedBoardShowsOther": "«{name}» eliminada · {board} muestra otra página"
+    "toastDeletedBoardShowsOther": "«{name}» eliminada · {board} muestra otra página",
+    "deleteInUse": "No se puede eliminar mientras esté en uso:"
   },
   "collections": {
     "title": "Carruseles",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "levantar / soltar",
     "reorderKeysMove": "mover",
@@ -802,7 +804,10 @@
       "repairRepeats": "Cambia esta entrada semanal todos los días que se repite.",
       "repaired": "Inicio actualizado",
       "undo": "Deshacer",
-      "repairFailed": "No se pudo actualizar la entrada."
+      "repairFailed": "No se pudo actualizar la entrada.",
+      "allDay": "Todo el día",
+      "sunNeedsLocation": "{sun} (necesita una ubicación) · usando {time}",
+      "gapsNoDefault": "No hay una página predeterminada para los intervalos."
     },
     "adapter": {
       "display": "Pantalla",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "Configuración de {pluginName} guardada",
     "toastConfigSaveFailed": "Error al guardar la configuración: {error}",
     "toastCopied": "{variable} copiado",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Error al alternar {pluginId}: {error}",
+    "toastTurnedOn": "{name} activado",
+    "toastTurnedOff": "{name} desactivado",
+    "toastTurnOnFailed": "No se pudo activar {name}: {error}",
+    "toastTurnOffFailed": "No se pudo desactivar {name}: {error}",
     "byAuthor": "por {author}",
     "colorRules": {
       "title": "Colores dinámicos",
@@ -1716,7 +1723,9 @@
     "keepEditing": "Seguir editando",
     "discard": "Descartar",
     "notSentYet": "Aún no enviado",
-    "notSentYetOn": "Aún no enviado · {board}"
+    "notSentYetOn": "Aún no enviado · {board}",
+    "lineTooWide": "La línea {line} tiene {length} caracteres; este tablero muestra {width}. El resto se cortará.",
+    "unsupportedChars": "Este tablero no puede mostrar {chars}: aparecerán como casillas en blanco."
   },
   "importFromBoard": {
     "title": "¿Reemplazar esta plantilla por lo que muestra ahora {board}?",

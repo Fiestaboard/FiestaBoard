@@ -233,7 +233,10 @@ describe("/displays", () => {
 
   it("uses readable status text with a warning dot for a panel without a viewer", async () => {
     setup([TV]);
-    server.use(http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })));
+    server.use(
+      http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
+    );
     renderWith(<DisplaysPage />);
     const group = await screen.findByRole("list", { name: "Needs a look" });
     expect(within(group).getByText("No viewer", { exact: true })).toHaveClass("text-hue-yellow");
@@ -258,6 +261,7 @@ describe("/displays", () => {
     setup([KITCHEN, TV]);
     server.use(
       http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
       http.get(`${API}/v1/boards/:board`, ({ params: p }) =>
         HttpResponse.json({
           id: p.board,
@@ -268,6 +272,8 @@ describe("/displays", () => {
     );
     renderWith(<DisplaysPage />);
     await waitFor(() => expect(screen.getAllByText("Override", { exact: true })).toHaveLength(2));
+    // The TV list is read once sign-in is known to be on (B20).
+    await screen.findByText("No viewer", { exact: true });
     const unknown = screen.getByText("Status unavailable", { exact: true });
     const noViewer = screen.getByText("No viewer", { exact: true });
     expect(unknown).not.toHaveClass("sr-only");
@@ -1024,7 +1030,10 @@ describe("Displays on a phone", () => {
   it("draws the list without a card or description, causes whole", async () => {
     asPhone();
     setup([KITCHEN, TV]);
-    server.use(http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })));
+    server.use(
+      http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
+    );
     const { container } = renderWith(
       <DisplaysSection>
         <DisplaysPage />

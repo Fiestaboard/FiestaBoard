@@ -11,6 +11,8 @@ import {
   Badge,
   Box,
   Button,
+  characterSetForDevice,
+  characterSetForModel,
   type DeviceModel,
   Dialog,
   DialogContent,
@@ -21,6 +23,7 @@ import {
   Flex,
   Input,
   Label,
+  parseLine,
   Select,
   SelectContent,
   SelectItem,
@@ -34,6 +37,7 @@ import {
   Stack,
   Text,
   Textarea,
+  validateMessage,
 } from "@fiestaboard/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Save } from "lucide-react";
@@ -58,6 +62,7 @@ import { useTranslations } from "@/i18n/translations";
 import type { BoardLedLayout, DeviceType, PageCreate, SetTemporaryOverrideRequest } from "@/lib/api";
 import { api } from "@/lib/api";
 import { resolveDimensions } from "@/lib/board-dimensions";
+import { drawnDifferently } from "@/lib/charset-issues";
 
 const PREVIEW_DEBOUNCE_MS = 250;
 
@@ -264,7 +269,23 @@ export function ComposePageDialog({
   const lines = useMemo(() => (text === "" ? [] : text.split("\n")), [text]);
   const isEmpty = lines.every((line) => line.trim() === "");
   const isOverLimit = lines.length > dims.rows;
-  const canSend = !isEmpty && !isOverLimit;
+  // Width in tiles, not characters: `{red}` is one flap (B5). A line wider
+  // than the board is cut, which loses text just as too many lines does, so
+  // it blocks Show now the same way.
+  const lineWidths = useMemo(() => lines.map((line) => parseLine(line).length), [lines]);
+  const longest = lineWidths.reduce((m, w) => Math.max(m, w), 0);
+  const firstWideLine = lineWidths.findIndex((w) => w > dims.cols);
+  // Characters the destination's set cannot draw show as blank tiles (an
+  // emoji, an accented letter on a flap board). Only one cell is lost, so this
+  // warns without blocking, as the page editor does. Lowercase is not one of
+  // them: the board shows it in capitals.
+  const unsupportedChars = useMemo(() => {
+    if (text === "") return [];
+    const set = model ? characterSetForModel(model, code62Glyph) : characterSetForDevice(deviceType, code62Glyph);
+    const issues = drawnDifferently(validateMessage(text, set).issues as Parameters<typeof drawnDifferently>[0], lines);
+    return [...new Set(issues.filter((i) => i.reason === "char" && i.token.value).map((i) => i.token.value as string))];
+  }, [text, lines, model, code62Glyph, deviceType]);
+  const canSend = !isEmpty && !isOverLimit && firstWideLine === -1;
 
   useEffect(() => {
     const handle = setTimeout(() => setDebouncedText(text), PREVIEW_DEBOUNCE_MS);
@@ -651,29 +672,31 @@ export function ComposePageDialog({
           rows={3}
           // 07a's 80 px field (510×80): three 20 px lines plus padding.
           className="min-h-20"
-          aria-describedby={isPhone ? undefined : countId}
+          aria-describedby={countId}
         />
-        {/* 07a's one line on desktop; the phone sheet draws none. */}
-        {!isPhone && (
-          <Text id={countId} size="xs" tone="muted">
-            {[
-              t("countLines", { lines: lines.length, max: dims.rows }),
-              t("countLongest", {
-                longest: lines.reduce((m, l) => Math.max(m, l.length), 0),
-                width: dims.cols,
-              }),
-              showsCapitals ? t("countCapitals") : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-        )}
+        {/* 07a's one line; shown on a phone too, where a long line is just as cut (B5). */}
+        <Text id={countId} size="xs" tone="muted">
+          {[
+            t("countLines", { lines: lines.length, max: dims.rows }),
+            t("countLongest", { longest, width: dims.cols }),
+            showsCapitals ? t("countCapitals") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
         {isOverLimit && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("tooManyLines", { max: dims.rows })}
           </Text>
         )}
-        {/* Shown in the phone sheet too, which draws no counter. */}
+        {/* Width, said at once from the typed tiles (B5); once the hub's fresh
+            fit report names a cut line, its word replaces this one so the
+            same cut is not said twice. Shown in the phone sheet too. */}
+        {cutLine === undefined && firstWideLine !== -1 && (
+          <Text size="xs" className="text-warning font-medium" role="alert">
+            {t("lineTooWide", { line: firstWideLine + 1, length: lineWidths[firstWideLine], width: dims.cols })}
+          </Text>
+        )}
         {!isOverLimit && cutLine !== undefined && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("lineTooLong", { line: cutLine, width: dims.cols })}
@@ -682,6 +705,11 @@ export function ComposePageDialog({
         {!isOverLimit && clippedLine !== undefined && (
           <Text size="xs" className="text-warning font-medium" role="alert">
             {t("lineDoesNotFit", { line: clippedLine })}
+          </Text>
+        )}
+        {unsupportedChars.length > 0 && (
+          <Text size="xs" className="text-warning font-medium" role="status">
+            {t("unsupportedChars", { chars: unsupportedChars.join(" ") })}
           </Text>
         )}
         {silence?.holds && holdsLiterally && (

@@ -352,6 +352,7 @@
     "noMatches": "没有匹配的页面",
     "searchCount": "共 {total} 个页面，显示 {count} 个",
     "loadError": "无法加载页面。搜索条件已保留。",
+    "loadErrorNoSearch": "无法加载页面。",
     "retryLoading": "重试加载页面",
     "cardActions": "{name} 的操作",
     "duplicate": "复制",
@@ -389,7 +390,8 @@
     "tryAgain": "重试",
     "deletePinnedDetail": "{board} 将改为显示另一页面。此操作无法撤销。",
     "toastDeletedBoardShows": "“{name}”已删除 · {board} 现在显示“{page}”",
-    "toastDeletedBoardShowsOther": "“{name}”已删除 · {board} 显示另一页面"
+    "toastDeletedBoardShowsOther": "“{name}”已删除 · {board} 显示另一页面",
+    "deleteInUse": "此页面正在使用中，无法删除："
   },
   "collections": {
     "title": "轮播",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "拿起 / 放下",
     "reorderKeysMove": "移动",
@@ -802,7 +804,10 @@
       "repairRepeats": "更改此每周日程的所有重复日期。",
       "repaired": "已更新开始时间",
       "undo": "撤销",
-      "repairFailed": "无法更新日程。"
+      "repairFailed": "无法更新日程。",
+      "allDay": "全天",
+      "sunNeedsLocation": "{sun}（需要位置）· 使用 {time}",
+      "gapsNoDefault": "未设置空档的默认页面。"
     },
     "adapter": {
       "display": "显示屏",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "{pluginName} 配置已保存",
     "toastConfigSaveFailed": "保存配置失败：{error}",
     "toastCopied": "已复制 {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "切换 {pluginId} 失败：{error}",
+    "toastTurnedOn": "已开启 {name}",
+    "toastTurnedOff": "已关闭 {name}",
+    "toastTurnOnFailed": "无法开启 {name}：{error}",
+    "toastTurnOffFailed": "无法关闭 {name}：{error}",
     "byAuthor": "作者：{author}",
     "colorRules": {
       "title": "动态颜色",
@@ -1716,7 +1723,9 @@
     "keepEditing": "继续编辑",
     "discard": "放弃",
     "notSentYet": "尚未发送",
-    "notSentYetOn": "尚未发送 · {board}"
+    "notSentYetOn": "尚未发送 · {board}",
+    "lineTooWide": "第 {line} 行有 {length} 个字符；此看板只显示 {width} 个。其余部分将被截断。",
+    "unsupportedChars": "此看板无法显示 {chars}：它们将显示为空白格。"
   },
   "importFromBoard": {
     "title": "用 {board} 当前显示的内容替换此模板？",

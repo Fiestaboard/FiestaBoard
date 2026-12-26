@@ -88,4 +88,12 @@ describe("ComposePageDialog on a phone", () => {
     const dialog = await screen.findByRole("dialog", { name: /compose a message/i });
     expect(dialog).not.toHaveAttribute("data-slot", "sheet-content");
   });
+
+  it("shows the line and width count on a phone too (B5)", async () => {
+    asPhone();
+    draw();
+    const sheet = await screen.findByRole("dialog", { name: /compose a message/i });
+    expect(within(sheet).getByText(/0 of 6 lines/i)).toBeInTheDocument();
+    expect(within(sheet).getByRole("textbox", { name: /message/i })).toHaveAccessibleDescription(/0 of 6 lines/i);
+  });
 });

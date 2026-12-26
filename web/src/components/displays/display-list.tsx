@@ -25,6 +25,7 @@ import { queryKeys, usePages, useStatus } from "@/hooks/use-board";
 import { VIEWER_SESSIONS_QUERY_KEY } from "@/hooks/use-displays-needing-a-look";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { PANELS_QUERY_KEY } from "@/hooks/use-panel-targets";
+import { useSignInEnabled } from "@/hooks/use-sign-in-enabled";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, sessionsApi } from "@/lib/api";
 import { ATTENTION_KINDS, displayConnection, displayConnectionTone, isBoardOutOfSync } from "@/lib/display-connection";
@@ -66,10 +67,12 @@ export function DisplayList({
     })),
   });
   const { data: panels } = useQuery({ queryKey: PANELS_QUERY_KEY, queryFn: () => api.listPanels() });
+  const signInOn = useSignInEnabled();
   const { data: sessions } = useQuery({
     queryKey: VIEWER_SESSIONS_QUERY_KEY,
     queryFn: () => sessionsApi.listSessions(),
-    enabled: displays.boards.some(isVirtualBoard),
+    // Signed-in TVs exist only with sign-in on (B20).
+    enabled: displays.boards.some(isVirtualBoard) && signInOn,
     retry: false,
     refetchInterval: 60_000,
   });

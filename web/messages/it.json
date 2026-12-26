@@ -352,6 +352,7 @@
     "noMatches": "Nessuna pagina corrispondente",
     "searchCount": "{count} di {total} pagine",
     "loadError": "Impossibile caricare le pagine. La ricerca è conservata.",
+    "loadErrorNoSearch": "Impossibile caricare le pagine.",
     "retryLoading": "Riprova a caricare le pagine",
     "cardActions": "Azioni per {name}",
     "duplicate": "Duplica",
@@ -389,7 +390,8 @@
     "tryAgain": "Riprova",
     "deletePinnedDetail": "{board} mostrerà un’altra pagina. Non si può annullare.",
     "toastDeletedBoardShows": "“{name}” eliminata · {board} ora mostra “{page}”",
-    "toastDeletedBoardShowsOther": "“{name}” eliminata · {board} mostra un’altra pagina"
+    "toastDeletedBoardShowsOther": "“{name}” eliminata · {board} mostra un’altra pagina",
+    "deleteInUse": "Non può essere eliminata finché è in uso:"
   },
   "collections": {
     "title": "Caroselli",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "solleva / rilascia",
     "reorderKeysMove": "sposta",
@@ -802,7 +804,10 @@
       "repairRepeats": "Modifica questa voce settimanale in tutti i giorni di ripetizione.",
       "repaired": "Inizio aggiornato",
       "undo": "Annulla",
-      "repairFailed": "Impossibile aggiornare la voce."
+      "repairFailed": "Impossibile aggiornare la voce.",
+      "allDay": "Tutto il giorno",
+      "sunNeedsLocation": "{sun} (serve una posizione) · usa {time}",
+      "gapsNoDefault": "Nessuna pagina predefinita impostata per gli intervalli."
     },
     "adapter": {
       "display": "Display",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "Configurazione di {pluginName} salvata",
     "toastConfigSaveFailed": "Impossibile salvare la configurazione: {error}",
     "toastCopied": "{variable} copiato",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Impossibile attivare/disattivare {pluginId}: {error}",
+    "toastTurnedOn": "{name} attivato",
+    "toastTurnedOff": "{name} disattivato",
+    "toastTurnOnFailed": "Impossibile attivare {name}: {error}",
+    "toastTurnOffFailed": "Impossibile disattivare {name}: {error}",
     "byAuthor": "di {author}",
     "colorRules": {
       "title": "Colori dinamici",
@@ -1716,7 +1723,9 @@
     "keepEditing": "Continua a modificare",
     "discard": "Scarta",
     "notSentYet": "Non ancora inviato",
-    "notSentYetOn": "Non ancora inviato · {board}"
+    "notSentYetOn": "Non ancora inviato · {board}",
+    "lineTooWide": "La riga {line} ha {length} caratteri; questo tabellone ne mostra {width}. Il resto verrà tagliato.",
+    "unsupportedChars": "Questo tabellone non può mostrare {chars}: appariranno come caselle vuote."
   },
   "importFromBoard": {
     "title": "Sostituire questo modello con ciò che {board} mostra ora?",

@@ -352,6 +352,7 @@
     "noMatches": "Keine passenden Seiten",
     "searchCount": "{count} von {total} Seiten",
     "loadError": "Seiten konnten nicht geladen werden. Ihre Suche bleibt erhalten.",
+    "loadErrorNoSearch": "Seiten konnten nicht geladen werden.",
     "retryLoading": "Seiten erneut laden",
     "cardActions": "Aktionen für {name}",
     "duplicate": "Duplizieren",
@@ -389,7 +390,8 @@
     "tryAgain": "Erneut versuchen",
     "deletePinnedDetail": "{board} zeigt stattdessen eine andere Seite. Das lässt sich nicht rückgängig machen.",
     "toastDeletedBoardShows": "„{name}“ gelöscht · {board} zeigt jetzt „{page}“",
-    "toastDeletedBoardShowsOther": "„{name}“ gelöscht · {board} zeigt eine andere Seite"
+    "toastDeletedBoardShowsOther": "„{name}“ gelöscht · {board} zeigt eine andere Seite",
+    "deleteInUse": "Sie kann nicht gelöscht werden, solange sie verwendet wird:"
   },
   "collections": {
     "title": "Karussells",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "anheben / ablegen",
     "reorderKeysMove": "verschieben",
@@ -802,7 +804,10 @@
       "repairRepeats": "Ändert diesen wöchentlichen Eintrag an allen Wiederholungstagen.",
       "repaired": "Beginn aktualisiert",
       "undo": "Rückgängig",
-      "repairFailed": "Eintrag konnte nicht geändert werden."
+      "repairFailed": "Eintrag konnte nicht geändert werden.",
+      "allDay": "Ganztägig",
+      "sunNeedsLocation": "{sun} (Standort erforderlich) · verwendet {time}",
+      "gapsNoDefault": "Für Lücken ist keine Standardseite festgelegt."
     },
     "adapter": {
       "display": "Display",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "{pluginName}-Konfiguration gespeichert",
     "toastConfigSaveFailed": "Konfiguration konnte nicht gespeichert werden: {error}",
     "toastCopied": "{variable} kopiert",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "{pluginId} konnte nicht umgeschaltet werden: {error}",
+    "toastTurnedOn": "{name} aktiviert",
+    "toastTurnedOff": "{name} deaktiviert",
+    "toastTurnOnFailed": "{name} konnte nicht aktiviert werden: {error}",
+    "toastTurnOffFailed": "{name} konnte nicht deaktiviert werden: {error}",
     "byAuthor": "von {author}",
     "colorRules": {
       "title": "Dynamische Farben",
@@ -1716,7 +1723,9 @@
     "keepEditing": "Weiter bearbeiten",
     "discard": "Verwerfen",
     "notSentYet": "Noch nicht gesendet",
-    "notSentYetOn": "Noch nicht gesendet · {board}"
+    "notSentYetOn": "Noch nicht gesendet · {board}",
+    "lineTooWide": "Zeile {line} hat {length} Zeichen; diese Tafel zeigt {width}. Der Rest wird abgeschnitten.",
+    "unsupportedChars": "Diese Tafel kann {chars} nicht anzeigen: Sie erscheinen als leere Felder."
   },
   "importFromBoard": {
     "title": "Diese Vorlage durch das ersetzen, was {board} gerade zeigt?",

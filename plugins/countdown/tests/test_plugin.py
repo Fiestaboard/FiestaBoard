@@ -443,6 +443,38 @@ class TestCountdownCountUp:
         assert prop["default"] is False
 
 
+class TestCountdownHubTimezone:
+    """B19: with no timezone of its own the countdown uses the hub's, as date_time does."""
+
+    def test_manifest_timezone_has_no_fixed_default(self, sample_manifest):
+        """A fixed default (America/Los_Angeles) would be seeded into every new config."""
+        prop = sample_manifest["settings_schema"]["properties"]["timezone"]
+        assert "default" not in prop
+
+    def test_fetch_data_uses_hub_timezone_when_unset(self, sample_manifest):
+        plugin = CountdownPlugin(sample_manifest)
+        plugin.config = {"target_datetime": "2030-01-01T00:00:00"}
+        with (
+            patch("src.config.Config") as mock_config,
+            patch.object(countdown_module, "ZoneInfo", wraps=ZoneInfo) as zone,
+        ):
+            mock_config.GENERAL_TIMEZONE = "Asia/Tokyo"
+            result = plugin.fetch_data()
+        assert result.available is True
+        assert zone.call_args_list[0].args == ("Asia/Tokyo",)
+
+    def test_plugin_timezone_still_wins(self, sample_manifest):
+        plugin = CountdownPlugin(sample_manifest)
+        plugin.config = {"target_datetime": "2030-01-01T00:00:00", "timezone": "Europe/London"}
+        with (
+            patch("src.config.Config") as mock_config,
+            patch.object(countdown_module, "ZoneInfo", wraps=ZoneInfo) as zone,
+        ):
+            mock_config.GENERAL_TIMEZONE = "Asia/Tokyo"
+            plugin.fetch_data()
+        assert zone.call_args_list[0].args == ("Europe/London",)
+
+
 class TestCountdownManifestMetadata:
     """Tests for the rich metadata format in the countdown manifest."""
 

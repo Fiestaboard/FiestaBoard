@@ -352,6 +352,7 @@
     "noMatches": "Aucune page correspondante",
     "searchCount": "{count} sur {total} pages",
     "loadError": "Impossible de charger les pages. Votre recherche est conservée.",
+    "loadErrorNoSearch": "Impossible de charger les pages.",
     "retryLoading": "Réessayer le chargement",
     "cardActions": "Actions pour {name}",
     "duplicate": "Dupliquer",
@@ -389,7 +390,8 @@
     "tryAgain": "Réessayer",
     "deletePinnedDetail": "{board} affichera une autre page à la place. Action irréversible.",
     "toastDeletedBoardShows": "« {name} » supprimée · {board} affiche maintenant « {page} »",
-    "toastDeletedBoardShowsOther": "« {name} » supprimée · {board} affiche une autre page"
+    "toastDeletedBoardShowsOther": "« {name} » supprimée · {board} affiche une autre page",
+    "deleteInUse": "Elle ne peut pas être supprimée tant qu’elle est utilisée :"
   },
   "collections": {
     "title": "Carrousels",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "soulever / déposer",
     "reorderKeysMove": "déplacer",
@@ -802,7 +804,10 @@
       "repairRepeats": "Modifie cette entrée hebdomadaire pour tous ses jours de répétition.",
       "repaired": "Début mis à jour",
       "undo": "Annuler",
-      "repairFailed": "Impossible de modifier l’entrée."
+      "repairFailed": "Impossible de modifier l’entrée.",
+      "allDay": "Toute la journée",
+      "sunNeedsLocation": "{sun} (nécessite une position) · utilise {time}",
+      "gapsNoDefault": "Aucune page par défaut n’est définie pour les intervalles."
     },
     "adapter": {
       "display": "Écran",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "Configuration de {pluginName} enregistrée",
     "toastConfigSaveFailed": "Échec de l'enregistrement de la configuration : {error}",
     "toastCopied": "{variable} copié",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Échec de l'activation/désactivation de {pluginId} : {error}",
+    "toastTurnedOn": "{name} activé",
+    "toastTurnedOff": "{name} désactivé",
+    "toastTurnOnFailed": "Impossible d’activer {name} : {error}",
+    "toastTurnOffFailed": "Impossible de désactiver {name} : {error}",
     "byAuthor": "par {author}",
     "colorRules": {
       "title": "Couleurs dynamiques",
@@ -1716,7 +1723,9 @@
     "keepEditing": "Continuer à modifier",
     "discard": "Abandonner",
     "notSentYet": "Pas encore envoyé",
-    "notSentYetOn": "Pas encore envoyé · {board}"
+    "notSentYetOn": "Pas encore envoyé · {board}",
+    "lineTooWide": "La ligne {line} fait {length} caractères ; ce tableau en affiche {width}. Le reste sera coupé.",
+    "unsupportedChars": "Ce tableau ne peut pas afficher {chars} : ils apparaîtront comme des cases vides."
   },
   "importFromBoard": {
     "title": "Remplacer ce modèle par ce qu’affiche {board} maintenant ?",

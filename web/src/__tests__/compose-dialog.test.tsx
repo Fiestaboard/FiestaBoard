@@ -326,6 +326,34 @@ describe("ComposePageDialog", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeDisabled());
   });
 
+  it("warns that a line wider than the board will be cut, and does not send it (B5)", async () => {
+    renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
+    typeMessage("A".repeat(67));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/line 1 is 67 characters.*29.*cut/i));
+    expect(screen.getByRole("button", { name: /^show now$/i })).toBeDisabled();
+  });
+
+  it("counts a colour tile as one character when checking width", async () => {
+    renderDialog({ deviceType: "note" });
+    typeMessage("{red}" + "A".repeat(14));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/will be cut/i)).not.toBeInTheDocument();
+  });
+
+  it("warns about characters the board cannot show, without blocking the send (B5)", async () => {
+    renderDialog({ deviceType: "panel", gridRows: 12, gridCols: 29 });
+    typeMessage("PARTY 🎉");
+    await waitFor(() => expect(screen.getByText(/can.t show.*🎉.*blank/iu)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled();
+  });
+
+  it("does not call lowercase unsupported: the board shows it in capitals", async () => {
+    renderDialog({ deviceType: "flagship" });
+    typeMessage("hello");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^show now$/i })).toBeEnabled());
+    expect(screen.queryByText(/can.t show/i)).not.toBeInTheDocument();
+  });
+
   it("previews the message on an LED destination board as its LED matrix", () => {
     renderDialog({ deviceType: "panel", gridRows: 8, gridCols: 10, model: FIESTAPANEL_LED_MATRIX });
     expect(document.querySelector('[data-slot="display-preview"]')).toHaveAttribute("data-technology", "led_matrix");

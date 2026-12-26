@@ -352,6 +352,7 @@
     "noMatches": "Inga matchande sidor",
     "searchCount": "{count} av {total} sidor",
     "loadError": "Kunde inte läsa in sidorna. Din sökning finns kvar.",
+    "loadErrorNoSearch": "Kunde inte läsa in sidorna.",
     "retryLoading": "Försök läsa in sidorna igen",
     "cardActions": "Åtgärder för {name}",
     "duplicate": "Duplicera",
@@ -389,7 +390,8 @@
     "tryAgain": "Försök igen",
     "deletePinnedDetail": "{board} visar en annan sida i stället. Det går inte att ångra.",
     "toastDeletedBoardShows": "”{name}” borttagen · {board} visar nu ”{page}”",
-    "toastDeletedBoardShowsOther": "”{name}” borttagen · {board} visar en annan sida"
+    "toastDeletedBoardShowsOther": "”{name}” borttagen · {board} visar en annan sida",
+    "deleteInUse": "Den kan inte tas bort medan den används:"
   },
   "collections": {
     "title": "Karuseller",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "lyft / släpp",
     "reorderKeysMove": "flytta",
@@ -802,7 +804,10 @@
       "repairRepeats": "Ändrar denna veckopost alla dagar den upprepas.",
       "repaired": "Start uppdaterad",
       "undo": "Ångra",
-      "repairFailed": "Kunde inte uppdatera posten."
+      "repairFailed": "Kunde inte uppdatera posten.",
+      "allDay": "Hela dagen",
+      "sunNeedsLocation": "{sun} (kräver en plats) · använder {time}",
+      "gapsNoDefault": "Ingen standardsida är vald för luckor."
     },
     "adapter": {
       "display": "Skärm",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "Konfiguration för {pluginName} sparad",
     "toastConfigSaveFailed": "Kunde inte spara konfiguration: {error}",
     "toastCopied": "Kopierade {variable}",
-    "toastToggleSuccess": "{pluginId} {state}",
-    "toastToggleFailed": "Kunde inte växla {pluginId}: {error}",
+    "toastTurnedOn": "{name} aktiverat",
+    "toastTurnedOff": "{name} inaktiverat",
+    "toastTurnOnFailed": "Det gick inte att aktivera {name}: {error}",
+    "toastTurnOffFailed": "Det gick inte att inaktivera {name}: {error}",
     "byAuthor": "av {author}",
     "colorRules": {
       "title": "Dynamiska färger",
@@ -1716,7 +1723,9 @@
     "keepEditing": "Fortsätt redigera",
     "discard": "Kassera",
     "notSentYet": "Inte skickat än",
-    "notSentYetOn": "Inte skickat än · {board}"
+    "notSentYetOn": "Inte skickat än · {board}",
+    "lineTooWide": "Rad {line} har {length} tecken; den här tavlan visar {width}. Resten klipps bort.",
+    "unsupportedChars": "Den här tavlan kan inte visa {chars}: de visas som tomma rutor."
   },
   "importFromBoard": {
     "title": "Ersätta den här mallen med det {board} visar nu?",

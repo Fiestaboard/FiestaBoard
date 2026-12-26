@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { Outlet } from "react-router";
 
 import { IntegrationPaneMenuContext } from "@/components/integrations/integration-pane-menu";
+import { PluginProvenance } from "@/components/plugin-provenance";
 import { PluginUpdatesMenu } from "@/components/plugin-updates-control";
 import { SectionShell } from "@/components/section-shell";
 import { useBelowRail } from "@/hooks/use-below-rail";
@@ -57,7 +58,8 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
   // The open detail pane's actions, shown in the header menu (BB-FC-9).
   const [paneItems, setPaneItems] = useState<(() => React.ReactNode) | null>(null);
   const registerPaneItems = useCallback((render: (() => React.ReactNode) | null) => setPaneItems(() => render), []);
-  const entry = installedPlugin || (pluginId ? registry?.entries.find((e) => e.id === pluginId) : undefined);
+  const registryEntry = pluginId ? registry?.entries.find((e) => e.id === pluginId) : undefined;
+  const entry = installedPlugin || registryEntry;
   const category = entry?.category ?? "utility";
   const categoryLabel = CATEGORY_KEYS.has(category) ? tDetail(`categories.${category}`) : category;
   // The tab names the section, or the open plugin once its name is known (2.4.2).
@@ -82,6 +84,10 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
             {tDetail("byAuthor", { author: entry.author })}
           </Text>
         )}
+        {/* The Marketplace card's provenance marker, here too (B18). */}
+        <PluginProvenance
+          repository={installedPlugin ? installedPlugin.source?.repository_url : registryEntry?.repository}
+        />
         {entry.fiestaboard_version && (
           <Text as="span" size="xs" tone="muted">
             {tDetail("requiresFiestaboard", { version: entry.fiestaboard_version })}

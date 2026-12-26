@@ -352,6 +352,7 @@
     "noMatches": "一致するページがありません",
     "searchCount": "{total} ページ中 {count} ページ",
     "loadError": "ページを読み込めませんでした。検索条件は保持されています。",
+    "loadErrorNoSearch": "ページを読み込めませんでした。",
     "retryLoading": "ページの読み込みを再試行",
     "cardActions": "{name} の操作",
     "duplicate": "複製",
@@ -389,7 +390,8 @@
     "tryAgain": "再試行",
     "deletePinnedDetail": "{board} には代わりに別のページが表示されます。元に戻せません。",
     "toastDeletedBoardShows": "「{name}」を削除しました · {board} は「{page}」を表示中",
-    "toastDeletedBoardShowsOther": "「{name}」を削除しました · {board} は別のページを表示中"
+    "toastDeletedBoardShowsOther": "「{name}」を削除しました · {board} は別のページを表示中",
+    "deleteInUse": "使用中のため削除できません:"
   },
   "collections": {
     "title": "カルーセル",
@@ -502,7 +504,7 @@
     "pageShapeFlagship": "Flagship",
     "pageShapeNote": "Note",
     "pageShapeNoteArray": "Note Array {wide}×{tall}",
-    "pageShapePanel": "Panel {rows}×{cols}",
+    "pageShapePanel": "Panel {cols} × {rows}",
     "pageShapePanelPlain": "Panel",
     "reorderKeysLift": "持ち上げ / 配置",
     "reorderKeysMove": "移動",
@@ -802,7 +804,10 @@
       "repairRepeats": "この週間予定のすべての繰り返し日に適用します。",
       "repaired": "開始時刻を更新しました",
       "undo": "元に戻す",
-      "repairFailed": "予定を更新できませんでした。"
+      "repairFailed": "予定を更新できませんでした。",
+      "allDay": "終日",
+      "sunNeedsLocation": "{sun}（位置情報が必要）· {time} を使用",
+      "gapsNoDefault": "空き時間のデフォルトページが設定されていません。"
     },
     "adapter": {
       "display": "ディスプレイ",
@@ -960,8 +965,10 @@
     "toastConfigSaved": "{pluginName} の設定を保存しました",
     "toastConfigSaveFailed": "設定の保存に失敗しました: {error}",
     "toastCopied": "{variable} をコピーしました",
-    "toastToggleSuccess": "{pluginId} を{state}にしました",
-    "toastToggleFailed": "{pluginId} の切り替えに失敗しました: {error}",
+    "toastTurnedOn": "{name} をオンにしました",
+    "toastTurnedOff": "{name} をオフにしました",
+    "toastTurnOnFailed": "{name} をオンにできませんでした: {error}",
+    "toastTurnOffFailed": "{name} をオフにできませんでした: {error}",
     "byAuthor": "作成者: {author}",
     "colorRules": {
       "title": "ダイナミックカラー",
@@ -1716,7 +1723,9 @@
     "keepEditing": "編集を続ける",
     "discard": "破棄",
     "notSentYet": "未送信",
-    "notSentYetOn": "未送信 · {board}"
+    "notSentYetOn": "未送信 · {board}",
+    "lineTooWide": "{line} 行目は {length} 文字です。このボードに表示できるのは {width} 文字までです。残りは切り捨てられます。",
+    "unsupportedChars": "このボードは {chars} を表示できません。空白のタイルとして表示されます。"
   },
   "importFromBoard": {
     "title": "このテンプレートを {board} の現在の表示で置き換えますか？",

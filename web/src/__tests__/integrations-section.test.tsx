@@ -144,3 +144,44 @@ describe("Integrations tab titles (2.4.2)", () => {
     await waitFor(() => expect(document.title).toBe("Weather · FiestaBoard"));
   });
 });
+
+// B18: the Marketplace card's "Community" marker is on the plugin's own page too.
+describe("plugin page provenance (B18)", () => {
+  function registryFrom(repository: string) {
+    mockRegistry();
+    server.use(
+      http.get(`${API_BASE}/plugins/registry`, () =>
+        HttpResponse.json({
+          entries: [
+            {
+              id: "weather",
+              name: "Weather",
+              description: "Current conditions on your board",
+              category: "weather",
+              repository,
+              branch: "main",
+              author: "FiestaBoard",
+              icon: "puzzle",
+              installed: false,
+            },
+          ],
+        }),
+      ),
+    );
+    params.pluginId = "weather";
+  }
+
+  it("marks a plugin from a community repository as Community, as its Marketplace card does", async () => {
+    registryFrom("https://github.com/someone/fiestaboard-plugin--weather");
+    renderSection(<PluginDetailPage />);
+    const author = await screen.findByText("by FiestaBoard");
+    expect(within(author.parentElement!).getByText("Community")).toBeInTheDocument();
+  });
+
+  it("marks nothing for a plugin from the FiestaBoard organisation", async () => {
+    registryFrom("https://github.com/Fiestaboard/fiestaboard-plugin--weather");
+    renderSection(<PluginDetailPage />);
+    await screen.findByText("by FiestaBoard");
+    expect(screen.queryByText("Community")).not.toBeInTheDocument();
+  });
+});
