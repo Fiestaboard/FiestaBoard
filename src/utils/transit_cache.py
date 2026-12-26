@@ -1,5 +1,13 @@
 """Regional Transit Cache Service for 511.org API.
 
+Kept as a host-compat module for external plugins. Nothing in this repo
+imports it any more (``GET /transit/cache/status`` was retired in
+FiestaBoard 11, #1915), but the published Muni plugin
+(``fiestaboard-plugin--muni``) imports ``get_transit_cache`` on every fetch
+and its tests patch it. Remove it only after a Muni release owns its cache
+and declares a host version floor. ``tests/test_plugin_host_compat.py``
+pins the import surface.
+
 This module provides a singleton cache service that fetches regional transit data
 from 511.org once every 90 seconds and caches it in memory. This reduces API calls
 from potentially 100+ per hour to ~40 per hour, staying well within the 60/hour limit.

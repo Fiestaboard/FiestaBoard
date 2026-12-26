@@ -59,7 +59,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = False
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         assert resp.status_code == 200
 
@@ -77,7 +77,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = False
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         data = resp.json()
         assert "schedules" in data
@@ -99,7 +99,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = False
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         assert isinstance(resp.json()["schedules"], list)
 
@@ -117,7 +117,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = True
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         data = resp.json()
         assert data["total"] == len(data["schedules"])
@@ -136,7 +136,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = True
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         sched = resp.json()["schedules"][0]
         assert "id" in sched
@@ -159,7 +159,7 @@ class TestListSchedulesContract:
             ss.is_schedule_enabled.return_value = True
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules")
+            resp = client.get("/v1/schedules")
 
         sched = resp.json()["schedules"][0]
         import re
@@ -180,7 +180,7 @@ class TestListSchedulesContract:
             ss = Mock()
             mock_settings.return_value = ss
 
-            resp = client.get("/schedules?board_id=*")
+            resp = client.get("/v1/schedules?board_id=*")
 
         data = resp.json()
         assert "schedules" in data
@@ -204,7 +204,7 @@ class TestCreateScheduleContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "page_id": "contract-page-1",
                     "start_time": "08:00",
@@ -222,7 +222,7 @@ class TestCreateScheduleContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "page_id": "contract-page-1",
                     "start_time": "08:00",
@@ -245,7 +245,7 @@ class TestCreateScheduleContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={"start_time": "08:00", "end_time": "17:00"},
             )
 
@@ -266,7 +266,7 @@ class TestCreateScheduleContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "page_id": "p1",
                     "start_time": "22:00",

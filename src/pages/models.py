@@ -440,7 +440,7 @@ class PageUpdate(BaseModel):
 
 
 class PageListResponse(BaseModel):
-    """``GET /pages`` — every saved page, plus the count."""
+    """``GET /v1/pages`` — every saved page, plus the count."""
 
     pages: list[Page]
     total: int
@@ -460,7 +460,7 @@ class IncompatibleReference(BaseModel):
 
 
 class PageUpdateResponse(BaseModel):
-    """``PUT /pages/{page_id}`` — the updated page and its stale references.
+    """``PUT /v1/pages/{page_id}`` — the updated page and its stale references.
 
     Not a bare ``Page`` because the retarget warning is genuine payload, not
     an envelope: the editor shows it to the user after a size change.
@@ -473,7 +473,7 @@ class PageUpdateResponse(BaseModel):
 
 
 class PageDeleteResponse(BaseModel):
-    """``DELETE /pages/{page_id}`` — the deleted id plus what else moved.
+    """``DELETE /v1/pages/{page_id}`` — the deleted id plus what else moved.
 
     Deleting the last page auto-creates a default welcome page, and deleting
     the active page re-points the active reference; both are reported here so

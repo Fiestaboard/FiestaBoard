@@ -174,7 +174,7 @@ def test_status_reports_the_flag_the_instance_and_the_active_page(client):
         patch(SETTINGS_SERVICE, return_value=_settings_service()),
         patch(PAUSED, return_value=False),
     ):
-        resp = client.get("/status")
+        resp = client.get("/v1/status")
     assert resp.status_code == 200
     body = resp.json()
     assert body["running"] is True
@@ -210,14 +210,14 @@ def test_status_surfaces_the_startup_error_that_kept_a_board_unconfigured(client
         patch(SETTINGS_SERVICE, return_value=_settings_service()),
         patch(PAUSED, return_value=False),
     ):
-        body = client.get("/status").json()
+        body = client.get("/v1/status").json()
     assert body["boards"]["b1"]["configured"] is False
     assert body["boards"]["b1"]["error"] == "missing api key"
 
 
 def test_status_is_503_when_the_service_could_not_be_created(client):
     with patch(SERVICE, return_value=None):
-        resp = client.get("/status")
+        resp = client.get("/v1/status")
     assert resp.status_code == 503
     assert resp.json()["detail"] == "Service not initialized"
 

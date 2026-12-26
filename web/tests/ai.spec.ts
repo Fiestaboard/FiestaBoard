@@ -585,7 +585,7 @@ test.describe("AI", () => {
       const pageId = (result!.data.result as Record<string, unknown>).page_id as string;
 
       // The page is real, over REST.
-      const pages = await (await request.get(`${API_URL}/pages`)).json();
+      const pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       const list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
       expect(list.some((p) => p.id === pageId && p.name === "Scripted Page")).toBe(true);
 
@@ -646,7 +646,7 @@ test.describe("AI", () => {
 
     test("a destructive tool pauses for approval and runs only on approve", async ({ request }) => {
       await configureMockProvider(request);
-      const pageRes = await request.post(`${API_URL}/pages`, {
+      const pageRes = await request.post(`${API_URL}/v1/pages`, {
         data: {
           name: "Doomed",
           type: "template",
@@ -691,7 +691,7 @@ test.describe("AI", () => {
       });
       expect(approved.find((f) => f.event === "tool_result")!.data.status).toBe("ok");
 
-      const pages = await (await request.get(`${API_URL}/pages`)).json();
+      const pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       const list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
       expect(list.some((p) => p.id === pageId)).toBe(false);
     });
@@ -764,7 +764,7 @@ test.describe("AI", () => {
       await stubBoard(request);
 
       // A page for the schedule to point at.
-      const pageRes = await request.post(`${API_URL}/pages`, {
+      const pageRes = await request.post(`${API_URL}/v1/pages`, {
         data: {
           name: "Apply Loop Target",
           type: "template",
@@ -777,7 +777,7 @@ test.describe("AI", () => {
       const pageId = (await pageRes.json()).id as string;
       expect(pageId, "page id missing from POST /pages response").toBeTruthy();
 
-      const before = await (await request.get(`${API_URL}/schedules`)).json();
+      const before = await (await request.get(`${API_URL}/v1/schedules`)).json();
       const beforeCount = (Array.isArray(before) ? before : before.schedules || []).length;
 
       await setMockScript({
@@ -803,7 +803,7 @@ test.describe("AI", () => {
       });
       await expect(dialog.getByText(/Scheduled for 06:45/)).toBeVisible();
 
-      const after = await (await request.get(`${API_URL}/schedules`)).json();
+      const after = await (await request.get(`${API_URL}/v1/schedules`)).json();
       const list = (Array.isArray(after) ? after : after.schedules || []) as Array<Record<string, unknown>>;
       expect(list.filter((s) => s.page_id === pageId && s.start_time === "06:45").length).toBeGreaterThan(0);
       expect(list.length).toBe(beforeCount + 1);
@@ -815,7 +815,7 @@ test.describe("AI", () => {
     }) => {
       await configureMockProvider(request);
       await stubBoard(request);
-      const pageRes = await request.post(`${API_URL}/pages`, {
+      const pageRes = await request.post(`${API_URL}/v1/pages`, {
         data: {
           name: "Keep Me",
           type: "template",
@@ -846,7 +846,7 @@ test.describe("AI", () => {
       const approval = dialog.getByTestId("ai-approval-card");
       await expect(approval).toBeVisible({ timeout: 15_000 });
       // Nothing ran: the page is still there while the card is up.
-      let pages = await (await request.get(`${API_URL}/pages`)).json();
+      let pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       let list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
       expect(list.some((p) => p.id === pageId)).toBe(true);
 
@@ -855,7 +855,7 @@ test.describe("AI", () => {
       await dialog.getByTestId("ai-turn-activity").last().getByRole("button").first().click();
       await expect(dialog.getByTestId("ai-tool-delete_page")).toHaveAttribute("data-state", "denied");
 
-      pages = await (await request.get(`${API_URL}/pages`)).json();
+      pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
       expect(list.some((p) => p.id === pageId)).toBe(true);
     });
@@ -923,7 +923,7 @@ test.describe("AI", () => {
       const drafts = frames.filter((f) => f.event === "tool_streaming");
       expect(drafts[drafts.length - 1].data.op).toBe("create_page");
       const pageId = (frames.find((f) => f.event === "tool_result")!.data.result as { page_id: string }).page_id;
-      await request.delete(`${API_URL}/pages/${pageId}`);
+      await request.delete(`${API_URL}/v1/pages/${pageId}`);
     });
 
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
@@ -1000,7 +1000,7 @@ test.describe("AI", () => {
           })
           .toBe(true);
         await observed.dispose();
-        const pages = await (await request.get(`${API_URL}/pages`)).json();
+        const pages = await (await request.get(`${API_URL}/v1/pages`)).json();
         const list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
         const createdId = new URL(page.url()).pathname.split("/").at(-1);
         const created = list.find((p) => p.id === createdId);
@@ -1009,7 +1009,7 @@ test.describe("AI", () => {
         // The staged draft left nothing behind for /pages/new to restore.
         await page.goto("/pages/new");
         await expect(page.getByText(/draft restored/i)).toHaveCount(0);
-        await request.delete(`${API_URL}/pages/${created!.id}`);
+        await request.delete(`${API_URL}/v1/pages/${created!.id}`);
       });
     }
 
@@ -1101,9 +1101,9 @@ test.describe("AI", () => {
       // Whatever was staged is gone: nothing typed lingers in a draft.
       await page.goto("/pages/new");
       await expect(page.getByText(/draft restored/i)).toHaveCount(0);
-      const pages = await (await request.get(`${API_URL}/pages`)).json();
+      const pages = await (await request.get(`${API_URL}/v1/pages`)).json();
       const list = (Array.isArray(pages) ? pages : pages.pages || []) as Array<Record<string, unknown>>;
-      for (const p of list.filter((p) => p.name === "Stopped Page")) await request.delete(`${API_URL}/pages/${p.id}`);
+      for (const p of list.filter((p) => p.name === "Stopped Page")) await request.delete(`${API_URL}/v1/pages/${p.id}`);
     });
   });
 });

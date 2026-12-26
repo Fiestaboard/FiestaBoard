@@ -1,8 +1,9 @@
 """Pydantic models for the ``/displays`` API (Phase 2 slice 8).
 
 A "display" is one plugin's formatted output. These endpoints predate the
-plugin marketplace and are the oldest surface in the app; ``/displays/{id}/raw``
-is already deprecated in favour of ``/plugins/{id}/data``.
+plugin marketplace and are the oldest surface in the app. The single-display
+reads (``GET /displays/{id}`` and ``/raw``) were retired in FiestaBoard 11 in
+favour of ``GET /v1/plugins/{plugin_id}/data``.
 
 The request model matters more than usual here: ``POST /displays/raw/batch``
 used to take a bare ``dict`` and hand-roll its own ``isinstance(x, list)``
@@ -33,25 +34,6 @@ class DisplayListResponse(BaseModel):
     displays: list[DisplayEntry]
     total: int
     available_count: int
-
-
-class DisplayResponse(BaseModel):
-    """``GET /displays/{display_type}`` — formatted output ready for a board."""
-
-    display_type: str
-    message: str
-    lines: list[str]
-    line_count: int
-    available: bool
-
-
-class DisplayRawResponse(BaseModel):
-    """``GET /displays/{display_type}/raw`` — pre-formatting plugin data."""
-
-    display_type: str
-    data: dict[str, Any] | None = None
-    available: bool
-    error: str | None = None
 
 
 class DisplayRawBatchRequest(BaseModel):

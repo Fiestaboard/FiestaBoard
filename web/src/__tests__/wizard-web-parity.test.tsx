@@ -318,7 +318,7 @@ describe("07e setup flow", () => {
     );
     const pages = vi.fn();
     server.use(
-      http.post("/api/pages", () => {
+      http.post("/api/v1/pages", () => {
         pages();
         return HttpResponse.json({});
       }),

@@ -20,7 +20,7 @@ FLAGSHIP = ["X" * 22, "LINE TWO", "", "FOUR", "", "SIX"]
 @pytest.fixture
 def source(client):
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={"name": "Commute", "type": "template", "device_type": "flagship", "template": FLAGSHIP, "tags": ["Work"]},
     )
     assert response.status_code == 201, response.text
@@ -68,7 +68,7 @@ def test_the_report_carries_the_target_boards_drawing(client, boards, source):
 def test_the_source_page_is_unchanged(client, boards, source):
     _, hallway = boards
     _ok(client, source["id"], board_id=hallway)
-    after = client.get(f"/pages/{source['id']}").json()
+    after = client.get(f"/v1/pages/{source['id']}").json()
     assert after["template"] == FLAGSHIP
     assert after["device_type"] == "flagship"
     assert after["updated_at"] == source["updated_at"]
@@ -101,7 +101,7 @@ def test_a_name_can_be_given(client, source):
 
 def test_a_long_default_name_is_cut_to_100(client, boards):
     _, hallway = boards
-    long = client.post("/pages", json={"name": "N" * 100, "type": "template", "template": ["A"]}).json()
+    long = client.post("/v1/pages", json={"name": "N" * 100, "type": "template", "template": ["A"]}).json()
     assert len(_ok(client, long["id"], board_id=hallway)["page"]["name"]) == 100
 
 
@@ -118,7 +118,7 @@ def test_the_copy_records_a_duplicated_version(client, source):
 def test_composite_rows_past_the_target_are_dropped(client, boards):
     _, hallway = boards
     composite = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Mix",
             "type": "composite",
@@ -136,17 +136,17 @@ def test_composite_rows_past_the_target_are_dropped(client, boards):
 def test_a_composite_with_nothing_left_is_400(client, boards):
     _, hallway = boards
     composite = client.post(
-        "/pages",
+        "/v1/pages",
         json={"name": "Low", "type": "composite", "rows": [{"source": "weather", "row_index": 0, "target_row": 5}]},
     ).json()
     response = _dup(client, composite["id"], board_id=hallway)
     assert response.status_code == 400
-    assert len(client.get("/pages").json()["pages"]) == 1
+    assert len(client.get("/v1/pages").json()["pages"]) == 1
 
 
 def test_canvases_are_scaled_to_the_target(client):
     page = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Art",
             "type": "template",
@@ -179,7 +179,7 @@ def test_canvases_are_scaled_to_the_target(client):
 def test_an_unknown_page_or_board_is_404(client, source):
     assert _dup(client, "nope").status_code == 404
     assert _dup(client, source["id"], board_id="nope").status_code == 404
-    assert len(client.get("/pages").json()["pages"]) == 1
+    assert len(client.get("/v1/pages").json()["pages"]) == 1
 
 
 def test_the_phone_may_duplicate_and_a_tv_may_not():

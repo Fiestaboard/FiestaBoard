@@ -160,7 +160,7 @@ def _chat(
 
 
 def _page_names(client: TestClient) -> dict[str, str]:
-    body = client.get("/pages").json()
+    body = client.get("/v1/pages").json()
     pages = body["pages"] if isinstance(body, dict) else body
     return {p["id"]: p["name"] for p in pages}
 

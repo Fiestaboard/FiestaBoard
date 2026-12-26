@@ -194,8 +194,9 @@ with (
     assert call(routes.enable_plugin("alpha")).enabled is True
     assert call(routes.disable_plugin("alpha")).enabled is False
 
-    # 11. GET /plugins/{id}/data
-    data = call(routes.get_plugin_data("alpha"))
+    # 11. Plugin data. GET /plugins/{id}/data was retired in v11 (#1941); its
+    # successor GET /v1/plugins/{id}/data reads through this same service seam.
+    data = call(routes._plugin_service().fetch_data("alpha"))
     assert data.formatted_lines == ["ALPHA"], data
 
     # 12. GET /plugins/{id}/variables

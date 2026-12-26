@@ -523,7 +523,7 @@ def test_a_page_send_runs_the_display_transition_unless_the_page_sets_one(
     booted = boot("v10_beta_schema5_install_transition", _isolated_data_dir)
     api = TestClient(app)
     if page_override:
-        assert api.put(f"/pages/{PAGE_ID}", json=page_override).status_code == 200
+        assert api.put(f"/v1/pages/{PAGE_ID}", json=page_override).status_code == 200
     wire.take()
 
     response = api.post(f"/pages/{PAGE_ID}/send", json={"board_id": booted.boards[0]["id"]})

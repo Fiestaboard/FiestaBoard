@@ -78,7 +78,7 @@ class PluginListResponse(BaseModel):
 
 
 class AllPluginVariablesResponse(BaseModel):
-    """``GET /plugins/variables/all`` — the template editor's whole vocabulary."""
+    """What plugins contribute to the template vocabulary — half of ``GET /v1/variables``."""
 
     variables: dict[str, Any]
     max_lengths: dict[str, Any]
@@ -202,7 +202,7 @@ class PluginInstanceInfo(BaseModel):
 
 
 class PluginDetail(BaseModel):
-    """``GET /plugins/{plugin_id}`` — derived, masked, and its own model.
+    """``GET /v1/plugins/{plugin_id}`` — derived, masked, and its own model.
 
     ``config`` is the **stored** configuration with sensitive values masked,
     deliberately *without* the env-var overlay: this response feeds the
@@ -258,7 +258,7 @@ class PluginManifestResponse(BaseModel):
 
 
 class PluginConfigRequest(BaseModel):
-    """Body of ``PUT /plugins/{plugin_id}/config``.
+    """A replacement plugin config, as ``PATCH /v1/plugins/{plugin_id}`` passes it on.
 
     ``config`` stays a free-form map on purpose: its schema is the *plugin's*
     ``settings_schema``, validated by the registry against that manifest, and
@@ -271,30 +271,17 @@ class PluginConfigRequest(BaseModel):
 
 
 class PluginConfigUpdateResponse(BaseModel):
-    """``PUT /plugins/{plugin_id}/config`` — the stored config, re-masked."""
+    """The stored config, re-masked, after a config write."""
 
     plugin_id: str
     config: dict[str, Any]
 
 
 class PluginEnablementResponse(BaseModel):
-    """``POST /plugins/{plugin_id}/enable`` and ``/disable``."""
+    """The enabled flag after an enable or disable."""
 
     plugin_id: str
     enabled: bool
-
-
-# ── Data ────────────────────────────────────────────────────────────────────
-
-
-class PluginDataResponse(BaseModel):
-    """``GET /plugins/{plugin_id}/data``."""
-
-    plugin_id: str
-    available: bool
-    data: dict[str, Any] | None = None
-    formatted_lines: list[str] | None = None
-    error: str | None = None
 
 
 # ── Remote options ──────────────────────────────────────────────────────────

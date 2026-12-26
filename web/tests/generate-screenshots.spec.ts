@@ -131,7 +131,7 @@ async function setBoardColor(color: "black" | "white") {
 }
 
 async function createPage(name: string, template: string[]): Promise<string> {
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, type: "template", template }),
@@ -142,7 +142,7 @@ async function createPage(name: string, template: string[]): Promise<string> {
 }
 
 async function createCollection(name: string, pageIds: string[], intervalSeconds = 30): Promise<string> {
-  const res = await fetch(`${API_URL}/collections`, {
+  const res = await fetch(`${API_URL}/v1/collections`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -158,11 +158,11 @@ async function createCollection(name: string, pageIds: string[], intervalSeconds
 }
 
 async function deleteAllCollections() {
-  const res = await fetch(`${API_URL}/collections`);
+  const res = await fetch(`${API_URL}/v1/collections`);
   if (!res.ok) return;
   const data = await res.json();
   for (const c of data.collections ?? []) {
-    await fetch(`${API_URL}/collections/${c.id}`, { method: "DELETE" });
+    await fetch(`${API_URL}/v1/collections/${c.id}`, { method: "DELETE" });
   }
 }
 
@@ -205,25 +205,25 @@ async function setActivePage(id: string | null) {
 
 async function deleteAllPages() {
   await setActivePage(null);
-  const res = await fetch(`${API_URL}/pages`);
+  const res = await fetch(`${API_URL}/v1/pages`);
   if (!res.ok) return;
   const data = await res.json();
   for (const p of data.pages) {
-    await fetch(`${API_URL}/pages/${p.id}`, { method: "DELETE" });
+    await fetch(`${API_URL}/v1/pages/${p.id}`, { method: "DELETE" });
   }
 }
 
 async function deleteAllSchedules() {
-  const res = await fetch(`${API_URL}/schedules?board_id=*`);
+  const res = await fetch(`${API_URL}/v1/schedules?board_id=*`);
   if (!res.ok) return;
   const data = await res.json();
   for (const s of data.schedules) {
-    await fetch(`${API_URL}/schedules/${s.id}`, { method: "DELETE" });
+    await fetch(`${API_URL}/v1/schedules/${s.id}`, { method: "DELETE" });
   }
 }
 
 async function createSchedule(pageId: string, startTime: string, endTime: string, dayPattern: string): Promise<string> {
-  const res = await fetch(`${API_URL}/schedules`, {
+  const res = await fetch(`${API_URL}/v1/schedules`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -289,11 +289,19 @@ async function setScheduleEnabled(enabled: boolean) {
 }
 
 async function enablePlugin(id: string) {
-  await fetch(`${API_URL}/plugins/${id}/enable`, { method: "POST" });
+  await fetch(`${API_URL}/v1/plugins/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: true }),
+  });
 }
 
 async function disablePlugin(id: string) {
-  await fetch(`${API_URL}/plugins/${id}/disable`, { method: "POST" });
+  await fetch(`${API_URL}/v1/plugins/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: false }),
+  });
 }
 
 async function disableAllPlugins() {

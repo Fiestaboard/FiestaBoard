@@ -4,7 +4,7 @@
     {
       "label": "list_schedules_empty",
       "method": "GET",
-      "path_template": "/schedules",
+      "path_template": "/v1/schedules",
       "status": 200,
       "shape": {
         "default_page_edit_protocol": "str",
@@ -18,7 +18,7 @@
     {
       "label": "create_schedule_ok",
       "method": "POST",
-      "path_template": "/schedules",
+      "path_template": "/v1/schedules",
       "status": 201,
       "shape": {
         "annual_date": "null",
@@ -50,7 +50,7 @@
     {
       "label": "create_schedule_invalid",
       "method": "POST",
-      "path_template": "/schedules",
+      "path_template": "/v1/schedules",
       "status": 422,
       "shape": {
         "detail": [
@@ -71,7 +71,7 @@
     {
       "label": "list_schedules",
       "method": "GET",
-      "path_template": "/schedules",
+      "path_template": "/v1/schedules",
       "status": 200,
       "shape": {
         "default_page_edit_protocol": "str",
@@ -111,7 +111,7 @@
     {
       "label": "list_schedules_all_boards",
       "method": "GET",
-      "path_template": "/schedules",
+      "path_template": "/v1/schedules",
       "status": 200,
       "shape": {
         "default_page_edit_protocol": "str",
@@ -363,7 +363,7 @@
     {
       "label": "get_schedule_ok",
       "method": "GET",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 200,
       "shape": {
         "annual_date": "null",
@@ -394,7 +394,7 @@
     {
       "label": "get_schedule_missing",
       "method": "GET",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -403,7 +403,7 @@
     {
       "label": "update_schedule_ok",
       "method": "PUT",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 200,
       "shape": {
         "annual_date": "null",
@@ -435,7 +435,7 @@
     {
       "label": "update_schedule_missing",
       "method": "PUT",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -444,7 +444,7 @@
     {
       "label": "delete_schedule_ok",
       "method": "DELETE",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 200,
       "shape": {
         "id": "str"
@@ -453,7 +453,7 @@
     {
       "label": "delete_schedule_missing",
       "method": "DELETE",
-      "path_template": "/schedules/{schedule_id}",
+      "path_template": "/v1/schedules/{schedule_id}",
       "status": 404,
       "shape": {
         "detail": "str"

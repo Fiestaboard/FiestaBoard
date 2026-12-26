@@ -50,7 +50,6 @@ from typing import Any, TypeVar
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.config_manager import get_config_manager, unmask_sensitive_values
 from src.displays.service import reset_display_service
@@ -72,7 +71,6 @@ from .models import (
     ExternalPluginInstallRequest,
     PluginConfigRequest,
     PluginConfigUpdateResponse,
-    PluginDataResponse,
     PluginDemoPageCreateResponse,
     PluginDemoPageResponse,
     PluginDetail,
@@ -229,11 +227,7 @@ async def list_plugins() -> PluginListResponse:
     )
 
 
-@router.get(
-    "/plugins/variables/all",
-    response_model=AllPluginVariablesResponse,
-    dependencies=[superseded_by_v1("GET /plugins/variables/all")],
-)
+# Behind GET /v1/variables; the old route answers 410 (src/api_retired.py).
 async def get_all_plugin_variables() -> AllPluginVariablesResponse:
     """Every template variable exposed by the plugin system, for the editor."""
     if not PLUGIN_SYSTEM_AVAILABLE:
@@ -317,12 +311,7 @@ async def get_plugin_updates() -> PluginUpdatesResponse:
 # ── One plugin ──────────────────────────────────────────────────────────────
 
 
-@router.get(
-    "/plugins/{plugin_id}",
-    response_model=PluginDetail,
-    responses=errors(404, 503),
-    dependencies=[superseded_by_v1("GET /plugins/{plugin_id}")],
-)
+# Behind GET /v1/plugins/{plugin_id}; the old route answers 410 (src/api_retired.py).
 async def get_plugin(plugin_id: str) -> PluginDetail:
     """Manifest, configuration and status for one plugin."""
     _require_plugin_system()
@@ -396,12 +385,7 @@ async def get_plugin_manifest(plugin_id: str) -> PluginManifestResponse:
     return PluginManifestResponse.model_validate(manifest.raw)
 
 
-@router.put(
-    "/plugins/{plugin_id}/config",
-    response_model=PluginConfigUpdateResponse,
-    responses=errors(400, 404, 503),
-    dependencies=[superseded_by_v1("PUT /plugins/{plugin_id}/config")],
-)
+# Behind PATCH /v1/plugins/{plugin_id}; the old route answers 410 (src/api_retired.py).
 @plugin_errors_to_http
 async def update_plugin_config(
     plugin_id: str, request: PluginConfigRequest, http_request: Request = None
@@ -436,12 +420,7 @@ def phone_key_refusal(
     return JSONResponse(phone_policy.key_required_body(phone_policy.PLUGIN_KEY_DETAIL), status_code=400)
 
 
-@router.post(
-    "/plugins/{plugin_id}/enable",
-    response_model=PluginEnablementResponse,
-    responses=errors(400, 404, 503),
-    dependencies=[superseded_by_v1("POST /plugins/{plugin_id}/enable")],
-)
+# Behind PATCH /v1/plugins/{plugin_id}; the old route answers 410 (src/api_retired.py).
 @plugin_errors_to_http
 async def enable_plugin(plugin_id: str) -> PluginEnablementResponse:
     """Enable a plugin in the registry and persist the flag to config."""
@@ -451,12 +430,7 @@ async def enable_plugin(plugin_id: str) -> PluginEnablementResponse:
     return PluginEnablementResponse(plugin_id=plugin_id, enabled=True)
 
 
-@router.post(
-    "/plugins/{plugin_id}/disable",
-    response_model=PluginEnablementResponse,
-    responses=errors(400, 404, 503),
-    dependencies=[superseded_by_v1("POST /plugins/{plugin_id}/disable")],
-)
+# Behind PATCH /v1/plugins/{plugin_id}; the old route answers 410 (src/api_retired.py).
 @plugin_errors_to_http
 async def disable_plugin(plugin_id: str) -> PluginEnablementResponse:
     """Disable a plugin in the registry and persist the flag to config."""
@@ -464,48 +438,6 @@ async def disable_plugin(plugin_id: str) -> PluginEnablementResponse:
 
     _plugin_service().disable_plugin(plugin_id)
     return PluginEnablementResponse(plugin_id=plugin_id, enabled=False)
-
-
-@router.get(
-    "/plugins/{plugin_id}/data",
-    response_model=PluginDataResponse,
-    responses=errors(400, 404, 503),
-    dependencies=[superseded_by_v1("GET /plugins/{plugin_id}/data")],
-)
-async def get_plugin_data(plugin_id: str) -> PluginDataResponse:
-    """Fetch current data from a plugin.
-
-    ``fetch_plugin_data`` makes network calls, so it runs on a worker thread.
-    Inline it seized the single event loop for the whole fetch — the API,
-    every board and ``GET /health`` stopped answering until the plugin's
-    upstream replied. This handler was the last one still doing that; the
-    comment in ``options_runtime`` that used to name it as the bad example is
-    now obsolete, and ``tests/test_plugin_data_event_loop.py`` keeps it so.
-    """
-    _require_plugin_system()
-
-    registry = get_plugin_registry()
-
-    if not registry.get_plugin(plugin_id):
-        raise HTTPException(status_code=404, detail=f"Plugin not found: {plugin_id}")
-
-    if not registry.is_enabled(plugin_id):
-        raise HTTPException(status_code=400, detail=f"Plugin not enabled: {plugin_id}")
-
-    result = await asyncio.to_thread(registry.fetch_plugin_data, plugin_id)
-
-    # 503 when plugin data is unavailable (not configured, auth failure) so
-    # monitoring and the request log show it as an error for triage.
-    if not result.available:
-        raise HTTPException(status_code=503, detail=result.error or "Plugin data not available")
-
-    return PluginDataResponse(
-        plugin_id=plugin_id,
-        available=result.available,
-        data=result.data,
-        formatted_lines=result.formatted_lines,
-        error=result.error,
-    )
 
 
 @router.get(

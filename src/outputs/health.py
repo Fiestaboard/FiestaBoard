@@ -96,7 +96,7 @@ _LATEST_EPOCH = 253_402_300_799.0
 
 
 class HealthSummary(BaseModel):
-    """A display's health, as ``GET /status`` and ``GET /v1/boards/{board}`` report it."""
+    """A display's health, as ``GET /v1/status`` and ``GET /v1/boards/{board}`` report it."""
 
     last_connected_at: str | None = Field(
         default=None,

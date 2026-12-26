@@ -83,7 +83,7 @@ def client_for(request):
 
 def test_plugin_detail_reports_transition_plugin_type(client_for):
     """A transition plugin's detail payload identifies it as a transition."""
-    response = client_for("transition").get("/plugins/typewriter")
+    response = client_for("transition").get("/v1/plugins/typewriter")
 
     assert response.status_code == 200
     assert response.json()["plugin_type"] == "transition"
@@ -91,7 +91,7 @@ def test_plugin_detail_reports_transition_plugin_type(client_for):
 
 def test_plugin_detail_reports_data_plugin_type(client_for):
     """A data plugin's detail payload identifies it as data."""
-    response = client_for("data").get("/plugins/typewriter")
+    response = client_for("data").get("/v1/plugins/typewriter")
 
     assert response.status_code == 200
     assert response.json()["plugin_type"] == "data"

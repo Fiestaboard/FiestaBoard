@@ -231,10 +231,10 @@ def test_browser_sessions_are_unaffected(auth, tier2):
 
 def test_step_up_rule_wins_over_an_ordinary_rule(phone, monkeypatch):
     client, _ = phone
-    assert scopes.permits(scopes.CONTROL, "GET", "/status")
-    monkeypatch.setattr(scopes, "CONTROL_STEP_UP_RULES", scopes._rules(("GET", "/status")))
-    assert scopes.requires_step_up(scopes.CONTROL, "GET", "/status")
-    assert client.get("/status").json()["error"] == "step_up_required"
+    assert scopes.permits(scopes.CONTROL, "GET", "/version")
+    monkeypatch.setattr(scopes, "CONTROL_STEP_UP_RULES", scopes._rules(("GET", "/version")))
+    assert scopes.requires_step_up(scopes.CONTROL, "GET", "/version")
+    assert client.get("/version").json()["error"] == "step_up_required"
 
 
 def test_requires_step_up_is_control_only(tier2):
