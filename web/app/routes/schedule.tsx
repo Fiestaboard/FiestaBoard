@@ -58,6 +58,7 @@ import { toast } from "sonner";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import { defaultScheduleView, type ScheduleView } from "@/components/schedule/schedule-agenda";
+import type { ScheduleTimeChange } from "@/components/schedule/schedule-calendar-view";
 import { ScheduleEntryAdapter as ScheduleEntryForm } from "@/components/schedule/schedule-entry-adapter";
 import { ScheduleEntryConflict, useOverlapText } from "@/components/schedule/schedule-entry-conflict";
 import { ScheduleWorkspace } from "@/components/schedule/schedule-workspace";
@@ -161,9 +162,6 @@ function readUrlPrefill(searchParams: URLSearchParams): PrefillData | null {
 }
 const NO_DEFAULT_PAGE = "__none__";
 
-/** What a drag or resize changes; a field left out is kept as stored. */
-type ScheduleTimeChange = { start_time?: string; end_time?: string | null };
-
 export default function SchedulePage() {
   const t = useTranslations("schedule");
   const tMeta = useTranslations("metadata");
@@ -249,7 +247,19 @@ export default function SchedulePage() {
 
   // Board selection is shared app-wide via the sidebar selector so Schedule and
   // Dashboard stay in sync and the choice persists across reloads (#1248).
-  const { currentBoardId, currentBoard, boards } = useCurrentBoard();
+  const {
+    currentBoardId,
+    currentBoard,
+    boards,
+    isLoading: displaysLoading = false,
+    isError: displaysFailed = false,
+  } = useCurrentBoard();
+  // No write goes out while the display list is unknown: an unscoped write
+  // would land on the default display whatever is selected. Unknown means
+  // still loading, or the read failed; a list that loaded empty is an install
+  // with no displays, whose entries go to the default slot as before
+  // (FABLE-2717 S1: "none" was treated as "loading" forever).
+  const displaysUnknown = boards.length === 0 && (displaysLoading || displaysFailed);
   // Single-board installs hit the unscoped (default-board) endpoints exactly as
   // before; only multi-board installs scope requests by the selected board id.
   const effectiveBoardId = boards.length > 1 ? currentBoardId || undefined : undefined;
@@ -277,11 +287,12 @@ export default function SchedulePage() {
    * between a committed display change and this update) and says whether the
    * page is still mounted; a page that left takes its Undo toasts with it.
    */
-  const undoLive = useRef({ mounted: false, boards, scoped: effectiveBoardId });
+  const undoLive = useRef({ mounted: false, boards, scoped: effectiveBoardId, unknown: displaysUnknown });
   const undoToasts = useRef(new Set<string | number>());
   useLayoutEffect(() => {
     undoLive.current.boards = boards;
     undoLive.current.scoped = effectiveBoardId;
+    undoLive.current.unknown = displaysUnknown;
   });
   useLayoutEffect(() => {
     const live = undoLive.current;
@@ -673,8 +684,8 @@ export default function SchedulePage() {
     // by another display, nor one opened before the display changed.
     // Nothing is written before the displays are known: an unscoped write
     // would land on the default display whatever is selected.
-    if (boards.length === 0) {
-      const message = t("displaysLoading");
+    if (displaysUnknown) {
+      const message = t(displaysFailed && !displaysLoading ? "displaysReadFailed" : "displaysLoading");
       toast.error(message);
       throw new Error(message);
     }
@@ -729,7 +740,7 @@ export default function SchedulePage() {
    * several displays it is written only while the primary is selected.
    */
   const quickWriteRefusal = (entry: ScheduleEntry): string | null => {
-    if (boards.length === 0) return t("displaysLoading");
+    if (displaysUnknown) return t(displaysFailed && !displaysLoading ? "displaysReadFailed" : "displaysLoading");
     if (!entry.board_id && boards.length > 1 && effectiveBoardId !== boards[0]?.id) {
       return t("entryOtherDisplay", { display: boards[0]?.name ?? "" });
     }
@@ -754,8 +765,10 @@ export default function SchedulePage() {
     // A refused Undo says so plainly (not "switch back to … to save or
     // delete it", which is the entry sheet's message and wrong here).
     const undoStillValid = (): boolean => {
-      const { boards: live, scoped } = undoLive.current;
-      if (live.length === 0) return false;
+      const { boards: live, scoped, unknown } = undoLive.current;
+      // No displays now: valid only if there were none at the repair either
+      // (the default slot, FABLE-2717 S1), never while the list is unknown.
+      if (live.length === 0) return !unknown && repairedOn.primary === undefined;
       const primaryNow = live[0]?.id;
       if (ownerOf(scoped, primaryNow) !== repairedOn.selected) return false;
       if (!entry.board_id && primaryNow !== repairedOn.primary) return false;
@@ -964,7 +977,7 @@ export default function SchedulePage() {
       checked={scheduleEnabled}
       // A board-level setting: unavailable until the displays are known (an
       // unscoped write would go to the primary, whatever is selected).
-      disabled={toggleSchedule.isPending || boards.length === 0 || switchingDisplay}
+      disabled={toggleSchedule.isPending || displaysUnknown || switchingDisplay}
       onCheckedChange={(enabled) => toggleSchedule.mutate(enabled)}
       aria-label={scheduleEnabled ? t("disableScheduleMode") : t("enableScheduleMode")}
       {...anchorProps("schedule.mode")}
@@ -1015,7 +1028,7 @@ export default function SchedulePage() {
         {/* Default page for gaps */}
         <Select
           value={defaultPageId || NO_DEFAULT_PAGE}
-          disabled={boards.length === 0}
+          disabled={displaysUnknown}
           onValueChange={(value) => setDefaultPage.mutate(value === NO_DEFAULT_PAGE ? null : value)}
         >
           <Tooltip>
@@ -1195,6 +1208,12 @@ export default function SchedulePage() {
 
       {/* The page's body: one grammar gap between the warning and the workspace. */}
       <Stack className="gap-(--page-gap)">
+        {/* The display list did not load: say so (writes wait for it, FABLE-2717 S1). */}
+        {displaysFailed && boards.length === 0 && (
+          <Text role="alert" size="sm" tone="destructive">
+            {t("displaysReadFailed")}
+          </Text>
+        )}
         {/* ── Location warning (sun schedules without location configured) ── */}
         {hasSunSchedules && !locationConfigured && (
           <Flex
@@ -1360,6 +1379,7 @@ export default function SchedulePage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{tIntegrations("keepEditing")}</AlertDialogCancel>
             <Button
+              variant="destructive"
               onClick={() => {
                 const next = pendingDiscard;
                 settleDiscard();
@@ -1396,8 +1416,8 @@ export default function SchedulePage() {
             <AlertDialogAction
               onClick={() => {
                 if (!deleteScheduleId) return;
-                if (boards.length === 0) {
-                  toast.error(t("displaysLoading"));
+                if (displaysUnknown) {
+                  toast.error(t(displaysFailed && !displaysLoading ? "displaysReadFailed" : "displaysLoading"));
                   return;
                 }
                 // Every confirmation carries the display it was asked on.

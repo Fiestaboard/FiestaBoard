@@ -23,6 +23,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { SettingsPanel } from "@/components/settings/settings-panel";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import { useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 import type { MqttSettings } from "@/lib/api";
@@ -105,7 +106,7 @@ export function MqttSettingsCard() {
     }
   };
 
-  const merged: MqttSettings = {
+  const stored: MqttSettings = {
     enabled: false,
     broker_host: "localhost",
     broker_port: 1883,
@@ -113,10 +114,13 @@ export function MqttSettingsCard() {
     password: "",
     external_url: "",
     ...settings,
-    ...draft,
   };
+  const merged: MqttSettings = { ...stored, ...draft };
 
   const hasDraft = Object.keys(draft).length > 0;
+  // Unsaved: a drafted field that differs from what is stored (a value typed
+  // back is clean). A save clears the draft, so a saved card is clean.
+  const isDirty = (Object.keys(draft) as (keyof MqttSettings)[]).some((key) => draft[key] !== stored[key]);
 
   const handleToggleEnabled = (checked: boolean) => {
     saveMutation.mutate({ ...merged, enabled: checked });
@@ -168,6 +172,7 @@ export function MqttSettingsCard() {
         </Flex>
       }
     >
+      <UnsavedSettingsGuard dirty={isDirty} />
       <Collapsible open={expanded} onOpenChange={setExpanded}>
         {/* -mx-6 px-6: the trigger still spans the surface edge to edge, but
             the surface is the page card now, so it bleeds out of the section's

@@ -1,6 +1,22 @@
 "use client";
 
-import { Box, Button, Flex, Grid, Input, Label, Stack, Text } from "@fiestaboard/ui";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Box,
+  Button,
+  Flex,
+  Grid,
+  Input,
+  Label,
+  Stack,
+  Text,
+} from "@fiestaboard/ui";
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, MapPin } from "lucide-react";
@@ -51,6 +67,12 @@ export function LocationSettingsCard() {
   const [saved, setSaved] = useState<CoordinatePair>({ latitude: "", longitude: "" });
   const isDirty = !sameCoordinate(latitude, saved.latitude) || !sameCoordinate(longitude, saved.longitude);
   const [isGeolocating, setIsGeolocating] = useState(false);
+  // Save found the pair changed elsewhere since this form's read: said, and
+  // the next Save is the informed overwrite (FABLE-2717 S7).
+  const [remoteChanged, setRemoteChanged] = useState(false);
+  // Clear asked about a typed, unsaved pair.
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [checking, setChecking] = useState(false);
   // Where a Save was refused, said on the field itself (not only in a toast).
   const [errors, setErrors] = useState<{ latitude?: string; longitude?: string }>({});
   const latitudeRef = useRef<HTMLInputElement>(null);
@@ -120,14 +142,39 @@ export function LocationSettingsCard() {
       return;
     }
 
-    mutation.mutate({ latitude: lat, longitude: lon });
+    // Read what is stored now: a pair another client stored since this
+    // form's read is not overwritten blind (FABLE-2717 S7). The fresh read
+    // becomes the baseline, so the next Save is an informed choice.
+    setChecking(true);
+    void api
+      .getLocationSettings()
+      .then((fresh) => {
+        const now = pairOf(fresh);
+        const moved = !sameCoordinate(now.latitude, saved.latitude) || !sameCoordinate(now.longitude, saved.longitude);
+        const same = sameCoordinate(now.latitude, latStr) && sameCoordinate(now.longitude, lonStr);
+        if (moved && !same) {
+          setSaved(now);
+          setRemoteChanged(true);
+          return;
+        }
+        setRemoteChanged(false);
+        mutation.mutate({ latitude: lat, longitude: lon });
+      })
+      .catch((err: Error) => toast.error(t("toastSaveFailed", { error: err.message })))
+      .finally(() => setChecking(false));
   };
 
   // Clears on the hub first; a failed Clear leaves the fields (and any draft) as they were.
-  const handleClear = () => {
+  const clearNow = () => {
     voidLocate();
     setErrors({});
+    setRemoteChanged(false);
     mutation.mutate({ latitude: null, longitude: null });
+  };
+  // A typed, unsaved pair is asked about first (FABLE-2717 S7).
+  const handleClear = () => {
+    if (isDirty) setConfirmClear(true);
+    else clearNow();
   };
 
   // An edit clears its own field's error, and the pair's "enter both" on
@@ -210,7 +257,7 @@ export function LocationSettingsCard() {
                 id="latitude"
                 ref={latitudeRef}
                 // Read-only while saving, so a newer edit is never overtaken by the older save.
-                readOnly={mutation.isPending}
+                readOnly={mutation.isPending || checking}
                 aria-invalid={errors.latitude ? true : undefined}
                 aria-describedby={errors.latitude ? "latitude-error" : undefined}
                 type="number"
@@ -233,7 +280,7 @@ export function LocationSettingsCard() {
                 id="longitude"
                 ref={longitudeRef}
                 // Read-only while saving, so a newer edit is never overtaken by the older save.
-                readOnly={mutation.isPending}
+                readOnly={mutation.isPending || checking}
                 aria-invalid={errors.longitude ? true : undefined}
                 aria-describedby={errors.longitude ? "longitude-error" : undefined}
                 type="number"
@@ -270,18 +317,43 @@ export function LocationSettingsCard() {
             </Button>
             <Button
               onClick={handleSave}
-              loading={mutation.isPending}
-              disabled={mutation.isPending || !isDirty}
+              loading={mutation.isPending || checking}
+              disabled={mutation.isPending || checking || !isDirty}
               size="sm"
             >
               {tCommon("save")}
             </Button>
             {isConfigured && (
-              <Button variant="outline" onClick={handleClear} disabled={mutation.isPending} size="sm">
+              <Button variant="outline" onClick={handleClear} disabled={mutation.isPending || checking} size="sm">
                 {t("clear")}
               </Button>
             )}
           </Flex>
+          {remoteChanged && isDirty && (
+            <Text size="sm" tone="warning" role="alert">
+              {t("remoteChanged")}
+            </Text>
+          )}
+          <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("clearDraftTitle")}</AlertDialogTitle>
+                <AlertDialogDescription>{t("clearDraftDescription")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setConfirmClear(false);
+                    clearNow();
+                  }}
+                >
+                  {t("clearDraftConfirm")}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </SettingsPanel>

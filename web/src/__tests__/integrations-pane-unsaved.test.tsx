@@ -1739,4 +1739,125 @@ describe("Integrations 317743ff review: the baseline survives failure, remount a
     expect(state.patches).toHaveLength(0);
     expect(state.authorize).toBe(0);
   });
+
+  // FABLE-2717 S5: the message named no field ("…editing: . Save keeps…").
+  it("names the field that changed elsewhere when the sign-in stops (mocked OAuth)", async () => {
+    const state = musicFixture();
+    const user = userEvent.setup();
+    const router = renderList();
+    await act(async () => {
+      await router.navigate("/integrations/music");
+    });
+    await user.type(await screen.findByLabelText("Client ID"), "app-A");
+    state.stored = { ...state.stored, client_id: "app-Z" }; // same field, elsewhere
+    await user.click(screen.getByRole("button", { name: "Sign in with Example Music" }));
+    const { toast } = await import("sonner");
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Changed on the hub while you were editing: Client ID."),
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining("editing: ."));
+    expect(state.patches).toHaveLength(0);
+  });
+});
+
+// FABLE-2717 S3: a rebase that adopts another client's parent and child
+// (a `remote-options` field with depends_on) must not let the child's
+// "parent moved, so clear me" effect turn into a local edit that Save then
+// writes, empty, over the other client's value.
+describe("Integrations FABLE-2717 S3: an adopted parent change does not clear its adopted child", () => {
+  const dependent = {
+    event_name: { type: "string", title: "Event Name" },
+    agency: { type: "string", title: "Transit Agency", enum: ["SF", "AC"], enumNames: ["SF Muni", "AC Transit"] },
+    stop_code: {
+      type: "string",
+      title: "Stop",
+      "ui:widget": "remote-options",
+      "ui:options": { options_id: "stops", depends_on: ["agency"] },
+    },
+  };
+
+  it("saves the other client's stop with its agency after a refresh rebased both into the draft", async () => {
+    countdownStored = { event_name: "Launch", agency: "SF", stop_code: "13915" };
+    const patches: Array<{ config: Record<string, unknown> }> = [];
+    server.use(
+      http.get("/api/v1/plugins/countdown", () => detail(countdown, { ...countdownStored }, dependent)),
+      http.post("/api/plugins/countdown/options/stops", () =>
+        HttpResponse.json({
+          options: [
+            { value: "13915", label: "Market St & 5th" },
+            { value: "55555", label: "Broadway & 14th" },
+          ],
+        }),
+      ),
+      http.patch("/api/v1/plugins/countdown", async ({ request }) => {
+        const body = (await request.json()) as { config: Record<string, unknown> };
+        patches.push(body);
+        countdownStored = { ...body.config };
+        return detail(countdown, countdownStored, dependent);
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderList();
+    await user.click(await screen.findByRole("button", { name: /Countdown/ }));
+    await editEventName(user);
+    // Another client moves the agency and picks a stop under it.
+    countdownStored = { ...countdownStored, agency: "AC", stop_code: "55555" };
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugin", "countdown"] });
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Transit Agency" })).toHaveTextContent("AC Transit"),
+    );
+    // Let the child field's parent-change effect run.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0].config).toEqual({ event_name: "Draft test", agency: "AC", stop_code: "55555" });
+  });
+});
+
+// FABLE-2717 S8: a drafted plugin removed by another client (not this tab's
+// own uninstall) left a draft with no row to open, save or cancel, so the
+// leave prompt guarded something unreachable.
+describe("Integrations FABLE-2717 S8: a draft whose plugin is gone elsewhere is dropped", () => {
+  const unloadPrevented = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  it("drops the draft once the list no longer has its plugin, so leaving does not ask", async () => {
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user);
+    // Another client uninstalls Countdown; the next list read no longer has it.
+    server.use(
+      http.get("/api/plugins", () =>
+        HttpResponse.json({ plugins: [datetime], total: 1, enabled_count: 1, plugin_system_enabled: true }),
+      ),
+    );
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugins"] });
+    });
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("list", { name: "Installed" })).queryByRole("button", { name: /Countdown/ }),
+      ).toBeNull(),
+    );
+    expect(unloadPrevented()).toBe(false);
+    await leaveForHome(router);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the draft of a plugin the list still has (control)", async () => {
+    const user = userEvent.setup();
+    const router = renderList();
+    await editEventName(user);
+    await act(async () => {
+      await router.queryClient.invalidateQueries({ queryKey: ["plugins"] });
+    });
+    expect(unloadPrevented()).toBe(true);
+  });
 });

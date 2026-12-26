@@ -69,6 +69,9 @@ interface CurrentBoardContextValue {
   /** True until the first board settings response lands. `boards` is empty
    *  meanwhile, which is not the same as having no boards. */
   isLoading: boolean;
+  /** The board settings read failed and no list is known: `boards` is empty
+   *  because the hub did not answer, not because there are none. */
+  isError?: boolean;
 }
 
 const CurrentBoardContext = createContext<CurrentBoardContextValue>({
@@ -77,6 +80,7 @@ const CurrentBoardContext = createContext<CurrentBoardContextValue>({
   currentBoard: undefined,
   boards: [],
   isLoading: false,
+  isError: false,
 });
 
 function readStoredBoardId(): string | null {
@@ -95,9 +99,14 @@ export function CurrentBoardProvider({ children }: { children: React.ReactNode }
   // lifecycle never client-navigates between panel and app routes.
   const chromeless = typeof window !== "undefined" && isChromelessPath(window.location.pathname);
   const hubSetUp = useHubSetUp({ enabled: !chromeless });
-  const { data: boardSettings, isLoading: boardsLoading } = useBoardSettings({ enabled: !chromeless && hubSetUp });
+  const {
+    data: boardSettings,
+    isLoading: boardsLoading,
+    isError: readFailed,
+  } = useBoardSettings({ enabled: !chromeless && hubSetUp });
   // Waiting on the auth status counts as loading: no boards yet is not "no boards".
   const isLoading = boardsLoading || (!chromeless && !hubSetUp);
+  const isError = readFailed && !boardSettings;
 
   // Memoize so the boards array identity is stable between renders when the
   // query data is unchanged; downstream effects depend on it.
@@ -185,8 +194,8 @@ export function CurrentBoardProvider({ children }: { children: React.ReactNode }
   const currentBoard = useMemo(() => boards.find((b) => b.id === currentBoardId), [boards, currentBoardId]);
 
   const value = useMemo(
-    () => ({ currentBoardId, setCurrentBoardId, currentBoard, boards, isLoading }),
-    [currentBoardId, setCurrentBoardId, currentBoard, boards, isLoading],
+    () => ({ currentBoardId, setCurrentBoardId, currentBoard, boards, isLoading, isError }),
+    [currentBoardId, setCurrentBoardId, currentBoard, boards, isLoading, isError],
   );
 
   return <CurrentBoardContext.Provider value={value}>{children}</CurrentBoardContext.Provider>;
