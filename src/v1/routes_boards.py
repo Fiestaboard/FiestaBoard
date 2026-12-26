@@ -177,15 +177,10 @@ async def get_board(board: str) -> BoardDetail:
             now.time(), now.strftime("%A").lower(), board_id=board_id
         )
 
-    if active_page_id:
-        source = "manual"
-        chosen = active_page_id
-    elif scheduled_page_id:
-        source = "schedule"
-        chosen = scheduled_page_id
-    else:
-        source = "none"
-        chosen = None
+    # What the engine resolves this board to, by the engine's own rules: a
+    # live override, then Schedule Mode (or a re-enable deferral holding the
+    # pin), then the pin. A pin used to win here whatever Schedule Mode said.
+    chosen, source = runtime.board_page_ref(board_id)
 
     override = settings_service.get_temporary_override(board_id)
     return BoardDetail(
