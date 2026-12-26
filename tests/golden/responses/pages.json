@@ -125,9 +125,6 @@
       "shape": {
         "detail": [
           {
-            "input": {
-              "type": "str"
-            },
             "loc": [
               "str",
               "str"
@@ -593,7 +590,6 @@
       "shape": {
         "detail": [
           {
-            "input": "str",
             "loc": [
               "str",
               "str"

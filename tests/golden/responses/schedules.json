@@ -55,9 +55,6 @@
       "shape": {
         "detail": [
           {
-            "input": {
-              "start_time": "str"
-            },
             "loc": [
               "str",
               "str"
@@ -244,7 +241,6 @@
       "shape": {
         "detail": [
           {
-            "input": "str",
             "loc": [
               "str",
               "str"
@@ -263,7 +259,6 @@
       "shape": {
         "detail": [
           {
-            "input": {},
             "loc": [
               "str",
               "str"
@@ -340,7 +335,6 @@
       "shape": {
         "detail": [
           {
-            "input": {},
             "loc": [
               "str",
               "str"

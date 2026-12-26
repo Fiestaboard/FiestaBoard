@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 import requests
 from fastapi import APIRouter, HTTPException
 
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.config_manager import get_config_manager
 
 from .models import (
@@ -89,7 +89,7 @@ async def get_home_assistant_entities():
             )
         return HomeAssistantEntitiesResponse(entities=result_entities)
     except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Failed to fetch entities: {str(e)}") from e
+        raise internal_error(e, "Fetching Home Assistant entities", status_code=503, logger=logger) from e
 
 
 @router.post(

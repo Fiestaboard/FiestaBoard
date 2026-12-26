@@ -139,6 +139,8 @@ class TestKnownAndOmittedBoardIdsStillWork:
         with (
             patch("src.schedules.routes.get_schedule_service", return_value=schedule_service),
             patch("src.schedules.routes.check_ref_board_compatibility", return_value=compat),
+            # POST /schedules refuses an unknown page (QA B7).
+            patch("src.schedules.routes._validate_page_ref"),
         ):
             response = client.post(
                 "/schedules",

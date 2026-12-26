@@ -334,10 +334,17 @@ def test_refresh_is_503_when_the_service_could_not_be_created(client):
         assert client.post("/refresh").status_code == 503
 
 
-def test_refresh_reports_a_raising_display_pass_as_500_naming_the_exception(client):
+def test_refresh_reports_a_raising_display_pass_as_500_with_a_reference(client):
     """The pass raising is not the same as the pass reporting a failure, and
     both must be a 500 — a raise reaching FastAPI unhandled would serve the
-    generic body with no reason in it."""
+    generic body with no reason in it.
+
+    CHANGED (QA C2): this used to pin the exception text in the body
+    ("Failed to refresh display: Display error"). An exception's text is not
+    a reason meant for the caller: an upstream error quotes the URL it
+    called, API key included. The body now names the operation and a
+    reference; the exception goes to the log under that reference. A pass
+    that *reports* a failure still names its reason (the test above)."""
     service = Mock()
     with (
         patch(SERVICE, return_value=service),
@@ -347,7 +354,9 @@ def test_refresh_reports_a_raising_display_pass_as_500_naming_the_exception(clie
     assert resp.status_code == 500
     # And it does not stutter: the pre-conversion handler's own except caught
     # its own HTTPException and re-raised str(exc), which reads "500: ...".
-    assert resp.json()["detail"] == "Failed to refresh display: Display error"
+    detail = resp.json()["detail"]
+    assert detail.startswith("Refreshing the display failed (ref ")
+    assert "Display error" not in detail
 
 
 # ===========================================================================

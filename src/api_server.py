@@ -13,6 +13,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
@@ -31,6 +32,7 @@ from . import (  # noqa: E402,F401  (re-export)
     log_store,
 )
 from .api_deprecation import deprecation_notice  # noqa: E402
+from .api_errors import internal_error, request_validation_exception_handler  # noqa: E402
 from .auth import is_auth_enabled  # noqa: E402
 from .auth.middleware import AuthMiddleware  # noqa: E402
 from .auth.routes import router as auth_router  # noqa: E402
@@ -658,6 +660,11 @@ def cors_settings() -> dict:
 
 # Add CORS middleware
 app.add_middleware(CORSMiddleware, **cors_settings())
+
+# 422s are built from loc/msg/type only: FastAPI's default handler re-encodes
+# the submitted input, which recursed into a 500 on deeply nested JSON and
+# echoed passwords back in the body (QA C3, C9).
+app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 
 
 # ---------------------------------------------------------------------------
@@ -1402,8 +1409,7 @@ async def list_all_baywheels_stations():
 
         return {"stations": result, "total": len(result)}
     except Exception as e:
-        logger.error(f"Error listing Bay Wheels stations: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Listing Bay Wheels stations", logger=logger) from e
 
 
 @app.get(
@@ -1475,8 +1481,7 @@ async def find_nearby_baywheels_stations(
             "radius_km": radius,
         }
     except Exception as e:
-        logger.error(f"Error finding nearby Bay Wheels stations: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Finding nearby Bay Wheels stations", logger=logger) from e
 
 
 @app.get(
@@ -1570,11 +1575,9 @@ async def search_baywheels_stations_by_address(
     except HTTPException:
         raise
     except requests.exceptions.RequestException as e:
-        logger.error(f"Error geocoding address: {e}", exc_info=True)
-        raise HTTPException(status_code=503, detail=f"Geocoding service unavailable: {str(e)}") from e
+        raise internal_error(e, "Geocoding service", status_code=503, logger=logger) from e
     except Exception as e:
-        logger.error(f"Error searching Bay Wheels stations: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Searching Bay Wheels stations", logger=logger) from e
 
 
 # =============================================================================
@@ -1669,8 +1672,7 @@ async def list_all_muni_stops():
         return result
 
     except Exception as e:
-        logger.error(f"Error listing Muni stops: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Listing Muni stops", logger=logger) from e
 
 
 @app.get(
@@ -1784,8 +1786,7 @@ async def find_nearby_muni_stops(
         }
 
     except Exception as e:
-        logger.error(f"Error finding nearby Muni stops: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Finding nearby Muni stops", logger=logger) from e
 
 
 @app.get(
@@ -1846,11 +1847,9 @@ async def search_muni_stops_by_address(
     except HTTPException:
         raise
     except requests.exceptions.RequestException as e:
-        logger.error(f"Error geocoding address: {e}", exc_info=True)
-        raise HTTPException(status_code=503, detail=f"Geocoding service unavailable: {str(e)}") from e
+        raise internal_error(e, "Geocoding service", status_code=503, logger=logger) from e
     except Exception as e:
-        logger.error(f"Error searching Muni stops: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Searching Muni stops", logger=logger) from e
 
 
 @app.get(
@@ -1887,8 +1886,7 @@ async def get_transit_cache_status():
 
         return status
     except Exception as e:
-        logger.error(f"Error getting transit cache status: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Getting transit cache status", logger=logger) from e
 
 
 # =============================================================================
@@ -1929,8 +1927,7 @@ async def search_stock_symbols(
 
         return {"symbols": results, "count": len(results), "query": query}
     except Exception as e:
-        logger.error(f"Error searching stock symbols: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Searching stock symbols", logger=logger) from e
 
 
 @app.post(
@@ -2021,8 +2018,7 @@ async def geocode_address(request: dict):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error geocoding address: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise internal_error(e, "Geocoding address", logger=logger) from e
 
 
 @app.post(

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
 
 from src.api_deprecation import FLAT_BOARD_FIELDS_NOTE
 from src.devices import ApiMode
@@ -77,6 +77,13 @@ class FullConfigResponse(RootModel[dict[str, Any]]):
 #: from — this Literal is the definition, and ``ConfigManager``'s "12h" default
 #: is its only other spelling.
 TimeFormat = Literal["12h", "24h"]
+
+#: The three date layouts the settings page offers (``DateFormat`` in
+#: web/src/hooks/use-format-preferences.tsx).
+DateFormat = Literal["MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD"]
+
+#: Where content goes (``OutputTarget`` in src/settings/service.py).
+GeneralOutputTarget = Literal["ui", "board", "both"]
 
 
 class LegacyBoardConfig(BaseModel):
@@ -308,13 +315,30 @@ class GeneralConfigUpdate(BaseModel):
     consumer that did arithmetic on it; it is now a 422.
     """
 
-    timezone: str | None = None
-    refresh_interval_seconds: int | None = None
-    output_target: str | None = None
-    instance_name: str | None = None
+    #: An IANA zone name ``zoneinfo`` can load. ``"qa-f"`` used to persist and
+    #: every clock silently fell back to UTC (QA C6).
+    timezone: str | None = Field(default=None, max_length=64)
+    #: 10 s to a day; ``1`` used to persist (QA C6).
+    refresh_interval_seconds: int | None = Field(default=None, ge=10, le=86_400)
+    output_target: GeneralOutputTarget | None = None
+    instance_name: str | None = Field(default=None, max_length=200)
     #: The web UI switches its clock rendering on this. It used to be stored
     #: verbatim, so ``"bogus"`` round-tripped through ``GET /config/general``
     #: and reached the browser as an unrecognised format.
     time_format: TimeFormat | None = None
-    date_format: str | None = None
-    welcome_message: str | None = None
+    date_format: DateFormat | None = None
+    #: Board text with markup; generous, but not the 900 KB the fuzz stored.
+    welcome_message: str | None = Field(default=None, max_length=2_000)
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            raise ValueError("timezone must be an IANA time zone name, such as America/New_York") from None
+        return value

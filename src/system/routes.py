@@ -35,7 +35,7 @@ import os
 from fastapi import APIRouter, HTTPException
 
 from src import __version__, markup_compat
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 
 from . import update_service
 from .models import (
@@ -333,7 +333,7 @@ async def system_markup_compat():
     try:
         return await asyncio.to_thread(_markup_compat_report)
     except OSError as exc:
-        raise HTTPException(status_code=500, detail=f"Markup compatibility scan failed: {exc}") from exc
+        raise internal_error(exc, "Markup compatibility scan", logger=logger) from exc
 
 
 @router.get("/system/channel", response_model=ReleaseChannelResponse)

@@ -23,8 +23,16 @@ FastAPI's own schema-validation failure and publishes
 
 from __future__ import annotations
 
+import logging
+import re
+import traceback
+import uuid
+from collections.abc import Iterable
 from typing import Any
 
+from fastapi import HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 
@@ -112,3 +120,114 @@ def errors(*status_codes: int, models: dict[int, type[BaseModel]] | None = None)
         code: {"model": overrides.get(code, _model_for(code)), "description": _DESCRIPTIONS[code]}
         for code in status_codes
     }
+
+
+# ---------------------------------------------------------------------------
+# 422 handler
+# ---------------------------------------------------------------------------
+
+#: Cap on how many per-field errors one 422 reports, and on the length of each
+#: string in it. A hostile body can produce thousands of errors, and a
+#: validator's message (or a dict key in ``loc``) can carry submitted text.
+_MAX_VALIDATION_ERRORS = 50
+_MAX_ERROR_TEXT = 200
+
+
+def _bounded_text(value: Any) -> str:
+    text = str(value)
+    return text if len(text) <= _MAX_ERROR_TEXT else text[: _MAX_ERROR_TEXT - 1] + "\u2026"
+
+
+def _safe_loc(loc: Iterable[Any]) -> list[str | int]:
+    return [part if isinstance(part, int) and not isinstance(part, bool) else _bounded_text(part) for part in loc]
+
+
+def _safe_ctx(ctx: Any) -> dict[str, Any] | None:
+    """The scalar entries of a pydantic ``ctx`` (schema facts such as
+    ``max_length``, or ``canvas_field``'s ``field``/``label`` the canvas
+    editor places its message with). Anything else, such as the exception
+    object a ``value_error`` carries, is dropped."""
+    if not isinstance(ctx, dict):
+        return None
+    safe: dict[str, Any] = {}
+    for key, value in ctx.items():
+        if isinstance(value, bool | int | float) or value is None:
+            safe[str(key)] = value
+        elif isinstance(value, str):
+            safe[str(key)] = _bounded_text(value)
+    return safe or None
+
+
+def validation_error_detail(errors: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reduce pydantic error dicts to ``{loc, msg, type}`` plus a scalar ``ctx``.
+
+    Deliberately drops ``input``: it is the submitted value (a password, a
+    900 KB string, a structure nested thousands of levels deep), and
+    re-encoding it is what made FastAPI's default handler recurse into a 500
+    (QA C3) and reflect secrets back to the caller (QA C9).
+    """
+    detail: list[dict[str, Any]] = []
+    for error in errors:
+        if len(detail) >= _MAX_VALIDATION_ERRORS:
+            break
+        entry: dict[str, Any] = {
+            "loc": _safe_loc(error.get("loc", ())),
+            "msg": _bounded_text(error.get("msg", "")),
+            "type": _bounded_text(error.get("type", "")),
+        }
+        ctx = _safe_ctx(error.get("ctx"))
+        if ctx is not None:
+            entry["ctx"] = ctx
+        detail.append(entry)
+    return detail
+
+
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """App-wide replacement for FastAPI's default 422 handler.
+
+    Same list-shaped body the web client and :class:`HTTPValidationError`
+    describe, built without touching the raw input.
+    """
+    return JSONResponse(status_code=422, content={"detail": validation_error_detail(exc.errors())})
+
+
+# ---------------------------------------------------------------------------
+# 5xx without str(e)
+# ---------------------------------------------------------------------------
+
+_logger = logging.getLogger(__name__)
+
+#: Query parameters whose value is a credential. Upstream ``requests`` errors
+#: quote the full URL, query string included.
+_SECRET_PARAMS = ("api_key", "apikey", "key", "token", "access_token", "client_secret", "secret", "password")
+_SECRET_QUERY = re.compile(
+    r"(?P<name>[?&;](?:" + "|".join(_SECRET_PARAMS) + r")=)[^&;#\s'\"<>)]*",
+    re.IGNORECASE,
+)
+
+
+def redact_secrets(text: str) -> str:
+    """``text`` with the value of every credential query parameter masked."""
+    return _SECRET_QUERY.sub(r"\g<name>***", text)
+
+
+def internal_error(
+    exc: BaseException, what: str, *, status_code: int = 500, logger: logging.Logger | None = None
+) -> HTTPException:
+    """The HTTPException a handler raises for an unexpected failure.
+
+    The body names the operation and a short reference, never ``str(exc)``:
+    an upstream error message carries the URL it called, API key and all
+    (QA C2). The full error, traceback included, goes to the log under the
+    same reference with credential query parameters redacted.
+
+    An ``HTTPException`` (a deliberate 4xx raised inside the handler's
+    ``try``) is returned unchanged, so ``raise internal_error(e, ...)`` in a
+    broad ``except`` never re-wraps it as ``"500: 400: ..."`` (QA C7).
+    """
+    if isinstance(exc, HTTPException):
+        return exc
+    ref = uuid.uuid4().hex[:12]
+    detail = redact_secrets("".join(traceback.format_exception(exc)).rstrip())
+    (logger or _logger).error("%s failed (ref %s): %s", what, ref, detail)
+    return HTTPException(status_code=status_code, detail=f"{what} failed (ref {ref})")

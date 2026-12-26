@@ -197,6 +197,14 @@ class TestListSchedulesContract:
 
 
 class TestCreateScheduleContract:
+    @pytest.fixture(autouse=True)
+    def _the_page_exists(self):
+        # POST /schedules refuses an unknown page (QA B7); these tests mock the
+        # schedule service, so they stand in for the page service too.
+        with patch("src.schedules.routes.get_page_service") as pages:
+            pages.return_value.get_page.return_value = Mock()
+            yield
+
     def test_returns_200_on_valid_input(self, client, sample_schedule):
         with patch("src.schedules.routes.get_schedule_service") as mock_svc:
             svc = Mock()

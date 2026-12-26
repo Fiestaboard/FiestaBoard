@@ -84,6 +84,24 @@ def _validate_board(board_id: str | None) -> None:
     _require_board(board_id)
 
 
+def _validate_page_ref(page_id: str | None) -> None:
+    """400 when *page_id* names no page or collection (QA B7).
+
+    ``check_ref_board_compatibility`` deliberately lets an unresolvable ref
+    through: its leniency (#1245) is about the *size* check on installs with
+    no boards configured. It was never meant to let a schedule name a page
+    that does not exist, which is what ``POST /schedules {"page_id": "nope"}``
+    stored. Same 400 the collection routes give an unknown member page.
+    """
+    if page_id is None:
+        return
+    if is_collection_id(page_id):
+        if not get_collection_service().get_collection(page_id):
+            raise HTTPException(status_code=400, detail=f"Collection not found: {page_id}")
+    elif not get_page_service().get_page(page_id):
+        raise HTTPException(status_code=400, detail=f"Page not found: {page_id}")
+
+
 def _enrich_schedule_with_sun_times(schedule_dict: dict) -> dict:
     """Add resolved_start_time / resolved_end_time to a schedule dict.
 
@@ -184,6 +202,7 @@ async def list_schedules(board_id: str | None = None):
 async def create_schedule(schedule_data: ScheduleCreate):
     """Create a new schedule entry."""
     _validate_board(schedule_data.board_id)
+    _validate_page_ref(schedule_data.page_id)
 
     schedule_service = get_schedule_service()
 
@@ -366,6 +385,7 @@ async def get_schedule(schedule_id: str):
 async def update_schedule(schedule_id: str, schedule_data: ScheduleUpdate):
     """Update an existing schedule entry."""
     _validate_board(schedule_data.board_id)
+    _validate_page_ref(schedule_data.page_id)
 
     schedule_service = get_schedule_service()
 

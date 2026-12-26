@@ -987,7 +987,8 @@ class TestUpdateGeneralConfig:
     def test_update_general_failure(self, client, mock_config_manager):
         """set_general returns False → 500."""
         mock_config_manager.set_general.return_value = False
-        response = client.put("/config/general", json={"timezone": "X"})
+        # A valid zone: an invalid one is now a 422 before the save is tried.
+        response = client.put("/config/general", json={"timezone": "Europe/Paris"})
         assert response.status_code == 500
 
     def test_update_timezone_resets_cached_time_service(self, client, mock_config_manager):
