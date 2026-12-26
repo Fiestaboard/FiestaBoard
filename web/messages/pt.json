@@ -58,7 +58,9 @@
     "appTitle": "Painel FiestaBoard",
     "appDescription": "Centro de controlo do seu ecrã split-flap",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Nova página"
+    "newPage": "Nova página",
+    "signIn": "Entrar",
+    "setup": "Configuração"
   },
   "navigation": {
     "home": "Início",
@@ -986,6 +988,7 @@
     "authorColumn": "Autor",
     "addedColumn": "Adicionado",
     "noInstalledMatch": "Nenhum plugin instalado corresponde a «{query}»",
+    "installedSearchCount": "{count, plural, =0 {Nenhuma integração instalada corresponde} one {# integração instalada corresponde} other {# integrações instaladas correspondem}}",
     "noPluginsInstalled": "Nenhum plugin instalado",
     "headToMarketplace": "Vá ao separador Marketplace para descobrir e instalar plugins.",
     "browseMarketplace": "Explorar Marketplace",

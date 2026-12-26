@@ -58,7 +58,9 @@
     "appTitle": "FiestaBoard-styrning",
     "appDescription": "Kontrollcentral för din split-flap-skärm",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "Ny sida"
+    "newPage": "Ny sida",
+    "signIn": "Logga in",
+    "setup": "Konfiguration"
   },
   "navigation": {
     "home": "Hem",
@@ -986,6 +988,7 @@
     "authorColumn": "Författare",
     "addedColumn": "Tillagd",
     "noInstalledMatch": "Inga installerade plugins matchar ”{query}”",
+    "installedSearchCount": "{count, plural, =0 {Inga installerade integrationer matchar} one {# installerad integration matchar} other {# installerade integrationer matchar}}",
     "noPluginsInstalled": "Inga plugins installerade än",
     "headToMarketplace": "Gå till Marketplace-fliken för att upptäcka och installera plugins.",
     "browseMarketplace": "Bläddra i Marketplace",

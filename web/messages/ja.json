@@ -58,7 +58,9 @@
     "appTitle": "FiestaBoard コントロール",
     "appDescription": "スプリットフラップディスプレイのコントロールセンター",
     "titleFormat": "{name} · FiestaBoard",
-    "newPage": "新しいページ"
+    "newPage": "新しいページ",
+    "signIn": "サインイン",
+    "setup": "セットアップ"
   },
   "navigation": {
     "home": "ホーム",
@@ -986,6 +988,7 @@
     "authorColumn": "作者",
     "addedColumn": "追加日",
     "noInstalledMatch": "「{query}」に一致するインストール済みプラグインはありません",
+    "installedSearchCount": "{count, plural, =0 {一致するインストール済みの連携はありません} other {# 件のインストール済みの連携が一致します}}",
     "noPluginsInstalled": "プラグインはまだインストールされていません",
     "headToMarketplace": "マーケットプレイスタブからプラグインを探してインストールできます。",
     "browseMarketplace": "マーケットプレイスを見る",

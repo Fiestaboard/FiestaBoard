@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text } from "@fiestaboard/ui";
+import { Box, Text } from "@fiestaboard/ui";
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
 import type { ReactNode } from "react";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { usePathname } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { isChromelessPath } from "@/lib/chromeless";
+import { focusNextPageHeading } from "@/lib/focus-page-heading";
 import { clearWizardCompletion, shouldShowWizard } from "@/lib/setup-detection";
 
 import { isUntouchedPlaceholder } from "./wizard/default-board";
@@ -17,14 +18,14 @@ import { isUntouchedPlaceholder } from "./wizard/default-board";
 function WizardLoadingFallback() {
   const t = useTranslations("wizardProvider");
   return (
-    <Flex align="center" justify="center" className="fixed inset-0 bg-background">
-      <Box className="text-center">
+    <Box as="main" className="fixed inset-0 flex items-center justify-center bg-background">
+      <Box role="status" className="text-center">
         <Spinner size="lg" className="size-8 text-primary" label={null} />
         <Text tone="muted" className="mt-4">
           {t("loadingSetupWizard")}
         </Text>
       </Box>
-    </Flex>
+    </Box>
   );
 }
 
@@ -129,6 +130,9 @@ export function WizardProvider({ children }: WizardProviderProps) {
 
   const handleComplete = useCallback(() => {
     rerunRequest.current++;
+    // The wizard unmounts under the focused button; land on the app's h1
+    // rather than <body> (2.4.3).
+    focusNextPageHeading();
     setIsWizardActive(false);
   }, []);
 
@@ -142,14 +146,16 @@ export function WizardProvider({ children }: WizardProviderProps) {
   // Show loading state while checking
   if (!hasChecked) {
     return (
-      <Flex align="center" justify="center" className="fixed inset-0 bg-background">
-        <Box className="text-center">
+      // The boot check replaces the whole shell, so it is the main landmark,
+      // and its visible "Loading…" is the status announced (1.3.1, 4.1.3).
+      <Box as="main" className="fixed inset-0 flex items-center justify-center bg-background">
+        <Box role="status" className="text-center">
           <Spinner size="lg" className="size-8 text-primary" label={null} />
           <Text tone="muted" className="mt-4">
             {t("loading")}
           </Text>
         </Box>
-      </Flex>
+      </Box>
     );
   }
 
