@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # Load environment variables from .env file before importing modules that may
 # read them at import time. The intra-package imports below intentionally come
@@ -30,7 +31,7 @@ from . import (  # noqa: E402,F401  (re-export)
     display_runtime,
     log_store,
 )
-from .api_errors import request_validation_exception_handler  # noqa: E402
+from .api_errors import http_exception_handler, request_validation_exception_handler  # noqa: E402
 from .auth import is_auth_enabled  # noqa: E402
 from .auth.middleware import AuthMiddleware  # noqa: E402
 from .auth.request_boundary import (  # noqa: E402
@@ -677,6 +678,8 @@ app.add_middleware(CORSMiddleware, **cors_settings())
 # the submitted input, which recursed into a 500 on deeply nested JSON and
 # echoed passwords back in the body (QA C3, C9).
 app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
+# Python < 3.12 cannot parse those bodies at all; answer the same 422 there.
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
 
 # ---------------------------------------------------------------------------

@@ -31,9 +31,11 @@ from collections.abc import Iterable
 from typing import Any
 
 from fastapi import HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler as _fastapi_http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class ErrorResponse(BaseModel):
@@ -189,6 +191,26 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
     describe, built without touching the raw input.
     """
     return JSONResponse(status_code=422, content={"detail": validation_error_detail(exc.errors())})
+
+
+#: The 422 entry for a JSON body too deeply nested for the interpreter's
+#: parser. Same shape as FastAPI's own ``json_invalid`` entry.
+_JSON_TOO_DEEP = {"loc": ["body"], "msg": "JSON nested too deeply", "type": "json_invalid"}
+
+
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    """FastAPI's HTTPException handler, except for a body too deep to parse.
+
+    On Python < 3.12 ``json.loads`` raises ``RecursionError`` on a body nested
+    about 1000 levels deep (3.12+ parses it, and validation then 422s). FastAPI
+    turns that into a bare 400 "There was an error parsing the body", so the
+    same request answered 400 or 422 depending on the interpreter. Answer the
+    422 list body :func:`request_validation_exception_handler` serves, on every
+    supported Python (QA C3).
+    """
+    if exc.status_code == 400 and isinstance(exc.__cause__, RecursionError):
+        return JSONResponse(status_code=422, content={"detail": [dict(_JSON_TOO_DEEP)]})
+    return await _fastapi_http_exception_handler(request, exc)
 
 
 # ---------------------------------------------------------------------------
