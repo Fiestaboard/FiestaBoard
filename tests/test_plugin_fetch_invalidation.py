@@ -127,15 +127,43 @@ class TestPluginFetchInvalidation(unittest.TestCase):
             self.assertIs(plugin.cached_result(), fresh)
             self.assertIs(registry.fetch_plugin_data("probe"), fresh)
 
-    def test_context_omits_invalidated_fetch_but_retains_other_plugin(self):
+    def test_context_replaces_invalidated_fetch_but_retains_other_plugin(self):
+        # Was: the invalidated plugin is omitted. Review S4 on #2725: omission
+        # renders template fallback text, so the build refetches instead. The
+        # old-config value still never reaches the context.
         with self.setup_plugins() as (registry, plugin, service, _):
             with self.pending(plugin, registry.build_template_context) as future:
                 service.update_plugin_config("probe", {"enabled": True, "value": "new"})
                 plugin.release.set()
                 context = future.result(timeout=5)
-            self.assertNotIn("probe", context)
+            self.assertEqual(context["probe"]["value"], "new")
+            self.assertEqual(plugin.fetches, 2)
             self.assertEqual(context["other"]["value"], "old")
             self.assertEqual(registry.build_template_context()["probe"]["value"], "new")
+
+    def test_config_change_during_build_renders_the_new_config_not_a_gap(self):
+        """Review S4 on #2725: an absent variable prints template fallback text
+        (a visible split-flap flip), so a config save overlapping a build must
+        give that build the new config's data, never the old and never none."""
+        with self.setup_plugins() as (registry, plugin, service, _):
+            fingerprints = {}
+            build = partial(registry.build_template_context, fingerprints=fingerprints)
+            with self.pending(plugin, build) as future:
+                service.update_plugin_config("probe", {"enabled": True, "value": "new"})
+                plugin.release.set()
+                context = future.result(timeout=5)
+            self.assertEqual(context["probe"]["value"], "new")
+            self.assertEqual(context["other"]["value"], "old")
+            self.assertEqual(set(fingerprints), set(context))
+
+    def test_disable_during_build_still_omits_the_plugin(self):
+        with self.setup_plugins() as (registry, plugin, _, _):
+            with self.pending(plugin, registry.build_template_context) as future:
+                registry.disable_plugin("probe")
+                plugin.release.set()
+                context = future.result(timeout=5)
+            self.assertNotIn("probe", context)
+            self.assertEqual(plugin.fetches, 1)
 
     def test_disable_and_reenable_discard_old_context_and_cache(self):
         for reenable in (False, True):
@@ -146,11 +174,14 @@ class TestPluginFetchInvalidation(unittest.TestCase):
                         registry.enable_plugin("probe")
                     plugin.release.set()
                     context = future.result(timeout=5)
-                self.assertNotIn("probe", context)
-                self.assertIsNone(plugin.cached_result())
                 if reenable:
-                    self.assertTrue(registry.fetch_plugin_data("probe").available)
+                    # Re-enabled mid-build: the in-flight result is discarded
+                    # and the build refetches (review S4 on #2725).
                     self.assertEqual(plugin.fetches, 2)
+                    self.assertIs(context["probe"], plugin.cached_result().data)
+                else:
+                    self.assertNotIn("probe", context)
+                    self.assertIsNone(plugin.cached_result())
 
     def test_replacement_cannot_return_retired_instance_data(self):
         with self.setup_plugins() as (registry, plugin, _, _):
@@ -238,8 +269,9 @@ class TestPluginFetchInvalidation(unittest.TestCase):
                         service.update_plugin_config("probe", {"enabled": True, "value": "new"})
                         other.release.set()
                         context = future.result(timeout=5)
-                self.assertNotIn("probe", context)
-                self.assertNotIn("probe", fingerprints)
+                # Was: omitted. Now refetched with the new config (review S4).
+                self.assertEqual(context["probe"]["value"], "new")
+                self.assertIn("probe", fingerprints)
                 self.assertEqual(set(fingerprints), set(context))
                 self.assertEqual(context["other"]["value"], "old")
 

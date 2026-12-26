@@ -2337,6 +2337,8 @@ class PluginRegistry:
         plugin_ids: Collection[str] | None = None,
         include_trigger_plugins: bool = True,
         fingerprints: dict[str, str] | None = None,
+        *,
+        _retry_invalidated: bool = True,
     ) -> dict[str, Any]:
         """Build context dictionary for template rendering.
 
@@ -2402,18 +2404,42 @@ class PluginRegistry:
             }
 
         def current_context() -> dict[str, Any]:
+            retry: list[str] = []
             with self._lock:
                 for pid in list(context):
-                    state = states.get(pid)
-                    if (
-                        state is None
-                        or self._plugins.get(pid) is not state[0]
-                        or not self._enabled.get(pid, False)
-                        or state[0].cache_generation != state[1]
-                    ):
+                    if pid not in states:
                         context.pop(pid)
                         if fingerprints is not None:
                             fingerprints.pop(pid, None)
+                for pid, (plugin, generation) in states.items():
+                    current = self._plugins.get(pid)
+                    enabled = self._enabled.get(pid, False)
+                    if current is plugin and enabled and plugin.cache_generation == generation:
+                        continue
+                    context.pop(pid, None)
+                    if fingerprints is not None:
+                        fingerprints.pop(pid, None)
+                    # Same live plugin, still enabled, cache invalidated (a
+                    # config save): fetch it again rather than render the
+                    # board without it. An absent variable prints template
+                    # fallback text, a visible flip on a split-flap board.
+                    # Disabled or replaced plugins stay out of this build.
+                    if _retry_invalidated and current is plugin and enabled:
+                        retry.append(pid)
+            if retry:
+                fresh_fingerprints: dict[str, str] | None = {} if fingerprints is not None else None
+                fresh = self.build_template_context(
+                    board,
+                    plugin_ids=retry,
+                    include_trigger_plugins=False,
+                    fingerprints=fresh_fingerprints,
+                    _retry_invalidated=False,
+                )
+                for pid in retry:
+                    if pid in fresh:
+                        context[pid] = fresh[pid]
+                        if fingerprints is not None and fresh_fingerprints is not None and pid in fresh_fingerprints:
+                            fingerprints[pid] = fresh_fingerprints[pid]
             return context
 
         # The identity of a fetch: one plugin ON one board geometry. The
