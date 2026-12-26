@@ -232,12 +232,37 @@ def _mask_display_configs(data: dict[str, Any]) -> None:
             board["output_config"] = redact(board["output_config"], inside_secret=True)
 
 
+def _mask_plugin_configs(data: dict[str, Any]) -> None:
+    """Mask each installed plugin's settings by its manifest's secret schema, in place.
+
+    The browser's plugin view masks these the same way (``PluginService.mask_config``),
+    whatever the secret field is called. A plugin whose manifest is unavailable has
+    every string in its settings masked (fail closed).
+    """
+    config = data.get("config")
+    plugins = config.get("plugins") if isinstance(config, dict) else None
+    if not isinstance(plugins, dict):
+        return
+    from src.config_manager import get_config_manager
+    from src.plugins.registry import get_plugin_settings_schema
+
+    manager = get_config_manager()
+    for plugin_id, settings in plugins.items():
+        if not isinstance(settings, dict):
+            continue
+        schema = get_plugin_settings_schema(str(plugin_id))
+        plugins[plugin_id] = (
+            redact(settings, inside_secret=True) if schema is None else manager._mask_sensitive(settings, schema=schema)
+        )
+
+
 def redact_backup(backup: dict[str, Any]) -> dict[str, Any]:
     """A phone's copy of a backup document: secrets masked, marked ``redacted``."""
     document = dict(backup)
     data = copy.deepcopy(backup.get("data") or {})
     if isinstance(data, dict):
         _mask_display_configs(data)
+        _mask_plugin_configs(data)
     document["data"] = redact(data)
     document["redacted"] = True
     document["redacted_note"] = (

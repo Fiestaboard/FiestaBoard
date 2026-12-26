@@ -1420,7 +1420,7 @@ A flattened built-in set, retaining FiestaUI's document field names.
 | `colorSpans` | `boolean` | yes | — |
 | `blockSpans` | `boolean` | yes | — |
 | `extends` | `string` \| `null` | no | — |
-| `font` | `"5x7"` \| `"3x5"` \| `null` | no | — |
+| `font` | `"3x5"` \| `"5x7"` \| `null` | no | — |
 | `code62Glyph` | `"degree"` \| `"heart"` \| `null` | no | — |
 | `glyphs` | object of array of `string` \| `null` | no | — |
 
