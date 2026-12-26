@@ -183,3 +183,44 @@ async def test_a_slow_auto_update_does_not_block_the_event_loop():
 
     health, waited, still_running = await _health_while_in_flight(_auto_update)
     _assert_loop_stayed_free(health, waited, still_running, "auto-update")
+
+
+@pytest.mark.asyncio
+async def test_a_slow_uninstall_does_not_block_the_event_loop():
+    """DELETE /plugins/{id}/uninstall waits on the plugin's directory lock,
+    which an update of the same plugin holds across its 120 s fetch."""
+
+    async def _uninstall(ac, release):
+        registry = Mock()
+        registry.get_plugin_source.return_value = Mock(source_type="external", local_path="/fake/path")
+        registry.uninstall_external_plugin = _blocking(release, [])
+        with (
+            patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
+            patch("src.plugins.routes.get_plugin_registry", return_value=registry),
+        ):
+            return await ac.delete("/plugins/test_plugin/uninstall")
+
+    health, waited, still_running = await _health_while_in_flight(_uninstall)
+    _assert_loop_stayed_free(health, waited, still_running, "uninstall")
+
+
+@pytest.mark.asyncio
+async def test_the_mcp_uninstall_tool_does_not_block_the_event_loop():
+    """The MCP ``uninstall_plugin`` tool runs the same blocking uninstall."""
+    from src.mcp_server import _build_mcp_server
+
+    mcp = _build_mcp_server()
+    if mcp is None:
+        pytest.skip("mcp is not installed")
+    tool = mcp._tool_manager._tools["uninstall_plugin"]
+    release = threading.Event()
+    with patch("src.ops.executors.uninstall_plugin", _blocking(release, {"status": "ok"})):
+        started = time.monotonic()
+        in_flight = asyncio.create_task(tool.fn(plugin_id="test_plugin"))
+        await asyncio.sleep(0.05)
+        waited = time.monotonic() - started
+        still_running = not in_flight.done()
+        release.set()
+        await in_flight
+    assert waited < _HEALTH_BUDGET_SECONDS, f"the loop waited {waited:.2f}s behind the MCP uninstall"
+    assert still_running, "the MCP uninstall finished too early to prove anything"

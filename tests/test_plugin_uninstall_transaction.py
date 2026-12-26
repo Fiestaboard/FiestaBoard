@@ -122,12 +122,14 @@ class UninstallTransaction(unittest.TestCase):
 
             app = FastAPI()
             app.include_router(router)
+            # join_cleanup_threads wraps the client: the route runs uninstall
+            # on the loop's worker thread, which only ends when the client does.
             with (
+                fixtures.join_cleanup_threads(),
                 patch("src.plugins.routes._plugin_service", return_value=self.service(manager, registry)),
                 patch("src.plugins.routes._require_plugin_system"),
                 patch("src.oauth.service.get_oauth_service", return_value=Mock()),
                 TestClient(app, raise_server_exceptions=False) as client,
-                fixtures.join_cleanup_threads(),
                 patch("src.atomic_io.os.replace", side_effect=fail_config),
             ):
                 response = client.delete("/plugins/qa_uninstall/uninstall")
