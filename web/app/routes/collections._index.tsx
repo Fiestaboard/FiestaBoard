@@ -17,8 +17,8 @@ import { useState } from "react";
 import { CollectionPageStack } from "@/components/collection-page-stack";
 import { collectionScheduleSummary, formatDurationLabel, useAllSchedules } from "@/components/collection-schedule";
 import { LibraryViewToggle } from "@/components/library-view-toggle";
+import Link from "@/components/smart-link";
 import { useCollections, usePages } from "@/hooks/use-board";
-import { useViewTransition } from "@/hooks/use-view-transition";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { anchorProps } from "@/lib/ai-choreography/anchors";
 
@@ -29,7 +29,6 @@ export default function CollectionsIndex() {
   const tIde = useTranslations("creatorIde");
   const locale = useLocale();
   const { data: schedulesData } = useAllSchedules();
-  const { push } = useViewTransition();
   const { data, isLoading, isError, refetch } = useCollections();
   const { data: pagesData } = usePages();
   const [viewMode, setViewMode] = useState<"grid" | "list">(() => {
@@ -59,14 +58,13 @@ export default function CollectionsIndex() {
           </Flex>
         }
         right={
-          <Button
-            variant="brand"
-            size="sm"
-            onClick={() => push("/collections/new")}
-            {...anchorProps("collections.new")}
-          >
-            <Plus className="h-4 w-4 mr-1" />
-            {t("newCollection")}
+          // A link, not a button that pushes: it opens in a new tab and reads
+          // as navigation (2.1.1, 4.1.2).
+          <Button variant="brand" size="sm" asChild {...anchorProps("collections.new")}>
+            <Link href="/collections/new">
+              <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
+              {t("newCollection")}
+            </Link>
           </Button>
         }
       />
@@ -90,9 +88,11 @@ export default function CollectionsIndex() {
               title={t("noCollectionsTitle")}
               description={t("noCollectionsDescription")}
               action={
-                <Button variant="brand" onClick={() => push("/collections/new")}>
-                  <Plus className="mr-1 h-4 w-4" />
-                  {t("createFirstCollection")}
+                <Button variant="brand" asChild>
+                  <Link href="/collections/new">
+                    <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                    {t("createFirstCollection")}
+                  </Link>
                 </Button>
               }
             />
@@ -135,11 +135,10 @@ export default function CollectionsIndex() {
                   className="relative min-w-0 gap-0 overflow-hidden p-0 hover:border-brand/50 hover:bg-accent focus-within:ring-2 focus-within:ring-ring"
                 >
                   {viewMode === "grid" && <CollectionPageStack collection={collection} pages={pages} />}
-                  <button
-                    type="button"
+                  <Link
+                    href={`/collections/${encodeURIComponent(collection.id)}`}
                     data-section-item={collection.id}
-                    className="min-w-0 px-3.5 py-3 text-left outline-none after:absolute after:inset-0 after:rounded-xl"
-                    onClick={() => push(`/collections/${encodeURIComponent(collection.id)}`)}
+                    className="block min-w-0 px-3.5 py-3 text-left outline-none after:absolute after:inset-0 after:rounded-xl"
                   >
                     <Flex align="center" gap="2" className="min-w-0">
                       <Text as="span" size="sm" weight="semibold" className="truncate">
@@ -153,7 +152,7 @@ export default function CollectionsIndex() {
                     <Text size="xs" tone="muted" className="mt-1">
                       {schedule ? t("cardSchedule", { schedule }) : t("notScheduled")}
                     </Text>
-                  </button>
+                  </Link>
                 </Card>
               );
             })}
