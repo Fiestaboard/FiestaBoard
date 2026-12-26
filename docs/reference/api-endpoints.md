@@ -398,12 +398,12 @@ Saves a new page and answers with it, including the generated `id` you refer to 
 | `name` | `string` | yes | min length 1; max length 100 |
 | `type` | `"single"` \| `"composite"` \| `"template"` | yes | — |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` | no | default `"flagship"` |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` | no | 10–3600; default `300` |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `demo_plugin_id` | `string` \| `null` | no | — |
@@ -471,12 +471,12 @@ Applies the fields you send and leaves the rest alone. The response carries the 
 | `expected_revision` | `string` \| `null` | no | min length 1; max length 128 |
 | `name` | `string` \| `null` | no | min length 1; max length 100 |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` \| `null` | no | — |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` \| `null` | no | 10–3600 |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `notes_wide` | `integer` \| `null` | no | 1–8 |
@@ -577,9 +577,9 @@ Adds a rule: show `page_id` from `start_time` to `end_time` on the days `day_pat
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `start_sun_offset` | `integer` | no | default `0` |
+| `start_sun_offset` | `integer` | no | -720–720; default `0` |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `end_sun_offset` | `integer` | no | default `0` |
+| `end_sun_offset` | `integer` | no | -720–720; default `0` |
 
 **Responses**
 
@@ -650,9 +650,9 @@ Applies only the fields you send, so a partial update cannot silently clear the 
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `start_sun_offset` | `integer` \| `null` | no | — |
+| `start_sun_offset` | `integer` \| `null` | no | -720–720 |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `end_sun_offset` | `integer` \| `null` | no | — |
+| `end_sun_offset` | `integer` \| `null` | no | -720–720 |
 
 **Responses**
 
@@ -1420,7 +1420,7 @@ A flattened built-in set, retaining FiestaUI's document field names.
 | `colorSpans` | `boolean` | yes | — |
 | `blockSpans` | `boolean` | yes | — |
 | `extends` | `string` \| `null` | no | — |
-| `font` | `"5x7"` \| `"3x5"` \| `null` | no | — |
+| `font` | `"3x5"` \| `"5x7"` \| `null` | no | — |
 | `code62Glyph` | `"degree"` \| `"heart"` \| `null` | no | — |
 | `glyphs` | object of array of `string` \| `null` | no | — |
 
@@ -1924,12 +1924,12 @@ Create author content; server-assigned identity and timestamps are ignored.
 | `name` | `string` | yes | min length 1; max length 100 |
 | `type` | `"single"` \| `"composite"` \| `"template"` | yes | — |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` | no | default `"flagship"` |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` | no | 10–3600; default `300` |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `demo_plugin_id` | `string` \| `null` | no | — |
@@ -1979,12 +1979,12 @@ merged by position or guessed identity.
 | `expected_revision` | `string` \| `null` | no | min length 1; max length 128 |
 | `name` | `string` \| `null` | no | min length 1; max length 100 |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` \| `null` | no | — |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` \| `null` | no | 10–3600 |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `notes_wide` | `integer` \| `null` | no | 1–8 |
@@ -2264,9 +2264,9 @@ Request model for creating a new schedule entry.
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `start_sun_offset` | `integer` | no | default `0` |
+| `start_sun_offset` | `integer` | no | -720–720; default `0` |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `end_sun_offset` | `integer` | no | default `0` |
+| `end_sun_offset` | `integer` | no | -720–720; default `0` |
 
 ### `ScheduleDeleteResponse` {#schema-scheduledeleteresponse}
 
@@ -2347,9 +2347,9 @@ Request model for updating an existing schedule entry.
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `start_sun_offset` | `integer` \| `null` | no | — |
+| `start_sun_offset` | `integer` \| `null` | no | -720–720 |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `end_sun_offset` | `integer` \| `null` | no | — |
+| `end_sun_offset` | `integer` \| `null` | no | -720–720 |
 
 ### `ScheduleWriteResponse` {#schema-schedulewriteresponse}
 
