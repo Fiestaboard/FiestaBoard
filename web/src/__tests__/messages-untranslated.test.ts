@@ -62,7 +62,6 @@ const SAME_IN_EVERY_LOCALE = new Set([
   "profile.dateFormatDDMMYYYY",
   "profile.dateFormatISO",
   "profile.dateFormatMMDDYYYY",
-  "profile.welcomePlaceholder",
   "settings.ai.protocolAnthropicOption",
   "signedInDevices.androidTV",
 ]);
