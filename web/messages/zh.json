@@ -1484,7 +1484,8 @@
       "community": "社区输出",
       "communityHint": "由社区开发。请在其集成页面上报告问题。",
       "tc001Untested": "社区 · TC001 尚未经实机测试。请在其集成页面上报告问题。",
-      "skipTest": "跳过连接测试，直接添加此未经测试的社区显示屏"
+      "skipTest": "跳过连接测试，直接添加此未经测试的社区显示屏",
+      "fixFields": "请检查标出的设置后重试。"
     },
     "panelSetup": {
       "nameLabel": "电视名称",
@@ -2836,7 +2837,19 @@
     "showSecret": "显示值",
     "hideSecret": "隐藏值",
     "secretSaved": "••••••••••• （已设置）",
-    "fieldRequired": "必填"
+    "fieldRequired": "必填",
+    "errors": {
+      "required": "请填写此项。",
+      "pattern": "格式不正确。",
+      "enum": "请从列出的选项中选择一项。",
+      "maximum": "请使用 {limit} 或更小的值。",
+      "minimum": "请使用 {limit} 或更大的值。",
+      "exclusiveMaximum": "请使用小于 {limit} 的值。",
+      "exclusiveMinimum": "请使用大于 {limit} 的值。",
+      "maxLength": "最多使用 {limit} 个字符。",
+      "minLength": "至少使用 {limit} 个字符。",
+      "invalid": "此值无效。"
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "没有可用的筛选器",

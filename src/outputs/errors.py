@@ -47,7 +47,16 @@ class UndeclaredDeviceModelError(ValueError):
 
 
 class InvalidOutputConfigError(ValueError):
-    """The board's ``output_config`` does not fit the plugin's settings schema."""
+    """The board's ``output_config`` does not fit the plugin's settings schema.
+
+    ``errors`` is the per-field list from
+    :func:`src.outputs.output_config.output_config_field_errors` when the
+    refusal came from the schema; empty for any other refusal.
+    """
+
+    def __init__(self, message: str, errors: list[dict] | None = None) -> None:
+        super().__init__(message)
+        self.errors: list[dict] = list(errors or [])
 
 
 class BoardNotFoundError(LookupError):

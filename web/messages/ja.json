@@ -1484,7 +1484,8 @@
       "community": "コミュニティ製の出力",
       "communityHint": "コミュニティが開発しています。問題はその連携ページで報告してください。",
       "tc001Untested": "コミュニティ製 · TC001は実機未検証です。問題はその連携ページで報告してください。",
-      "skipTest": "接続テストをスキップして、このコミュニティ製ディスプレイを未検証のまま追加する"
+      "skipTest": "接続テストをスキップして、このコミュニティ製ディスプレイを未検証のまま追加する",
+      "fixFields": "強調表示された設定を確認して、もう一度お試しください。"
     },
     "panelSetup": {
       "nameLabel": "テレビの名前",
@@ -2836,7 +2837,19 @@
     "showSecret": "値を表示",
     "hideSecret": "値を非表示",
     "secretSaved": "••••••••••• （設定済み）",
-    "fieldRequired": "必須"
+    "fieldRequired": "必須",
+    "errors": {
+      "required": "入力してください。",
+      "pattern": "想定された形式ではありません。",
+      "enum": "一覧にある選択肢から選んでください。",
+      "maximum": "{limit} 以下にしてください。",
+      "minimum": "{limit} 以上にしてください。",
+      "exclusiveMaximum": "{limit} 未満にしてください。",
+      "exclusiveMinimum": "{limit} より大きくしてください。",
+      "maxLength": "{limit} 文字以内にしてください。",
+      "minLength": "{limit} 文字以上にしてください。",
+      "invalid": "この値は無効です。"
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "利用可能なフィルターがありません",

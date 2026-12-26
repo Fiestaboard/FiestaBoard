@@ -1484,7 +1484,8 @@
       "community": "Wyjście społecznościowe",
       "communityHint": "Stworzone przez społeczność. Zgłaszaj problemy na stronie tej integracji.",
       "tc001Untested": "Społeczność · TC001 nieprzetestowany na sprzęcie. Zgłaszaj problemy na stronie tej integracji.",
-      "skipTest": "Pomiń test połączenia i dodaj ten ekran społecznościowy bez testowania"
+      "skipTest": "Pomiń test połączenia i dodaj ten ekran społecznościowy bez testowania",
+      "fixFields": "Sprawdź zaznaczone ustawienia i spróbuj ponownie."
     },
     "panelSetup": {
       "nameLabel": "Nazwa telewizora",
@@ -2836,7 +2837,19 @@
     "showSecret": "Pokaż wartość",
     "hideSecret": "Ukryj wartość",
     "secretSaved": "••••••••••• (ustawiony)",
-    "fieldRequired": "Wymagane"
+    "fieldRequired": "Wymagane",
+    "errors": {
+      "required": "Wypełnij to pole.",
+      "pattern": "To nie ma oczekiwanego formatu.",
+      "enum": "Wybierz jedną z dostępnych opcji.",
+      "maximum": "Podaj {limit} lub mniej.",
+      "minimum": "Podaj {limit} lub więcej.",
+      "exclusiveMaximum": "Podaj mniej niż {limit}.",
+      "exclusiveMinimum": "Podaj więcej niż {limit}.",
+      "maxLength": "Użyj najwyżej {limit} znaków.",
+      "minLength": "Użyj co najmniej {limit} znaków.",
+      "invalid": "Ta wartość jest nieprawidłowa."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Brak dostępnych filtrów",

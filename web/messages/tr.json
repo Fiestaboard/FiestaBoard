@@ -1484,7 +1484,8 @@
       "community": "Topluluk çıkışı",
       "communityHint": "Topluluk tarafından geliştirildi. Sorunları ilgili Entegrasyonlar sayfasında bildirin.",
       "tc001Untested": "Topluluk · TC001 donanım üzerinde test edilmedi. Sorunları ilgili Entegrasyonlar sayfasında bildirin.",
-      "skipTest": "Bağlantı testini atla ve bu topluluk ekranını test etmeden ekle"
+      "skipTest": "Bağlantı testini atla ve bu topluluk ekranını test etmeden ekle",
+      "fixFields": "İşaretli ayarları kontrol edip tekrar deneyin."
     },
     "panelSetup": {
       "nameLabel": "Televizyon adı",
@@ -2836,7 +2837,19 @@
     "showSecret": "Değeri göster",
     "hideSecret": "Değeri gizle",
     "secretSaved": "••••••••••• (ayarlandı)",
-    "fieldRequired": "Zorunlu"
+    "fieldRequired": "Zorunlu",
+    "errors": {
+      "required": "Bu alanı doldurun.",
+      "pattern": "Bu, beklenen biçimde değil.",
+      "enum": "Listelenen seçeneklerden birini seçin.",
+      "maximum": "{limit} veya daha az kullanın.",
+      "minimum": "{limit} veya daha fazla kullanın.",
+      "exclusiveMaximum": "{limit} değerinden az kullanın.",
+      "exclusiveMinimum": "{limit} değerinden fazla kullanın.",
+      "maxLength": "En fazla {limit} karakter kullanın.",
+      "minLength": "En az {limit} karakter kullanın.",
+      "invalid": "Bu değer geçerli değil."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "Kullanılabilir filtre yok",

@@ -1440,7 +1440,8 @@
       "community": "Community output",
       "communityHint": "Built by the community. Report problems on its Integrations page.",
       "tc001Untested": "Community · TC001 untested on hardware. Report problems on its Integrations page.",
-      "skipTest": "Skip the connection test and add this community display untested"
+      "skipTest": "Skip the connection test and add this community display untested",
+      "fixFields": "Check the highlighted settings and try again."
     },
     "panelSetup": {
       "nameLabel": "TV name",
@@ -2743,7 +2744,19 @@
     "showSecret": "Show value",
     "hideSecret": "Hide value",
     "secretSaved": "••••••••••• (set)",
-    "fieldRequired": "Required"
+    "fieldRequired": "Required",
+    "errors": {
+      "required": "Fill this in.",
+      "pattern": "This isn't in the expected format.",
+      "enum": "Choose one of the listed options.",
+      "maximum": "Use {limit} or less.",
+      "minimum": "Use {limit} or more.",
+      "exclusiveMaximum": "Use less than {limit}.",
+      "exclusiveMinimum": "Use more than {limit}.",
+      "maxLength": "Use at most {limit} characters.",
+      "minLength": "Use at least {limit} characters.",
+      "invalid": "This value isn't valid."
+    }
   },
   "filterPicker": {
     "noFiltersAvailable": "No filters available",
