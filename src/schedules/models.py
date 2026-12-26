@@ -29,6 +29,40 @@ WEEKENDS = ["saturday", "sunday"]
 # Sentinel for "default" board when board_id was not set (backward compat)
 DEFAULT_BOARD_ID = ""
 
+MINUTES_PER_DAY = 24 * 60
+
+#: The end-of-day time. Entry ends are exclusive (``start <= t < end``), but
+#: an end of "23:59" (the latest time the pickers offer, and the end the hub
+#: reports for a trailing gap) means "through the end of the day", i.e. 24:00.
+#: Read as a plain minute it would stop the entry a minute early and leave
+#: 23:59-00:00 uncovered every night. A rule, not a stored-format change.
+END_OF_DAY = "23:59"
+
+
+def time_to_minutes(time_str: str) -> int:
+    """Minutes since midnight of an "HH:MM" string."""
+    hours, minutes = time_str.split(":")[:2]
+    return int(hours) * 60 + int(minutes)
+
+
+def end_minutes(end_time: str | None) -> int:
+    """Minutes since midnight at which a window ending at *end_time* stops (exclusive).
+
+    Open-ended (``None``) and :data:`END_OF_DAY` both run to midnight (1440).
+    """
+    if end_time is None or end_time == END_OF_DAY:
+        return MINUTES_PER_DAY
+    return time_to_minutes(end_time)
+
+
+def ends_next_day(start_time: str, end_time: str | None) -> bool:
+    """Whether a window from *start_time* to *end_time* crosses midnight.
+
+    An end that is not after the start ends the next day; an open-ended or
+    end-of-day end never does.
+    """
+    return end_time is not None and end_minutes(end_time) <= time_to_minutes(start_time)
+
 
 class ScheduleEntry(BaseModel):
     """A schedule entry defining when a page should be displayed.
@@ -146,8 +180,7 @@ class ScheduleEntry(BaseModel):
 
     def _time_to_minutes(self, time_str: str) -> int:
         """Convert HH:MM time string to minutes since midnight."""
-        parts = time_str.split(":")
-        return int(parts[0]) * 60 + int(parts[1])
+        return time_to_minutes(time_str)
 
     def get_days(self) -> list[str]:
         """Get the list of days this schedule applies to.
@@ -209,7 +242,8 @@ class ScheduleEntry(BaseModel):
 
         Handles midnight rollover schedules (e.g. 23:00-03:00).
         When end_time is None, the schedule is open-ended: it matches
-        from start_time through the end of the day (23:59).
+        from start_time through the end of the day. An end_time of "23:59"
+        (:data:`END_OF_DAY`) also runs through the end of the day.
 
         Args:
             time_str: Time in HH:MM format
@@ -220,17 +254,13 @@ class ScheduleEntry(BaseModel):
         time_minutes = self._time_to_minutes(time_str)
         start_minutes = self._time_to_minutes(self.start_time)
 
-        if self.end_time is None:
-            # Open-ended schedule: active from start_time through 23:59
-            return time_minutes >= start_minutes
+        stop = end_minutes(self.end_time)
 
-        end_minutes = self._time_to_minutes(self.end_time)
-
-        if end_minutes <= start_minutes:
+        if ends_next_day(self.start_time, self.end_time):
             # Midnight rollover: active if time >= start OR time < end
-            return time_minutes >= start_minutes or time_minutes < end_minutes
-        # Normal range: active if start <= time < end
-        return start_minutes <= time_minutes < end_minutes
+            return time_minutes >= start_minutes or time_minutes < stop
+        # Normal range (open-ended and end-of-day run to 1440): start <= time < end
+        return start_minutes <= time_minutes < stop
 
     def minutes_since_start(self, time_str: str) -> int:
         """Minutes elapsed from this schedule's start_time to the given time.
@@ -242,11 +272,9 @@ class ScheduleEntry(BaseModel):
         """
         current_minutes = self._time_to_minutes(time_str)
         start_minutes = self._time_to_minutes(self.start_time)
-        if self.end_time is not None:
-            end_minutes = self._time_to_minutes(self.end_time)
-            if end_minutes <= start_minutes and current_minutes < start_minutes:
-                # Rollover schedule whose window began yesterday
-                return current_minutes + 1440 - start_minutes
+        if ends_next_day(self.start_time, self.end_time) and current_minutes < start_minutes:
+            # Rollover schedule whose window began yesterday
+            return current_minutes + MINUTES_PER_DAY - start_minutes
         return current_minutes - start_minutes
 
 

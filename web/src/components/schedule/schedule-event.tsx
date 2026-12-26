@@ -66,7 +66,9 @@ function RegularScheduleEvent({ event }: { event: ScheduleCalendarEvent }) {
       };
     }
     const startTime = format(event.start, "h:mma").toLowerCase();
-    const endTime = format(event.end, "h:mma").toLowerCase();
+    // An end at the end of the day (open-ended, or saved as 23:59) is midnight.
+    const atEndOfDay = event.end.getHours() === 23 && event.end.getMinutes() === 59;
+    const endTime = atEndOfDay ? "12:00am" : format(event.end, "h:mma").toLowerCase();
     return { timeRange: `${startTime} - ${endTime}`, continuationHint: null };
   }, [event.start, event.end, resource.isMidnightSplit, resource.originalSchedule, resource.splitPart]);
 
