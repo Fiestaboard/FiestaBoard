@@ -33,6 +33,12 @@ from . import (  # noqa: E402,F401  (re-export)
 from .api_errors import request_validation_exception_handler  # noqa: E402
 from .auth import is_auth_enabled  # noqa: E402
 from .auth.middleware import AuthMiddleware  # noqa: E402
+from .auth.request_boundary import (  # noqa: E402
+    RequestBoundaryMiddleware,
+    configured_origins,
+    policy_mode,
+    report_discarded_settings,
+)
 from .auth.routes import router as auth_router  # noqa: E402
 
 # Re-export: src/mcp_server.py imports this name from here, and
@@ -616,7 +622,21 @@ def cors_settings() -> dict:
     works around it by echoing back whatever ``Origin`` the caller sent —
     which is how every site on the internet ended up holding a
     credentialed grant to a LAN board (#1744).
+
+    With ``FIESTABOARD_REQUEST_ADDRESS_POLICY=enforce`` only exact, valid
+    origins from the list are granted, and nothing at all by default: the
+    request-address policy refuses unlisted browser origins anyway, so the
+    anonymous wildcard grant above would only advertise access it denies.
     """
+    if policy_mode() == "enforce":
+        origins = configured_origins()
+        return {
+            "allow_origins": origins,
+            "allow_credentials": bool(origins),
+            "allow_methods": ["*"],
+            "allow_headers": ["*"],
+        }
+
     raw = os.environ.get(CORS_ORIGINS_ENV, "")
     origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
 
@@ -795,6 +815,12 @@ from .override_undo import OverrideMutationMiddleware  # noqa: E402
 app.add_middleware(OverrideMutationMiddleware)
 app.add_middleware(RequestTraceMiddleware)
 app.add_middleware(AuthMiddleware, extra_public_paths=("/panel/",))
+# Outermost of the app's own middleware: the request-address policy runs
+# before CORS, auth, every handler and the /mcp mount. Its mode
+# (FIESTABOARD_REQUEST_ADDRESS_POLICY: off | warn | enforce) is read per request.
+app.add_middleware(RequestBoundaryMiddleware)
+if policy_mode() != "off":
+    report_discarded_settings()
 app.include_router(auth_router)
 from .auth.device_routes import router as device_auth_router  # noqa: E402
 from .auth.pairing_routes import router as pairing_auth_router  # noqa: E402

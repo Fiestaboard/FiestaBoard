@@ -258,6 +258,19 @@ server {
 }
 ```
 
+Then tell FiestaBoard its public address in `.env`, and restart:
+
+```bash
+FIESTABOARD_EXTERNAL_URL=https://fiestaboard.yourdomain.com
+```
+
+FiestaBoard checks the hostname and browser origin of every API request.
+Behind a proxy that terminates HTTPS, this setting is what makes
+`https://fiestaboard.yourdomain.com` a recognized address. Without it, the
+board still works under the default `warn` mode but logs a warning every
+hour, and refuses API requests if you turn on `enforce`. See
+[Request addresses](/docs/setup/authentication#request-addresses).
+
 ## Next Steps
 
 - [Raspberry Pi](/docs/deployment/raspberry-pi) - Deploy on a Raspberry Pi
