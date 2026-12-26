@@ -375,8 +375,10 @@ describe("DisplaySettings — board name field (#1792)", () => {
     expect(put.body).toBeNull();
   });
 
-  it("clearing the name saves an empty string and shows the restored default", async () => {
-    const user = userEvent.setup();
+  // The hub refuses a blank board name (422, "name must be a non-empty
+  // string") since #2740; it used to store "" and restore "My Board". A blank
+  // name is now stopped here, before any request (FABLE-2745 walk, B2).
+  it("clearing the name sends nothing and asks for a name", async () => {
     const put = setupBoard({ device_type: "flagship", name: "Kitchen Board" });
     render(<DisplayEditor boardId="default" />, { wrapper: TestWrapper });
     const card = await screen.findByTestId("board-card");
@@ -385,16 +387,13 @@ describe("DisplaySettings — board name field (#1792)", () => {
     fireEvent.change(nameInput, { target: { value: "   " } });
     fireEvent.blur(nameInput);
 
-    await waitFor(() => expect(put.count).toBe(1));
-    expect(put.body!.boards![0].name).toBe("");
-    // The backend restores its default, and the field must show what is
-    // actually stored — not the empty string the user left behind.
-    expect(await screen.findByText("My Board")).toBeInTheDocument();
-    await waitFor(() => expect(nameInput.value).toBe("My Board"));
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
+      "Enter a name for this display. It can't be empty.",
+    );
+    await expectNoFurtherPuts(put, 0);
   });
 
-  it("re-blurring after a clear does not fire a second identical PUT", async () => {
-    const user = userEvent.setup();
+  it("re-blurring a blank name still sends nothing", async () => {
     const put = setupBoard({ device_type: "flagship", name: "Kitchen Board" });
     render(<DisplayEditor boardId="default" />, { wrapper: TestWrapper });
     const card = await screen.findByTestId("board-card");
@@ -402,16 +401,9 @@ describe("DisplaySettings — board name field (#1792)", () => {
     const nameInput = (await within(card).findByLabelText("Name")) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "" } });
     fireEvent.blur(nameInput);
-
-    await waitFor(() => expect(put.count).toBe(1));
-    await screen.findByText("My Board");
-
-    // A field left showing "" while the server holds "My Board" reads as
-    // changed on every blur. Each PUT re-runs _reinitialize_board_clients()
-    // and rewrites config.json, so the repeat is not merely cosmetic.
     fireEvent.focus(nameInput);
     fireEvent.blur(nameInput);
-    await expectNoFurtherPuts(put, 1);
+    await expectNoFurtherPuts(put, 0);
   });
 });
 
