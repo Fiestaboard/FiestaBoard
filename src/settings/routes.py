@@ -415,6 +415,16 @@ async def update_silence_schedule(request: SilenceScheduleRequest):
                 detail="page_id is required when mode is 'page'",
             )
         page_id = request.page_id
+        # The page the board goes to when the window opens must exist: a
+        # ref to nothing stored with a 200 (walk S-f). Same 400 schedules
+        # give an unknown page (QA B7). A remembered choice outside page mode
+        # (below) is not checked, so a page deleted since never blocks saving
+        # the times.
+        if is_collection_id(page_id):
+            if not get_collection_service().get_collection(page_id):
+                raise HTTPException(status_code=400, detail=f"Collection not found: {page_id}")
+        elif not get_page_service().get_page(page_id):
+            raise HTTPException(status_code=400, detail=f"Page not found: {page_id}")
     elif request.page_id:
         # Preserve a previously selected page even when mode is not "page",
         # so the user can toggle back without losing their choice.
