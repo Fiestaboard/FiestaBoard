@@ -151,7 +151,12 @@ describe("the setup wizard after data was set aside", () => {
     browserReports("America/New_York");
     server.use(
       http.get("/api/health", () =>
-        HttpResponse.json({ status: "ok", service_running: true, version: "11.0.0", quarantined_stores: ["config.json"] }),
+        HttpResponse.json({
+          status: "ok",
+          service_running: true,
+          version: "11.0.0",
+          quarantined_stores: ["config.json"],
+        }),
       ),
     );
     renderWizard();
