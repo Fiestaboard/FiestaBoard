@@ -300,6 +300,23 @@ The `settings_schema` uses [JSON Schema](https://json-schema.org/) with UI widge
 | `select` | Dropdown (automatically used for `enum` fields) |
 | `timezone` | Timezone picker with autocomplete |
 
+#### Private settings {#private-settings}
+
+Mark every setting that holds a secret with `"secret": true` or `"ui:widget": "password"`; the two mean the same thing. The mark works at any depth: on a top-level property, on a property of a nested object, on the item schema of an array, or on a whole object or array.
+
+What the mark does:
+
+- FiestaBoard never sends a private value back out. The settings form, the REST API, the assistant and the phone app all read a saved secret as `"***"`. A few common key names, such as `api_key`, `access_token` and `password`, are always private even without the mark.
+- When a client saves `"***"` unchanged, FiestaBoard keeps the stored value. Your plugin never receives `"***"`, only the real secret.
+- If FiestaBoard cannot tell which stored value an echoed `"***"` belongs to, it refuses the save and asks the user to type the secret again. It never guesses.
+
+How to keep secrets round-tripping:
+
+- **Rows in a list.** When the items of an array carry a secret, give each row a stable, unique `id`, `name` or `key` that is not itself private. Without one, a row is matched only while all its public fields stay unchanged. Once a user edits a row, they type its secret again.
+- **Lists of plain secret strings.** An array whose items are themselves secret (for example `"tokens": {"type": "array", "items": {"type": "string", "secret": true}}`) has nothing to match on, so the user types every entry again on each save. Prefer a list of objects with an `id`.
+- **Plain schemas.** FiestaBoard follows `properties`, `items` (one schema, not a list) and `additionalProperties`. Under any keyword it cannot follow (`allOf`, `anyOf`, `oneOf`, `$ref`, `patternProperties`, a list-form `items`, and so on), it treats every string as private, so users see `"***"` there and lists under it cannot be matched. Put private settings under plain `properties`.
+- **Moving a secret from the phone app.** When a phone changes where a private value is sent (a URL, host or other connection field next to it) while the value comes back as `"***"`, the save is refused until the secret is typed again.
+
 ### Color Rules {#color-rules}
 
 `color_rules_schema` declares which variables support automatic color coding. When a rule fires, FiestaBoard prepends a color tile before the variable value in the template. No plugin code is required — the template engine handles it automatically.
@@ -1169,7 +1186,7 @@ logger.exception("Unexpected error with traceback")
 
 - **Never hardcode** API keys, tokens, or credentials.
 - **Never log** secrets - even at debug level.
-- Use `"ui:widget": "password"` in `settings_schema` for sensitive fields.
+- Mark sensitive fields with `"secret": true` or `"ui:widget": "password"` in `settings_schema` (see [Private settings](#private-settings)).
 - **Never write your own OAuth flow or store OAuth tokens.** Declare an `oauth` block and call `self.get_oauth_token()`; the platform does the rest. A client secret must never appear in a manifest. See [Signing In with OAuth](/docs/development/plugin-oauth).
 - Use generic example data in tests and documentation (e.g., `example@example.com`, well-known public coordinates).
 
