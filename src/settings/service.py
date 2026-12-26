@@ -29,6 +29,10 @@ _Section = TypeVar("_Section")
 
 logger = logging.getLogger(__name__)
 
+
+class BoardNotFoundError(ValueError):
+    """No board instance has the given id (a 404, where other ValueErrors are 400s)."""
+
 # Valid values for the built-in (hardware) transition strategies.  Plugin
 # transitions use the ``plugin:<id>`` form and are validated dynamically
 # against the transition-plugin registry rather than this list.
@@ -2657,7 +2661,7 @@ class SettingsService:
 
         new_boards = [b for b in self._board.boards if b.get("id") != board_id]
         if len(new_boards) == len(self._board.boards):
-            raise ValueError(f"Board with ID '{board_id}' not found")
+            raise BoardNotFoundError(f"Board with ID '{board_id}' not found")
 
         self._board.boards = new_boards
         # Its timed override goes with it (H1); it must not jump to another board.

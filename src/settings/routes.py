@@ -107,7 +107,7 @@ from .models import (
     UndoTemporaryOverrideRequest,
     WizardStateBody,
 )
-from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, page_transition
+from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, BoardNotFoundError, page_transition
 from .service import temporary_override_payload as _temporary_override_payload
 
 logger = logging.getLogger(__name__)
@@ -1386,7 +1386,7 @@ async def add_board_instance(request: AddBoardRequest):
 @router.delete(
     "/settings/board/{board_id}",
     response_model=BoardSettingsResponse,
-    responses={**ERROR_400, **ERROR_409},
+    responses={**ERROR_400, **ERROR_404, **ERROR_409},
     dependencies=[flat_board_fields_notice()],
 )
 async def remove_board_instance(board_id: str):
@@ -1411,6 +1411,8 @@ async def remove_board_instance(board_id: str):
     settings_service = get_settings_service()
     try:
         board = settings_service.remove_board(board_id)
+    except BoardNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     reinitialize_board_clients()
