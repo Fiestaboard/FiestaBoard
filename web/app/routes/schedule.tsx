@@ -435,9 +435,12 @@ export default function SchedulePage() {
     placeholderData: keepPreviousData,
   });
   const schedulesData = showingPreviousBoard ? undefined : loadedSchedules;
-  // While the new display's list loads, an open sheet stays mounted (with its
-  // draft and guard); only a page with no sheet shows the loading state.
-  const isLoading = listLoading || (showingPreviousBoard && !showForm);
+  // Only the first load collapses the page to a skeleton. While a newly chosen
+  // display's list loads, the page (and an open sheet, with its draft and
+  // guard) stays mounted so the switch slides instead of remounting; only the
+  // workspace waits, and the board-level controls are unavailable.
+  const isLoading = listLoading;
+  const switchingDisplay = showingPreviousBoard;
 
   // Fetch pages for form
   const { data: pagesData } = useQuery({
@@ -956,7 +959,7 @@ export default function SchedulePage() {
       checked={scheduleEnabled}
       // A board-level setting: unavailable until the displays are known (an
       // unscoped write would go to the primary, whatever is selected).
-      disabled={toggleSchedule.isPending || boards.length === 0}
+      disabled={toggleSchedule.isPending || boards.length === 0 || switchingDisplay}
       onCheckedChange={(enabled) => toggleSchedule.mutate(enabled)}
       aria-label={scheduleEnabled ? t("disableScheduleMode") : t("enableScheduleMode")}
       {...anchorProps("schedule.mode")}
@@ -1193,7 +1196,7 @@ export default function SchedulePage() {
         )}
 
         <Box {...anchorProps("schedule.root")}>
-          {allSettings ? (
+          {allSettings && !switchingDisplay ? (
             <>
               {timezoneInfo.fallback && (
                 <Text role="status" size="sm" tone="muted">

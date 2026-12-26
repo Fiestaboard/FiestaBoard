@@ -654,6 +654,48 @@ describe("Schedule follow-up: walkthrough, delayed delete, retries, slow display
       Object.assign(board, saved);
     }
   });
+
+  // CI e2e board-switch-ux (2026-12-26): hiding Kitchen's list collapsed the
+  // whole page to the first-load skeleton, so the header remounted and the
+  // board switch replayed the page's entrance instead of sliding.
+  it("keeps the page header mounted, with Schedule Mode unavailable, while the new display's list loads", async () => {
+    const saved = { ...board, boards: [...board.boards] };
+    board.boards = [
+      { id: "board-1", name: "Kitchen", device_type: "flagship", board_color: "black" },
+      { id: "board-2", name: "Den", device_type: "flagship", board_color: "black" },
+    ];
+    let releaseDen!: () => void;
+    const denGate = new Promise<void>((resolve) => (releaseDen = resolve));
+    server.use(
+      http.get("/api/v1/schedules", async ({ request }) => {
+        scheduleReads += 1;
+        if (new URL(request.url).searchParams.get("board_id") === "board-2") {
+          await denGate;
+          return HttpResponse.json({ schedules: [], enabled: true, default_page_id: null });
+        }
+        return HttpResponse.json({ schedules, enabled: true, default_page_id: null });
+      }),
+    );
+    try {
+      const router = renderSchedule();
+      expect((await screen.findAllByRole("button", { name: /Afternoon page/ })).length).toBeGreaterThan(0);
+      const heading = screen.getByRole("heading", { level: 1, name: "Schedule" });
+      board.currentBoardId = "board-2";
+      board.currentBoard = board.boards[1];
+      await act(async () => {
+        await router.navigate("/schedule?board=den");
+      });
+      expect(screen.queryAllByRole("button", { name: /Afternoon page/ })).toHaveLength(0);
+      // The same header node: the page did not remount to a skeleton.
+      expect(screen.getByRole("heading", { level: 1, name: "Schedule" })).toBe(heading);
+      // A board-level write has no list to stand on yet.
+      expect(screen.getByTestId("schedule-enabled-toggle")).toBeDisabled();
+      await act(async () => releaseDen());
+      await waitFor(() => expect(screen.getByTestId("schedule-enabled-toggle")).toBeEnabled());
+    } finally {
+      Object.assign(board, saved);
+    }
+  });
 });
 
 // Independent review of f6ce325a (2026-12-16).
