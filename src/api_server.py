@@ -1211,9 +1211,19 @@ def _auto_restore_post_upgrade_regression() -> dict[str, Any]:
         summary["general"] = sorted(general)
     plugins = restore_set.get("plugins")
     if plugins:
+        restored: list[str] = []
         for pid, cfg in plugins.items():
-            cm.set_plugin_config(pid, cfg)
-        summary["plugins"] = sorted(plugins)
+            # One plugin that cannot be written (a literal "***" is refused
+            # while the plugin registry, which knows its secrets, is not
+            # loaded yet) must not cost every other plugin its restore.
+            try:
+                cm.set_plugin_config(pid, cfg)
+            except ValueError as exc:
+                logger.warning("Post-upgrade auto-restore skipped plugin %r: %s", pid, exc)
+                continue
+            restored.append(pid)
+        if restored:
+            summary["plugins"] = sorted(restored)
 
     # Restored timezone won't take effect until the cached TimeService is rebuilt.
     reset_time_service()

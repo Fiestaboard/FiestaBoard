@@ -168,3 +168,40 @@ def test_auto_restore_noop_when_nothing_regressed(tmp_path, monkeypatch):
     monkeypatch.delenv("FIESTABOARD_AUTO_RESTORE", raising=False)
     assert api_server._auto_restore_post_upgrade_regression() == {}
     cm.set_general.assert_not_called()
+
+
+def test_auto_restore_skips_one_unrestorable_plugin_and_restores_the_rest(tmp_path, monkeypatch, caplog):
+    # Before the plugin registry loads, a literal "***" in a snapshot config
+    # cannot be told from a masked echo, so that one plugin is refused. The
+    # remaining plugins must still be restored, and the skip must be visible.
+    import logging
+
+    import src.plugins.registry as registry_module
+    from src.config_manager import ConfigManager
+
+    monkeypatch.setattr(registry_module, "_registry", None)
+    snap_path = _seed_snapshot(
+        tmp_path,
+        {
+            "plugins": {
+                "aaa_marker": {"enabled": True, "separator": "***"},
+                "zzz_weather": {"enabled": True, "api_key": "real"},
+            }
+        },
+    )
+    cm = ConfigManager(config_path=str(tmp_path / "config.json"))
+    cm._version_changed_on_load = True
+    cm._config["plugins"] = {"aaa_marker": {"enabled": False}, "zzz_weather": {"enabled": False}}
+    monkeypatch.setattr(api_server, "get_config_manager", lambda: cm)
+    monkeypatch.setattr(api_server, "_resolve_snapshot_name", lambda name=None: snap_path)
+    reset_called = MagicMock()
+    monkeypatch.setattr(api_server, "reset_time_service", reset_called)
+    monkeypatch.delenv("FIESTABOARD_AUTO_RESTORE", raising=False)
+
+    with caplog.at_level(logging.WARNING, logger="src.api_server"):
+        summary = api_server._auto_restore_post_upgrade_regression()
+
+    assert cm.get_plugin_config("zzz_weather", include_env_overrides=False) == {"enabled": True, "api_key": "real"}
+    assert summary["plugins"] == ["zzz_weather"]
+    reset_called.assert_called_once()
+    assert any("aaa_marker" in record.getMessage() for record in caplog.records)
