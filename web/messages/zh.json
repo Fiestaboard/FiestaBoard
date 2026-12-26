@@ -386,7 +386,8 @@
     "tryAgain": "重试",
     "deletePinnedDetail": "{board} 将改为显示另一页面。此操作无法撤销。",
     "toastDeletedBoardShows": "“{name}”已删除 · {board} 现在显示“{page}”",
-    "toastDeletedBoardShowsOther": "“{name}”已删除 · {board} 显示另一页面"
+    "toastDeletedBoardShowsOther": "“{name}”已删除 · {board} 显示另一页面",
+    "deleteInUse": "此页面正在使用中，无法删除："
   },
   "collections": {
     "title": "轮播",

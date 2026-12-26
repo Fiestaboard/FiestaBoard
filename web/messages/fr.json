@@ -386,7 +386,8 @@
     "tryAgain": "Réessayer",
     "deletePinnedDetail": "{board} affichera une autre page à la place. Action irréversible.",
     "toastDeletedBoardShows": "« {name} » supprimée · {board} affiche maintenant « {page} »",
-    "toastDeletedBoardShowsOther": "« {name} » supprimée · {board} affiche une autre page"
+    "toastDeletedBoardShowsOther": "« {name} » supprimée · {board} affiche une autre page",
+    "deleteInUse": "Elle ne peut pas être supprimée tant qu’elle est utilisée :"
   },
   "collections": {
     "title": "Carrousels",

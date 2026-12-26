@@ -386,7 +386,8 @@
     "tryAgain": "再試行",
     "deletePinnedDetail": "{board} には代わりに別のページが表示されます。元に戻せません。",
     "toastDeletedBoardShows": "「{name}」を削除しました · {board} は「{page}」を表示中",
-    "toastDeletedBoardShowsOther": "「{name}」を削除しました · {board} は別のページを表示中"
+    "toastDeletedBoardShowsOther": "「{name}」を削除しました · {board} は別のページを表示中",
+    "deleteInUse": "使用中のため削除できません:"
   },
   "collections": {
     "title": "カルーセル",

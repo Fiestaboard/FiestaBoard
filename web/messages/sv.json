@@ -386,7 +386,8 @@
     "tryAgain": "Försök igen",
     "deletePinnedDetail": "{board} visar en annan sida i stället. Det går inte att ångra.",
     "toastDeletedBoardShows": "”{name}” borttagen · {board} visar nu ”{page}”",
-    "toastDeletedBoardShowsOther": "”{name}” borttagen · {board} visar en annan sida"
+    "toastDeletedBoardShowsOther": "”{name}” borttagen · {board} visar en annan sida",
+    "deleteInUse": "Den kan inte tas bort medan den används:"
   },
   "collections": {
     "title": "Karuseller",

@@ -386,7 +386,8 @@
     "tryAgain": "Reintentar",
     "deletePinnedDetail": "{board} mostrará otra página en su lugar. No se puede deshacer.",
     "toastDeletedBoardShows": "«{name}» eliminada · {board} ahora muestra «{page}»",
-    "toastDeletedBoardShowsOther": "«{name}» eliminada · {board} muestra otra página"
+    "toastDeletedBoardShowsOther": "«{name}» eliminada · {board} muestra otra página",
+    "deleteInUse": "No se puede eliminar mientras esté en uso:"
   },
   "collections": {
     "title": "Carruseles",

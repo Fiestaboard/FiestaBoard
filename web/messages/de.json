@@ -386,7 +386,8 @@
     "tryAgain": "Erneut versuchen",
     "deletePinnedDetail": "{board} zeigt stattdessen eine andere Seite. Das lässt sich nicht rückgängig machen.",
     "toastDeletedBoardShows": "„{name}“ gelöscht · {board} zeigt jetzt „{page}“",
-    "toastDeletedBoardShowsOther": "„{name}“ gelöscht · {board} zeigt eine andere Seite"
+    "toastDeletedBoardShowsOther": "„{name}“ gelöscht · {board} zeigt eine andere Seite",
+    "deleteInUse": "Sie kann nicht gelöscht werden, solange sie verwendet wird:"
   },
   "collections": {
     "title": "Karussells",

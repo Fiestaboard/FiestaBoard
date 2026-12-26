@@ -386,7 +386,8 @@
     "tryAgain": "Riprova",
     "deletePinnedDetail": "{board} mostrerà un’altra pagina. Non si può annullare.",
     "toastDeletedBoardShows": "“{name}” eliminata · {board} ora mostra “{page}”",
-    "toastDeletedBoardShowsOther": "“{name}” eliminata · {board} mostra un’altra pagina"
+    "toastDeletedBoardShowsOther": "“{name}” eliminata · {board} mostra un’altra pagina",
+    "deleteInUse": "Non può essere eliminata finché è in uso:"
   },
   "collections": {
     "title": "Caroselli",

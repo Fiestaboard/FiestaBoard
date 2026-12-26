@@ -386,7 +386,8 @@
     "tryAgain": "다시 시도",
     "deletePinnedDetail": "{board}에는 대신 다른 페이지가 표시됩니다. 되돌릴 수 없습니다.",
     "toastDeletedBoardShows": "“{name}” 삭제됨 · {board}에 이제 “{page}” 표시",
-    "toastDeletedBoardShowsOther": "“{name}” 삭제됨 · {board}에 다른 페이지 표시"
+    "toastDeletedBoardShowsOther": "“{name}” 삭제됨 · {board}에 다른 페이지 표시",
+    "deleteInUse": "사용 중이라 삭제할 수 없습니다:"
   },
   "collections": {
     "title": "캐러셀",

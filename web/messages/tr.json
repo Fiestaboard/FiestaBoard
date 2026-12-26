@@ -386,7 +386,8 @@
     "tryAgain": "Tekrar dene",
     "deletePinnedDetail": "{board} bunun yerine başka bir sayfa gösterecek. Geri alınamaz.",
     "toastDeletedBoardShows": "“{name}” silindi · {board} artık “{page}” gösteriyor",
-    "toastDeletedBoardShowsOther": "“{name}” silindi · {board} başka bir sayfa gösteriyor"
+    "toastDeletedBoardShowsOther": "“{name}” silindi · {board} başka bir sayfa gösteriyor",
+    "deleteInUse": "Kullanımdayken silinemez:"
   },
   "collections": {
     "title": "Döngüler",

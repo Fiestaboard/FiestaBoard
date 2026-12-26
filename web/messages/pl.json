@@ -386,7 +386,8 @@
     "tryAgain": "Spróbuj ponownie",
     "deletePinnedDetail": "{board} pokaże zamiast niej inną stronę. Tego nie można cofnąć.",
     "toastDeletedBoardShows": "Usunięto „{name}” · {board} pokazuje teraz „{page}”",
-    "toastDeletedBoardShowsOther": "Usunięto „{name}” · {board} pokazuje inną stronę"
+    "toastDeletedBoardShowsOther": "Usunięto „{name}” · {board} pokazuje inną stronę",
+    "deleteInUse": "Nie można jej usunąć, dopóki jest używana:"
   },
   "collections": {
     "title": "Karuzele",

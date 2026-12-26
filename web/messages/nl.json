@@ -386,7 +386,8 @@
     "tryAgain": "Opnieuw proberen",
     "deletePinnedDetail": "{board} toont in plaats daarvan een andere pagina. Dit kun je niet ongedaan maken.",
     "toastDeletedBoardShows": "‘{name}’ verwijderd · {board} toont nu ‘{page}’",
-    "toastDeletedBoardShowsOther": "‘{name}’ verwijderd · {board} toont een andere pagina"
+    "toastDeletedBoardShowsOther": "‘{name}’ verwijderd · {board} toont een andere pagina",
+    "deleteInUse": "Deze kan niet worden verwijderd zolang hij in gebruik is:"
   },
   "collections": {
     "title": "Carrousels",

@@ -386,7 +386,8 @@
     "tryAgain": "Повторить",
     "deletePinnedDetail": "{board} покажет вместо неё другую страницу. Это нельзя отменить.",
     "toastDeletedBoardShows": "«{name}» удалена · {board} теперь показывает «{page}»",
-    "toastDeletedBoardShowsOther": "«{name}» удалена · {board} показывает другую страницу"
+    "toastDeletedBoardShowsOther": "«{name}» удалена · {board} показывает другую страницу",
+    "deleteInUse": "Её нельзя удалить, пока она используется:"
   },
   "collections": {
     "title": "Карусели",

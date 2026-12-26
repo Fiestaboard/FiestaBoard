@@ -342,7 +342,8 @@
     "tryAgain": "Try again",
     "deletePinnedDetail": "{board} will show another page instead. You can’t undo this.",
     "toastDeletedBoardShows": "“{name}” deleted · {board} now shows “{page}”",
-    "toastDeletedBoardShowsOther": "“{name}” deleted · {board} shows another page"
+    "toastDeletedBoardShowsOther": "“{name}” deleted · {board} shows another page",
+    "deleteInUse": "It can’t be deleted while it’s in use:"
   },
   "collections": {
     "title": "Collections",
