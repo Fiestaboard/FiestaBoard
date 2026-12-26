@@ -317,3 +317,20 @@ def test_ingress_proxy_preserves_browser_authority(portal, tmp_path):
         upstream.shutdown()
         upstream.server_close()
         worker.join(timeout=5)
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:8080", "https://localhost:4420", "http://localhost"])
+def test_same_host_with_another_port_or_scheme_is_not_same_origin(portal, origin):
+    factory, reached = portal
+    assert factory("http://localhost:4420").post("/start", headers={"Origin": origin}).status_code == 403
+    assert not reached
+
+
+def test_a_listed_origin_must_match_port_and_scheme(portal, monkeypatch):
+    factory, reached = portal
+    monkeypatch.setenv("FIESTABOARD_CORS_ORIGINS", "https://dashboard.example:8443")
+    client = factory()
+    assert client.post("/start", headers={"Origin": "https://dashboard.example"}).status_code == 403
+    assert client.post("/start", headers={"Origin": "http://dashboard.example:8443"}).status_code == 403
+    assert client.post("/start", headers={"Origin": "https://dashboard.example:8443"}).status_code == 200
+    assert reached == [("POST", "start")]

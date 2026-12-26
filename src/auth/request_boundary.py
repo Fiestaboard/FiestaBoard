@@ -28,10 +28,8 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlsplit
-
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -47,12 +45,20 @@ WARN_MAX_ADDRESSES = 256
 _SHOWN_LIMIT = 120
 
 _FIND_ORIGIN = "https://fiestaboard.app"
-_HOST_LABELS = re.compile(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\Z", re.ASCII)
+# Underscores are not valid in DNS hostnames but are common on LANs and in
+# Docker service names (``fiesta_board``), so they are accepted.
+_HOST_LABELS = re.compile(r"[a-z0-9_](?:[a-z0-9_.-]*[a-z0-9_])?\Z", re.ASCII)
+_REJECTED_BODY = b'{"detail":"Request address is not allowed."}'
+
+# Raw ASGI types: this module stays framework-free (tests/test_layering_ratchet.py).
+Scope = dict[str, Any]
+ASGIApp = Callable[..., Any]
 
 Origin = tuple[str, str, int]
 
 _clock: Callable[[], float] = time.monotonic
 _reported_modes: set[str] = set()
+_check_failed = False
 
 
 def policy_mode() -> str:
@@ -112,9 +118,16 @@ def configured_origins() -> list[str]:
     ]
 
 
-def _trusted_origins() -> set[Origin]:
+def trusted_origins() -> set[Origin]:
+    """The listed CORS origins and ``FIESTABOARD_EXTERNAL_URL``, parsed."""
     values = [*configured_origins(), os.environ.get("FIESTABOARD_EXTERNAL_URL", "")]
     return {origin for value in values if (origin := _origin(value.strip())) is not None}
+
+
+def _allowed_host(value: str) -> str | None:
+    """One ``FIESTABOARD_ALLOWED_HOSTS`` entry as a hostname, or ``None`` if it is not one."""
+    parsed = _origin(f"http://{value.strip()}")
+    return parsed[1] if parsed is not None else None
 
 
 def _trusted_host(host: str, origins: set[Origin]) -> bool:
@@ -137,15 +150,40 @@ def _trusted_host(host: str, origins: set[Origin]) -> bool:
     known.update({mdns, f"{mdns}.local"})
     known.update(origin[1] for origin in origins)
     for value in os.environ.get("FIESTABOARD_ALLOWED_HOSTS", "").split(","):
-        parsed = _origin(f"http://{value.strip()}")
-        if parsed is not None:
-            known.add(parsed[1])
+        if (parsed := _allowed_host(value)) is not None:
+            known.add(parsed)
     return host in known
+
+
+def report_discarded_settings() -> None:
+    """Log each address-setting entry the policy cannot use (call once, at startup)."""
+    for value in os.environ.get("FIESTABOARD_ALLOWED_HOSTS", "").split(","):
+        if value.strip() and _allowed_host(value) is None:
+            logger.warning(
+                "FIESTABOARD_ALLOWED_HOSTS entry %r is ignored: use an exact hostname such as "
+                "board.example (no scheme, no path, no wildcards).",
+                _shown(value.strip()),
+            )
+    for value in os.environ.get("FIESTABOARD_CORS_ORIGINS", "").split(","):
+        if value.strip() and _origin(value.strip()) is None:
+            logger.warning(
+                "FIESTABOARD_CORS_ORIGINS entry %r grants nothing under the request-address policy: "
+                "use an exact origin such as https://dashboard.example (scheme, host and optional "
+                "port; no path, no wildcards).",
+                _shown(value.strip()),
+            )
+    external = os.environ.get("FIESTABOARD_EXTERNAL_URL", "").strip()
+    if external and _origin(external) is None:
+        logger.warning(
+            "FIESTABOARD_EXTERNAL_URL=%r is not used by the request-address policy: it must be "
+            "scheme://host[:port] with no path.",
+            _shown(external),
+        )
 
 
 @dataclass(frozen=True)
 class Rejection:
-    """Why ``enforce`` would refuse a request, and what would allow it."""
+    """Why ``enforce`` would refuse a request (every check it fails), and what would allow it."""
 
     status: int
     reason: str
@@ -154,78 +192,95 @@ class Rejection:
     origin: str
 
 
-def _header_values(scope, name: bytes) -> list[str]:
-    return [v.decode("latin-1") for k, v in scope["headers"] if k.lower() == name]
+def _header_values(scope: Scope, name: bytes) -> list[str]:
+    return [v.decode("latin-1") for k, v in scope.get("headers", []) if k.lower() == name]
 
 
-def evaluate(scope) -> Rejection | None:
-    """The policy's verdict on one HTTP or WebSocket request; ``None`` means allowed."""
+_CROSS_SITE_HINT = (
+    "no setting can allow this, because there is no Origin to match: under enforce, links and embeds "
+    "from other sites into the API are refused (the OAuth sign-in return excepted); open FiestaBoard "
+    "itself instead"
+)
+
+
+def evaluate(scope: Scope) -> Rejection | None:
+    """The policy's verdict on one HTTP or WebSocket request; ``None`` means allowed.
+
+    Every failed check is reported, not just the first, so that following
+    the hint in warn mode is enough for enforce to serve the request.
+    """
     hosts = _header_values(scope, b"host")
     origins = _header_values(scope, b"origin")
     host_shown = hosts[0] if len(hosts) == 1 else ", ".join(hosts)
     origin_shown = origins[0] if len(origins) == 1 else ", ".join(origins)
-    scheme = {"ws": "http", "wss": "https"}.get(scope["scheme"], scope["scheme"])
+    raw_scheme = scope.get("scheme", "http")
+    scheme = {"ws": "http", "wss": "https"}.get(raw_scheme, raw_scheme)
     address = _origin(f"{scheme}://{hosts[0]}") if len(hosts) == 1 and "/" not in hosts[0] else None
-    allowed = _trusted_origins()
+    allowed = trusted_origins()
+    is_get = scope.get("type") == "http" and scope.get("method") == "GET"
+    path = scope.get("path", "")
 
-    def reject(status: int, reason: str, hint: str) -> Rejection:
-        return Rejection(status, reason, hint, host_shown, origin_shown)
-
+    host_problem: tuple[str, str] | None = None
+    host_unknown = False
     if address is None:
-        return reject(
-            400,
+        host_problem = (
             "the Host header is missing, repeated or malformed",
             "make sure any reverse proxy forwards the browser's original Host header",
         )
-    if not _trusted_host(address[1], allowed):
-        return reject(
-            400,
+    elif not _trusted_host(address[1], allowed):
+        host_unknown = True
+        host_problem = (
             "the hostname is not one this hub knows",
             f"set FIESTABOARD_ALLOWED_HOSTS={_shown(address[1])} (comma-separated, exact names), "
             "or set FIESTABOARD_EXTERNAL_URL to the public address",
         )
+
+    origin_problem: tuple[str, str] | None = None
+    origin: Origin | None = None
     if origins:
         origin = _origin(origins[0]) if len(origins) == 1 else None
-        discovery = (
-            scope["type"] == "http"
-            and scope["method"] == "GET"
-            and scope["path"] in {"/discover", "/api/discover"}
-            and origins == [_FIND_ORIGIN]
-        )
+        discovery = is_get and path in {"/discover", "/api/discover"} and origins == [_FIND_ORIGIN]
         if discovery:
-            return None
-        if origin is None:
-            return reject(
-                403,
+            pass
+        elif origin is None:
+            origin_problem = (
                 "the browser Origin is missing a scheme, repeated or malformed",
                 "only pages served from a plain http(s) origin can be allowed",
             )
-        if origin not in allowed | {address}:
-            return reject(
-                403,
+        elif origin not in allowed and origin != address:
+            origin_problem = (
                 "the browser page's origin is not listed",
                 f"add {_shown(origins[0].strip().rstrip('/'))} to FIESTABOARD_CORS_ORIGINS",
             )
-        return None
-    if any(k.lower() == b"sec-fetch-site" and v == b"cross-site" for k, v in scope["headers"]):
+    elif any(k.lower() == b"sec-fetch-site" and v == b"cross-site" for k, v in scope.get("headers", [])):
         # The OAuth relay returns by cross-site navigation. Its handler
         # authenticates the signed, single-use state; Host is still checked.
-        callback = (
-            scope["type"] == "http"
-            and scope["method"] == "GET"
-            and scope["path"] in {"/oauth/callback", "/api/oauth/callback"}
+        if not (is_get and path in {"/oauth/callback", "/api/oauth/callback"}):
+            origin_problem = ("a cross-site browser request carried no Origin", _CROSS_SITE_HINT)
+
+    problems = [p for p in (host_problem, origin_problem) if p is not None]
+    if not problems:
+        return None
+    if host_unknown and origin_problem and origin is not None and address is not None and origin[1] == address[1]:
+        # A TLS-terminating proxy: the hub sees http://board.example while the
+        # browser is on https://board.example. One setting allows both.
+        hint = (
+            f"set FIESTABOARD_EXTERNAL_URL={_shown(origins[0].strip().rstrip('/'))} "
+            "(the hub's public address; this one setting allows both the hostname and the origin)"
         )
-        if not callback:
-            return reject(
-                403,
-                "a cross-site browser request carried no Origin",
-                "serve the calling page from an origin listed in FIESTABOARD_CORS_ORIGINS",
-            )
-    return None
+    else:
+        hint = "; and ".join(p[1] for p in problems)
+    return Rejection(
+        400 if host_problem else 403,
+        "; ".join(p[0] for p in problems),
+        hint,
+        host_shown,
+        origin_shown,
+    )
 
 
 def _shown(value: str) -> str:
-    """A header value safe to log: escaped by ``repr`` and truncated."""
+    """A value truncated for logging. Callers format it with ``%r``, which escapes it."""
     if len(value) > _SHOWN_LIMIT:
         value = value[:_SHOWN_LIMIT] + "..."
     return value
@@ -299,19 +354,30 @@ def warn(rejection: Rejection) -> None:
 class RequestBoundaryMiddleware:
     """Apply the request-address policy before any API handler or mounted transport.
 
-    ``off`` passes everything through; ``warn`` serves what ``enforce`` would
-    reject and logs it (rate-limited); ``enforce`` rejects it here.
+    Raw ASGI. ``off`` passes everything through; ``warn`` serves what
+    ``enforce`` would reject and logs it (rate-limited); ``enforce`` rejects
+    it here. If the check itself raises, ``warn`` logs that once and serves
+    the request: the default mode must never fail a request.
     """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def __call__(self, scope: Scope, receive: Callable[..., Any], send: Callable[..., Any]) -> None:
         if scope["type"] not in {"http", "websocket"}:
             await self.app(scope, receive, send)
             return
         mode = policy_mode()
-        rejection = None if mode == "off" else evaluate(scope)
+        if mode == "off":
+            await self.app(scope, receive, send)
+            return
+        try:
+            rejection = evaluate(scope)
+        except Exception:
+            if mode == "enforce":
+                raise
+            _report_check_failure()
+            rejection = None
         if rejection is None:
             await self.app(scope, receive, send)
             return
@@ -322,5 +388,26 @@ class RequestBoundaryMiddleware:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
-        response = JSONResponse({"detail": "Request address is not allowed."}, status_code=rejection.status)
-        await response(scope, receive, send)
+        await send(
+            {
+                "type": "http.response.start",
+                "status": rejection.status,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(_REJECTED_BODY)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": _REJECTED_BODY})
+
+
+def _report_check_failure() -> None:
+    global _check_failed
+    if _check_failed:
+        return
+    _check_failed = True
+    logger.exception(
+        "Request address policy: the check failed unexpectedly; requests are being served "
+        "unchecked (%s=warn). Please report this.",
+        POLICY_ENV,
+    )

@@ -206,7 +206,10 @@ check would refuse:
 | `enforce` | The request is refused: `400` for an unknown hostname, `403` for an unlisted origin. Anonymous cross-origin reads from unlisted origins stop too, so CORS grants only the origins you list. |
 
 `warn` is the default so that upgrading never locks you out of a board you
-reach through a reverse proxy, Home Assistant or a custom DNS name.
+reach through a reverse proxy, Home Assistant or a custom DNS name. If you
+reach the board by a machine name it does not know (`raspberrypi.local`,
+`nas`, a Tailscale MagicDNS name), expect one or two warnings an hour until
+you add that name to `FIESTABOARD_ALLOWED_HOSTS`; they are not a fault.
 
 ### Moving to enforce
 
@@ -221,15 +224,42 @@ reach through a reverse proxy, Home Assistant or a custom DNS name.
    FIESTABOARD_EXTERNAL_URL=https://board.example:8443
    ```
 
-3. Add those settings, then set
-   `FIESTABOARD_REQUEST_ADDRESS_POLICY=enforce` and restart.
+   A request can fail more than one check (an unknown hostname *and* an
+   unlisted origin); the line names everything it needs.
+3. Add those settings and restart, still in `warn`.
+4. Use the board again the same way, including saving a change, and check
+   the logs once more. Repeat until no new `Request address policy:` lines
+   appear.
+5. Set `FIESTABOARD_REQUEST_ADDRESS_POLICY=enforce` and restart.
 
-Entries are exact names, without wildcards; a `*` grants nothing. An
-external URL also supplies the browser origin when a proxy terminates TLS.
-Home Assistant ingress must preserve the browser's Host and scheme, or
-declare its public origin in `FIESTABOARD_CORS_ORIGINS` and its upstream
-hostname in `FIESTABOARD_ALLOWED_HOSTS`. Ingress headers alone never grant
-access. Restart the service after changing any of these variables.
+At startup (unless the policy is `off`), FiestaBoard also logs any entry in these variables that it
+cannot use, such as `https://board.example` in `FIESTABOARD_ALLOWED_HOSTS`
+(hostnames only, no scheme) or a `*` anywhere. Entries are exact names,
+without wildcards. Hostnames with underscores (`fiesta_board`) are accepted.
+
+A few situations need a specific setting:
+
+- **A reverse proxy that terminates HTTPS.** FiestaBoard's own nginx tells
+  the API the scheme of its own connection, which is plain HTTP behind such
+  a proxy, so the browser's `https://` origin never matches the request on
+  its own. Set
+  `FIESTABOARD_EXTERNAL_URL` to the public address (for example
+  `https://board.example`): that one setting allows both the hostname and
+  the origin.
+- **Home Assistant ingress.** The same applies: the browser's scheme does
+  not reach the API. When Home Assistant is served over HTTPS, declare its
+  public address. Ingress headers alone never grant access. In the
+  FiestaBoard add-on, the **External URL** option (`fiestaboard_external_url`) sets
+  `FIESTABOARD_EXTERNAL_URL`; `FIESTABOARD_ALLOWED_HOSTS` and
+  `FIESTABOARD_REQUEST_ADDRESS_POLICY` are not add-on options yet, so the
+  add-on always runs in `warn`.
+- **Links and embeds from other sites.** A cross-site request without an
+  `Origin` header (an image or link on another site, such as a Home
+  Assistant dashboard card, pointing at an API URL) cannot be allowed by
+  any setting, because there is nothing to match. Under `enforce` it is
+  refused, except the OAuth sign-in return.
+
+Restart the service after changing any of these variables.
 
 ## Managing your account
 

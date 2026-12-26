@@ -69,6 +69,7 @@ A couple of things work differently under the add-on compared to a standalone Do
 
 - **Auth defaults to off.** [FiestaBoard 6.0+ auth](/docs/setup/authentication) is gated behind HA Ingress, which already authenticates web access. Set the `fiestaboard_auth_enabled` option to `true` if you publish the LAN port (`4420`) to the internet or share it with people without HA logins.
 - **The in-app "Update Now" button is hidden.** Updates flow through HA's add-on store, not FiestaBoard's own [in-app updater](/docs/features/updating). The companion [fiestaupdater](/docs/deployment/fiestaupdater) sidecar would race HA Supervisor's update flow and isn't safe under HA, so the shim disables it.
+- **Request addresses are checked in warn mode.** FiestaBoard logs API requests from a hostname or browser origin it does not recognize, and still serves them (see [Request addresses](/docs/setup/authentication#request-addresses)). If your Home Assistant is served over HTTPS or by a hostname, set the `fiestaboard_external_url` option to its public address (for example `https://homeassistant.example:8123`). The `FIESTABOARD_ALLOWED_HOSTS` and `FIESTABOARD_REQUEST_ADDRESS_POLICY` settings are not add-on options yet, so the add-on cannot switch to `enforce`.
 - **MQTT is auto-wired.** Install the Mosquitto broker add-on first; FiestaBoard picks up the broker host and credentials through the HA services API with no manual config.
 
 ## Help us shape the beta
