@@ -179,3 +179,41 @@ def test_the_page_says_it_is_generated(page):
     """Without the banner the next person edits it by hand and CI rejects them."""
     assert "GENERATED FILE — DO NOT EDIT BY HAND" in page
     assert "scripts/generate_api_reference.py" in page
+
+
+def _enums(node, where="#"):
+    """Every ``enum`` list in a JSON schema, with the JSON pointer it sits at."""
+    if isinstance(node, dict):
+        if isinstance(node.get("enum"), list):
+            yield where, node["enum"]
+        for key, value in node.items():
+            yield from _enums(value, f"{where}/{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _enums(value, f"{where}/{index}")
+
+
+def test_literals_with_the_same_members_declare_them_in_one_order(schema, internal_schema):
+    """Same members, different order makes the page depend on import order.
+
+    ``typing.Literal`` equality ignores order (``Literal["5x7", "3x5"] ==
+    Literal["3x5", "5x7"]``), and Python 3.11-3.13 cache ``X | None`` unions by
+    that equality. So whichever ``Literal[...] | None`` a process builds first
+    sets the order every later one gets: CI on 3.11 put ``BuiltinCharacterSet.font``
+    in ``"5x7"`` order through ``src/panels/models.py``, Docker on 3.15 (no such
+    cache) kept ``"3x5"`` from ``src/v1/render_assets.py``, and
+    ``test_the_committed_page_matches_the_generator`` could only pass on one.
+    Declaring each value set in one order removes that dependence.
+    """
+    first_seen: dict[frozenset, tuple[str, list]] = {}
+    clashes = []
+    for document in (schema, internal_schema):
+        for where, values in _enums(document):
+            try:
+                members = frozenset(values)
+            except TypeError:
+                continue
+            seen = first_seen.setdefault(members, (where, values))
+            if seen[1] != values:
+                clashes.append(f"{seen[0]} {seen[1]!r} vs {where} {values!r}")
+    assert not clashes, "same members declared in different orders:\n" + "\n".join(sorted(set(clashes)))

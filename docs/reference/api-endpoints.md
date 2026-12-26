@@ -1311,7 +1311,7 @@ one document, because "what is this board doing" is one question.
 | `scheduled_page_id` | `string` \| `null` | no | The page the schedule selects for right now. Null when scheduling is off or nothing matches. |
 | `resolved_page_id` | `string` \| `null` | no | The page actually being displayed, with any collection resolved to a member page. |
 | `resolved_next_check_seconds` | `integer` \| `null` | no | Seconds until `resolved_page_id` may change on its own, when it came from a collection that rotates. Poll again after this long rather than on a guessed timer. Null for a plain page and for a collection that cannot rotate. |
-| `source` | `"manual"` \| `"schedule"` \| `"none"` | yes | Where `resolved_page_id` came from. |
+| `source` | `"schedule"` \| `"manual"` \| `"none"` | yes | Where `resolved_page_id` came from. |
 | `default_page_id` | `string` \| `null` | no | The page shown when the schedule has a gap. |
 | `override_expires_at` | `string` \| `null` | no | When this board's active timed message expires (ISO 8601), or null if none is running. Null after expiry even while the display engine still has a pending revert. |
 | `next_change_at` | `string` \| `null` | no | When this board is next expected to change (ISO 8601 UTC, whole seconds): its override ends, its schedule hands over to a different page, its quiet hours start or end, or the collection showing rotates. Null when paused or when nothing changes within 8 days. Plugin triggers are never predicted. |
@@ -1655,7 +1655,7 @@ One installed-but-off plugin in `GET /v1/variables`' `disabled_plugins`.
 | `y` | `number` \| `integer` \| `string` | yes | — |
 | `text` | `string` | yes | max length 256 |
 | `color` | `string` | yes | — |
-| `font` | `"3x5"` \| `"5x7"` | no | default `"5x7"` |
+| `font` | `"5x7"` \| `"3x5"` | no | default `"5x7"` |
 | `align` | `"left"` \| `"center"` \| `"right"` | no | default `"left"` |
 
 ### `DrawingFeatures` {#schema-drawingfeatures}

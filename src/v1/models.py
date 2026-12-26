@@ -146,7 +146,7 @@ class BoardDetail(BoardSummary):
             "a collection that cannot rotate."
         ),
     )
-    source: Literal["manual", "schedule", "none"] = Field(
+    source: Literal["schedule", "manual", "none"] = Field(
         description="Where ``resolved_page_id`` came from.",
     )
     default_page_id: str | None = Field(
