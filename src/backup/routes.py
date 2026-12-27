@@ -99,7 +99,9 @@ async def import_backup(
     document = payload.model_dump(exclude_unset=True)
 
     try:
-        result = get_backup_service().import_from_dict(document, reinstall_plugins=reinstall_plugins)
+        result = get_backup_service().import_from_dict(
+            document, reinstall_plugins=reinstall_plugins, reject_unusable_entries=True
+        )
     except BackupRestoreAborted as exc:
         # The environment failed, not the uploaded file — a 400 would blame
         # the operator's backup for a full disk (Phase 2 Task 10d).

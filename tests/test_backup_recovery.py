@@ -237,7 +237,8 @@ class TestBackupRecovery(unittest.TestCase):
                     (root / "carousels.json").chmod(0o640)
                 backup = document()
                 backup["data"]["collections"] = None
-                backup["data"]["carousels"] = {"carousels": [{"name": "imported"}]}
+                # A real legacy Carousel always had a name and at least one page.
+                backup["data"]["carousels"] = {"carousels": [{"name": "imported", "page_ids": ["page"]}]}
 
                 def replace(source, destination):
                     if Path(destination).name == "schedules.json":

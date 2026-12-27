@@ -53,6 +53,8 @@ Portable import can attempt to reinstall missing external plugins from recorded 
 
 An import restores included stores in sequence, not as one transaction. Missing/null stores are skipped and existing destination data is left in place; omitted sidecars are not cleaned up. A failed import may have restored only some files. Check the result and its pre-restore copies before retrying. Importing onto a new empty installation does not recreate omitted accounts, OAuth connections or history. Reconnect providers as needed. A backup exported **after** an upgrade does not convert newer schemas back to 10.x.
 
+Before it writes anything, an import checks every page, collection, schedule and panel in the file. If this version cannot use one (for example a page with an unknown type, a schedule that starts at 99:99, or two records with the same id), the import is refused with a message naming the store, the entry and the reason, and nothing changes. A backup exported by a **newer** version restores what this version can use. Entries this version cannot read are kept unchanged but stay hidden, and the result lists each one as a warning. Duplicate ids and invalid schedules are still refused, because this version would act on them. A backup made on a beta build records the stable version that beta is based on, so a restore treats it as an ordinary backup from that version, not a newer one: unreadable entries are refused rather than listed. Managed rollback and returning from the beta restore their own snapshots without this check.
+
 ## Plain image swap
 
 Use this manual route for a controlled preview test when the installed 10.x build has no Alpha chooser. It needs the completed preparation above and does not depend on #2492 being published.

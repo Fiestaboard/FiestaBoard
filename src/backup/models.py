@@ -83,3 +83,7 @@ class BackupImportResponse(BaseModel):
     #: Data sections in the file this build does not restore (from a newer
     #: build, or junk). Reported rather than refused or silently dropped.
     ignored_sections: list[str] = []
+    #: Entries restored verbatim that this build cannot use (store, entry,
+    #: reason). Only a backup exported by a newer build restores with these;
+    #: from this or an older build such an entry refuses the import (400).
+    warnings: list[str] = []

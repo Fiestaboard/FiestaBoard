@@ -110,24 +110,28 @@ def _check_boards(boards: Any) -> str | None:
     return None
 
 
-def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> str | None:
-    """Load *path* with its real owner class; return why it is unusable, or None."""
+def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> tuple[str | None, Any]:
+    """Load *path* with its real owner class.
+
+    Returns ``(why it is unusable or None, the loaded owner)``; the owner is
+    ``None`` for the documents (config, settings) that have no entry list.
+    """
     if filename == "config.json":
         from src.config_manager import DEFAULT_CONFIG
 
         for section, default in DEFAULT_CONFIG.items():
             if isinstance(default, dict) and section in payload and not isinstance(payload[section], dict):
-                return f"has a '{section}' section that is not an object"
-        return None
+                return f"has a '{section}' section that is not an object", None
+        return None, None
     if filename == "settings.json":
         from src.settings.service import SettingsService
 
         if isinstance(payload.get("board"), dict) and "boards" in payload["board"]:
             problem = _check_boards(payload["board"]["boards"])
             if problem:
-                return problem
+                return problem, None
         service = SettingsService(str(path))
-        return _check_boards(service.get_board_settings().boards)
+        return _check_boards(service.get_board_settings().boards), None
     if filename == "panels.json":
         from src.panels.storage import PanelStorage as owner
     elif filename == "pages.json":
@@ -136,10 +140,164 @@ def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> str | 
         from src.collections.storage import CollectionStorage as owner
     else:
         from src.schedules.storage import ScheduleStorage as owner
-    # Records the owner cannot parse are preserved verbatim by design (and a
-    # legacy carousel may convert to one), so only a load failure refuses.
-    owner(str(path))
-    return None
+    return None, owner(str(path))
+
+
+#: Stores holding a list of entries, by file name -> the singular noun for one entry.
+_ENTRY_STORES: dict[str, str] = {
+    "pages.json": "page",
+    "collections.json": "collection",
+    "schedules.json": "schedule",
+    "panels.json": "panel",
+}
+
+#: Runtime protocol metadata every loader strips before parsing an entry.
+_RUNTIME_ENTRY_KEYS = frozenset({"revision", "expected_revision", "edit_protocol", "document_protocol"})
+
+
+def _entry_model(filename: str) -> type:
+    if filename == "pages.json":
+        from src.pages.models import Page
+
+        return Page
+    if filename == "collections.json":
+        from src.collections.models import Collection
+
+        return Collection
+    if filename == "schedules.json":
+        from src.schedules.models import ScheduleEntry
+
+        return ScheduleEntry
+    from src.panels.models import Panel
+
+    return Panel
+
+
+def _backup_is_from_newer_build(backup: dict[str, Any]) -> bool:
+    """Whether *backup* records an ``app_version`` newer than this build.
+
+    Uses the update checker's semver ordering (prereleases included:
+    ``10.0.0 < 11.0.0-alpha.20 < 11.0.0-beta.1 < 11.0.0``). A missing or
+    unparseable version is not newer.
+    """
+    version = backup.get("app_version")
+    if not isinstance(version, str):
+        return False
+    from src.system import update_service
+
+    return update_service._is_newer_version(version, update_service.running_version())
+
+
+def _migrated_records(filename: str, path: Path, payload: dict[str, Any], store: Any) -> list[Any]:
+    """The store's entries as its loader saw them: migrated, unparsed, in backup order.
+
+    The owner may resave its file after migrating (parsed entries first, raw
+    ones last), so the migrated list is rebuilt from a private copy with the
+    owner's own schema version and migrations instead of read back.
+    """
+    key = filename[:-5]
+    kernel = getattr(store, "_store", None)
+    if kernel is None:
+        records = payload.get(key)
+    else:
+        copy = path.with_name(f"migrated-{path.name}")
+        copy.write_text(json.dumps(payload), encoding="utf-8")
+        from src.storage.json_store import JsonStore
+
+        data = JsonStore(
+            copy,
+            current_schema_version=kernel._version,
+            migrations=kernel._migrations,
+            label=f"restore check {key}",
+        ).load()
+        records = data.get(key) if isinstance(data, dict) else None
+    return records if isinstance(records, list) else []
+
+
+def _entry_label(entry: Any, records: list[Any]) -> str:
+    """How a message names *entry*: its id, else its position in the store."""
+    if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]:
+        return repr(entry["id"])
+    for index, record in enumerate(records):
+        if record == entry:
+            return f"#{index + 1}"
+    return "(unidentified)"
+
+
+def _why_entry_fails(filename: str, entry: Any) -> str:
+    """The field-level reason the owner's model rejects *entry*."""
+    from pydantic import ValidationError
+
+    if not isinstance(entry, dict):
+        return "it is not an object"
+    try:
+        _entry_model(filename)(**{k: v for k, v in entry.items() if k not in _RUNTIME_ENTRY_KEYS})
+    except ValidationError as exc:
+        problems = [f"{'.'.join(str(part) for part in err['loc']) or 'entry'}: {err['msg']}" for err in exc.errors()]
+        more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
+        return "; ".join(problems[:3]) + more
+    except Exception as exc:
+        return str(exc) or type(exc).__name__
+    return "it could not be parsed"
+
+
+@dataclass
+class _EntryProblems:
+    #: Always refused: the loader would silently keep only one of the records.
+    duplicate: str | None
+    #: ``(entry label, reason)`` per entry the loader cannot parse. Kept raw
+    #: and hidden at runtime, so a newer build's backup may restore them.
+    unusable: list[tuple[str, str]]
+    #: ``(entry label, reason)`` per entry that parses but fails the write-time
+    #: check. The runtime would load and serve it, so it is always refused.
+    invalid: list[tuple[str, str]]
+
+
+def _check_entries(filename: str, path: Path, payload: dict[str, Any], store: Any) -> _EntryProblems:
+    """What is wrong with the entries of the loaded *store*.
+
+    The loaders keep an entry they cannot parse verbatim on disk ("preserving
+    raw entry") so a bad record never destroys a live install's data, but the
+    entry is invisible to the API and the engine. Entries are judged as the
+    owner loaded them, after its schema migrations, so an older backup is
+    judged by the records it upgrades to.
+
+    Schedules also get the semantic check every schedule write path enforces
+    (:meth:`ScheduleEntry.validate_config`): the loader accepts any ``NN:NN``
+    start time, so ``"99:99"`` would otherwise be stored and served.
+
+    Duplicate ids are reported separately. The loaders index entries by id,
+    so all but the last record with an id vanish on the next save, and a
+    per-id check (``validate_config`` above) would only ever see the
+    survivor: ``[{id: s, start_time: "99:99"}, {id: s, valid}]`` would pass.
+    Refusing duplicates keeps every record visible to the checks.
+    """
+    noun = _ENTRY_STORES[filename]
+    records = _migrated_records(filename, path, payload, store)
+    seen: set[str] = set()
+    for record in records:
+        record_id = record.get("id") if isinstance(record, dict) else None
+        if isinstance(record_id, str):
+            if record_id in seen:
+                return _EntryProblems(
+                    f"has {noun} {record_id!r} more than once (FiestaBoard keeps one {noun} per id, "
+                    "so the other records would be lost)",
+                    [],
+                    [],
+                )
+            seen.add(record_id)
+
+    unusable = [
+        (_entry_label(entry, records), f"cannot be loaded: {_why_entry_fails(filename, entry)}")
+        for entry in getattr(store, "_failed_entries", None) or []
+    ]
+    invalid = []
+    if filename == "schedules.json":
+        for schedule in store.list_all("*"):
+            errors = schedule.validate_config()
+            if errors:
+                invalid.append((repr(schedule.id), f"is not valid: {'; '.join(errors)}"))
+    return _EntryProblems(None, unusable, invalid)
 
 
 @dataclass
@@ -216,6 +374,7 @@ class BackupService:
         backup: Any,
         *,
         reinstall_plugins: bool = True,
+        reject_unusable_entries: bool = False,
     ) -> dict[str, Any]:
         """Restore a backup produced by :meth:`build_backup`.
 
@@ -247,6 +406,11 @@ class BackupService:
                 plugins recorded in the backup that are not yet installed
                 locally.  Failures are reported but do not abort the
                 restore (the user can install them manually afterwards).
+            reject_unusable_entries: Check each page, collection, schedule
+                and panel entry and refuse the backup if one is unusable
+                here (see :meth:`_dry_run_stores`; a newer build's backup
+                restores with warnings instead). The user-facing import
+                route sets it; the hub's own snapshot restores do not.
 
         Returns:
             Summary dict suitable for returning from the API.
@@ -256,7 +420,14 @@ class BackupService:
                 document.
         """
         self._validate_backup(backup)
-        self._dry_run_stores(backup.get("data") or {})
+        from_newer_build = reject_unusable_entries and _backup_is_from_newer_build(backup)
+        warnings = self._dry_run_stores(
+            backup.get("data") or {},
+            check_entries=reject_unusable_entries,
+            from_newer_build=from_newer_build,
+        )
+        for warning in warnings:
+            logger.warning("Backup restore: %s", warning)
         ignored_sections = self._ignored_sections(backup.get("data") or {})
         if ignored_sections:
             logger.warning("Backup restore ignores unknown data section(s): %s", ", ".join(ignored_sections))
@@ -332,6 +503,7 @@ class BackupService:
             "plugins": plugin_results,
             "reload_errors": reload_errors,
             "ignored_sections": ignored_sections,
+            "warnings": warnings,
         }
 
     def import_from_json(
@@ -611,21 +783,44 @@ class BackupService:
             ignored.append("carousels")
         return sorted(ignored)
 
-    def _dry_run_stores(self, data_section: dict[str, Any]) -> None:
+    def _dry_run_stores(
+        self,
+        data_section: dict[str, Any],
+        *,
+        check_entries: bool = False,
+        from_newer_build: bool = False,
+    ) -> list[str]:
         """Load every store the restore would write through its real owner.
 
-        Returns nothing; sections this build does not restore are reported by
+        Sections this build does not restore are reported by
         :meth:`_ignored_sections` rather than refused, so a backup from a newer
         build still restores what this one understands.
 
         Each payload is written to a scratch directory and loaded by the same
-        class that reads it at startup, so a store that would fail to load, or
-        silently drop records, is refused (400) before any live file changes.
-        Checking only that a store is a JSON object let ``settings: {"board":
-        "x"}`` and boards with an unknown device type through.
+        class that reads it at startup, so a store that would fail to load is
+        refused (400) before any live file changes. Checking only that a store
+        is a JSON object let ``settings: {"board": "x"}`` and boards with an
+        unknown device type through.
+
+        With *check_entries* (the user's own ``POST /backup/import``), the
+        entries of pages, collections, schedules and panels are checked too
+        (:func:`_check_entries`). Duplicate ids, and entries that parse but fail
+        the write-time check (a ``99:99`` schedule), are always refused: the
+        runtime would load and serve them. An entry the loader cannot parse is
+        refused too, unless *from_newer_build*: a newer build's entry may be
+        valid there, so it is kept verbatim and hidden (the loader's "preserve
+        raw" behaviour), the rest restores, and the entry is returned as a
+        warning. Without *check_entries* (the hub restoring its own
+        pre-update snapshot on rollback or leaving the beta) entries pass
+        through as the loader preserves them: that snapshot copied them
+        verbatim from the live install, and refusing it would strand the user
+        on the build they are leaving.
+
+        Returns the warnings for entries kept but unusable by this build.
         """
         import tempfile
 
+        warnings: list[str] = []
         with tempfile.TemporaryDirectory(prefix="fiestaboard-restore-check-") as scratch:
             root = Path(scratch)
             for filename in DATA_FILES:
@@ -644,8 +839,11 @@ class BackupService:
                     # JSON); the file phase fails on it and compensates.
                     continue
                 path.write_text(text, encoding="utf-8")
+                entries: _EntryProblems | None = None
                 try:
-                    problem = _dry_run_store(filename, path, payload)
+                    problem, store = _dry_run_store(filename, path, payload)
+                    if problem is None and check_entries and store is not None:
+                        entries = _check_entries(filename, path, payload, store)
                 except BackupError:
                     raise
                 except SchemaTooNewError as exc:
@@ -657,8 +855,26 @@ class BackupService:
                     problem = f"could not be loaded ({type(exc).__name__}: {exc})"
                 if problem is None and any(root.glob(f"{path.name}.corrupt-*")):
                     problem = "could not be loaded"
+                store_name = filename[:-5]
+                if problem is None and entries is not None:
+                    noun = _ENTRY_STORES[filename]
+                    refused = entries.invalid if from_newer_build else entries.unusable + entries.invalid
+                    if entries.duplicate:
+                        problem = entries.duplicate
+                    elif refused:
+                        label, reason = refused[0]
+                        rest = len(refused) - 1
+                        more = f" ({rest} more unusable {noun} entr{'y' if rest == 1 else 'ies'})" if rest else ""
+                        problem = f"has {noun} {label} that {reason}{more}"
+                    else:
+                        warnings.extend(
+                            f"Backup store '{store_name}': kept {noun} {label} as-is, but this version "
+                            f"of FiestaBoard cannot use it ({reason})."
+                            for label, reason in entries.unusable
+                        )
                 if problem:
-                    raise BackupError(f"Backup store '{filename[:-5]}' {problem}.")
+                    raise BackupError(f"Backup store '{store_name}' {problem}.")
+        return warnings
 
     @staticmethod
     def _validate_backup(backup: Any) -> None:
