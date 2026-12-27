@@ -1515,7 +1515,27 @@ jobs:
         #   not link it statically or modify it, which is the LGPL's
         #   dynamic-linking case. Listing it records a decision already
         #   made in practice rather than granting anything new.
+        # - The packages below have all shipped in the image for releases;
+        #   the hashed universal lock (requirements.txt, v11) now names
+        #   every transitive pin, so Dependency Review sees them as new.
+        #   recurring-ical-events and x-wr-timezone (LGPL-3.0-or-later):
+        #   the calendar_sub plugin imports them unmodified from separate
+        #   wheels, the same dynamic-linking case as zeroconf. supervisor
+        #   (BSD-derived repoze license; the "proprietary" hit is a
+        #   scancode false positive) runs as the separate process manager.
+        #   aiohappyeyeballs (PSF-2.0; the GPL-1.0-or-later hit is a
+        #   scancode false positive), defusedxml and pywin32 (PSF-2.0),
+        #   typing-extensions (PSF/Python-2.0.1) and cffi (MIT-0) are
+        #   permissive.
         allow-dependencies-licenses: >-
+          pkg:pypi/aiohappyeyeballs,
+          pkg:pypi/cffi,
+          pkg:pypi/defusedxml,
+          pkg:pypi/pywin32,
+          pkg:pypi/recurring-ical-events,
+          pkg:pypi/supervisor,
+          pkg:pypi/typing-extensions,
+          pkg:pypi/x-wr-timezone,
           pkg:pypi/zeroconf,
           pkg:pypi/regex,
           pkg:npm/caniuse-lite,
