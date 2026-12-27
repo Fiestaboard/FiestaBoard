@@ -219,7 +219,7 @@ Rename a board, pause or resume it, turn its schedule on or off, choose whether 
 
 The one way to write to a board. Send exactly one of `text` (word-wrapped for you), `lines` (one string per row), `characters` (a raw flap grid), `page_id` (render a saved page), `fill` (one flap code everywhere; 0 blanks the board), `plugin_id` (a plugin's live data, formatted the way the plugin displays itself) or `template` (one line per row with plugin variables like `{{weather.temperature}}` filled from live plugin data).
 
-Add `duration_minutes` to make it temporary — it reverts to your schedule, a chosen page, or a blank board when the time is up. `board` may be a board id or the literal `primary`.
+Add `duration_minutes` to make it temporary — it reverts to your schedule, a chosen page, or a blank board when the time is up. Without `duration_minutes` the write stays until something else replaces it, and it ends any timed message running on that board. `board` may be a board id or the literal `primary`.
 
 `sent` in the response tells you whether flaps actually moved. It is false, with a `reason`, when the install's output target is UI-only and when the board already showed this exact content. A board that is paused or inside its silence window refuses the write with 409 rather than lying about it. Send `if_paused: "preview"` to get a 200 instead for a paused board: `sent` is false, `reason` says the board is paused, and `characters` is what it would have shown. Nothing is written.
 

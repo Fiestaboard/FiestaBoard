@@ -901,6 +901,9 @@ def _drop_board_cache(board_id: str | None) -> None:
     runtime = svc.runtime_for(board_id)
     if runtime is not None:
         runtime.last_active_page_content = None
+        # A manual write that ended the previous override may have left an
+        # adoption pending; this override must be painted, not adopted.
+        runtime.adopt_pending = None
     else:
         svc._last_active_page_content = None
 

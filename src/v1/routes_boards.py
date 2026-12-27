@@ -473,7 +473,8 @@ def _raise_for_executor(result: dict[str, Any]) -> None:
         "itself) or `template` (one line per row with plugin variables like "
         "`{{weather.temperature}}` filled from live plugin data).\n\n"
         "Add `duration_minutes` to make it temporary — it reverts to your schedule, a chosen page, or a blank board "
-        "when the time is up. `board` may be a board id or the literal `primary`.\n\n"
+        "when the time is up. Without `duration_minutes` the write stays until something else replaces it, and "
+        "it ends any timed message running on that board. `board` may be a board id or the literal `primary`.\n\n"
         "`sent` in the response tells you whether flaps actually moved. It is false, with a `reason`, when the "
         "install's output target is UI-only and when the board already showed this exact content. A board that is "
         "paused or inside its silence window refuses the write with 409 rather than lying about it. Send "
@@ -579,6 +580,8 @@ async def send_to_board(board: str, request: MessageRequest, response: Response)
         expires_at = await _arm_temporary_override(board_id, request, template_lines)
 
     if result.get("skipped"):
+        if request.duration_minutes is None:
+            _end_override_for_unchanged_write(settings_service, board_id)
         return MessageResponse(
             sent=False,
             board_id=board_id,
@@ -596,6 +599,20 @@ async def send_to_board(board: str, request: MessageRequest, response: Response)
         expires_at=expires_at,
         reason=None,
     )
+
+
+def _end_override_for_unchanged_write(settings_service: Any, board_id: str) -> None:
+    """A permanent write the board already showed still ends a timed message.
+
+    The client skipped it as unchanged, so the write path's bookkeeping
+    (``mark_showing_out_of_band``, which ends the override, and the MQTT state
+    push) never ran. Run it now, and only when an override is live: with none, a skipped write keeps
+    meaning "nothing happened".
+    """
+    if settings_service.get_temporary_override(board_id) is None:
+        return
+    # Mark and push fresh MQTT state together, so Home Assistant does not lag.
+    runtime._note_out_of_band_write(board_id)
 
 
 def _held_intent(
