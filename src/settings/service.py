@@ -3360,6 +3360,24 @@ class SettingsService:
         if removed is not None:
             logger.info("Temporary override cleared on %s", self._override_key(board_id))
 
+    @_locked
+    def end_live_temporary_override(self, board_id: str | None = None) -> bool:
+        """Remove *board_id*'s override only if it is still live; report whether one was.
+
+        For a manual write that replaced the override's content on the board.
+        An expired override is left for the display engine to consume, so its
+        pending revert (a ``page`` revert re-pins the board) still applies.
+        """
+        key = self._override_key(board_id)
+        override = self._temporary_overrides.get(key)
+        if override is None or override.is_expired():
+            return False
+        candidate_overrides = dict(self._temporary_overrides)
+        del candidate_overrides[key]
+        self._save_to_file(_temporary_overrides=candidate_overrides)
+        logger.info("Temporary override on %s ended by a manual write", key)
+        return True
+
 
 # Singleton instance
 _settings_service: SettingsService | None = None

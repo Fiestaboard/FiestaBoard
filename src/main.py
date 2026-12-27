@@ -212,6 +212,15 @@ class BoardRuntime:
         # page id is never touched: it remains the restore target.
         self.showing_out_of_band: bool = False
 
+        # A manual write just ended this board's timed override (see
+        # ``DisplayService.mark_showing_out_of_band``). The dedupe cache still
+        # holds what the engine painted before (often the override's page),
+        # so the next source-resolving pass would see "changed" content and
+        # paint over the manual write. Instead that pass adopts its render as
+        # the content the board "already shows", once, so the manual write
+        # stays up until the source next changes (#1794).
+        self.adopt_source_baseline: bool = False
+
         # Last page/board geometry mismatch reported for this board, so the
         # send-time validation warns once per distinct mismatch instead of
         # every poll tick (issue #1748).
@@ -316,6 +325,7 @@ class BoardRuntime:
         """FiestaBoard just wrote this board: neither out-of-band content
         (#1831) nor another app's (#2354) is on it any more."""
         self.showing_out_of_band = False
+        self.adopt_source_baseline = False
         self.overwritten_at = None
         self.native_playlist = None
         self.native_selection = None
@@ -675,11 +685,18 @@ class DisplayService:
         Called by the out-of-band write paths after a successful board write.
         ``board_id`` omitted → the primary board. The flag is cleared when
         ``check_and_send_for_board`` next delivers real content to the board.
+
+        A manual write also ends the board's timed override: the board no
+        longer shows the override's content, so leaving the override stored
+        would let the next tick paint the old timed page back over the write
+        and keep reporting it as the board's source. A timed write arms its
+        own new override after this returns.
         """
         if board_id is None:
             rt = self._ensure_primary_runtime()
             rt.showing_out_of_band = True
             rt.overwritten_at = None  # FiestaBoard's write replaced the other app's
+            self._end_override_for_manual_write(None, rt)
             return
         rt = self.runtimes.get(board_id)
         if rt is None:
@@ -695,6 +712,40 @@ class DisplayService:
         if rt is not None:
             rt.showing_out_of_band = True
             rt.overwritten_at = None  # FiestaBoard's write replaced the other app's
+            self._end_override_for_manual_write(board_id, rt)
+
+    def _end_override_for_manual_write(self, board_id, rt: BoardRuntime) -> None:
+        """Clear *board_id*'s temporary override after a manual write replaced it.
+
+        No revert is applied: the manual content is what the board should show
+        now. The runtime adopts its next source render as the baseline (see
+        ``BoardRuntime.adopt_source_baseline``) so ending the override does
+        not repaint the schedule's page over the write either. Best effort:
+        bookkeeping must never fail the write that triggered it.
+        """
+        try:
+            if get_settings_service().end_live_temporary_override(board_id) is True:
+                rt.adopt_source_baseline = True
+        except Exception as exc:
+            logger.warning("Ending the temporary override after a manual write failed: %s", exc)
+
+    @staticmethod
+    def _adopt_source_baseline(rt: BoardRuntime, *, wait: bool) -> bool:
+        """Consume ``rt.adopt_source_baseline``; True when this pass should adopt.
+
+        Only an engine tick (``wait=False``) adopts. A ``wait=True`` pass is an
+        explicit user action (Refresh, choosing a page), which repaints as it
+        always has, so it just drops the pending adoption.
+        """
+        pending = rt.adopt_source_baseline
+        rt.adopt_source_baseline = False
+        if not pending or wait or not rt.showing_out_of_band:
+            return False
+        logger.info(
+            "Board %s: keeping the manual write that ended its override until the content changes",
+            rt.board_id or "(default)",
+        )
+        return True
 
     def _record_send_error(self, rt: BoardRuntime, board_id, message: str) -> None:
         """Record a send failure on the runtime and in this thread's capture."""
@@ -1291,6 +1342,7 @@ class DisplayService:
             return
         rt.last_active_page_content = None
         rt.last_active_page_id = None
+        rt.adopt_source_baseline = False
         rt.native_playlist = None
         rt.native_selection = None
         if rt.client is not None:
@@ -2326,6 +2378,7 @@ class DisplayService:
                 # render is unconditionally pushed, otherwise "content
                 # unchanged, skipping send" leaves the indicator stuck.
                 rt.last_active_page_content = None
+                rt.adopt_source_baseline = False
 
             # Issue #1944: opt-in delivery of the send held during the window
             # ("show_queued_on_exit"). Checked on every tick outside silence,
@@ -2559,6 +2612,8 @@ class DisplayService:
                         and rt.last_active_page_id == active_page_id
                     ):
                         logger.debug("Board %s: render inputs unchanged, skipping render", board_id or "(default)")
+                        # The cache already holds this content: nothing to adopt.
+                        rt.adopt_source_baseline = False
                         return False
 
                 # Render with fresh data — force_refresh bypasses the preview cache
@@ -2666,6 +2721,13 @@ class DisplayService:
                     rt.last_active_page_id = active_page_id
                     rt.last_render = (fingerprint, current_content, active_page_id) if fingerprint else None
                     return False
+            if self._adopt_source_baseline(rt, wait=wait):
+                # A manual write just ended this board's override: what it
+                # resolves to now is the baseline the write persists against.
+                rt.last_active_page_content = current_content
+                rt.last_active_page_id = active_page_id
+                rt.last_render = (fingerprint, current_content, active_page_id) if fingerprint else None
+                return False
             if current_content == rt.last_active_page_content and active_page_id == rt.last_active_page_id:
                 logger.debug("Board %s: content unchanged, skipping send", board_id or "(default)")
                 # Arm the render short-circuit (issue #1883): this render's
@@ -2864,6 +2926,12 @@ class DisplayService:
                 rt.last_active_page_id = None
                 rt.showing_out_of_band = True
                 return False
+        if self._adopt_source_baseline(rt, wait=wait):
+            rt.native_playlist = playlist
+            rt.native_reference_id = reference_id
+            rt.native_selection = None
+            rt.last_active_page_id = None
+            return False
         # An out-of-band manual write persists until the source content changes,
         # like the normal page-content dedupe. Reconciliation must not undo it.
         if rt.showing_out_of_band and playlist == rt.native_playlist:
