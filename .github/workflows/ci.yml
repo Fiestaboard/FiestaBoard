@@ -1518,9 +1518,11 @@ jobs:
         # - The packages below have all shipped in the image for releases;
         #   the hashed universal lock (requirements.txt, v11) now names
         #   every transitive pin, so Dependency Review sees them as new.
-        #   recurring-ical-events and x-wr-timezone (LGPL-3.0-or-later):
-        #   the calendar_sub plugin imports them unmodified from separate
-        #   wheels, the same dynamic-linking case as zeroconf. supervisor
+        #   recurring-ical-events (LGPL-3.0-or-later) is installed in the
+        #   image for the registry calendar_sub plugin, which imports it
+        #   unmodified from its own wheel; x-wr-timezone (LGPL-3.0-or-later)
+        #   is its dependency and nothing imports it directly. Same
+        #   dynamic-linking case as zeroconf. supervisor
         #   (BSD-derived repoze license; the "proprietary" hit is a
         #   scancode false positive) runs as the separate process manager.
         #   aiohappyeyeballs (PSF-2.0; the GPL-1.0-or-later hit is a
