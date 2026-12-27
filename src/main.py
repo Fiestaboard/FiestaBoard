@@ -173,6 +173,25 @@ _SCHEDULE_GAP_KEY = "__schedule_gap__"
 UNCONFIGURED_BOARD_ERROR = "Board is not fully configured (missing host, API key, or token)"
 
 
+class PendingAdoption:
+    """A manual write ended a board's override; adopt *ref* as the baseline.
+
+    *ref* is the page or collection the board resolved to, without the
+    override, at the moment of the write. Compared by identity: a pass adopts
+    only the adoption it saw when it began, never one a write raised mid-pass.
+    """
+
+    __slots__ = ("ref",)
+
+    def __init__(self, ref: str | None):
+        self.ref = ref
+
+
+#: :meth:`DisplayService._claim_adoption`'s answer when a manual write landed
+#: after this pass began: the pass's content is stale, so it must not send.
+_SUPERSEDED = object()
+
+
 class BoardRuntime:
     """Client + per-board display state for one configured board.
 
@@ -215,11 +234,13 @@ class BoardRuntime:
         # A manual write just ended this board's timed override (see
         # ``DisplayService.mark_showing_out_of_band``). The dedupe cache still
         # holds what the engine painted before (often the override's page),
-        # so the next source-resolving pass would see "changed" content and
-        # paint over the manual write. Instead that pass adopts its render as
-        # the content the board "already shows", once, so the manual write
-        # stays up until the source next changes (#1794).
-        self.adopt_source_baseline: bool = False
+        # so the next pass would see "changed" content and paint over the
+        # manual write. Instead the next engine tick that resolves to the
+        # same page or collection the board resolved to when the write
+        # landed adopts its render as the content the board "already
+        # shows", once, so the write stays up until the source next changes
+        # (#1794). A ``PendingAdoption``; ``None`` when nothing is pending.
+        self.adopt_pending: PendingAdoption | None = None
 
         # Last page/board geometry mismatch reported for this board, so the
         # send-time validation warns once per distinct mismatch instead of
@@ -325,7 +346,7 @@ class BoardRuntime:
         """FiestaBoard just wrote this board: neither out-of-band content
         (#1831) nor another app's (#2354) is on it any more."""
         self.showing_out_of_band = False
-        self.adopt_source_baseline = False
+        self.adopt_pending = None
         self.overwritten_at = None
         self.native_playlist = None
         self.native_selection = None
@@ -718,34 +739,43 @@ class DisplayService:
         """Clear *board_id*'s temporary override after a manual write replaced it.
 
         No revert is applied: the manual content is what the board should show
-        now. The runtime adopts its next source render as the baseline (see
-        ``BoardRuntime.adopt_source_baseline``) so ending the override does
-        not repaint the schedule's page over the write either. Best effort:
-        bookkeeping must never fail the write that triggered it.
+        now. The runtime records what the board resolves to without the
+        override (see ``BoardRuntime.adopt_pending``) so ending the override
+        does not repaint the schedule's page over the write either. Best
+        effort: bookkeeping must never fail the write that triggered it.
         """
         try:
-            if get_settings_service().end_live_temporary_override(board_id) is True:
-                rt.adopt_source_baseline = True
+            if get_settings_service().end_live_temporary_override(board_id) is not True:
+                return
+            ref, _source = resolve_board_ref(board_id if board_id is not None else rt.board_id, rt)
+            rt.adopt_pending = PendingAdoption(ref)
         except Exception as exc:
             logger.warning("Ending the temporary override after a manual write failed: %s", exc)
 
     @staticmethod
-    def _adopt_source_baseline(rt: BoardRuntime, *, wait: bool) -> bool:
-        """Consume ``rt.adopt_source_baseline``; True when this pass should adopt.
+    def _claim_adoption(rt: BoardRuntime, snapshot: PendingAdoption | None, *, wait: bool):
+        """This pass's answer to ``rt.adopt_pending``.
+
+        ``None``: nothing to adopt, carry on normally. ``_SUPERSEDED``: a
+        manual write ended the override after this engine tick began (it may
+        have consumed the override), so its content is stale; it must not
+        send, and the adoption is left for the next pass. Otherwise the
+        :class:`PendingAdoption`, consumed: the caller adopts only if its ref
+        is what this pass resolved to.
 
         Only an engine tick (``wait=False``) adopts. A ``wait=True`` pass is an
         explicit user action (Refresh, choosing a page), which repaints as it
-        always has, so it just drops the pending adoption.
+        always has, so it drops the pending adoption.
         """
-        pending = rt.adopt_source_baseline
-        rt.adopt_source_baseline = False
-        if not pending or wait or not rt.showing_out_of_band:
-            return False
-        logger.info(
-            "Board %s: keeping the manual write that ended its override until the content changes",
-            rt.board_id or "(default)",
-        )
-        return True
+        pending = rt.adopt_pending
+        if pending is None:
+            return None
+        if pending is not snapshot:
+            return None if wait else _SUPERSEDED
+        rt.adopt_pending = None
+        if wait or not rt.showing_out_of_band:
+            return None
+        return pending
 
     def _record_send_error(self, rt: BoardRuntime, board_id, message: str) -> None:
         """Record a send failure on the runtime and in this thread's capture."""
@@ -1342,7 +1372,7 @@ class DisplayService:
             return
         rt.last_active_page_content = None
         rt.last_active_page_id = None
-        rt.adopt_source_baseline = False
+        rt.adopt_pending = None
         rt.native_playlist = None
         rt.native_selection = None
         if rt.client is not None:
@@ -2277,6 +2307,9 @@ class DisplayService:
             # Each pass starts clean: a benign skip must not leave a stale
             # failure reason behind (issue #1791).
             rt.last_send_error = None
+            # Taken before the override is consumed: an adoption a manual
+            # write raises after this point belongs to the next pass.
+            adopt_snapshot = rt.adopt_pending
 
             settings_service = get_settings_service()
             page_service = get_page_service()
@@ -2378,7 +2411,7 @@ class DisplayService:
                 # render is unconditionally pushed, otherwise "content
                 # unchanged, skipping send" leaves the indicator stuck.
                 rt.last_active_page_content = None
-                rt.adopt_source_baseline = False
+                rt.adopt_pending = None
 
             # Issue #1944: opt-in delivery of the send held during the window
             # ("show_queued_on_exit"). Checked on every tick outside silence,
@@ -2511,6 +2544,9 @@ class DisplayService:
             if not active_page_id:
                 logger.debug("Board %s: no active page available", board_id or "(default)")
                 return False
+            # The page or collection this pass resolved to, before a
+            # collection picks its member: what a pending adoption names.
+            source_ref = None if override_active else active_page_id
 
             # The render short-circuit's memo for this pass (issue #1883), or
             # None when the pass is not eligible. Carried down to the arming
@@ -2558,6 +2594,7 @@ class DisplayService:
                             board=board,
                             contexts=contexts,
                             wait=wait,
+                            adopt_snapshot=adopt_snapshot,
                         )
                 if is_collection_id(active_page_id):
                     # Variable-mode collections evaluate rules against the
@@ -2613,7 +2650,7 @@ class DisplayService:
                     ):
                         logger.debug("Board %s: render inputs unchanged, skipping render", board_id or "(default)")
                         # The cache already holds this content: nothing to adopt.
-                        rt.adopt_source_baseline = False
+                        self._claim_adoption(rt, adopt_snapshot, wait=wait)
                         return False
 
                 # Render with fresh data — force_refresh bypasses the preview cache
@@ -2633,6 +2670,15 @@ class DisplayService:
             # A user-initiated temporary override (this board's own, since H1)
             # wins over silence (issue #949); everything else is silenced.
             if silence_mode_active and not override_active:
+                claim = self._claim_adoption(rt, adopt_snapshot, wait=wait)
+                if claim is _SUPERSEDED:
+                    return False
+                if claim is not None:
+                    # A forced (override_silence) write ended the override
+                    # that was beating silence. It persists through the rest
+                    # of the window, as such a write on a snoozing board does.
+                    rt.snoozing_message_sent = True
+                    return False
                 silence_mode = silence_config["mode"]
                 silence_geometry = self._silence_geometry(board, is_primary=is_primary)
                 silence_dt, silence_nw, silence_nt, silence_gr, silence_gc = silence_geometry
@@ -2721,9 +2767,17 @@ class DisplayService:
                     rt.last_active_page_id = active_page_id
                     rt.last_render = (fingerprint, current_content, active_page_id) if fingerprint else None
                     return False
-            if self._adopt_source_baseline(rt, wait=wait):
+            claim = self._claim_adoption(rt, adopt_snapshot, wait=wait)
+            if claim is _SUPERSEDED:
+                logger.info("Board %s: a manual write landed during this pass, not sending", board_id or "(default)")
+                return False
+            if claim is not None and claim.ref is not None and claim.ref == source_ref:
                 # A manual write just ended this board's override: what it
                 # resolves to now is the baseline the write persists against.
+                logger.info(
+                    "Board %s: keeping the manual write that ended its override until the content changes",
+                    board_id or "(default)",
+                )
                 rt.last_active_page_content = current_content
                 rt.last_active_page_id = active_page_id
                 rt.last_render = (fingerprint, current_content, active_page_id) if fingerprint else None
@@ -2872,7 +2926,7 @@ class DisplayService:
             return False
 
     def _send_native_reference(
-        self, rt, board_id, reference_id, collection, page_service, *, board, contexts, wait
+        self, rt, board_id, reference_id, collection, page_service, *, board, contexts, wait, adopt_snapshot=None
     ) -> bool:
         """Render the complete snapshot before queuing one native reconciliation."""
         if rt.native_reference_id != reference_id:
@@ -2926,7 +2980,10 @@ class DisplayService:
                 rt.last_active_page_id = None
                 rt.showing_out_of_band = True
                 return False
-        if self._adopt_source_baseline(rt, wait=wait):
+        claim = self._claim_adoption(rt, adopt_snapshot, wait=wait)
+        if claim is _SUPERSEDED:
+            return False
+        if claim is not None and claim.ref == reference_id:
             rt.native_playlist = playlist
             rt.native_reference_id = reference_id
             rt.native_selection = None
