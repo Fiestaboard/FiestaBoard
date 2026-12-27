@@ -66,6 +66,28 @@ class TestScheduleServiceCRUD:
         by_second = service.list_schedules(board_id="second-board-uuid")
         assert len(by_second) == 0
 
+    def test_list_schedules_without_board_id_includes_entries_under_the_primary_id(self, service, monkeypatch):
+        """No board_id means the primary board, so it covers entries stored under its concrete id."""
+        mock_gs = MagicMock()
+        mock_gs.get_primary_board_id.return_value = "first-board-uuid"
+        monkeypatch.setattr("src.schedules.service.get_settings_service", lambda: mock_gs)
+        legacy = service.create_schedule(
+            ScheduleCreate(page_id="page-a", start_time="06:00", end_time="09:00", day_pattern="all")
+        )
+        scoped = service.create_schedule(
+            ScheduleCreate(
+                page_id="page-b", start_time="09:00", end_time="17:00", day_pattern="all", board_id="first-board-uuid"
+            )
+        )
+        service.create_schedule(
+            ScheduleCreate(
+                page_id="page-c", start_time="17:00", end_time="20:00", day_pattern="all", board_id="second-board-uuid"
+            )
+        )
+
+        assert [s.id for s in service.list_schedules()] == [legacy.id, scoped.id]
+        assert [s.id for s in service.list_schedules(board_id="")] == [legacy.id, scoped.id]
+
     def test_create_schedule(self, service):
         """Test creating a schedule."""
         create_data = ScheduleCreate(

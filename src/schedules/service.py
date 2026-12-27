@@ -72,19 +72,20 @@ class ScheduleService:
 
         schedules = self.storage.list_all(board_id=board_id)
 
-        # Legacy schedules use board_id "" (DEFAULT_BOARD_ID) for the default board
-        # slot. When the UI requests the first board by its concrete id (multi-board
-        # mode), include those rows so pre-migration and API-created entries still
-        # appear for the primary board.
-        if board_id:
-            first_id = get_settings_service().get_primary_board_id()
-            if first_id and board_id == first_id:
-                legacy = self.storage.list_all(board_id=None)
-                seen = {s.id for s in schedules}
-                for s in legacy:
-                    if s.id not in seen:
-                        schedules.append(s)
-                schedules.sort(key=lambda s: s.created_at)
+        # The primary board has two keys: its concrete id and the legacy
+        # board_id "" (DEFAULT_BOARD_ID), which is also what an omitted
+        # board_id means. Entries stored under either run on that board, so
+        # listing it by either key returns both — the single-board Schedule
+        # page lists with no board_id, and API-created or pre-migration
+        # entries may carry the concrete id (or "").
+        first_id = get_settings_service().get_primary_board_id()
+        if first_id and board_id in (None, DEFAULT_BOARD_ID, first_id):
+            other_key = DEFAULT_BOARD_ID if board_id == first_id else first_id
+            seen = {s.id for s in schedules}
+            for s in self.storage.list_all(board_id=other_key):
+                if s.id not in seen:
+                    schedules.append(s)
+            schedules.sort(key=lambda s: s.created_at)
 
         return schedules
 

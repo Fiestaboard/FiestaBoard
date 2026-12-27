@@ -136,9 +136,10 @@ async def delete_page(page_id: str, expected_revision: str | None = None) -> Pag
     responses=errors(503),
     summary="List schedule entries",
     description=(
-        "Every schedule entry, newest rules included. Pass `board_id` to narrow it to one board, or `*` for all "
-        "boards at once. Each entry says which page shows between which times, on which days; the response also "
-        "carries the fallback page and whether scheduling is switched on."
+        "The primary board's schedule entries when `board_id` is omitted, including entries stored under its id "
+        "and legacy entries with an empty `board_id`. Pass `board_id` for another board, or `*` for all boards at "
+        "once. Each entry says which page shows between which times, on which days; the response also carries the "
+        "fallback page and whether scheduling is switched on."
     ),
 )
 async def list_schedules(board_id: str | None = None) -> ScheduleListResponse:
