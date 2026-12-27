@@ -191,6 +191,15 @@ describe("Show now while its display state refreshes", () => {
     return client;
   }
 
+  function okBody(path: string) {
+    if (path.includes("settings/board")) return { boards: [{ id: "primary" }, board] };
+    if (path.includes("v1/boards")) return detail;
+    if (path.includes("schedules/active")) {
+      return { schedule_enabled: false, temporary_override: { active: true, page_id: "p1" } };
+    }
+    return { board_id: "secondary", active: true, ends_at_utc: "2026-12-01T08:00:00Z" };
+  }
+
   async function openReadyAndChoose() {
     const dialog = await screen.findByRole("dialog", { name: "Show Morning on Lobby" });
     const button = await screen.findByRole("button", { name: "Show now" });
@@ -205,6 +214,7 @@ describe("Show now while its display state refreshes", () => {
     ["board settings", "/api/settings/board", ["boardSettings"]],
     ["display detail", "/api/v1/boards/secondary", ["boardDetail", "secondary"]],
     ["silence status", "/api/silence-status", ["silenceStatus", "secondary"]],
+    ["active schedule", "/api/schedules/active/page", ["schedules", "active", "secondary"]],
   ])("keeps the dialog and the choice, with sending held, while %s refetches", async (_label, path, queryKey) => {
     const client = mountWithClient();
     const { dialog, radio } = await openReadyAndChoose();
@@ -218,13 +228,7 @@ describe("Show now while its display state refreshes", () => {
       http.get(path, async () => {
         requested = true;
         await held;
-        return HttpResponse.json(
-          path.includes("settings/board")
-            ? { boards: [{ id: "primary" }, board] }
-            : path.includes("v1/boards")
-              ? detail
-              : { board_id: "secondary", active: true, ends_at_utc: "2026-12-01T08:00:00Z" },
-        );
+        return HttpResponse.json(okBody(path));
       }),
     );
     void client.invalidateQueries({ queryKey });
@@ -242,10 +246,28 @@ describe("Show now while its display state refreshes", () => {
     expect(radio).toHaveAttribute("aria-checked", "true");
   });
 
+  // Try again keeps its notice (and focus) while the retry runs, holds
+  // sending until the retried read answers, then hands focus to Show now.
   it.each([
-    ["fails", () => HttpResponse.json({ detail: "Unavailable" }, { status: 500 })],
-    ["returns unknown silence state", () => HttpResponse.json({ board_id: "secondary" })],
-  ])("holds sending and offers a retry in the open dialog when a refetch %s", async (_label, respond) => {
+    [
+      "the board settings refetch fails",
+      "/api/settings/board",
+      ["boardSettings"],
+      () => HttpResponse.json({ detail: "Unavailable" }, { status: 500 }),
+    ],
+    [
+      "the silence refetch fails",
+      "/api/silence-status",
+      ["silenceStatus", "secondary"],
+      () => HttpResponse.json({ detail: "Unavailable" }, { status: 500 }),
+    ],
+    [
+      "the silence refetch returns unknown silence state",
+      "/api/silence-status",
+      ["silenceStatus", "secondary"],
+      () => HttpResponse.json({ board_id: "secondary" }),
+    ],
+  ])("holds sending and offers a retry in the open dialog when %s", async (_label, path, queryKey, respond) => {
     const sent: string[] = [];
     server.use(
       http.post("/api/settings/temporary-override", () => {
@@ -260,8 +282,8 @@ describe("Show now while its display state refreshes", () => {
     const client = mountWithClient();
     const { dialog } = await openReadyAndChoose();
 
-    server.use(http.get("/api/silence-status", respond));
-    await client.invalidateQueries({ queryKey: ["silenceStatus", "secondary"] });
+    server.use(http.get(path, respond));
+    await client.invalidateQueries({ queryKey });
 
     const alert = await screen.findByRole("alert");
     expect(dialog).toContainElement(alert);
@@ -271,14 +293,52 @@ describe("Show now while its display state refreshes", () => {
     await userEvent.click(showNow);
     expect(sent).toEqual([]);
 
+    let release!: () => void;
+    let retried = false;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     server.use(
-      http.get("/api/silence-status", () =>
-        HttpResponse.json({ board_id: "secondary", active: false, ends_at_utc: null }),
-      ),
+      http.get(path, async () => {
+        retried = true;
+        await held;
+        return HttpResponse.json(okBody(path));
+      }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const tryAgain = screen.getByRole("button", { name: "Try again" });
+    await userEvent.click(tryAgain);
+    await waitFor(() => expect(retried).toBe(true));
+
+    // The retry is running: the notice stays, focus stays on its button, and
+    // Show now still cannot send.
+    expect(await screen.findByText("Loading display state…")).toHaveAttribute("role", "status");
+    expect(tryAgain).toBeInTheDocument();
+    expect(tryAgain).toHaveFocus();
+    expect(tryAgain).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show now" })).toBeDisabled();
+
+    release();
     await waitFor(() => expect(screen.getByRole("button", { name: "Show now" })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Show Morning on Lobby" })).toBe(dialog);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Show now" })).toHaveFocus());
+  });
+
+  it("goes back to the alert, keeping focus on Try again, when the retry fails too", async () => {
+    const client = mountWithClient();
+    await openReadyAndChoose();
+    server.use(
+      http.get("/api/v1/boards/secondary", () => HttpResponse.json({ detail: "Unavailable" }, { status: 500 })),
+    );
+    await client.invalidateQueries({ queryKey: ["boardDetail", "secondary"] });
+    const tryAgain = await screen.findByRole("button", { name: "Try again" });
+    await userEvent.click(tryAgain);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Display state could not be loaded");
+    expect(tryAgain).toBeInTheDocument();
+    expect(tryAgain).toHaveFocus();
+    expect(tryAgain).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Show now" })).toBeDisabled();
   });
 });

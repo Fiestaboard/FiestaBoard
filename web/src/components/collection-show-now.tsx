@@ -10,7 +10,7 @@ import {
   Text,
 } from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
@@ -53,13 +53,49 @@ function StateDialog({ failed, retry, onClose }: { failed: boolean; retry: () =>
   );
 }
 
-/** Inside the open dialog: the display's state could not be re-read, so sending waits for a retry. */
-function UnavailableNotice({ retry }: { retry: () => void }) {
+/**
+ * Inside the open dialog: the display's state could not be re-read, so sending
+ * waits for a retry. It stays mounted while the retry runs (its button keeps
+ * focus, marked unavailable), so a click never drops focus to the dialog shell.
+ */
+function UnavailableNotice({
+  checking,
+  retry,
+  handoff,
+}: {
+  checking: boolean;
+  retry: () => void;
+  /** Set to the dialog when the notice leaves holding focus, so Show now can take it. */
+  handoff: RefObject<Element | null>;
+}) {
   const t = useTranslations("collections");
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return () => {
+      // Layout cleanup runs before the node is detached: focus is still inside.
+      if (root?.contains(document.activeElement)) handoff.current = root.closest('[role="dialog"]');
+    };
+  }, [handoff]);
   return (
-    <Stack gap="2" align="start">
-      <Text role="alert">{t("safetyUnavailable")}</Text>
-      <Button variant="outline" size="sm" onClick={retry}>
+    <Stack ref={rootRef} gap="2" align="start">
+      {checking ? (
+        <Text key="checking" role="status">
+          {t("safetyLoading")}
+        </Text>
+      ) : (
+        <Text key="failed" role="alert">
+          {t("safetyUnavailable")}
+        </Text>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        aria-disabled={checking || undefined}
+        onClick={() => {
+          if (!checking) retry();
+        }}
+      >
         {t("retryButton")}
       </Button>
     </Stack>
@@ -187,6 +223,17 @@ function ReadyShowNow({
   if (fresh && (shown?.detail !== detail.data || shown?.active !== active.data || shown?.silence !== silence.data)) {
     setShown({ detail: detail.data!, active: active.data!, silence: silence.data! });
   }
+  // Once the open dialog has shown the failure, its notice stays until the
+  // state is fresh again, through any retry (review of #2748).
+  const [unavailable, setUnavailable] = useState(false);
+  if (shown && !fresh && !pending && !unavailable) setUnavailable(true);
+  if (fresh && unavailable) setUnavailable(false);
+  const handoff = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!fresh || !handoff.current) return;
+    handoff.current.querySelector<HTMLElement>("[data-change-page-send]")?.focus();
+    handoff.current = null;
+  }, [fresh]);
   const retry = () => {
     if (settingsFailed) refetchSettings();
     void detail.refetch();
@@ -218,7 +265,7 @@ function ReadyShowNow({
       pageName={pageName}
       onShown={onShown}
       sendBlocked={!fresh}
-      notice={!fresh && !pending ? <UnavailableNotice retry={retry} /> : null}
+      notice={unavailable && !fresh ? <UnavailableNotice checking={pending} retry={retry} handoff={handoff} /> : null}
     />
   );
 }

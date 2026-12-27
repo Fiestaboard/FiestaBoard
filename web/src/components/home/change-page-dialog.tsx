@@ -424,6 +424,7 @@ export function ChangePageDialog({
 
   const showNow = (
     <Button
+      data-change-page-send=""
       onClick={() => {
         if (selected && !sendsDisabled) submit.mutate(selected);
       }}
