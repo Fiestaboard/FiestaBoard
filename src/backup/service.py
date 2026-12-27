@@ -136,9 +136,100 @@ def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> str | 
         from src.collections.storage import CollectionStorage as owner
     else:
         from src.schedules.storage import ScheduleStorage as owner
-    # Records the owner cannot parse are preserved verbatim by design (and a
-    # legacy carousel may convert to one), so only a load failure refuses.
-    owner(str(path))
+    store = owner(str(path))
+    return _check_entries(filename, payload, store)
+
+
+#: Stores holding a list of entries, by file name -> the singular noun for one entry.
+_ENTRY_STORES: dict[str, str] = {
+    "pages.json": "page",
+    "collections.json": "collection",
+    "schedules.json": "schedule",
+    "panels.json": "panel",
+}
+
+#: Runtime protocol metadata every loader strips before parsing an entry.
+_RUNTIME_ENTRY_KEYS = frozenset({"revision", "expected_revision", "edit_protocol", "document_protocol"})
+
+
+def _entry_model(filename: str) -> type:
+    if filename == "pages.json":
+        from src.pages.models import Page
+
+        return Page
+    if filename == "collections.json":
+        from src.collections.models import Collection
+
+        return Collection
+    if filename == "schedules.json":
+        from src.schedules.models import ScheduleEntry
+
+        return ScheduleEntry
+    from src.panels.models import Panel
+
+    return Panel
+
+
+def _entry_label(entry: Any, records: Any) -> str:
+    """How an error names *entry*: its id, else its position in the backup."""
+    if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]:
+        return repr(entry["id"])
+    if isinstance(records, list):
+        for index, record in enumerate(records):
+            if record == entry:
+                return f"#{index + 1}"
+    return "(unidentified)"
+
+
+def _why_entry_fails(filename: str, entry: Any) -> str:
+    """The field-level reason the owner's model rejects *entry*."""
+    from pydantic import ValidationError
+
+    if not isinstance(entry, dict):
+        return "it is not an object"
+    try:
+        _entry_model(filename)(**{k: v for k, v in entry.items() if k not in _RUNTIME_ENTRY_KEYS})
+    except ValidationError as exc:
+        problems = [f"{'.'.join(str(part) for part in err['loc']) or 'entry'}: {err['msg']}" for err in exc.errors()]
+        more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
+        return "; ".join(problems[:3]) + more
+    except Exception as exc:
+        return str(exc) or type(exc).__name__
+    return "it could not be parsed"
+
+
+def _check_entries(filename: str, payload: dict[str, Any], store: Any) -> str | None:
+    """Why an entry of the loaded *store* is unusable, or None.
+
+    The loaders keep an entry they cannot parse verbatim on disk ("preserving
+    raw entry") so a bad record never destroys a live install's data, but the
+    entry is invisible to the API and the engine. A restore is the user
+    *choosing* new data, so such an entry is refused instead of written. The
+    check runs on what the owner loaded, i.e. after its schema migrations, so
+    an older backup is judged by the records it upgrades to.
+
+    Schedules additionally get the semantic check every schedule write path
+    enforces (:meth:`ScheduleEntry.validate_config`): the loader accepts any
+    ``NN:NN`` start time, so ``"99:99"`` would otherwise be stored and served.
+    """
+    noun = _ENTRY_STORES.get(filename)
+    if noun is None:
+        return None
+    records = payload.get(filename[:-5])
+    failed = list(getattr(store, "_failed_entries", None) or [])
+    if failed:
+        entry = failed[0]
+        others = (
+            f" ({len(failed) - 1} more unusable {noun} entr{'y' if len(failed) == 2 else 'ies'})"
+            if len(failed) > 1
+            else ""
+        )
+        return f"has {noun} {_entry_label(entry, records)} that cannot be loaded: {_why_entry_fails(filename, entry)}{others}"
+    if filename == "schedules.json":
+        for schedule in store.list_all("*"):
+            errors = schedule.validate_config()
+            if errors:
+                return f"has {noun} {schedule.id!r} that is not valid: {'; '.join(errors)}"
     return None
 
 

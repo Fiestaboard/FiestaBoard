@@ -83,7 +83,8 @@ class TestBackupStorePreflight(unittest.TestCase):
     def test_consumed_legacy_carousel_object_remains_supported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            legacy = {"carousels": [{"id": "old", "page_ids": ["page"]}]}
+            # A real legacy Carousel always had a name and at least one page.
+            legacy = {"carousels": [{"id": "old", "name": "Old", "page_ids": ["page"]}]}
             with (
                 patch("src.backup.service._reload_services", return_value=[]),
                 patch.object(BackupService, "_owning_lock", side_effect=lambda name: nullcontext()),
