@@ -194,12 +194,19 @@ def test_an_expired_override_is_left_for_its_revert(store):
 
 def test_a_write_landing_mid_pass_is_not_painted_over(store):
     """Review (1): a pass that consumed the live override before the write
-    landed must neither paint the old timed page nor adopt it as the baseline."""
+    landed must neither paint the old timed page nor adopt it as the baseline.
+
+    The engine has painted the timed page itself, and the page's content moves
+    on (a clock, say), so the stale pass really has something to send."""
     svc, clients = _service_with_runtimes([_board(BOARD, "Lobby")])
-    pages = _page_service({"pS": {"content": "SCHEDULED"}, "pT": {"content": "TIMED"}})
-    schedule = _schedule_service({BOARD: "pS"})
-    _pass(svc, store, pages, schedule)
+    specs = {"pS": {"content": "SCHEDULED"}, "pT": {"content": "TIMED 10:00"}}
+    pages = _page_service(specs)
+    schedule = _schedule_service({})
+    _pass(svc, store, pages, schedule)  # manual mode: pins and paints pS
+    assert store.get_active_page_id(board_id=BOARD) == "pS"
     store.set_temporary_override(_timed("pT"), board_id=BOARD)
+    _pass(svc, store, pages, schedule)  # the engine paints the timed page
+    assert svc.runtimes[BOARD].last_active_page_id == "pT"
 
     preview = pages.preview_page.side_effect
 
@@ -208,14 +215,80 @@ def test_a_write_landing_mid_pass_is_not_painted_over(store):
             _mark(svc, store)
         return preview(pid, **kw)
 
+    specs["pT"]["content"] = "TIMED 10:01"
     pages.preview_page.side_effect = write_lands_during_render
     clients[BOARD].render.reset_mock()
     _pass(svc, store, pages, schedule)
+    assert not clients[BOARD].render.called, "a stale pass painted the old timed page over the permanent message"
     pages.preview_page.side_effect = preview
     _pass(svc, store, pages, schedule)
 
-    assert not clients[BOARD].render.called, "a stale pass painted over the permanent message"
+    assert not clients[BOARD].render.called, "the next tick painted over the permanent message"
     assert svc.is_showing_out_of_band(BOARD) is True
+
+
+def test_a_pass_inside_the_end_override_window_is_not_painted(store):
+    """Re-review (d): a pass that starts after the override is removed but
+    before the adoption is recorded must not paint the page over the write."""
+    import threading
+
+    svc, clients = _service_with_runtimes([_board(BOARD, "Lobby")])
+    pages = _page_service({"pS": {"content": "SCHEDULED"}, "pT": {"content": "TIMED"}})
+    schedule = _schedule_service({})
+    _pass(svc, store, pages, schedule)
+    store.set_temporary_override(_timed("pT"), board_id=BOARD)
+    _pass(svc, store, pages, schedule)
+
+    end = store.end_live_temporary_override
+    passes = []
+
+    def end_then_a_pass_starts(board_id=None):
+        ended = end(board_id)
+        engine = threading.Thread(target=svc.check_and_send_active_page, kwargs={"wait": False})
+        passes.append(engine)
+        engine.start()
+        engine.join(timeout=1.0)  # with the lock held this pass waits for the adoption
+        return ended
+
+    clients[BOARD].render.reset_mock()
+    # One set of patches for both threads: patching from two threads at once
+    # unwinds out of order and leaks mocks into later tests.
+    with (
+        patch("src.main.get_settings_service", return_value=store),
+        patch("src.main.get_page_service", return_value=pages),
+        patch("src.main.get_schedule_service", return_value=schedule),
+        patch("src.main.get_collection_service"),
+        patch("src.time_service.get_time_service", return_value=_time_service()),
+        patch("src.main.Config") as cfg,
+        patch.object(svc, "_check_trigger_override", return_value=None),
+        patch.object(svc, "request_board_refresh"),
+        patch.object(store, "end_live_temporary_override", end_then_a_pass_starts),
+    ):
+        cfg.is_silence_mode_active.return_value = False
+        cfg.silence_config_for.return_value = {"mode": "indicator"}
+        svc.mark_showing_out_of_band(BOARD)
+        passes[0].join(timeout=5)
+        assert svc.wait_until_idle(timeout=5)
+
+    assert not clients[BOARD].render.called, "a pass in the window painted over the permanent message"
+
+
+def test_manual_mode_with_no_pin_keeps_the_message_up(store):
+    """Re-review (b): no pinned page, so the board's ref is None and the next
+    tick pins the first page. That default must not paint over the write."""
+    svc, clients = _service_with_runtimes([_board(BOARD, "Lobby")])
+    pages = _page_service({"pS": {"content": "SCHEDULED"}, "pT": {"content": "TIMED"}})
+    schedule = _schedule_service({})
+    store.set_temporary_override(_timed("pT"), board_id=BOARD)
+    _pass(svc, store, pages, schedule)
+    assert store.get_active_page_id(board_id=BOARD) is None
+
+    _mark(svc, store)
+    clients[BOARD].render.reset_mock()
+    _pass(svc, store, pages, schedule)
+
+    assert not clients[BOARD].render.called, "the default first page replaced the permanent message"
+    assert store.get_active_page_id(board_id=BOARD) == "pS"
 
 
 def test_a_forced_message_during_silence_is_not_snoozed_over(store):
@@ -314,6 +387,7 @@ def hub(client):  # noqa: F811
         patch(RUNTIME_SERVICE, return_value=svc),
         patch("src.main.get_schedule_service", return_value=schedule),
         patch("src.settings.routes.get_service", return_value=svc),
+        patch("src.display_runtime.peek_service", return_value=svc),
     ):
         yield SimpleNamespace(
             client=client,
@@ -366,6 +440,9 @@ def test_route_an_unchanged_permanent_message_still_ends_the_override(hub):
     timed = hub.client.post("/v1/boards/primary/message", json={"page_id": hub.page_id, "duration_minutes": 60})
     assert timed.status_code == 200, timed.text
     hub.board.render.return_value = (True, False)  # unchanged: nothing moved
-    permanent = hub.client.post("/v1/boards/primary/message", json={"page_id": hub.page_id})
+    with patch("src.display_runtime._publish_mqtt_state_update") as publish:
+        permanent = hub.client.post("/v1/boards/primary/message", json={"page_id": hub.page_id})
     assert permanent.status_code == 200 and permanent.json()["sent"] is False, permanent.text
     assert hub.settings.get_temporary_override(hub.id) is None
+    # Re-review (c): Home Assistant hears about it now, not on the next publish.
+    publish.assert_called()

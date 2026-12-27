@@ -6,7 +6,7 @@ import logging
 import signal
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Any
 
@@ -745,10 +745,18 @@ class DisplayService:
         effort: bookkeeping must never fail the write that triggered it.
         """
         try:
-            if get_settings_service().end_live_temporary_override(board_id) is not True:
-                return
-            ref, _source = resolve_board_ref(board_id if board_id is not None else rt.board_id, rt)
-            rt.adopt_pending = PendingAdoption(ref)
+            settings_service = get_settings_service()
+            # One critical section under the settings lock (settings, then the
+            # schedule store, the content_owners order): every engine pass
+            # consumes the override under this lock, so none can see the
+            # override gone without the adoption recorded and paint over the
+            # write in between.
+            lock = getattr(settings_service, "lock", None)
+            with lock if hasattr(lock, "__enter__") else nullcontext():
+                if settings_service.end_live_temporary_override(board_id) is not True:
+                    return
+                ref, _source = resolve_board_ref(board_id if board_id is not None else rt.board_id, rt)
+                rt.adopt_pending = PendingAdoption(ref)
         except Exception as exc:
             logger.warning("Ending the temporary override after a manual write failed: %s", exc)
 
@@ -2525,6 +2533,7 @@ class DisplayService:
             # Primary never goes dark: default to first page in manual mode.
             # A deferred board is manual for now, so it defaults the same way.
             # Secondary boards do NOT default (they go dark when no page is set).
+            defaulted_pin = False
             if not active_page_id and is_primary and (not schedule_enabled or schedule_deferred):
                 pages = page_service.list_pages()
                 # Only a page this board can show (Change Page's fit rule,
@@ -2536,6 +2545,7 @@ class DisplayService:
                 if pages:
                     active_page_id = pages[0].id
                     settings_service.set_active_page_id(active_page_id, board_id=board_id)
+                    defaulted_pin = True
                     logger.info(f"No active page set, defaulting to first page that fits: {active_page_id}")
                 else:
                     logger.debug("No active page and no page that fits this board")
@@ -2771,7 +2781,12 @@ class DisplayService:
             if claim is _SUPERSEDED:
                 logger.info("Board %s: a manual write landed during this pass, not sending", board_id or "(default)")
                 return False
-            if claim is not None and claim.ref is not None and claim.ref == source_ref:
+            # A board with no pin resolved to nothing when the write landed;
+            # this pass pinning the first page is that same "nothing", not a
+            # change. Any other None (a schedule gap) must still match exactly.
+            if claim is not None and (
+                (claim.ref is not None and claim.ref == source_ref) or (claim.ref is None and defaulted_pin)
+            ):
                 # A manual write just ended this board's override: what it
                 # resolves to now is the baseline the write persists against.
                 logger.info(

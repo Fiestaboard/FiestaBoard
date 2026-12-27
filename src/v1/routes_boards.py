@@ -581,7 +581,7 @@ async def send_to_board(board: str, request: MessageRequest, response: Response)
 
     if result.get("skipped"):
         if request.duration_minutes is None:
-            _end_override_for_unchanged_write(service, settings_service, board_id)
+            _end_override_for_unchanged_write(settings_service, board_id)
         return MessageResponse(
             sent=False,
             board_id=board_id,
@@ -601,20 +601,18 @@ async def send_to_board(board: str, request: MessageRequest, response: Response)
     )
 
 
-def _end_override_for_unchanged_write(service: Any, settings_service: Any, board_id: str) -> None:
+def _end_override_for_unchanged_write(settings_service: Any, board_id: str) -> None:
     """A permanent write the board already showed still ends a timed message.
 
     The client skipped it as unchanged, so the write path's bookkeeping
-    (``mark_showing_out_of_band``, which ends the override) never ran. Run it
-    now, and only when an override is live: with none, a skipped write keeps
+    (``mark_showing_out_of_band``, which ends the override, and the MQTT state
+    push) never ran. Run it now, and only when an override is live: with none, a skipped write keeps
     meaning "nothing happened".
     """
     if settings_service.get_temporary_override(board_id) is None:
         return
-    try:
-        service.mark_showing_out_of_band(board_id)
-    except Exception as exc:
-        logger.warning("Ending the timed message after an unchanged write failed: %s", exc)
+    # Mark and push fresh MQTT state together, so Home Assistant does not lag.
+    runtime._note_out_of_band_write(board_id)
 
 
 def _held_intent(
