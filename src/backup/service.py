@@ -245,8 +245,12 @@ def _why_entry_fails(filename: str, entry: Any) -> str:
 class _EntryProblems:
     #: Always refused: the loader would silently keep only one of the records.
     duplicate: str | None
-    #: ``(entry label, reason)`` per entry the runtime cannot use.
+    #: ``(entry label, reason)`` per entry the loader cannot parse. Kept raw
+    #: and hidden at runtime, so a newer build's backup may restore them.
     unusable: list[tuple[str, str]]
+    #: ``(entry label, reason)`` per entry that parses but fails the write-time
+    #: check. The runtime would load and serve it, so it is always refused.
+    invalid: list[tuple[str, str]]
 
 
 def _check_entries(filename: str, path: Path, payload: dict[str, Any], store: Any) -> _EntryProblems:
@@ -279,6 +283,7 @@ def _check_entries(filename: str, path: Path, payload: dict[str, Any], store: An
                     f"has {noun} {record_id!r} more than once (FiestaBoard keeps one {noun} per id, "
                     "so the other records would be lost)",
                     [],
+                    [],
                 )
             seen.add(record_id)
 
@@ -286,12 +291,13 @@ def _check_entries(filename: str, path: Path, payload: dict[str, Any], store: An
         (_entry_label(entry, records), f"cannot be loaded: {_why_entry_fails(filename, entry)}")
         for entry in getattr(store, "_failed_entries", None) or []
     ]
+    invalid = []
     if filename == "schedules.json":
         for schedule in store.list_all("*"):
             errors = schedule.validate_config()
             if errors:
-                unusable.append((repr(schedule.id), f"is not valid: {'; '.join(errors)}"))
-    return _EntryProblems(None, unusable)
+                invalid.append((repr(schedule.id), f"is not valid: {'; '.join(errors)}"))
+    return _EntryProblems(None, unusable, invalid)
 
 
 @dataclass
@@ -798,11 +804,13 @@ class BackupService:
 
         With *check_entries* (the user's own ``POST /backup/import``), the
         entries of pages, collections, schedules and panels are checked too
-        (:func:`_check_entries`). Duplicate ids are always refused. An entry
-        this build cannot use is refused, unless *from_newer_build*: a newer
-        build's entry may be valid there, so it is kept verbatim (the loader's
-        "preserve raw" behaviour), the rest restores, and the entry is returned
-        as a warning. Without *check_entries* (the hub restoring its own
+        (:func:`_check_entries`). Duplicate ids, and entries that parse but fail
+        the write-time check (a ``99:99`` schedule), are always refused: the
+        runtime would load and serve them. An entry the loader cannot parse is
+        refused too, unless *from_newer_build*: a newer build's entry may be
+        valid there, so it is kept verbatim and hidden (the loader's "preserve
+        raw" behaviour), the rest restores, and the entry is returned as a
+        warning. Without *check_entries* (the hub restoring its own
         pre-update snapshot on rollback or leaving the beta) entries pass
         through as the loader preserves them: that snapshot copied them
         verbatim from the live install, and refusing it would strand the user
@@ -850,11 +858,12 @@ class BackupService:
                 store_name = filename[:-5]
                 if problem is None and entries is not None:
                     noun = _ENTRY_STORES[filename]
+                    refused = entries.invalid if from_newer_build else entries.unusable + entries.invalid
                     if entries.duplicate:
                         problem = entries.duplicate
-                    elif entries.unusable and not from_newer_build:
-                        label, reason = entries.unusable[0]
-                        rest = len(entries.unusable) - 1
+                    elif refused:
+                        label, reason = refused[0]
+                        rest = len(refused) - 1
                         more = f" ({rest} more unusable {noun} entr{'y' if rest == 1 else 'ies'})" if rest else ""
                         problem = f"has {noun} {label} that {reason}{more}"
                     else:

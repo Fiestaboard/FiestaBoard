@@ -332,3 +332,14 @@ def test_idless_entry_in_an_older_schema_backup_is_named_by_position(tmp_path):
     body = _doc({"pages": {"schema_version": 5, "pages": [GOOD_PAGE, idless]}})
     (response,) = _post(BackupService(tmp_path), body)
     _assert_refused_and_untouched(tmp_path, before, response, "'pages'", "page #2")
+
+
+def test_invalid_schedule_is_refused_even_from_a_newer_build(tmp_path):
+    """A 99:99 schedule parses, so the runtime would load and serve it: the
+    "kept raw and hidden" allowance for newer builds does not cover it."""
+    _seed(tmp_path)
+    before = _snapshot(tmp_path)
+    bad = {**GOOD_SCHEDULE, "id": "sched-future", "start_time": "99:99"}
+    body = _versioned({"schedules": {"schema_version": SCHEDULES_SCHEMA_VERSION, "schedules": [bad]}}, "99.0.0")
+    (response,) = _post(BackupService(tmp_path), body)
+    _assert_refused_and_untouched(tmp_path, before, response, "'schedules'", "sched-future", "start_time")
