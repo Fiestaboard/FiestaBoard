@@ -238,6 +238,34 @@ def test_list_scoped_to_the_primary_board_also_returns_legacy_unscoped_entries(c
     assert body["total"] == 2
 
 
+def test_unscoped_list_also_returns_entries_stored_under_the_primary_boards_id(client, page_id, board_id):
+    """Omitting ``board_id`` means "the primary board", the same board as its
+    concrete id. The engine runs entries stored under either key for that
+    board, so the unscoped listing (what the single-board Schedule page asks
+    for) has to return both — otherwise API-created entries that carry the
+    primary's id run on the board but the page says "No schedules"."""
+    scoped = _create(client, page_id=page_id, start_time="06:00", end_time="09:00", board_id=board_id)
+    legacy = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
+
+    body = client.get("/v1/schedules").json()
+
+    assert {s["id"] for s in body["schedules"]} == {scoped["id"], legacy["id"]}
+    assert body["total"] == 2
+
+
+def test_unscoped_list_leaves_out_a_secondary_boards_entries(client, page_id, board_id):
+    added = client.post("/settings/board/add", json={"device_type": "flagship"})
+    assert added.status_code == 201, added.text
+    secondary = added.json()["boards"][-1]["id"]
+    primary = _create(client, page_id=page_id, start_time="06:00", end_time="09:00", board_id=board_id)
+    _create(client, page_id=page_id, start_time="09:00", end_time="17:00", board_id=secondary)
+
+    body = client.get("/v1/schedules").json()
+
+    assert [s["id"] for s in body["schedules"]] == [primary["id"]]
+    assert body["total"] == 1
+
+
 def test_list_for_an_unknown_board_falls_back_to_empty_rather_than_404(client, page_id):
     """Documented asymmetry — see the board_id note in API_CONVENTIONS.md.
     Reads fall back; only writes 404."""
@@ -423,13 +451,49 @@ def test_validate_reports_the_gaps_around_a_single_schedule(client, page_id):
 
 
 def test_validate_scopes_to_the_board_in_the_body(client, page_id, board_id):
+    added = client.post("/settings/board/add", json={"device_type": "flagship"})
+    assert added.status_code == 201, added.text
+    secondary = added.json()["boards"][-1]["id"]
     _create(client, page_id=page_id, start_time="09:00", end_time="17:00", board_id=board_id)
 
-    unscoped = client.post("/schedules/validate", json={"board_id": ""}).json()
     scoped = client.post("/schedules/validate", json={"board_id": board_id}).json()
+    other = client.post("/schedules/validate", json={"board_id": secondary}).json()
 
-    assert [(g["start_time"], g["end_time"]) for g in unscoped["gaps"]] == [("00:00", "23:59")]
     assert [(g["start_time"], g["end_time"]) for g in scoped["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
+    assert [(g["start_time"], g["end_time"]) for g in other["gaps"]] == [("00:00", "23:59")]
+
+
+def test_validate_with_the_legacy_empty_board_id_covers_the_primary_boards_entries(client, page_id, board_id):
+    """RE-PINNED: board_id "" is the legacy key for the primary board, the same
+    board as its concrete id (the engine runs both kinds of entry there). The
+    old assertion, that "" saw a whole-day gap past an entry stored under the
+    primary's id, was recorded behaviour, not a contract. It is the same split
+    that hid those entries from the single-board Schedule page."""
+    _create(client, page_id=page_id, start_time="09:00", end_time="17:00", board_id=board_id)
+
+    legacy = client.post("/schedules/validate", json={"board_id": ""}).json()
+    omitted = client.post("/schedules/validate").json()
+
+    assert [(g["start_time"], g["end_time"]) for g in legacy["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
+    assert [(g["start_time"], g["end_time"]) for g in omitted["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
+
+
+def test_validate_for_the_primary_board_leaves_out_a_secondary_boards_entries(client, page_id, board_id):
+    """The legacy "" and an omitted board_id mean the primary board, not every
+    board: a secondary's entry covering the primary's morning gap must not
+    close it."""
+    added = client.post("/settings/board/add", json={"device_type": "flagship"})
+    assert added.status_code == 201, added.text
+    secondary = added.json()["boards"][-1]["id"]
+    _create(client, page_id=page_id, start_time="09:00", end_time="17:00", board_id=board_id)
+    _create(client, page_id=page_id, start_time="00:00", end_time="10:00", board_id=secondary)
+
+    legacy = client.post("/schedules/validate", json={"board_id": ""}).json()
+    omitted = client.post("/schedules/validate").json()
+
+    for body in (legacy, omitted):
+        assert [(g["start_time"], g["end_time"]) for g in body["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
+        assert body["overlaps"] == []
 
 
 # ── GET / PUT /schedules/default-page ───────────────────────────────────────
