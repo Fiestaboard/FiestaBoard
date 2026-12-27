@@ -84,7 +84,7 @@ test.describe("Schedule Management", () => {
     await expect(dialog).toHaveCount(0);
 
     // Verify via API
-    const res = await fetch(`${API_URL}/schedules`);
+    const res = await fetch(`${API_URL}/v1/schedules`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     const schedules = Array.isArray(data?.schedules)
@@ -156,7 +156,7 @@ test.describe("Schedule Management", () => {
     await expect(page.getByRole("button", { name: /Edit-Delete Schedule Page/ })).toHaveCount(0);
 
     // Verify schedule was deleted via API
-    const res = await fetch(`${API_URL}/schedules`);
+    const res = await fetch(`${API_URL}/v1/schedules`);
     const data = await res.json();
     expect(data.total).toBe(0);
   });
@@ -191,7 +191,7 @@ test.describe("Schedule Management", () => {
     await expect(page.getByRole("button", { name: /Delete Schedule Page/ })).toHaveCount(0);
 
     // Verify via API
-    const res = await fetch(`${API_URL}/schedules`);
+    const res = await fetch(`${API_URL}/v1/schedules`);
     const data = await res.json();
     expect(data.total).toBe(0);
   });
@@ -251,7 +251,7 @@ test.describe("Schedule Management", () => {
     const pageId = await createPage("Day Pattern Page");
     const scheduleId = await createSchedule(pageId, "08:00", "17:00", "weekdays");
 
-    const res = await fetch(`${API_URL}/schedules/${scheduleId}`);
+    const res = await fetch(`${API_URL}/v1/schedules/${scheduleId}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.day_pattern).toBe("weekdays");

@@ -152,12 +152,12 @@ class TestScheduleRoutesCompatibility:
         return {"page_id": page_id, "board_id": board_id, "start_time": "09:00", "end_time": "10:00"}
 
     def test_create_incompatible_rejected_400(self, client, env):
-        response = client.post("/schedules", json=self._payload(env["note_page"].id))
+        response = client.post("/v1/schedules", json=self._payload(env["note_page"].id))
         assert response.status_code == 400
         assert "not compatible" in response.json()["detail"]
 
     def test_create_compatible_accepted(self, client, env):
-        response = client.post("/schedules", json=self._payload(env["flagship_page"].id))
+        response = client.post("/v1/schedules", json=self._payload(env["flagship_page"].id))
         assert response.status_code == 201  # 201 since the conventions pass
 
     def test_create_flagship_page_on_note_board_rejected_400(self, client, env):
@@ -170,30 +170,30 @@ class TestScheduleRoutesCompatibility:
         fixtures now create note-sized pages for board 2
         (web/tests/multi-board-schedule.spec.ts).
         """
-        response = client.post("/schedules", json=self._payload(env["flagship_page"].id, board_id="board-note"))
+        response = client.post("/v1/schedules", json=self._payload(env["flagship_page"].id, board_id="board-note"))
         assert response.status_code == 400
         assert "not compatible" in response.json()["detail"]
 
     def test_create_note_page_on_note_board_accepted(self, client, env):
         """The compatible variant of the e2e scenario passes."""
-        response = client.post("/schedules", json=self._payload(env["note_page"].id, board_id="board-note"))
+        response = client.post("/v1/schedules", json=self._payload(env["note_page"].id, board_id="board-note"))
         assert response.status_code == 201
 
     def test_create_collection_mixed_returns_warnings(self, client, env):
-        response = client.post("/schedules", json=self._payload(env["mixed_collection"].id))
+        response = client.post("/v1/schedules", json=self._payload(env["mixed_collection"].id))
         assert response.status_code == 201
         warnings = response.json().get("warnings", [])
         assert len(warnings) == 1
         assert "Note Page" in warnings[0]
 
     def test_update_to_incompatible_rejected_400(self, client, env):
-        created = client.post("/schedules", json=self._payload(env["flagship_page"].id)).json()
-        response = client.put(f"/schedules/{created['id']}", json={"page_id": env["note_page"].id})
+        created = client.post("/v1/schedules", json=self._payload(env["flagship_page"].id)).json()
+        response = client.put(f"/v1/schedules/{created['id']}", json={"page_id": env["note_page"].id})
         assert response.status_code == 400
 
     def test_update_collection_mixed_returns_warnings(self, client, env):
-        created = client.post("/schedules", json=self._payload(env["flagship_page"].id)).json()
-        response = client.put(f"/schedules/{created['id']}", json={"page_id": env["mixed_collection"].id})
+        created = client.post("/v1/schedules", json=self._payload(env["flagship_page"].id)).json()
+        response = client.put(f"/v1/schedules/{created['id']}", json={"page_id": env["mixed_collection"].id})
         assert response.status_code == 200
         warnings = response.json().get("warnings", [])
         assert len(warnings) == 1

@@ -24,6 +24,11 @@ const NO_CUSTOM_DAYS: string[] = [];
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 const WEEKENDS = ["saturday", "sunday"];
 const ALL_DAYS = [...WEEKDAYS, ...WEEKENDS];
+const PRESET_DAYS: Record<Exclude<DayPattern, "custom">, string[]> = {
+  all: ALL_DAYS,
+  weekdays: WEEKDAYS,
+  weekends: WEEKENDS,
+};
 
 // Chip rows wrap so trailing chips aren't clipped at phone widths.
 // (Flex layout via <Flex wrap justify="end" gap="1"> at each usage.)
@@ -70,7 +75,12 @@ export function DaySelector({ value, customDays = NO_CUSTOM_DAYS, onChange, clas
 
   const handlePatternChange = (pattern: DayPattern) => {
     if (pattern === "custom") {
-      onChange(pattern, selectedCustomDays.length > 0 ? selectedCustomDays : ["monday"]);
+      // From a preset, Custom starts with the days that preset showed (Mon–Fri
+      // for Weekdays), not Monday only or a stale list from an earlier rule.
+      const days =
+        value !== "custom" ? PRESET_DAYS[value] : selectedCustomDays.length > 0 ? selectedCustomDays : ["monday"];
+      setSelectedCustomDays(days);
+      onChange(pattern, days);
     } else {
       onChange(pattern, undefined);
     }

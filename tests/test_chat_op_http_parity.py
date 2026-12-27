@@ -75,7 +75,7 @@ def test_create_schedule_persists_what_the_browser_rest_call_persisted(tmp_path)
         # drawer: handleCreateSchedule -> api.createSchedule(...)
         _ok(
             _client().post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "page_id": ctx["page_id"],
                     "start_time": "07:00",
@@ -118,7 +118,7 @@ def test_create_schedule_with_custom_days_persists_identically(tmp_path):
     }
 
     def browser(env):
-        _ok(_client().post("/schedules", json=args()))
+        _ok(_client().post("/v1/schedules", json=args()))
 
     def endpoint(env):
         op(_client(), "create_schedule", args())
@@ -141,7 +141,7 @@ def test_delete_schedule_removes_the_same_entry(tmp_path):
         ctx["doomed_id"] = doomed.id
 
     def browser(env):
-        _ok(_client().delete(f"/schedules/{ctx['doomed_id']}"))
+        _ok(_client().delete(f"/v1/schedules/{ctx['doomed_id']}"))
 
     def endpoint(env):
         op(
@@ -174,7 +174,7 @@ def test_update_schedule_applies_the_same_supplied_fields(tmp_path):
 
     def browser(env):
         # drawer: only the non-null fields are forwarded.
-        _ok(_client().put(f"/schedules/{ctx['schedule_id']}", json={"start_time": "08:00", "enabled": False}))
+        _ok(_client().put(f"/v1/schedules/{ctx['schedule_id']}", json={"start_time": "08:00", "enabled": False}))
 
     def endpoint(env):
         op(
@@ -207,7 +207,7 @@ def test_create_collection_persists_what_the_browser_rest_call_persisted(tmp_pat
         # drawer: handleCreateCollection pinned selection_mode "time".
         _ok(
             _client().post(
-                "/collections",
+                "/v1/collections",
                 json={
                     "name": "Morning",
                     "page_ids": [ctx["p1"], ctx["p2"]],
@@ -244,7 +244,7 @@ def test_update_collection_page_list_persists_identically(tmp_path):
         ctx["collection_id"] = collection.id
 
     def browser(env):
-        _ok(_client().put(f"/collections/{ctx['collection_id']}", json={"page_ids": [ctx["p2"], ctx["p1"]]}))
+        _ok(_client().put(f"/v1/collections/{ctx['collection_id']}", json={"page_ids": [ctx["p2"], ctx["p1"]]}))
 
     def endpoint(env):
         op(
@@ -268,8 +268,8 @@ def test_update_collection_page_list_persists_identically(tmp_path):
 def test_enable_and_disable_plugin_persist_identically(tmp_path):
     def browser(env):
         client = _client()
-        _ok(client.post(f"/plugins/{PLUGIN_ID}/disable"))
-        _ok(client.post(f"/plugins/{PLUGIN_ID}/enable"))
+        _ok(client.patch(f"/v1/plugins/{PLUGIN_ID}", json={"enabled": False}))
+        _ok(client.patch(f"/v1/plugins/{PLUGIN_ID}", json={"enabled": True}))
 
     def endpoint(env):
         client = _client()
@@ -295,7 +295,7 @@ def test_install_plugin_persists_identically(tmp_path):
         # auto_enable is not explicitly false.
         client = _client()
         _ok(client.post(f"/plugins/registry/{UNINSTALLED_PLUGIN_ID}/install"))
-        _ok(client.post(f"/plugins/{UNINSTALLED_PLUGIN_ID}/enable"))
+        _ok(client.patch(f"/v1/plugins/{UNINSTALLED_PLUGIN_ID}", json={"enabled": True}))
 
     def endpoint(env):
         op(_client(), "install_plugin", {"plugin_id": UNINSTALLED_PLUGIN_ID, "auto_enable": True})
@@ -311,7 +311,7 @@ def test_configure_plugin_first_write_persists_identically(tmp_path):
     """
 
     def browser(env):
-        _ok(_client().put(f"/plugins/{PLUGIN_ID}/config", json={"config": {"station_id": "9447427"}}))
+        _ok(_client().patch(f"/v1/plugins/{PLUGIN_ID}", json={"config": {"station_id": "9447427"}}))
 
     def endpoint(env):
         op(_client(), "update_plugin_config", {"plugin_id": PLUGIN_ID, "config": {"station_id": "9447427"}})
@@ -354,7 +354,7 @@ def test_update_schedule_null_end_time_divergence(tmp_path):
         )
         # The pre-slice drawer's body for {"schedule_id": ..., "start_time": "08:00"}
         # after the SSE frame filled in every unset field as null.
-        _ok(_client().put(f"/schedules/{entry.id}", json={"start_time": "08:00", "end_time": None}))
+        _ok(_client().put(f"/v1/schedules/{entry.id}", json={"start_time": "08:00", "end_time": None}))
         assert _stored_schedule(env, entry.id)["end_time"] is None, (
             "fixture no longer reproduces the browser behavior this test pins"
         )
@@ -382,7 +382,8 @@ def test_update_schedule_null_end_time_divergence(tmp_path):
 def test_update_plugin_config_merge_divergence(tmp_path):
     """DIVERGENCE 2 — the browser replaced the stored config; the executor merges.
 
-    ``PUT /plugins/{id}/config`` is the settings *form* endpoint: replace
+    ``PATCH /v1/plugins/{id}`` with ``config`` (formerly ``PUT /plugins/{id}/config``)
+    is the settings *form* endpoint: replace
     is right there, because the form posts every field. A chat op sends
     only the keys it is changing, so replace dropped everything the user
     had configured earlier — and, when one of the dropped keys was
@@ -394,8 +395,8 @@ def test_update_plugin_config_merge_divergence(tmp_path):
     """
     with isolated_env(tmp_path / "browser", with_plugins=True) as env:
         client = _client()
-        _ok(client.put(f"/plugins/{PLUGIN_ID}/config", json={"config": {"station_id": "9447427"}}))
-        second = client.put(f"/plugins/{PLUGIN_ID}/config", json={"config": {"api_key": "test_secret"}})
+        _ok(client.patch(f"/v1/plugins/{PLUGIN_ID}", json={"config": {"station_id": "9447427"}}))
+        second = client.patch(f"/v1/plugins/{PLUGIN_ID}", json={"config": {"api_key": "test_secret"}})
         assert second.status_code == 400, "fixture no longer reproduces the browser's replace semantics"
         assert "station_id is required" in str(second.json()["detail"])
         stored = env.config.get_plugin_config(PLUGIN_ID, include_env_overrides=False) or {}
@@ -439,7 +440,7 @@ def test_update_collection_interval_only_divergence(tmp_path):
             if run == "browser":
                 _ok(
                     _client().put(
-                        f"/collections/{collection.id}",
+                        f"/v1/collections/{collection.id}",
                         json={"selection_mode": "time", "time": {"interval_seconds": 45}},
                     )
                 )

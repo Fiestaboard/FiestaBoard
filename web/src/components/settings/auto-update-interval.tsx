@@ -22,29 +22,11 @@ import { api, AUTO_UPDATE_INTERVALS, type AutoUpdateInterval } from "@/lib/api";
  * persists the user's choice and shows when the last check happened so
  * users have confidence the schedule is doing its job.
  */
-const INTERVAL_LABELS: Record<AutoUpdateInterval, string> = {
-  daily: "Every day",
-  weekly: "Every week",
-  monthly: "Every month",
-  manual: "Manual only",
-};
-
-const INTERVAL_DESCRIPTIONS: Record<AutoUpdateInterval, string> = {
-  daily: "Check for new releases once a day. Best if you want updates as soon as they ship.",
-  weekly: "Check once a week. A good balance of staying current without nagging.",
-  monthly: "Check once a month. Quietest option that still alerts you periodically.",
-  manual: "No background checks. Use the refresh button on this page to check on demand.",
-};
-
-function formatLastCheck(iso: string | null | undefined): string {
-  if (!iso) return "Never";
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "Never";
-    return d.toLocaleString();
-  } catch {
-    return "Never";
-  }
+/** Formats the last check for display; `null` when there has never been one. */
+function formatLastCheck(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleString();
 }
 
 export function AutoUpdateIntervalCard() {
@@ -128,13 +110,13 @@ export function AutoUpdateIntervalCard() {
           <SelectContent>
             {AUTO_UPDATE_INTERVALS.map((key) => (
               <SelectItem key={key} value={key}>
-                {INTERVAL_LABELS[key]}
+                {t(`intervalLabels.${key}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Text as="span" size="xs" tone="muted">
-          {t("lastChecked", { time: formatLastCheck(status.last_check) })}
+          {t("lastChecked", { time: formatLastCheck(status.last_check) ?? t("lastCheckedNever") })}
         </Text>
         <Button
           variant="outline"
@@ -151,7 +133,7 @@ export function AutoUpdateIntervalCard() {
           {checkNowMutation.isPending ? t("checkingForUpdates") : t("checkNow")}
         </Button>
       </Flex>
-      <Text tone="muted">{INTERVAL_DESCRIPTIONS[current]}</Text>
+      <Text tone="muted">{t(`intervalDescriptions.${current}`)}</Text>
     </SettingsPanel>
   );
 }

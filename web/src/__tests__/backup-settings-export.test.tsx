@@ -6,7 +6,7 @@
  * fetched first: only a real file is saved, and only then is success said.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
@@ -99,5 +99,29 @@ describe("BackupSettings export (BB-C-7)", () => {
     // Not revoked straight away: WebKit may not have started the download yet.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+describe("BackupSettings import refused by the hub", () => {
+  it("keeps the refusal on screen until dismissed, like the file-level errors", async () => {
+    server.use(
+      http.post("*/api/backup/import", () =>
+        HttpResponse.json({ detail: "Backup store 'config' must be a JSON object or null." }, { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { container } = renderBackup();
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File([JSON.stringify({ fiestaboard_backup: true, data: { config: [1] } })], "bad.json", {
+      type: "application/json",
+    });
+    await user.upload(input, file);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: backup.restoreButton }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const [message, options] = vi.mocked(toast.error).mock.calls.at(-1)!;
+    expect(String(message)).toContain("Backup store 'config' must be a JSON object or null.");
+    expect(options).toEqual(expect.objectContaining({ duration: Infinity }));
   });
 });

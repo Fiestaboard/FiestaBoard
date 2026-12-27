@@ -153,7 +153,7 @@ test.describe("note-array page card", () => {
       }),
     });
     expect(res.ok).toBe(true);
-    const created = await fetch(`${API_URL}/pages`, {
+    const created = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({

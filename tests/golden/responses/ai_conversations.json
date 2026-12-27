@@ -88,7 +88,6 @@
               "field_type": "str",
               "min_length": "int"
             },
-            "input": [],
             "loc": [
               "str",
               "str"
@@ -223,7 +222,6 @@
             "ctx": {
               "min_length": "int"
             },
-            "input": "str",
             "loc": [
               "str",
               "str"

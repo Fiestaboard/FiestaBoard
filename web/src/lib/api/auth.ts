@@ -61,8 +61,8 @@ export const authApi = {
 
   /**
    * Change the signed-in user's password. Uses a bespoke fetch (rather than
-   * fetchApi) so the caller can surface FastAPI's ``detail`` body — e.g.
-   * "Current password is incorrect".
+   * fetchApi) so a 401 here — a wrong current password — never bounces to
+   * /login. Throws an ApiError, so the caller can word it by status.
    */
   changePassword: async (currentPassword: string, newPassword: string) => {
     const res = await fetch(apiUrl("/auth/change-password"), {
@@ -84,7 +84,7 @@ export const authApi = {
       } catch {
         /* no JSON body */
       }
-      throw new Error(detail || `Password change failed (${res.status})`);
+      throw new ApiError(detail || `Password change failed (${res.status})`, res.status, detail);
     }
     return (await res.json()) as { status: string; username: string };
   },
@@ -110,7 +110,7 @@ export const authApi = {
       } catch {
         /* no JSON body */
       }
-      throw new Error(detail || `Username change failed (${res.status})`);
+      throw new ApiError(detail || `Username change failed (${res.status})`, res.status, detail);
     }
     return (await res.json()) as { status: string; username: string };
   },
@@ -168,7 +168,7 @@ export const authApi = {
       } catch {
         /* no JSON body */
       }
-      throw new Error(detail || `Disable auth failed (${res.status})`);
+      throw new ApiError(detail || `Disable auth failed (${res.status})`, res.status, detail);
     }
     return (await res.json()) as { status: string };
   },

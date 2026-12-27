@@ -34,24 +34,24 @@ def reset():
     print("Resetting seeded data...")
 
     # Delete seeded pages
-    pages = api("GET", "/pages") or {}
+    pages = api("GET", "/v1/pages") or {}
     for page in pages.get("pages", []):
         if SEED_TAG in page.get("name", ""):
-            api("DELETE", f"/pages/{page['id']}")
+            api("DELETE", f"/v1/pages/{page['id']}")
             print(f"  Deleted page: {page['name']}")
             time.sleep(0.1)  # avoid overwhelming the API
 
     # Delete all schedules
-    schedules = api("GET", "/schedules") or {}
+    schedules = api("GET", "/v1/schedules") or {}
     for entry in schedules.get("schedules", []):
-        api("DELETE", f"/schedules/{entry['id']}")
+        api("DELETE", f"/v1/schedules/{entry['id']}")
     print(f"  Deleted {schedules.get('total', 0)} schedule entries")
 
     # Disable all plugins
     plugins = api("GET", "/plugins") or {}
     for plugin in plugins.get("plugins", []):
         if plugin.get("enabled"):
-            api("POST", f"/plugins/{plugin['id']}/disable")
+            api("PATCH", f"/v1/plugins/{plugin['id']}", {"enabled": False})
             print(f"  Disabled plugin: {plugin['id']}")
 
     print("Reset complete.")
@@ -75,7 +75,7 @@ def seed():
     ]
     print("\nEnabling plugins...")
     for plugin_id in no_key_plugins:
-        result = api("POST", f"/plugins/{plugin_id}/enable")
+        result = api("PATCH", f"/v1/plugins/{plugin_id}", {"enabled": True})
         if result:
             print(f"  Enabled: {plugin_id}")
 
@@ -135,7 +135,7 @@ def seed():
 
     created_pages = []
     for page_data in pages_data:
-        result = api("POST", "/pages", page_data)
+        result = api("POST", "/v1/pages", page_data)
         if result:
             page = result.get("page", result)
             created_pages.append(page)
@@ -202,7 +202,7 @@ def seed():
     ]
 
     for entry in schedule_entries:
-        result = api("POST", "/schedules", entry)
+        result = api("POST", "/v1/schedules", entry)
         if result:
             print(f"  Created schedule: {entry['start_time']}-{entry['end_time']} {entry['day_pattern']}")
 

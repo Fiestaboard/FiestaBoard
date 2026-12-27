@@ -376,7 +376,12 @@ def test_concurrent_direct_send_characters_and_render_serialize():
 
 @pytest.mark.asyncio
 async def test_a_slow_plugin_data_fetch_does_not_block_the_event_loop():
-    """``GET /plugins/{id}/data`` called ``fetch_plugin_data`` inline.
+    """A plugin data read must fetch off the event loop.
+
+    Now driven through ``GET /v1/plugins/{id}/data``, the successor of the
+    retired ``GET /plugins/{id}/data`` (#1941); both reach the registry through
+    ``PluginService.fetch_data``. History: the legacy route called
+    ``fetch_plugin_data`` inline.
 
     It was the last handler in the tree still doing so — the options route two
     hundred lines away carried a comment naming it as the example not to copy
@@ -404,7 +409,7 @@ async def test_a_slow_plugin_data_fetch_does_not_block_the_event_loop():
             patch("src.plugins.routes.PLUGIN_SYSTEM_AVAILABLE", True),
             patch("src.plugins.routes.get_plugin_registry", return_value=registry),
         ):
-            return await ac.get("/plugins/slow/data")
+            return await ac.get("/v1/plugins/slow/data")
 
     health, waited, still_running = await _health_while_in_flight(_plugin_data)
     _assert_loop_stayed_free(health, waited, still_running, "plugin data fetch")

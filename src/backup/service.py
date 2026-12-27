@@ -24,15 +24,20 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import os
 import re
 import shutil
+import stat
 import threading
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-from src.atomic_io import write_json_atomic
+from src.atomic_io import staging_path, write_json_atomic
 from src.paths import get_data_dir
+from src.storage.json_store import SchemaTooNewError
 
 #: Strict allowlist for repository URLs read from a backup file.  We only
 #: clone HTTPS URLs that contain a conservative set of characters; anything
@@ -77,6 +82,72 @@ class BackupRestoreAborted(BackupError):
     unwritable ``data/`` is reported as the server-side failure it is
     instead of blaming the uploaded file.
     """
+
+
+def _check_boards(boards: Any) -> str | None:
+    """Why stored *boards* would break a reader (the v1 board summary), or None."""
+    from src.devices import DEVICE_TYPES, BoardInstance
+
+    if not isinstance(boards, list):
+        return "has a board list that is not a list"
+    for index, board in enumerate(boards):
+        if not isinstance(board, dict):
+            return f"has board #{index + 1} that is not an object"
+        label = board.get("id") or f"#{index + 1}"
+        if not isinstance(board.get("id"), str) or not board["id"]:
+            return f"has board {label} without a string id"
+        if board.get("name") is not None and not isinstance(board.get("name"), str):
+            return f"has board {label} whose name is not text"
+        device_type = board.get("device_type", "flagship")
+        if device_type not in DEVICE_TYPES:
+            return f"has board {label} with unknown device_type {device_type!r} (expected one of {', '.join(DEVICE_TYPES)})"
+        if board.get("output") is not None and not isinstance(board.get("output"), str):
+            return f"has board {label} whose output is not a string id"
+        try:
+            BoardInstance.from_dict(dict(board))
+        except Exception as exc:
+            return f"has board {label} that cannot be loaded ({exc})"
+    return None
+
+
+def _dry_run_store(filename: str, path: Path, payload: dict[str, Any]) -> str | None:
+    """Load *path* with its real owner class; return why it is unusable, or None."""
+    if filename == "config.json":
+        from src.config_manager import DEFAULT_CONFIG
+
+        for section, default in DEFAULT_CONFIG.items():
+            if isinstance(default, dict) and section in payload and not isinstance(payload[section], dict):
+                return f"has a '{section}' section that is not an object"
+        return None
+    if filename == "settings.json":
+        from src.settings.service import SettingsService
+
+        if isinstance(payload.get("board"), dict) and "boards" in payload["board"]:
+            problem = _check_boards(payload["board"]["boards"])
+            if problem:
+                return problem
+        service = SettingsService(str(path))
+        return _check_boards(service.get_board_settings().boards)
+    if filename == "panels.json":
+        from src.panels.storage import PanelStorage as owner
+    elif filename == "pages.json":
+        from src.pages.storage import PageStorage as owner
+    elif filename == "collections.json":
+        from src.collections.storage import CollectionStorage as owner
+    else:
+        from src.schedules.storage import ScheduleStorage as owner
+    # Records the owner cannot parse are preserved verbatim by design (and a
+    # legacy carousel may convert to one), so only a load failure refuses.
+    owner(str(path))
+    return None
+
+
+@dataclass
+class _RestoreWrite:
+    path: Path
+    before: tuple[bytes, int] | None
+    after: tuple[bytes, int] | None = None
+    after_known: bool = False
 
 
 class BackupService:
@@ -155,13 +226,20 @@ class BackupService:
         written is not overwritten at all; the restore aborts with
         :class:`BackupError` instead.
 
+        Caught file-phase failures compensate earlier writes in reverse,
+        restoring original bytes/modes and removing newly created files.
+        Recovery failures and intervening changes are reported, with verified
+        rollback copies retained for manual repair. Services are not reloaded
+        and plugins are not reinstalled after an aborted file phase.
+
         .. warning::
-           The restore is **not transactional across files**. A hard failure
-           while restoring file N leaves files 1..N-1 restored and N..end at
-           their original contents, with a ``.pre-restore-<timestamp>`` copy
-           beside each of 1..N-1. The suffix is reported so the operator can
-           finish the rollback by hand. Making the whole set atomic (stage
-           every file, then rename them all) is a separate change.
+           This is **not transactional across files**: readers may observe
+           intermediate states. Compensation is in-memory, not a durable
+           crash journal; process death or power loss can still leave a
+           partial restore. Per-store locks protect cooperative in-process
+           writers only, and identical-content/mode intervening writes cannot
+           be distinguished. Plugin reinstall/reload side effects after a
+           successful file phase are outside this recovery boundary.
 
         Args:
             backup: Parsed backup document.
@@ -178,10 +256,17 @@ class BackupService:
                 document.
         """
         self._validate_backup(backup)
+        self._dry_run_stores(backup.get("data") or {})
+        ignored_sections = self._ignored_sections(backup.get("data") or {})
+        if ignored_sections:
+            logger.warning("Backup restore ignores unknown data section(s): %s", ", ".join(ignored_sections))
 
         with self._lock:
             self.data_dir.mkdir(parents=True, exist_ok=True)
-            timestamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+            # The returned suffix remains usable after a later restore, even
+            # within the same clock tick. A failed later copy must never
+            # overwrite/delete an earlier operation's rollback files either.
+            timestamp = f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex}"
             restored: list[str] = []
             skipped: list[str] = []
             # Only files whose pre-restore copy actually landed. The suffix
@@ -190,76 +275,36 @@ class BackupService:
             backed_up: list[str] = []
 
             data_section = backup.get("data") or {}
-
-            for filename in DATA_FILES:
-                key = filename[:-5]
-                payload = data_section.get(key)
-                if payload is None and key == "collections":
-                    # Convert legacy data into the live owner's file even if
-                    # collections.json already exists. A first-run importer
-                    # would otherwise skip this restore on an existing install.
-                    legacy = data_section.get("carousels")
-                    if legacy is not None:
-                        from src.collections.storage import CURRENT_SCHEMA_VERSION, import_legacy_carousels
-
-                        payload = {
-                            "schema_version": CURRENT_SCHEMA_VERSION,
-                            "collections": import_legacy_carousels(legacy.get("carousels", [])),
-                        }
-                if payload is None:
-                    skipped.append(filename)
-                    continue
-                if (
-                    key in {"pages", "collections", "schedules"}
-                    and isinstance(payload, dict)
-                    and isinstance(payload.get(key), list)
-                ):
-                    # Runtime protocol metadata is never persisted, including
-                    # API-shaped backups. Only reserved record-level names are
-                    # stripped; opaque extension JSON stays untouched.
-                    payload = {
-                        **payload,
-                        key: [
-                            {
-                                name: value
-                                for name, value in record.items()
-                                if name not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
-                            }
-                            if isinstance(record, dict)
-                            else record
-                            for record in payload.get(key, [])
-                        ],
-                    }
-                with self._owning_lock(filename):
-                    if self._write_json_with_backup(self.data_dir / filename, payload, timestamp):
-                        backed_up.append(filename)
-                    if filename == "pages.json":
-                        # Keep the SAME live owner: requests already holding
-                        # this service must not save its pre-restore cache back
-                        # over the restored file. Reload also rotates every
-                        # runtime page revision before releasing the lock.
-                        from src.pages.service import get_page_service
-
-                        pages = get_page_service()
-                        if pages.storage.storage_file.resolve() == (self.data_dir / filename).resolve():
-                            pages.storage._load()
-                            pages.invalidate_preview_cache()
-                    elif filename == "settings.json":
-                        from src.settings.service import get_settings_service
-
-                        owner = get_settings_service()
-                        if owner.settings_file.resolve() == (self.data_dir / filename).resolve():
-                            owner.reload()
-                    elif filename in {"collections.json", "schedules.json"}:
-                        from src.collections.service import get_collection_service
-                        from src.schedules.service import get_schedule_service
-
-                        owner = (
-                            get_collection_service() if filename == "collections.json" else get_schedule_service()
-                        ).storage
-                        if owner.storage_file.resolve() == (self.data_dir / filename).resolve():
-                            owner._load()
-                restored.append(filename)
+            writes: list[_RestoreWrite] = []
+            filename = "data directory"
+            try:
+                for filename in DATA_FILES:
+                    payload = self._restore_payload(data_section, filename)
+                    if payload is None:
+                        skipped.append(filename)
+                        continue
+                    with self._owning_lock(filename):
+                        path = self.data_dir / filename
+                        write = _RestoreWrite(path, self._file_state(path))
+                        # Register before attempting the write: a replace can
+                        # land and then raise. Capture its actual outcome too.
+                        writes.append(write)
+                        try:
+                            if self._write_json_with_backup(path, payload, timestamp):
+                                backed_up.append(filename)
+                            # Reload can migrate and resave the restored file.
+                            # Capture its final outcome under the same owner lock,
+                            # including writes made before a reload raises.
+                            self._reload_owner(filename)
+                        finally:
+                            write.after = self._file_state(path)
+                            write.after_known = True
+                    restored.append(filename)
+            except Exception as exc:
+                logger.exception("Restore file phase failed at %s; attempting recovery", filename)
+                message = self._recover_restore(writes, timestamp)
+                unchanged = f" {filename} was not overwritten." if isinstance(exc, BackupRestoreAborted) else ""
+                raise BackupRestoreAborted(f"Restore aborted at {filename}.{unchanged} {message}") from exc
 
         plugin_results: dict[str, Any] = {
             "attempted": [],
@@ -286,6 +331,7 @@ class BackupService:
             "pre_restore_backup_files": backed_up,
             "plugins": plugin_results,
             "reload_errors": reload_errors,
+            "ignored_sections": ignored_sections,
         }
 
     def import_from_json(
@@ -302,6 +348,112 @@ class BackupService:
         return self.import_from_dict(backup, reinstall_plugins=reinstall_plugins)
 
     # ── helpers ─────────────────────────────────────────────────────────
+
+    def _reload_owner(self, filename: str) -> None:
+        """Refresh an existing live owner after a restore or compensation.
+
+        Runs under the owner's lock, right after its file is written. Every
+        owner saves its whole document from memory, so one left holding the
+        pre-restore document would put it back on disk at its next save (for
+        config, the plugin reinstall's tombstone clear does exactly that).
+        """
+        if filename == "config.json":
+            from src.config_manager import get_config_manager
+
+            manager = get_config_manager()
+            if manager._config_path.resolve() == (self.data_dir / filename).resolve():
+                manager.reload()
+        elif filename == "panels.json":
+            from src.panels.service import get_panel_service
+
+            panels = get_panel_service().storage
+            if panels.storage_file.resolve() == (self.data_dir / filename).resolve():
+                panels._load()
+        elif filename == "pages.json":
+            # Keep the SAME live owner: requests already holding
+            # this service must not save its pre-restore cache back
+            # over the restored file. Reload also rotates every
+            # runtime page revision before releasing the lock.
+            from src.pages.service import get_page_service
+
+            pages = get_page_service()
+            if pages.storage.storage_file.resolve() == (self.data_dir / filename).resolve():
+                pages.storage._load()
+                pages.invalidate_preview_cache()
+        elif filename == "settings.json":
+            from src.settings.service import get_settings_service
+
+            owner = get_settings_service()
+            if owner.settings_file.resolve() == (self.data_dir / filename).resolve():
+                owner.reload()
+        elif filename in {"collections.json", "schedules.json"}:
+            from src.collections.service import get_collection_service
+            from src.schedules.service import get_schedule_service
+
+            owner = (get_collection_service() if filename == "collections.json" else get_schedule_service()).storage
+            if owner.storage_file.resolve() == (self.data_dir / filename).resolve():
+                owner._load()
+
+    @staticmethod
+    def _file_state(path: Path) -> tuple[bytes, int] | None:
+        try:
+            return path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+        except FileNotFoundError:
+            return None
+
+    @staticmethod
+    def _restore_file(write: _RestoreWrite) -> None:
+        """Compensate exactly, including CRLF/formatting and original mode."""
+        if write.before is None:
+            write.path.unlink(missing_ok=True)
+            return
+        contents, mode = write.before
+        temporary = staging_path(write.path)
+        try:
+            descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(contents)
+                stream.flush()
+                os.fchmod(stream.fileno(), mode)
+                os.fsync(stream.fileno())
+            temporary.replace(write.path)
+        finally:
+            with contextlib.suppress(OSError):
+                temporary.unlink(missing_ok=True)
+
+    def _recover_restore(self, writes: list[_RestoreWrite], timestamp: str) -> str:
+        """Best-effort compensation; never overwrite a detected later writer.
+
+        Keep one store lock at a time, matching the forward write ordering.
+        Recovery failures cannot stop compensation of the remaining files.
+        Only copies verified against the captured original are advertised.
+        """
+        failures: list[str] = []
+        copies: list[str] = []
+        for write in reversed(writes):
+            try:
+                with self._owning_lock(write.path.name):
+                    snapshot = write.path.with_suffix(write.path.suffix + f".pre-restore-{timestamp}")
+                    try:
+                        if write.before is not None and self._file_state(snapshot) == write.before:
+                            copies.append(write.path.name)
+                    except OSError:
+                        logger.warning("Could not verify rollback copy for %s", write.path.name, exc_info=True)
+                    current = self._file_state(write.path)
+                    if current == write.before:
+                        continue
+                    if not write.after_known or current != write.after:
+                        failures.append(f"{write.path.name} changed or could not be verified")
+                        continue
+                    self._restore_file(write)
+                    self._reload_owner(write.path.name)
+            except Exception:
+                failures.append(f"{write.path.name} could not be recovered")
+                logger.exception("Restore recovery failed for %s", write.path.name)
+        message = "Recovery incomplete: " + "; ".join(failures) + "." if failures else "Original files recovered."
+        if copies:
+            message += f" Verified rollback copies: {', '.join(reversed(copies))}; suffix .pre-restore-{timestamp}."
+        return message
 
     @staticmethod
     def _read_json(path: Path) -> Any | None:
@@ -409,6 +561,106 @@ class BackupService:
         return True
 
     @staticmethod
+    def _restore_payload(data_section: dict[str, Any], filename: str) -> Any | None:
+        """The document a restore writes to *filename*, or ``None`` to skip it."""
+        key = filename[:-5]
+        payload = data_section.get(key)
+        if payload is None and key == "collections":
+            # Convert legacy data into the live owner's file even if
+            # collections.json already exists. A first-run importer
+            # would otherwise skip this restore on an existing install.
+            legacy = data_section.get("carousels")
+            if legacy is not None:
+                from src.collections.storage import CURRENT_SCHEMA_VERSION, import_legacy_carousels
+
+                payload = {
+                    "schema_version": CURRENT_SCHEMA_VERSION,
+                    "collections": import_legacy_carousels(legacy.get("carousels", [])),
+                }
+        if payload is None:
+            return None
+        if (
+            key in {"pages", "collections", "schedules"}
+            and isinstance(payload, dict)
+            and isinstance(payload.get(key), list)
+        ):
+            # Runtime protocol metadata is never persisted, including
+            # API-shaped backups. Only reserved record-level names are
+            # stripped; opaque extension JSON stays untouched.
+            payload = {
+                **payload,
+                key: [
+                    {
+                        name: value
+                        for name, value in record.items()
+                        if name not in {"revision", "edit_protocol", "document_protocol", "expected_revision"}
+                    }
+                    if isinstance(record, dict)
+                    else record
+                    for record in payload.get(key, [])
+                ],
+            }
+        return payload
+
+    @staticmethod
+    def _ignored_sections(data_section: dict[str, Any]) -> list[str]:
+        """Data sections present in the backup that this restore will not write."""
+        restored = {name[:-5] for name in DATA_FILES}
+        ignored = [key for key in data_section if key not in restored and key != "carousels"]
+        if "carousels" in data_section and data_section.get("collections") is not None:
+            ignored.append("carousels")
+        return sorted(ignored)
+
+    def _dry_run_stores(self, data_section: dict[str, Any]) -> None:
+        """Load every store the restore would write through its real owner.
+
+        Returns nothing; sections this build does not restore are reported by
+        :meth:`_ignored_sections` rather than refused, so a backup from a newer
+        build still restores what this one understands.
+
+        Each payload is written to a scratch directory and loaded by the same
+        class that reads it at startup, so a store that would fail to load, or
+        silently drop records, is refused (400) before any live file changes.
+        Checking only that a store is a JSON object let ``settings: {"board":
+        "x"}`` and boards with an unknown device type through.
+        """
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="fiestaboard-restore-check-") as scratch:
+            root = Path(scratch)
+            for filename in DATA_FILES:
+                payload = self._restore_payload(data_section, filename)
+                if payload is None:
+                    continue
+                # Never the live name, so nothing keyed on it (a store's lock,
+                # a test double) mistakes the check for the restore itself.
+                path = root / f"check-{filename}"
+                # A plain write: scratch files need no atomicity, and the
+                # live write path's failures must not be confused with these.
+                try:
+                    text = json.dumps(payload)
+                except (TypeError, ValueError):
+                    # Only an in-process caller can pass this (HTTP bodies are
+                    # JSON); the file phase fails on it and compensates.
+                    continue
+                path.write_text(text, encoding="utf-8")
+                try:
+                    problem = _dry_run_store(filename, path, payload)
+                except BackupError:
+                    raise
+                except SchemaTooNewError as exc:
+                    problem = (
+                        f"was written by a newer version of FiestaBoard (schema_version {exc.found}; "
+                        f"this build reads up to {exc.supported})"
+                    )
+                except Exception as exc:
+                    problem = f"could not be loaded ({type(exc).__name__}: {exc})"
+                if problem is None and any(root.glob(f"{path.name}.corrupt-*")):
+                    problem = "could not be loaded"
+                if problem:
+                    raise BackupError(f"Backup store '{filename[:-5]}' {problem}.")
+
+    @staticmethod
     def _validate_backup(backup: Any) -> None:
         if not isinstance(backup, dict):
             raise BackupError("Backup file must be a JSON object.")
@@ -425,6 +677,18 @@ class BackupService:
             )
         if "data" not in backup or not isinstance(backup["data"], dict):
             raise BackupError("Backup file is missing the 'data' section.")
+        # Validate every payload the import will consume before writing even
+        # the first file. Known stores require JSON objects; a late malformed
+        # store must not partially restore earlier files or break their readers.
+        data = backup["data"]
+        for filename in DATA_FILES:
+            key = filename[:-5]
+            payload = data.get(key)
+            if key == "collections" and payload is None:
+                key = "carousels"
+                payload = data.get(key)
+            if payload is not None and not isinstance(payload, dict):
+                raise BackupError(f"Backup store '{key}' must be a JSON object or null.")
 
     @staticmethod
     def _collect_installed_plugins() -> list[dict[str, str]]:
@@ -580,31 +844,11 @@ def _reload_services() -> list[str]:
     """
     errors: list[str] = []
 
-    # Config manager: re-read config.json from disk.
-    try:
-        from src.config_manager import get_config_manager
-
-        get_config_manager().reload()
-    except Exception:  # pragma: no cover - defensive
-        logger.exception("Failed to reload config manager")
-        errors.append("config: reload failed (see server logs)")
-
-    # Pages were reloaded in place under their owning lock during the write.
-    # Never drop that owner: in-flight requests can still hold its service.
-    # Collections and schedules likewise retain the owner reloaded during the
-    # locked write. Old service references must observe the restored cache.
-    # Settings is also reloaded in place, keeping cross-store lock identity
-    # stable for requests already holding a service while restore completes.
-    for module_path, attr in (("src.panels.service", "_panel_service"),):
-        try:
-            import importlib
-
-            mod = importlib.import_module(module_path)
-            if hasattr(mod, attr):
-                setattr(mod, attr, None)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("Failed to reset %s.%s", module_path, attr)
-            errors.append(f"{module_path}: reset failed (see server logs)")
+    # Every store owner (config, settings, pages, collections, schedules,
+    # panels) was reloaded in place under its lock during the write
+    # (BackupService._reload_owner). Never drop an owner here: in-flight
+    # requests can still hold it, and the plugin reinstall that ran since may
+    # already have saved through it.
 
     # Plugin registry: live plugin objects still hold the pre-restore
     # configuration. A restore rewrites config.json wholesale, so this is one

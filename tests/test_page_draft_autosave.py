@@ -42,14 +42,14 @@ def _autosave(client, page_id, line, revision=None):
 def test_autosaves_chain_on_the_draft_revision_and_never_move_the_page(client, page):
     from src.pages.service import get_page_service
 
-    live = client.get(f"/pages/{page}").json()
+    live = client.get(f"/v1/pages/{page}").json()
     first = _autosave(client, page, "GOOD")
     second = _autosave(client, page, "GOOD EVE", first["revision"])
     third = _autosave(client, page, "GOOD EVENING", second["revision"])
     assert len({first["revision"], second["revision"], third["revision"]}) == 3
 
-    assert client.get(f"/pages/{page}").json()["template"] == live["template"]
-    assert client.get(f"/pages/{page}").json()["revision"] == live["revision"]
+    assert client.get(f"/v1/pages/{page}").json()["template"] == live["template"]
+    assert client.get(f"/v1/pages/{page}").json()["revision"] == live["revision"]
     rendered = get_page_service().preview_page(page, force_refresh=True)
     assert "EVENING" not in rendered.formatted
 
@@ -78,13 +78,13 @@ def test_returning_finds_the_last_autosave(client, page):
 
 def test_only_an_explicit_save_changes_the_live_page_and_then_the_draft_goes(client, page):
     draft = _autosave(client, page, "SAVED ON PURPOSE")
-    live = client.get(f"/pages/{page}").json()
+    live = client.get(f"/v1/pages/{page}").json()
     saved = client.put(
-        f"/pages/{page}",
+        f"/v1/pages/{page}",
         json={"template": ["SAVED ON PURPOSE", *BLANK], "expected_revision": live["revision"]},
     )
     assert saved.status_code == 200, saved.text
-    assert client.get(f"/pages/{page}").json()["template"][0] == "SAVED ON PURPOSE"
+    assert client.get(f"/v1/pages/{page}").json()["template"][0] == "SAVED ON PURPOSE"
     # The draft is now behind the page; the editor discards it with its revision.
     assert client.get(f"/pages/{page}/draft").json()["stale"] is True
     gone = client.delete(f"/pages/{page}/draft", params={"expected_revision": draft["revision"]})
@@ -93,9 +93,9 @@ def test_only_an_explicit_save_changes_the_live_page_and_then_the_draft_goes(cli
 
 
 def test_discard_deletes_the_draft_and_keeps_the_live_page(client, page):
-    live = client.get(f"/pages/{page}").json()
+    live = client.get(f"/v1/pages/{page}").json()
     draft = _autosave(client, page, "THROW THIS AWAY")
     response = client.delete(f"/pages/{page}/draft", params={"expected_revision": draft["revision"]})
     assert response.status_code == 200
     assert client.get(f"/pages/{page}/draft").status_code == 404
-    assert client.get(f"/pages/{page}").json()["template"] == live["template"]
+    assert client.get(f"/v1/pages/{page}").json()["template"] == live["template"]

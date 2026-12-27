@@ -64,7 +64,30 @@ def mask_env(tmp_path):
 
     registry = Mock()
     registry.get_plugin.return_value = Mock()
-    registry.set_plugin_config.side_effect = lambda _pid, config: applied.append(copy.deepcopy(config)) or []
+    # PATCH /v1/plugins/{id} answers with the detail read back after the write,
+    # so the manifest needs real values to render.
+    registry.get_manifest.return_value = Mock(
+        version="1.0.0",
+        description="A plugin",
+        author="Test",
+        icon="puzzle",
+        category="utility",
+        plugin_type="data",
+        settings_schema={},
+        raw={"variables": {}},
+        max_lengths={},
+        env_vars=[],
+        documentation="",
+        demo=None,
+    )
+    registry.get_manifest.return_value.name = "Test Plugin"
+    registry.is_enabled.return_value = True
+    registry.parse_instance_key.side_effect = lambda key: tuple(key.split(":", 1)) if ":" in key else (key, None)
+    registry.list_instances.return_value = []
+    registry.validate_plugin_config.return_value = []
+    registry.apply_stored_config.side_effect = lambda _pid, config: applied.append(copy.deepcopy(config)) or []
+    registry.set_plugin_config.side_effect = registry.apply_stored_config.side_effect
+    registry.commit_plugin_config.side_effect = lambda _pid, persist: (persist(), True)[1]
 
     with (
         patch("src.plugins.routes.get_plugin_registry", return_value=registry),
@@ -93,12 +116,12 @@ def _applied_config(applied: list[dict]) -> dict:
 
 
 class TestRestPluginConfigMaskSentinel:
-    """PUT /plugins/{plugin_id}/config must never write the mask sentinel."""
+    """PATCH /v1/plugins/{plugin_id} with ``config`` must never write the mask sentinel."""
 
     def test_masked_api_key_is_not_applied_to_the_live_plugin(self, client, mask_env):
         applied, cm = mask_env
 
-        response = client.put("/plugins/test_plugin/config", json=_masked_body(cm, "test_plugin", location="Chicago"))
+        response = client.patch("/v1/plugins/test_plugin", json=_masked_body(cm, "test_plugin", location="Chicago"))
 
         assert response.status_code == 200
         assert _applied_config(applied)["api_key"] == REAL_SECRET
@@ -106,7 +129,7 @@ class TestRestPluginConfigMaskSentinel:
     def test_masked_api_key_leaves_the_stored_secret_intact(self, client, mask_env):
         _applied, cm = mask_env
 
-        response = client.put("/plugins/test_plugin/config", json=_masked_body(cm, "test_plugin", location="Chicago"))
+        response = client.patch("/v1/plugins/test_plugin", json=_masked_body(cm, "test_plugin", location="Chicago"))
 
         assert response.status_code == 200
         assert cm.get_plugin_config("test_plugin")["api_key"] == REAL_SECRET
@@ -114,7 +137,7 @@ class TestRestPluginConfigMaskSentinel:
     def test_masked_secret_nested_in_a_list_leaves_the_stored_secret_intact(self, client, mask_env):
         _applied, cm = mask_env
 
-        response = client.put("/plugins/test_plugin/config", json=_masked_body(cm, "test_plugin"))
+        response = client.patch("/v1/plugins/test_plugin", json=_masked_body(cm, "test_plugin"))
 
         assert response.status_code == 200
         assert cm.get_plugin_config("test_plugin")["sources"][0]["api_key"] == NESTED_SECRET
@@ -122,7 +145,7 @@ class TestRestPluginConfigMaskSentinel:
     def test_masked_api_key_on_an_instance_key_resolves_against_that_instance(self, client, mask_env):
         applied, cm = mask_env
 
-        response = client.put("/plugins/test_plugin:office/config", json=_masked_body(cm, "test_plugin:office"))
+        response = client.patch("/v1/plugins/test_plugin:office", json=_masked_body(cm, "test_plugin:office"))
 
         assert response.status_code == 200
         assert _applied_config(applied)["api_key"] == REAL_SECRET
@@ -131,8 +154,8 @@ class TestRestPluginConfigMaskSentinel:
     def test_a_real_new_api_key_still_replaces_the_stored_secret(self, client, mask_env):
         applied, cm = mask_env
 
-        response = client.put(
-            "/plugins/test_plugin/config",
+        response = client.patch(
+            "/v1/plugins/test_plugin",
             json=_masked_body(cm, "test_plugin", api_key="brand-new-key"),
         )
 
@@ -144,8 +167,8 @@ class TestRestPluginConfigMaskSentinel:
         _applied, cm = mask_env
         cm.set_plugin_config("test_plugin", {"enabled": True, "location": "New York"})
 
-        response = client.put(
-            "/plugins/test_plugin/config",
+        response = client.patch(
+            "/v1/plugins/test_plugin",
             json={"config": {"enabled": True, "api_key": MASK, "location": "New York"}},
         )
 

@@ -71,7 +71,7 @@ test.describe("Mobile — Navigation", () => {
     await expect(page.getByRole("list", { name: "You" })).toBeVisible();
     await page.getByRole("link", { name: /^Appearance(?![a-z])/ }).click();
     await expect(page).toHaveURL(/\/settings\/appearance$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Appearance", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Appearance", exact: true })).toBeVisible();
   });
 });
 

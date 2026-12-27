@@ -1,4 +1,4 @@
-import { Text } from "@fiestaboard/ui";
+import { Box, Text } from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
 
 import { BoardViewport } from "@/components/board-viewport";
@@ -58,36 +58,63 @@ export function SchedulePagePreview({
     retry: false,
   });
   if (!pageId) return null;
-  return (
-    <>
-      {preview.data && resolved && (
-        <DevicePreview
-          model={model}
-          layers={preview.data.layers}
-          ledLayout={target?.led_layout}
-          message={preview.data.lines.join("\n")}
-          size="sm"
-          previewLabel={label}
-        >
+  // A collection with no page at that instant shows nothing, as before.
+  if (isCollectionId(pageId) && collection.isSuccess && !collection.data?.page_id) return null;
+  const failure = collection.error ?? detail.error ?? preview.error;
+  if (!preview.data || !resolved) {
+    // Until the picture arrives (or if it cannot), an empty board of the same
+    // shape holds its place, so what sits below it (the inspector's Edit,
+    // Delete and Enabled) does not jump when it lands.
+    return (
+      <Box className="relative" aria-busy={failure ? undefined : true} data-slot="schedule-preview-pending">
+        <DevicePreview model={model} message={null} ledLayout={target?.led_layout} size="sm" previewLabel={label}>
           <BoardViewport
             boardType={target?.board_color}
             code62Glyph={target?.code62_glyph}
-            message={preview.data.lines.join("\n")}
-            deviceType={resolved.device_type}
-            notesWide={resolved.notes_wide}
-            notesTall={resolved.notes_tall}
-            gridRows={resolved.grid_rows ?? undefined}
-            gridCols={resolved.grid_cols ?? undefined}
+            message=""
+            deviceType={resolved?.device_type ?? target?.device_type}
+            notesWide={resolved?.notes_wide}
+            notesTall={resolved?.notes_tall}
+            gridRows={resolved?.grid_rows ?? target?.grid_rows ?? undefined}
+            gridCols={resolved?.grid_cols ?? target?.grid_cols ?? undefined}
             layout="phone-hero"
             regionLabel={label}
           />
         </DevicePreview>
-      )}
-      {preview.isError && (
-        <Text role="alert" tone="destructive">
-          {preview.error.message}
-        </Text>
-      )}
-    </>
+        {failure && (
+          <Text
+            role="alert"
+            tone="destructive"
+            className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-background/90 p-2 text-center"
+          >
+            {failure.message}
+          </Text>
+        )}
+      </Box>
+    );
+  }
+  const picture = preview.data;
+  return (
+    <DevicePreview
+      model={model}
+      layers={picture.layers}
+      ledLayout={target?.led_layout}
+      message={picture.lines.join("\n")}
+      size="sm"
+      previewLabel={label}
+    >
+      <BoardViewport
+        boardType={target?.board_color}
+        code62Glyph={target?.code62_glyph}
+        message={picture.lines.join("\n")}
+        deviceType={resolved.device_type}
+        notesWide={resolved.notes_wide}
+        notesTall={resolved.notes_tall}
+        gridRows={resolved.grid_rows ?? undefined}
+        gridCols={resolved.grid_cols ?? undefined}
+        layout="phone-hero"
+        regionLabel={label}
+      />
+    </DevicePreview>
   );
 }

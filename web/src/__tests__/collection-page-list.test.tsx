@@ -99,7 +99,7 @@ describe("CollectionPageList, time mode", () => {
     expect(within(first).getByText("Flagship")).toBeInTheDocument();
     expect(within(rowOf("Market open")).getByText("Note")).toBeInTheDocument();
     expect(within(rowOf("Weather + surf")).getByText("Note Array 3×2")).toBeInTheDocument();
-    expect(within(rowOf("Good morning, Maya")).getByText("Panel 12×29")).toBeInTheDocument();
+    expect(within(rowOf("Good morning, Maya")).getByText("Panel 29 × 12")).toBeInTheDocument();
   });
 
   it("lifts with Space, moves with the arrow keys, drops with Space and narrates each step", async () => {

@@ -214,3 +214,71 @@ describe("Collection routes", () => {
     await waitFor(() => expect(requests).toContainEqual({ at: new Date("2026-01-01T09:30").toISOString() }));
   });
 });
+
+// WCAG 2.2 AA a11y audit (v11): focus, link semantics and tab titles in Collections.
+describe("Collections accessibility", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    server.use(
+      http.post("/api/collections/:id/dry-run", () =>
+        HttpResponse.json({ page_id: null, rules: [], at: "2026-01-01T00:00:00Z" }),
+      ),
+      http.get("/api/v1/collections", () => HttpResponse.json({ collections: [collection] })),
+      http.get("/api/v1/pages", () =>
+        HttpResponse.json({ pages: [{ id: "p1", name: "First", device_type: "flagship" }] }),
+      ),
+      http.post("/api/pages/preview/batch", () => HttpResponse.json({ previews: {} })),
+    );
+  });
+
+  it("titles the tab for the list, a new Collection and a Collection by its name (2.4.2)", async () => {
+    const router = renderRoute("/collections");
+    await screen.findByText("Rotation");
+    await waitFor(() => expect(document.title).toBe("Collections · FiestaBoard"));
+    await act(async () => {
+      await router.navigate("/collections/new");
+    });
+    await waitFor(() => expect(document.title).toBe("New Collection · FiestaBoard"));
+    await act(async () => {
+      await router.navigate("/collections/collection%3Arotation");
+    });
+    await waitFor(() => expect(document.title).toBe("Rotation · FiestaBoard"));
+  });
+
+  it("makes New Collection, each card and the editor's way back real links (2.1.1, 4.1.2)", async () => {
+    const router = renderRoute("/collections");
+    expect(await screen.findByRole("link", { name: /new collection/i })).toHaveAttribute("href", "/collections/new");
+    expect(await screen.findByRole("link", { name: /rotation/i })).toHaveAttribute(
+      "href",
+      "/collections/collection%3Arotation",
+    );
+    await act(async () => {
+      await router.navigate("/collections/collection%3Arotation");
+    });
+    await screen.findByLabelText("Collection name");
+    expect(screen.getByRole("link", { name: "Collections" })).toHaveAttribute("href", "/collections");
+  });
+
+  it("moves focus to the library's heading after a save navigates back (2.4.3)", async () => {
+    const user = userEvent.setup();
+    server.use(http.put("/api/v1/collections/collection:rotation", () => HttpResponse.json(collection)));
+    const router = renderRoute("/collections/collection%3Arotation");
+    await screen.findByLabelText("Collection name");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/collections"));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Collections" })).toHaveFocus());
+  });
+
+  it("keeps focus in the form when the last page is added from Add page (2.4.3)", async () => {
+    const user = userEvent.setup();
+    renderRoute("/collections/new");
+    await user.type(await screen.findByLabelText("Collection name"), "New rotation");
+    await user.click(screen.getByRole("button", { name: "Add page" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^First/ }));
+    // The menu (and its trigger) go away with nothing left to add.
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add page" })).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(document.activeElement).toHaveAccessibleName(/First/);
+  });
+});

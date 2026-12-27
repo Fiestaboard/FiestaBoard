@@ -18,8 +18,7 @@ in this same PR. What deliberately changed, and nothing else:
   cases keep their 400 and its exact detail string.
 
 Every other assertion — status codes, error strings, body keys and their
-values, the ``Deprecation``/``Link`` headers — is unchanged from the
-pre-conversion recording. None was weakened.
+values — is unchanged from the pre-conversion recording. None was weakened.
 """
 
 from __future__ import annotations
@@ -38,28 +37,6 @@ def client(_isolated_data_dir):
     from src.api_server import app
 
     return TestClient(app)
-
-
-@pytest.fixture
-def available_source(monkeypatch):
-    """Make ``INSTALLED_PLUGIN`` answer as an available source.
-
-    Patched on ``DisplayService`` itself rather than on an accessor bound in
-    some module, so the stub survives the handlers moving out of
-    ``src.api_server`` into ``src/displays/routes.py``.
-    """
-    from src.displays.service import DisplayResult, DisplayService
-
-    def _fake(self, display_type, board=None):
-        return DisplayResult(
-            display_type=display_type,
-            formatted="MON 01 JAN\n12:00",
-            raw={"date": "MON 01 JAN", "time": "12:00"},
-            available=True,
-            error=None,
-        )
-
-    monkeypatch.setattr(DisplayService, "get_display", _fake)
 
 
 # ---------------------------------------------------------------------------
@@ -89,99 +66,9 @@ def test_list_totals_count_the_list_they_are_served_with(client):
     assert body["available_count"] == sum(1 for e in body["displays"] if e["available"])
 
 
-# ---------------------------------------------------------------------------
-# GET /displays/{display_type}
-# ---------------------------------------------------------------------------
-
-
-def test_unknown_display_type_is_a_400_naming_the_valid_types(client):
-    response = client.get(f"/displays/{UNKNOWN_PLUGIN}")
-    assert response.status_code == 400
-    detail = response.json()["detail"]
-    assert detail.startswith(f"Unknown display type: {UNKNOWN_PLUGIN}. Valid types: [")
-    assert f"'{INSTALLED_PLUGIN}'" in detail
-
-
-def test_a_known_but_disabled_display_is_a_503_naming_the_plugin(client):
-    response = client.get(f"/displays/{INSTALLED_PLUGIN}")
-    assert response.status_code == 503
-    assert response.json()["detail"] == f"Plugin not enabled: {INSTALLED_PLUGIN}"
-
-
-def test_an_available_display_returns_its_message_split_into_lines(client, available_source):
-    response = client.get(f"/displays/{INSTALLED_PLUGIN}")
-    assert response.status_code == 200
-    assert response.json() == {
-        "display_type": INSTALLED_PLUGIN,
-        "message": "MON 01 JAN\n12:00",
-        "lines": ["MON 01 JAN", "12:00"],
-        "line_count": 2,
-        "available": True,
-    }
-
-
-def test_an_available_raw_source_returns_its_data_and_a_null_error(client, available_source):
-    response = client.get(f"/displays/{INSTALLED_PLUGIN}/raw")
-    assert response.status_code == 200
-    assert response.json() == {
-        "display_type": INSTALLED_PLUGIN,
-        "data": {"date": "MON 01 JAN", "time": "12:00"},
-        "available": True,
-        "error": None,
-    }
-
-
-# ---------------------------------------------------------------------------
-# GET /displays/{display_type}/raw  (deprecated in favour of /plugins/{id}/data)
-# ---------------------------------------------------------------------------
-
-
-def test_raw_declares_itself_deprecated_and_points_at_its_successor(client, available_source):
-    """The notice is the shared one, not a hand-rolled header pair.
-
-    Before #1911 this route stamped its own ``Deprecation``/``Link`` headers:
-    no ``Sunset``, and a successor spelled without the ``/api`` prefix nginx
-    strips, so a caller who followed the link got a 404. It now rides the
-    ``SUPERSEDED_BY_V1`` clock with the rest of the cohort, and the successor
-    is the v1 read that merges this raw payload with the formatted one.
-    """
-    from src.api_deprecation import SUPERSEDED_BY_V1_SUNSET
-
-    response = client.get(f"/displays/{INSTALLED_PLUGIN}/raw")
-    assert response.status_code == 200
-    assert response.headers["Deprecation"] == "true"
-    assert response.headers["Sunset"] == SUPERSEDED_BY_V1_SUNSET
-    assert response.headers["Link"] == '</api/v1/plugins/{plugin_id}/data>; rel="successor-version"'
-
-
-def test_raw_is_marked_deprecated_in_the_published_schema(client):
-    """The header said "deprecated"; the schema now says it too.
-
-    A generated client reads the schema, not the response headers, so the
-    successor (GET /plugins/{plugin_id}/data) was invisible to it.
-    """
-    # The internal document: /displays/* is not in the published one since
-    # src/v1/visibility.py hid the internal surface, and a KeyError here would
-    # be the honest failure while a `.get(...)` would be a vacuous pass.
-    schema = client.get("/internal/openapi.json").json()
-    assert schema["paths"]["/displays/{display_type}/raw"]["get"]["deprecated"] is True
-    assert schema["paths"]["/displays/{display_type}"]["get"].get("deprecated") is not True
-
-
-def test_raw_reports_an_unavailable_source_as_503_not_as_an_empty_200(client):
-    """Both the unknown type and the disabled plugin are 503 here.
-
-    Asymmetric with GET /displays/{type}, which 400s the unknown type, and
-    with the v1 successor, which 404s it. Kept on purpose: a deprecated route
-    keeps its historical status codes until it is removed (#1911 decided
-    this; API_CONVENTIONS.md records it), because re-shaping the error
-    contract of a route weeks from deletion breaks exactly the callers the
-    deprecation window exists to protect. Deletion is tracked by #1941.
-    """
-    assert client.get(f"/displays/{INSTALLED_PLUGIN}/raw").status_code == 503
-    unknown = client.get(f"/displays/{UNKNOWN_PLUGIN}/raw")
-    assert unknown.status_code == 503
-    assert unknown.json()["detail"].startswith(f"Unknown display type: {UNKNOWN_PLUGIN}.")
+# GET /displays/{display_type} and GET /displays/{display_type}/raw were
+# retired in v11 (#1941): both answer 410 Gone naming GET /api/v1/plugins/{plugin_id}/data,
+# pinned in tests/test_retired_routes.py.
 
 
 # ---------------------------------------------------------------------------

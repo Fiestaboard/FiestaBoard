@@ -216,3 +216,24 @@ class TestAdaptiveRefresh:
         if thread is not None:
             thread.join(timeout=0.5)
             assert not thread.is_alive()
+
+    def test_a_virtual_board_is_never_read_back_into_the_poll_cache(self):
+        """A pull-delivery (FiestaPanel) board shows its own memory, which the
+        board-state reader serves directly. A post-send refresh writing a copy
+        into the poll cache only leaves a frame behind to go stale (v11 live
+        QA: "Show now" on a panel left the home banner stuck out of sync)."""
+        svc, client = _make_service_with_last([[1, 2, 3]])
+        client.is_virtual = True
+        client.read_current_message.return_value = [[1, 2, 3]]
+
+        svc.request_board_refresh(
+            initial_delay_seconds=INITIAL,
+            retry_interval_seconds=RETRY,
+            max_total_seconds=MAX_TOTAL,
+        )
+        thread = svc._refresh_thread
+        if thread is not None:
+            thread.join(timeout=2.0)
+
+        assert client.read_current_message.call_count == 0
+        assert svc._polled_characters is None

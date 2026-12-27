@@ -86,6 +86,14 @@ export function pageDeleteReasons(
   const parsed = parsePageDeleteConflict(detail);
   if (!parsed?.length) return [detail];
   const blockers = skip ? parsed.filter((blocker) => !skip(blocker)) : parsed;
+  return blockerReasons(blockers, { boards, t });
+}
+
+/** Each blocker said as what to do, the board named; duplicates said once. `t` is `useTranslations("pages")`. */
+export function blockerReasons(
+  blockers: readonly PageDeleteBlocker[],
+  { boards, t }: { boards: readonly { id: string; name: string }[]; t: Translate },
+): string[] {
   // A schedule with no board id (None / "") is the primary board's.
   const board = (id: string) =>
     boards.find((candidate) => candidate.id === id)?.name ??
@@ -110,6 +118,48 @@ export function pageDeleteReasons(
     }
   });
   return [...new Set(reasons)];
+}
+
+/**
+ * What keeps a page from being deleted, read before the confirm (B9): the
+ * schedule entries on every board, each board's default for gaps and the
+ * collections that hold or pick it — the references `DELETE` answers 409 for
+ * (`src/content_references.py`). Holds and pins are not here: the confirm
+ * stops a hold itself, and the hub moves a pinned board on.
+ */
+export function pageUsageBlockers(
+  pageId: string,
+  {
+    entries,
+    defaults,
+    collections,
+  }: {
+    entries: readonly { page_id: string; board_id?: string | null }[];
+    /** Each board's default page for gaps, by board id. */
+    defaults: readonly { boardId: string; pageId: string | null | undefined }[];
+    collections: readonly {
+      name: string;
+      page_ids: readonly string[];
+      variable?: { default_page_id?: string | null; rules?: readonly { page_id: string }[] } | null;
+    }[];
+  },
+): PageDeleteBlocker[] {
+  return [
+    ...entries
+      .filter((entry) => entry.page_id === pageId)
+      .map((entry): PageDeleteBlocker => ({ kind: "schedule", boardId: entry.board_id ?? "" })),
+    ...defaults
+      .filter((slot) => slot.pageId === pageId)
+      .map((slot): PageDeleteBlocker => ({ kind: "scheduleDefault", boardId: slot.boardId })),
+    ...collections
+      .filter(
+        (collection) =>
+          collection.page_ids.includes(pageId) ||
+          collection.variable?.default_page_id === pageId ||
+          !!collection.variable?.rules?.some((rule) => rule.page_id === pageId),
+      )
+      .map((collection): PageDeleteBlocker => ({ kind: "collection", name: collection.name })),
+  ];
 }
 
 /**

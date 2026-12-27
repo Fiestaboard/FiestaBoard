@@ -146,12 +146,14 @@ export function NotificationSettings() {
       />
     ) : availability !== "supported" ? (
       <Alert>
-        <AlertTitle>{t(`${availability}Title`)}</AlertTitle>
+        {/* The kit's AlertTitle is an h5; under the section's h2 it reads as an
+            h3 (1.3.1). TODO(FiestaUI): an AlertTitle heading level. */}
+        <AlertTitle aria-level={3}>{t(`${availability}Title`)}</AlertTitle>
         <AlertDescription>{t(`${availability}Help`)}</AlertDescription>
       </Alert>
     ) : permission === "denied" ? (
       <Alert variant="warning">
-        <AlertTitle>{t("permissionDenied")}</AlertTitle>
+        <AlertTitle aria-level={3}>{t("permissionDenied")}</AlertTitle>
         <AlertDescription>{t("deniedHelp")}</AlertDescription>
       </Alert>
     ) : null;
@@ -171,7 +173,7 @@ export function NotificationSettings() {
       <Stack ref={panel} gap="4">
         {environmentNotice}
         <Alert>
-          <AlertTitle>{t(needsSession ? "signInTitle" : "loadError")}</AlertTitle>
+          <AlertTitle aria-level={3}>{t(needsSession ? "signInTitle" : "loadError")}</AlertTitle>
           <AlertDescription>
             <Stack gap="3">
               {needsSession && <Text size="sm">{t("signInHelp")}</Text>}

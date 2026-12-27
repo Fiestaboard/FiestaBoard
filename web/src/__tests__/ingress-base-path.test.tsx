@@ -174,7 +174,7 @@ describe("API URLs under HA Ingress (issue #48)", () => {
     // The redirect target is app-relative (the router re-applies the
     // basename after login), while the /login document URL itself
     // must carry the ingress prefix to reach the SPA at all.
-    expect(window.location.assign).toHaveBeenCalledWith(`${INGRESS_PREFIX}/login?redirect=%2Fsettings`);
+    expect(window.location.assign).toHaveBeenCalledWith(`${INGRESS_PREFIX}/login?redirect=%2Fsettings&signed_out=1`);
   });
 
   it("does not redirect-loop on the login page under ingress", async () => {
@@ -227,6 +227,6 @@ describe("API URLs for direct deployments (no ingress)", () => {
       vi.fn(async () => new Response("{}", { status: 401 })),
     );
     await expect(api.getConfig()).rejects.toThrow();
-    expect(window.location.assign).toHaveBeenCalledWith("/login?redirect=%2Fsettings");
+    expect(window.location.assign).toHaveBeenCalledWith("/login?redirect=%2Fsettings&signed_out=1");
   });
 });

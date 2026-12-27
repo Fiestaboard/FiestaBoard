@@ -46,7 +46,7 @@ def create_schedule(api_url: str, page_id: str, start_time: str, end_time: str, 
         "enabled": True,
     }
 
-    response = requests.post(f"{api_url}/schedules", json=schedule_data)
+    response = requests.post(f"{api_url}/v1/schedules", json=schedule_data)
     response.raise_for_status()
 
     return response.json()
@@ -66,7 +66,7 @@ def main():
 
     # Fetch available pages
     try:
-        pages_response = requests.get(f"{args.api_url}/pages")
+        pages_response = requests.get(f"{args.api_url}/v1/pages")
         pages_response.raise_for_status()
         pages = pages_response.json()["pages"]
 
@@ -138,7 +138,7 @@ def main():
     # Enable schedule mode
     print("Enabling schedule mode...")
     try:
-        response = requests.post(f"{args.api_url}/schedules/enabled", json={"enabled": True})
+        response = requests.put(f"{args.api_url}/schedules/enabled", json={"enabled": True})
         response.raise_for_status()
         print("✅ Schedule mode enabled\n")
     except requests.exceptions.RequestException as e:

@@ -60,6 +60,12 @@ class CollectionService:
         self.storage = storage or CollectionStorage()
         logger.info("CollectionService initialized")
 
+    @property
+    def generation(self) -> int:
+        """Moves whenever the stored collections change (the display loop's
+        cue to re-read rotation cadences)."""
+        return getattr(self.storage, "generation", 0)
+
     # --- CRUD ------------------------------------------------------------
 
     def list_collections(self) -> list[Collection]:

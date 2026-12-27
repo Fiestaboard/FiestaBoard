@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DisplaysSection } from "../../app/routes/displays";
@@ -232,7 +233,10 @@ describe("/displays", () => {
 
   it("uses readable status text with a warning dot for a panel without a viewer", async () => {
     setup([TV]);
-    server.use(http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })));
+    server.use(
+      http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
+    );
     renderWith(<DisplaysPage />);
     const group = await screen.findByRole("list", { name: "Needs a look" });
     expect(within(group).getByText("No viewer", { exact: true })).toHaveClass("text-hue-yellow");
@@ -257,6 +261,7 @@ describe("/displays", () => {
     setup([KITCHEN, TV]);
     server.use(
       http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
       http.get(`${API}/v1/boards/:board`, ({ params: p }) =>
         HttpResponse.json({
           id: p.board,
@@ -267,6 +272,8 @@ describe("/displays", () => {
     );
     renderWith(<DisplaysPage />);
     await waitFor(() => expect(screen.getAllByText("Override", { exact: true })).toHaveLength(2));
+    // The TV list is read once sign-in is known to be on (B20).
+    await screen.findByText("No viewer", { exact: true });
     const unknown = screen.getByText("Status unavailable", { exact: true });
     const noViewer = screen.getByText("No viewer", { exact: true });
     expect(unknown).not.toHaveClass("sr-only");
@@ -290,13 +297,38 @@ describe("/displays", () => {
     expect(cards[1]).toHaveAttribute("href", "/displays/desk");
   });
 
+  it("never shows a raw output id or a dangling separator while the outputs load", async () => {
+    setup([KITCHEN, DESK]);
+    server.use(http.get(`${API}/outputs`, () => new Promise(() => {})));
+    renderWith(<DisplaysPage />);
+    const cards = await screen.findAllByTestId("display-card");
+    // A built-in has its name already; a plugin's waits, with no " · " for it.
+    expect(within(cards[0]).getByTestId("display-output")).toHaveTextContent("Vestaboard");
+    expect(cards[0]).not.toHaveTextContent("vestaboard");
+    expect(within(cards[1]).queryByTestId("display-output")).not.toBeInTheDocument();
+    expect(cards[1]).not.toHaveTextContent("divoom_pixoo");
+    const description = cards[1].querySelector('[data-slot="list-row-description"]')!;
+    expect(description.textContent?.trim().startsWith("·")).toBe(false);
+  });
+
   it("shows each display's status from the status poll", async () => {
     setup([KITCHEN, DESK], {
+      // Online needs the hub to have reached a physical board; "connected" alone
+      // comes from its settings (review 2026-12; see display-connection.test.ts).
       kitchen: {
         configured: true,
         paused: false,
         active_page_id: null,
         output_status: { state: "connected", message: "" },
+        health: {
+          last_connected_at: null,
+          last_update_at: null,
+          latency_ms: 4,
+          last_error_at: null,
+          last_error: null,
+          reachable: true,
+          breaker_open: false,
+        },
       },
       desk: {
         configured: false,
@@ -321,6 +353,51 @@ describe("/displays", () => {
       expect(pane.querySelector("[data-slot='display-preview']")).toHaveAttribute("data-model", "divoom_pixoo64"),
     );
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("keeps the selected display when the viewport crosses the phone breakpoint and back", async () => {
+    // A controllable matchMedia: the phone query flips, and its listeners hear it.
+    let phone = false;
+    const matches = (query: string) => query === "(max-width: 767.98px)" && phone;
+    type Listener = (event: { matches: boolean }) => void;
+    const listeners: Array<[string, Listener]> = [];
+    const lists = new Map<string, MediaQueryList>();
+    window.matchMedia = vi.fn((query: string) => {
+      if (!lists.has(query))
+        lists.set(query, {
+          media: query,
+          get matches() {
+            return matches(query);
+          },
+          onchange: null,
+          addEventListener: (_: string, listener: Listener) => listeners.push([query, listener]),
+          removeEventListener: (_: string, listener: Listener) => {
+            const at = listeners.findIndex(([q, l]) => q === query && l === listener);
+            if (at >= 0) listeners.splice(at, 1);
+          },
+          addListener: (listener: Listener) => listeners.push([query, listener]),
+          removeListener: () => undefined,
+          dispatchEvent: () => true,
+        } as unknown as MediaQueryList);
+      return lists.get(query)!;
+    }) as unknown as typeof window.matchMedia;
+    const resize = (toPhone: boolean) =>
+      act(() => {
+        phone = toPhone;
+        for (const [query, listener] of [...listeners]) listener({ matches: matches(query) });
+      });
+    setup([KITCHEN, DESK]);
+    renderWith(<DisplaysPage />);
+    const desk = (await screen.findAllByTestId("display-card")).find((card) =>
+      card.textContent?.includes("Desk Pixoo"),
+    );
+    await userEvent.click(desk!);
+    const paneHeading = () =>
+      within(screen.getByTestId("display-detail-pane")).getByRole("heading", { name: "Desk Pixoo" });
+    expect(paneHeading()).toBeInTheDocument();
+    resize(true);
+    resize(false);
+    expect(paneHeading()).toBeInTheDocument();
   });
 
   it("pauses the selected display from its overview", async () => {
@@ -351,6 +428,18 @@ describe("/displays", () => {
     const pane = await screen.findByTestId("display-detail-pane");
     expect(await within(pane).findByText("Now showing · Evening commute")).toBeInTheDocument();
     expect(within(pane).getByTestId("display-health-summary")).toHaveTextContent("42 ms");
+  });
+
+  it("insets an offline display's status row on a phone, where the board bleeds to the edges", async () => {
+    // The board preview is pulled out to the screen edges on phones
+    // (-mx-4); the Offline pill and its meta line must not be (walk S-c).
+    setup([KITCHEN], {
+      kitchen: { configured: true, paused: false, health: { reachable: false, breaker_open: false } },
+    });
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    const pill = await screen.findByText("Offline", { selector: "[data-slot=last-known-board-meta] *" });
+    expect(pill.closest("[data-slot=last-known-board-meta]")).toHaveClass("max-md:px-4");
   });
 
   it("compares actual and expected frames in Diagnostics when readback exists", async () => {
@@ -667,6 +756,74 @@ describe("/displays/:boardId", () => {
     expect(push).toHaveBeenCalledWith("/displays");
   });
 
+  it("says the display was removed", async () => {
+    setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "desk";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Board" }));
+    const confirmation = await screen.findByRole("alertdialog", { name: "Remove Desk Pixoo?" });
+    await userEvent.click(within(confirmation).getByRole("button", { name: "Remove Board" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Board removed"));
+  });
+
+  it("says a rename was saved, since the name saves on its own", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Galley");
+    await userEvent.tab();
+    await waitFor(() => expect(calls.put).toHaveLength(1));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Display renamed"));
+  });
+
+  it("blocks a blank name before any request and says why under the field", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.clear(name);
+    await userEvent.tab();
+    expect(await screen.findByText("Enter a name for this display. It can't be empty.")).toBeInTheDocument();
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription("Enter a name for this display. It can't be empty.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls.put).toHaveLength(0);
+    await userEvent.type(name, "Galley");
+    expect(name).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("words a hub refusal of a rename instead of showing its JSON", async () => {
+    setup([KITCHEN, DESK]);
+    server.use(
+      http.put(`${API}/settings/board`, () =>
+        HttpResponse.json(
+          {
+            detail: [
+              { loc: ["body", "boards", 0, "name"], msg: "name must be a non-empty string", type: "value_error" },
+            ],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    vi.mocked(toast.error).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await within(await screen.findByTestId("board-card")).findByTestId("board-name-input");
+    await userEvent.type(name, "!");
+    await userEvent.tab();
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(String(vi.mocked(toast.error).mock.calls.at(-1)?.[0])).toBe("Name: name must be a non-empty string.");
+  });
+
   it("groups playback controls in a named region for the route display", async () => {
     setup([KITCHEN, DESK]);
     params.boardId = "desk";
@@ -742,6 +899,19 @@ describe("/displays/:boardId", () => {
     expect(boards.find((b) => b.id === "kitchen")?.transition).toBe("diagonal");
     // Only that display's choice changes.
     expect(boards.find((b) => b.id === "desk")?.transition).toBeUndefined();
+  });
+
+  it("says a transition was saved, since it saves on its own", async () => {
+    const calls = setup([KITCHEN, DESK]);
+    vi.mocked(toast.success).mockClear();
+    params.boardId = "kitchen";
+    renderWith(<DisplayPage />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Playback" }));
+    const section = await screen.findByTestId("display-transition");
+    await userEvent.click(within(section).getByRole("combobox", { name: "Transition" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Diagonal" }));
+    await waitFor(() => expect(calls.put).toHaveLength(1));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Transition saved"));
   });
 
   it("None is saved as the display's choice", async () => {
@@ -959,7 +1129,10 @@ describe("Displays on a phone", () => {
   it("draws the list without a card or description, causes whole", async () => {
     asPhone();
     setup([KITCHEN, TV]);
-    server.use(http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })));
+    server.use(
+      http.get(`${API}/auth/sessions`, () => HttpResponse.json({ sessions: [], total: 0 })),
+      http.get(`${API}/auth/status`, () => HttpResponse.json({ enabled: true, authenticated: true, mode: "enabled" })),
+    );
     const { container } = renderWith(
       <DisplaysSection>
         <DisplaysPage />
@@ -991,7 +1164,11 @@ describe("Displays on a phone", () => {
     );
     const back = await screen.findByRole("link", { name: "Displays" });
     expect(back).toHaveAttribute("href", "/displays");
-    expect(await screen.findByRole("heading", { level: 1, name: "Kitchen" })).toBeInTheDocument();
+    // The name is the visible title, at h2 under the section's h1 as beside the
+    // rail: the display's cards are h3, and an h1 name skipped a level (1.3.1).
+    expect(await screen.findByRole("heading", { level: 2, name: "Kitchen" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Displays" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole("navigation", { name: /breadcrumb/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back to Displays" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Now showing" })).not.toBeInTheDocument();
@@ -1036,8 +1213,41 @@ describe("Displays on a phone", () => {
         </DisplaysSection>
       </QueryClientProvider>,
     );
-    const heading = await screen.findByRole("heading", { level: 1, name: "Kitchen" });
+    const heading = await screen.findByRole("heading", { level: 2, name: "Kitchen" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("shows the list without a tab panel when there are no tabs (1.3.1, 4.1.2)", async () => {
+    asPhone();
+    setup([KITCHEN]);
+    renderWith(
+      <DisplaysSection>
+        <DisplaysPage />
+      </DisplaysSection>,
+    );
+    expect(await screen.findAllByTestId("display-card")).not.toHaveLength(0);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
+});
+
+describe("Displays tab titles (2.4.2)", () => {
+  it("names the list, then the open display", async () => {
+    setup([KITCHEN, DESK]);
+    const { unmount } = renderWith(
+      <DisplaysSection>
+        <DisplaysPage />
+      </DisplaysSection>,
+    );
+    await waitFor(() => expect(document.title).toBe("Displays · FiestaBoard"));
+    unmount();
+    params.boardId = "kitchen";
+    renderWith(
+      <DisplaysSection>
+        <DisplayPage />
+      </DisplaysSection>,
+    );
+    await waitFor(() => expect(document.title).toBe("Kitchen · FiestaBoard"));
   });
 });
 

@@ -313,7 +313,12 @@ class TestCreate:
     def test_an_output_config_the_schema_rejects_is_refused(self, bundled, client):
         response = client.post(URL, json=_body(output_config={"token": "test_token_1234"}))
         assert response.status_code == 400
-        assert response.json()["detail"] == "output_config: 'host' is a required property"
+        # Structured since A6: ``message`` keeps the old one-line text, ``errors`` pins it to the field.
+        detail = response.json()["detail"]
+        assert detail["message"] == "output_config: 'host' is a required property"
+        assert detail["errors"] == [
+            {"field": "host", "keyword": "required", "message": "'host' is a required property"}
+        ]
 
     def test_a_masked_secret_is_refused_on_a_new_board(self, bundled, client):
         response = client.post(URL, json=_body(output_config={"host": "192.0.2.50", "token": "***"}))

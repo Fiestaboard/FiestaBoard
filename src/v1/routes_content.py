@@ -57,11 +57,11 @@ from .router import router
     description=(
         "Every page saved on this install. A page is a reusable board layout — literal text, plugin variables, or "
         "rows composed from other sources — that a schedule, a collection or `POST /v1/boards/{board}/message` can "
-        "refer to by id."
+        "refer to by id. `?tag=` keeps only the pages carrying that tag (case-insensitive)."
     ),
 )
-async def list_pages() -> PageListResponse:
-    return await pages_routes.list_pages()
+async def list_pages(tag: str | None = None) -> PageListResponse:
+    return await pages_routes.list_pages(tag=tag)
 
 
 @router.post(

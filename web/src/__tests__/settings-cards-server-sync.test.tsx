@@ -78,6 +78,44 @@ describe("settings cards mirror server values without an effect", () => {
     });
   });
 
+  describe("InstanceNameCard length limit", () => {
+    it("caps the name at 80 characters and says how many are used", async () => {
+      withAllSettings({ general: { instance_name: "Living Room" } });
+      render(<InstanceNameCard />, { wrapper: TestWrapper });
+
+      const input = await screen.findByLabelText("Instance Name");
+      await waitFor(() => expect(input).toHaveValue("Living Room"));
+      expect(input).toHaveAttribute("maxLength", "80");
+      expect(input).toHaveAccessibleDescription("11 of 80 characters");
+    });
+  });
+
+  describe("InstanceNameCard empty name", () => {
+    it("refuses to save an empty name and says why, as the wizard does", async () => {
+      let writes = 0;
+      server.use(
+        http.put(`${API_BASE}/config/general`, () => {
+          writes += 1;
+          return HttpResponse.json({});
+        }),
+      );
+      withAllSettings({ general: { instance_name: "Living Room" } });
+      const user = userEvent.setup();
+      render(<InstanceNameCard />, { wrapper: TestWrapper });
+
+      const input = await screen.findByLabelText("Instance Name");
+      await waitFor(() => expect(input).toHaveValue("Living Room"));
+      await user.clear(input);
+      await user.type(input, "   ");
+      await user.tab();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Enter a name for this hub. It can't be empty.");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(writes).toBe(0);
+    });
+  });
+
   describe("TimeAndDateCard", () => {
     it("shows the stored time format once settings load", async () => {
       withAllSettings({ general: { timezone: "America/New_York", time_format: "24h", date_format: "YYYY-MM-DD" } });

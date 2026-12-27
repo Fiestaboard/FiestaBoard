@@ -118,8 +118,8 @@ describe("Settings detail type scale (BB-FC-1)", () => {
   it("titles a phone section at 2xl with the hub meta, not a description sentence", async () => {
     setPhone(true);
     renderAt("/settings/system");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "System & backups" });
-    expect(classes(h1)).toContain("text-2xl");
+    const title = await screen.findByRole("heading", { level: 2, name: "System & backups" });
+    expect(classes(title)).toContain("text-2xl");
     expect(screen.queryByText(/Updates, backups and/)).toBeNull();
     const meta = document.querySelector('[data-slot="settings-detail-meta"]');
     await waitFor(() => expect(meta?.textContent).toContain("Maya’s FiestaPi"));

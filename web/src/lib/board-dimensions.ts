@@ -281,3 +281,20 @@ export function dimensionsOf(entity: SizedEntity): BoardDimensions {
 export function pagesCompatibleWithBoard(page: SizedEntity, board: SizedEntity): boolean {
   return sizeKeyOf(page) === sizeKeyOf(board);
 }
+
+/**
+ * True when every page of a collection that `pages` knows renders 1:1 on the
+ * board (pagesCompatibleWithBoard), and at least one does. Where there is no
+ * room to warn about the misfits (the Schedule's default for gaps, B8), a
+ * collection is offered only when it fits whole.
+ */
+export function collectionFitsBoard(
+  collection: { page_ids: readonly string[] },
+  pages: readonly (SizedEntity & { id: string })[],
+  board: SizedEntity,
+): boolean {
+  const members = collection.page_ids
+    .map((id) => pages.find((page) => page.id === id))
+    .filter((page): page is SizedEntity & { id: string } => Boolean(page));
+  return members.length > 0 && members.every((page) => pagesCompatibleWithBoard(page, board));
+}

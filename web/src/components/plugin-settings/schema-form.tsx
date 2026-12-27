@@ -389,7 +389,11 @@ function StringField({ name, property, value, onChange, required, disabled, desc
       id={name}
       type="text"
       value={String(value || "")}
-      onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+      // An emptied field is absent, as NumberField's: "" would fail an
+      // optional field's `pattern`/`format` (a Pixoo's MAC address) with a 400.
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+        onChange(e.target.value === "" ? undefined : e.target.value)
+      }
       placeholder={property["ui:placeholder"] || property.description}
       disabled={disabled}
       required={required}
@@ -432,7 +436,8 @@ function SecretField({ name, property, value, onChange, required, disabled, desc
 const MASKED_SECRET = "***";
 
 interface NumberFieldProps extends FieldProps {
-  onLocationRequest?: (lat: number, lon: number) => void;
+  /** Returns false when the answer was not applied (no success notice then). */
+  onLocationRequest?: (lat: number, lon: number) => boolean | void;
   showLocationButton?: boolean;
   isLocationLoading?: boolean;
 }
@@ -565,8 +570,8 @@ function NumberField(props: NumberFieldProps) {
       (position) => {
         setIsGettingLocation(false);
         if (onLocationRequest && position.coords) {
-          onLocationRequest(position.coords.latitude, position.coords.longitude);
-          toast.success(t("geoSuccess"));
+          const applied = onLocationRequest(position.coords.latitude, position.coords.longitude);
+          if (applied !== false) toast.success(t("geoSuccess"));
         }
       },
       (error: GeolocationPositionError) => {
@@ -842,7 +847,10 @@ function ArrayField({ name, property, value, onChange, disabled, itemSchema, des
                   name={`${name}-${index}`}
                   property={itemSchema}
                   value={item}
-                  onChange={(val) => handleItemChange(index, val)}
+                  // A list keeps its emptied item as "" — never a hole (null) in the array.
+                  onChange={(val) =>
+                    handleItemChange(index, val === undefined && itemSchema.type === "string" ? "" : val)
+                  }
                   disabled={disabled}
                   describedBy={describedBy}
                   invalid={invalid}
@@ -879,7 +887,8 @@ function ArrayField({ name, property, value, onChange, disabled, itemSchema, des
 interface FormFieldProps extends FieldProps {
   /** The property's own key (`name` is its DOM id, prefixed). */
   fieldKey?: string;
-  onLocationRequest?: (lat: number, lon: number) => void;
+  /** Returns false when the answer was not applied (no success notice then). */
+  onLocationRequest?: (lat: number, lon: number) => boolean | void;
   showLocationButton?: boolean;
   isLocationLoading?: boolean;
   allValues?: Record<string, unknown>;
@@ -1176,16 +1185,32 @@ export function SchemaForm({
   const hasLongitude = schema.properties?.longitude !== undefined;
   const hasLocationFields = hasLatitude && hasLongitude;
 
-  const handleLocationRequest = useCallback(
-    (lat: number, lon: number) => {
-      onChange({
-        ...values,
-        latitude: lat,
-        longitude: lon,
-      });
+  // The answer arrives later: apply it to the form as it is then (never the
+  // values from when it was asked for), and not at all while the form is
+  // locked (a save in flight) — Integrations reviews 28aaaf2/3bdbb62c.
+  // Gone (Cancel, a closed pane): a late answer must not bring a discarded
+  // draft back through a row that is still alive (review of a64004fd).
+  const latest = useRef({ values, onChange, disabled, mounted: true });
+  useEffect(() => {
+    latest.current = { values, onChange, disabled, mounted: true };
+  });
+  useEffect(
+    () => () => {
+      latest.current.mounted = false;
     },
-    [values, onChange],
+    [],
   );
+  /** Applies a location answer; false when it was ignored. */
+  const handleLocationRequest = useCallback((lat: number, lon: number) => {
+    const now = latest.current;
+    if (now.disabled || !now.mounted) return false;
+    now.onChange({
+      ...now.values,
+      latitude: lat,
+      longitude: lon,
+    });
+    return true;
+  }, []);
 
   if (!schema.properties) {
     return <Text tone="muted">{t("noSchemaProperties")}</Text>;

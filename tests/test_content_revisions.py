@@ -79,7 +79,7 @@ def test_default_revision_rotates_for_any_default_write_and_reload(tmp_path):
 
 
 @pytest.mark.parametrize("domain", ["collections", "schedules"])
-@pytest.mark.parametrize("first_prefix,second_prefix", [("", "/v1"), ("/v1", "")])
+@pytest.mark.parametrize("first_prefix,second_prefix", [("/v1", "/v1")])
 def test_http_both_save_orders_and_stale_delete(domain, first_prefix, second_prefix):
     from fastapi.testclient import TestClient
 

@@ -16,25 +16,40 @@ test.describe("Integration detail pane at 1440 (BB-FC-9, Figma 324:40267)", () =
   test.use({ viewport: { width: 1440, height: 1000 } });
 
   for (const [name, status] of states) {
-    test(`${name}: the title carries a mono ${status} badge at the pane's right edge`, async ({ page }) => {
+    // B17 brought a labelled on/off switch back into the title row, after the
+    // badge: the switch now holds the right edge, the badge sits left of it.
+    test(`${name}: the title carries a mono ${status} badge, then the Enabled switch at the pane's right edge`, async ({
+      page,
+    }) => {
       await page.goto(fixture("/integrations?tab=installed"));
       await page.locator("button[data-slot=list-row]", { hasText: name }).click();
       const title = pane(page).getByRole("heading", { name, level: 2 });
       await expect(title).toBeVisible();
       const badge = pane(page).locator("[data-slot=badge]", { hasText: status });
       const card = pane(page).locator("[data-slot=card]").first();
-      const [cardBox, titleBox, badgeBox] = await Promise.all([rect(card), rect(title), rect(badge)]);
-      // One row: the title left, the badge on the content's right edge (padding 20).
-      expect(Math.abs(titleBox.y + titleBox.height / 2 - (badgeBox.y + badgeBox.height / 2))).toBeLessThan(3);
-      expect(Math.abs(cardBox.right - 20 - badgeBox.right)).toBeLessThan(3);
+      const toggle = pane(page).getByRole("switch", { name: "Enabled" });
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      const [cardBox, titleBox, badgeBox, toggleBox] = await Promise.all([
+        rect(card),
+        rect(title),
+        rect(badge),
+        rect(toggle),
+      ]);
+      const middle = (box: DOMRect) => box.y + box.height / 2;
+      // One row: the title left; the badge, then the switch on the content's
+      // right edge (padding 20).
+      expect(Math.abs(middle(titleBox) - middle(badgeBox))).toBeLessThan(3);
+      expect(Math.abs(middle(titleBox) - middle(toggleBox))).toBeLessThan(3);
+      expect(Math.abs(cardBox.right - 20 - toggleBox.right)).toBeLessThan(3);
+      expect(badgeBox.right).toBeLessThan(toggleBox.left);
+      expect(badgeBox.left).toBeGreaterThan(titleBox.right);
       expect(Math.round(badgeBox.height)).toBe(22);
       // 07d: the sample starts 12 under the title row (Figma 11).
       const body = await rect(pane(page).locator("[data-slot=card] > :nth-child(2)").first());
       expect(Math.abs(body.top - Math.max(titleBox.bottom, badgeBox.bottom) - 12)).toBeLessThanOrEqual(2);
       expect(await badge.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/mono/i);
-      // No switch, "…", version chips or tab strip in the pane.
+      // No "…", version chips or tab strip in the pane.
       await expect(pane(page).getByRole("tablist")).toHaveCount(0);
-      await expect(pane(page).getByRole("switch", { name: `Toggle ${name}` })).toHaveCount(0);
       await expect(pane(page).getByRole("button", { name: "More options" })).toHaveCount(0);
       await expect(pane(page).getByText("v1.0.0")).toHaveCount(0);
     });

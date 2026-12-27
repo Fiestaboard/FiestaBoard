@@ -29,6 +29,11 @@ _Section = TypeVar("_Section")
 
 logger = logging.getLogger(__name__)
 
+
+class BoardNotFoundError(ValueError):
+    """No board instance has the given id (a 404, where other ValueErrors are 400s)."""
+
+
 # Valid values for the built-in (hardware) transition strategies.  Plugin
 # transitions use the ``plugin:<id>`` form and are validated dynamically
 # against the transition-plugin registry rather than this list.
@@ -1608,6 +1613,24 @@ def _bridge_from_downgrade_backup(settings_file: Path, found_version: int) -> Se
     return notice
 
 
+# Attributes a setter may stage through ``SettingsService._save_to_file(**sections)``.
+_STAGED_SECTIONS = frozenset(
+    {
+        "_output",
+        "_active_page",
+        "_polling",
+        "_board",
+        "_schedule",
+        "_mqtt",
+        "_display",
+        "_location",
+        "_plugins",
+        "_wizard",
+        "_temporary_overrides",
+    }
+)
+
+
 def _locked(method):
     """Run *method* under the settings store lock.
 
@@ -1673,6 +1696,7 @@ class SettingsService:
         # subsystem reads, so every _load_* sees fully migrated values. This
         # includes the legacy carousel:->collection: rewrite (folded into the
         # v0->v1 migration) plus per-board active-page / schedule_enabled moves.
+        self._quarantine_if_unparseable()
         self._run_migrations()
 
         # Load initial settings from env/file. settings.json is read and
@@ -1682,19 +1706,31 @@ class SettingsService:
         # migration pass above) — on a 15 KB file that is ~200 KB read and
         # ~185 KB parsed per construction, on the Pi boot path.
         file_data = self._load_from_file()
-        self._output = self._load_output_settings(file_data)
-        self._active_page = self._load_section(file_data, "active_page", ActivePageSettings)
-        self._polling = self._load_section(file_data, "polling", PollingSettings)
-        self._board = self._load_board_settings(file_data)
-        self._schedule = self._load_section(file_data, "schedule", ScheduleSettings)
-        self._mqtt = self._load_mqtt_settings(file_data)
-        self._display = self._load_section(file_data, "display", DisplaySettings)
-        self._location = self._load_section(file_data, "location", LocationSettings)
-        self._plugins = self._load_section(file_data, "plugins", PluginSettings)
-        self._wizard = self._load_section(file_data, "wizard", WizardSettings)
-        # H1: one override per board, keyed by the real board id (or the
-        # primary runtime key when no board exists yet).
-        self._temporary_overrides: dict[str, TemporaryOverride] = self._load_temporary_overrides(file_data)
+        try:
+            sections = self._load_sections(file_data)
+        except (TypeError, AttributeError, KeyError, ValueError) as exc:
+            # A section the loaders cannot read would fail every start (QA:
+            # crash loop after a bad restore). Move the file aside and start
+            # from the newest loadable pre-restore snapshot, else defaults.
+            # But the loaders also read the environment and legacy config:
+            # when an empty document fails too, the file is not the cause,
+            # so fail as before and leave it in place (FABLE-2733 M2).
+            try:
+                self._load_sections({})
+            except Exception:
+                raise exc from None
+            from src.storage.corrupt import quarantine_corrupt_file
+
+            recovered = quarantine_corrupt_file(
+                self.settings_file, label="Settings", reason=f"could not load: {exc!r}", valid=self._is_loadable
+            )
+            if recovered is not None:
+                self._run_migrations()
+                file_data = self._load_from_file()
+            else:
+                file_data = {}
+            sections = self._load_sections(file_data)
+        self.__dict__.update(sections)
 
         if getattr(self, "_needs_seed_save", False):
             try:
@@ -1860,6 +1896,70 @@ class SettingsService:
         self.runtime_revision = str(uuid.uuid4())
         self._store.save(data)
 
+    def _load_sections(self, file_data: dict) -> dict[str, Any]:
+        """Every section parsed from one settings document, keyed by attribute.
+
+        Parsed on a shallow view, in order (later loaders read earlier
+        sections, e.g. the primary board), so a document that fails halfway
+        leaves this live owner untouched.
+        """
+        view = copy.copy(self)
+        loaders = (
+            ("_output", lambda: view._load_output_settings(file_data)),
+            ("_active_page", lambda: view._load_section(file_data, "active_page", ActivePageSettings)),
+            ("_polling", lambda: view._load_section(file_data, "polling", PollingSettings)),
+            ("_board", lambda: view._load_board_settings(file_data)),
+            ("_schedule", lambda: view._load_section(file_data, "schedule", ScheduleSettings)),
+            ("_mqtt", lambda: view._load_mqtt_settings(file_data)),
+            ("_display", lambda: view._load_section(file_data, "display", DisplaySettings)),
+            ("_location", lambda: view._load_section(file_data, "location", LocationSettings)),
+            ("_plugins", lambda: view._load_section(file_data, "plugins", PluginSettings)),
+            ("_wizard", lambda: view._load_section(file_data, "wizard", WizardSettings)),
+            # H1: one override per board, keyed by the real board id (or the
+            # primary runtime key when no board exists yet).
+            ("_temporary_overrides", lambda: view._load_temporary_overrides(file_data)),
+        )
+        sections: dict[str, Any] = {}
+        for name, load in loaders:
+            sections[name] = load()
+            view.__dict__[name] = sections[name]
+        sections["_needs_seed_save"] = getattr(view, "_needs_seed_save", False)
+        return sections
+
+    def _is_loadable(self, data: Any) -> bool:
+        """Whether *data* is a settings document the section loaders can read."""
+        if not isinstance(data, dict):
+            return False
+        try:
+            self._load_sections(data)
+        except Exception:
+            return False
+        return True
+
+    def _quarantine_if_unparseable(self) -> None:
+        """Move aside a settings.json that is not a JSON object (see corrupt.py).
+
+        Before this guard an unparseable file was read as ``{}`` and then
+        silently overwritten by the next save, and a non-object crashed every
+        start. Unreadable (permission) errors are left to the loaders.
+        """
+        try:
+            with open(self.settings_file, encoding="utf-8") as f:  # noqa: PTH123
+                data = json.load(f)
+        except FileNotFoundError:
+            return
+        except ValueError as exc:
+            reason = f"invalid JSON: {exc}"
+        except OSError:
+            return
+        else:
+            if isinstance(data, dict):
+                return
+            reason = "top level is not a JSON object"
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        quarantine_corrupt_file(self.settings_file, label="Settings", reason=reason, valid=self._is_loadable)
+
     def _load_from_file(self) -> dict:
         """Load settings from JSON file."""
         if self.settings_file.exists():
@@ -1873,8 +1973,13 @@ class SettingsService:
         return {}
 
     @_locked
-    def _save_to_file(self) -> None:
-        """Save current settings to JSON file.
+    def _save_to_file(self, **sections: Any) -> None:
+        """Persist current settings plus staged *sections*, then publish them.
+
+        Setters copy the sections they change, edit the copies, and pass them
+        here as keyword arguments named for the attribute (``_board=...``).
+        Only once the file has landed are they swapped in, so neither a
+        concurrent reader nor a later save ever sees a rejected write.
 
         Write errors **propagate**, matching every other store in the
         codebase (pages, collections, schedules, panels, config_manager all
@@ -1886,43 +1991,55 @@ class SettingsService:
         seed save and the override expiry GC — catch ``OSError`` at their
         own call site, each with a comment saying why.
         """
-        # State may already have changed even when persistence fails. Never
-        # revive the generation held by an editor of the earlier state.
-        self.runtime_revision = str(uuid.uuid4())
-        self._bump_display_generations()
+        unknown = set(sections) - _STAGED_SECTIONS
+        if unknown:
+            raise TypeError(f"Unknown settings sections: {sorted(unknown)}")
+        # Serialize from a shallow view with the staged sections swapped in, so
+        # the derived getters (polling, schedule, the primary's override) read
+        # the candidate without it ever being visible on ``self``.
+        view = copy.copy(self)
+        view.__dict__.update(sections)
         try:
             data = {
                 "schema_version": CURRENT_SETTINGS_SCHEMA_VERSION,
-                "output": self._output.to_dict(),
-                "active_page": self._active_page.to_dict(),
-                "polling": self.get_polling_settings().to_dict(),
-                "board": self._board.to_dict(mask_secrets=False),
-                "schedule": self.get_schedule_settings().to_dict(),
-                "mqtt": self._mqtt.to_dict(mask_secrets=False),
-                "display": self._display.to_dict(),
-                "location": self._location.to_dict(),
-                "plugins": self._plugins.to_dict(),
+                "output": view._output.to_dict(),
+                "active_page": view._active_page.to_dict(),
+                "polling": view.get_polling_settings().to_dict(),
+                "board": view._board.to_dict(mask_secrets=False),
+                "schedule": view.get_schedule_settings().to_dict(),
+                "mqtt": view._mqtt.to_dict(mask_secrets=False),
+                "display": view._display.to_dict(),
+                "location": view._location.to_dict(),
+                "plugins": view._plugins.to_dict(),
                 # The primary's override keeps the legacy key, so an older build
                 # rolled back to still finds it; every other board's goes to the
                 # map, which older builds ignore (H1).
-                "temporary_override": self._temporary_override.to_dict() if self._temporary_override else None,
+                "temporary_override": view._temporary_override.to_dict() if view._temporary_override else None,
             }
             others = {
                 board_id: override.to_dict()
-                for board_id, override in self._temporary_overrides.items()
-                if board_id != self._override_key(None)
+                for board_id, override in view._temporary_overrides.items()
+                if board_id != view._override_key(None)
             }
             if others:
                 # Written only when a non-primary board has one, so an install
                 # that never uses it keeps a byte-identical settings.json.
                 data["temporary_overrides"] = others
-            if self._wizard.state is not None:
-                data["wizard"] = self._wizard.to_dict()
+            if view._wizard.state is not None:
+                data["wizard"] = view._wizard.to_dict()
             self._atomic_write_json(data)
+            self.__dict__.update(sections)
             logger.debug("Settings saved to file")
         except OSError as e:
             logger.error(f"Failed to save settings file: {e}")
             raise
+        finally:
+            # A few internal writers (override expiry GC, panel resize) still
+            # change state in place before saving, so that state may differ
+            # from disk even when persistence fails. Never revive the
+            # generation held by an editor of the earlier state.
+            self.runtime_revision = str(uuid.uuid4())
+            self._bump_display_generations()
 
     def _load_section(self, file_data: dict, key: str, cls: type[_Section]) -> _Section:
         """Read one settings section, or fall back to the dataclass default.
@@ -2165,8 +2282,9 @@ class SettingsService:
         self._check_board_write(merged, stored)
         normalized = BoardInstance.from_dict(merged).to_dict()
         index = next(i for i, b in enumerate(self._board.boards) if b is stored)
-        self._board.boards[index] = normalized
-        self._save_to_file()
+        candidate_board = copy.deepcopy(self._board)
+        candidate_board.boards[index] = normalized
+        self._save_to_file(_board=candidate_board)
         return normalized
 
     # Output settings
@@ -2187,10 +2305,11 @@ class SettingsService:
         if target not in VALID_OUTPUT_TARGETS:
             raise ValueError(f"Invalid target: {target}. Must be one of {VALID_OUTPUT_TARGETS}")
 
-        self._output.target = target
-        self._save_to_file()
+        candidate_output = copy.deepcopy(self._output)
+        candidate_output.target = target
+        self._save_to_file(_output=candidate_output)
         logger.info(f"Output target set to: {target}")
-        return self._output
+        return candidate_output
 
     def should_send_to_board(self) -> bool:
         """Determine if message should be sent to board based on output target."""
@@ -2247,20 +2366,21 @@ class SettingsService:
         if board_id and not any(b.get("id") == board_id for b in self._board.boards):
             raise ValueError(f"Board not found: {board_id}")
 
+        candidate_active_page = copy.deepcopy(self._active_page)
         if bid is not None:
             if page_id:
-                self._active_page.by_board[bid] = page_id
+                candidate_active_page.by_board[bid] = page_id
             else:
-                self._active_page.by_board.pop(bid, None)
+                candidate_active_page.by_board.pop(bid, None)
 
         # Keep the legacy primary mirror in sync (also covers the no-boards
         # case where bid is None and we only have the mirror to write to).
         if board_id is None or bid is None or bid == primary_id:
-            self._active_page.page_id = page_id
+            candidate_active_page.page_id = page_id
 
-        self._save_to_file()
+        self._save_to_file(_active_page=candidate_active_page)
         logger.info(f"Active page for board {bid!r} set to: {page_id}")
-        return self._active_page
+        return candidate_active_page
 
     def get_active_page_settings(self) -> ActivePageSettings:
         """Get current active page settings.
@@ -2358,7 +2478,8 @@ class SettingsService:
     def update_polling_settings(self, updates: dict, board_id: str | None = None) -> PollingSettings:
         """Validate the whole partial write before mutating one board."""
         self._check_scheduling_preferences(updates)
-        board = self._scheduling_board(board_id)
+        candidate_board, board = self._staged_scheduling_board(board_id)
+        candidate_polling = copy.deepcopy(self._polling)
         if board is not None:
             board.update(updates)
         if board_id is None or board_id == self.get_primary_board_id():
@@ -2368,9 +2489,18 @@ class SettingsService:
                 "board_read_interval_cloud": "board_read_interval_cloud",
             }
             for key, value in updates.items():
-                setattr(self._polling, mapping[key], value)
-        self._save_to_file()
+                setattr(candidate_polling, mapping[key], value)
+        self._save_to_file(_board=candidate_board, _polling=candidate_polling)
         return self.get_polling_settings(board_id)
+
+    def _staged_scheduling_board(self, board_id: str | None) -> tuple[BoardSettings, dict | None]:
+        """A copy of the board section and, inside it, :meth:`_scheduling_board`'s board."""
+        current = self._scheduling_board(board_id)
+        candidate_board = copy.deepcopy(self._board)
+        if current is None:
+            return candidate_board, None
+        index = next(i for i, b in enumerate(self._board.boards) if b is current)
+        return candidate_board, candidate_board.boards[index]
 
     # Board settings
     def get_board_settings(self) -> BoardSettings:
@@ -2408,10 +2538,11 @@ class SettingsService:
         if board_type is not None and board_type not in ["black", "white"]:
             raise ValueError(f"Invalid board_type: {board_type}. Must be 'black' or 'white'")
 
-        self._board.board_type = board_type
-        self._save_to_file()
+        candidate_board = copy.deepcopy(self._board)
+        candidate_board.board_type = board_type
+        self._save_to_file(_board=candidate_board)
         logger.info(f"Board type set to: {board_type}")
-        return self._board
+        return candidate_board
 
     @_locked
     def set_devices(self, devices: list[str]) -> BoardSettings:
@@ -2432,9 +2563,10 @@ class SettingsService:
         if not valid_devices:
             raise ValueError(f"At least one valid device required. Valid types: {DEVICE_TYPES}")
 
+        candidate_board = copy.deepcopy(self._board)
         # Keep existing boards that match requested device types
         existing_by_type = {}
-        for b in self._board.boards:
+        for b in candidate_board.boards:
             dt = b.get("device_type", "flagship")
             if dt not in existing_by_type:
                 existing_by_type[dt] = b
@@ -2455,7 +2587,7 @@ class SettingsService:
                         BoardInstance(
                             name=name,
                             device_type=dt,
-                            board_color=self._board.board_type or "black",
+                            board_color=candidate_board.board_type or "black",
                         ).to_dict()
                     )
                 )
@@ -2464,10 +2596,10 @@ class SettingsService:
         for board in new_boards:
             if board.get("id") not in old_ids:
                 self._seed_board_silence_defaults(board["id"])
-        self._board.boards = new_boards
-        self._save_to_file()
+        candidate_board.boards = new_boards
+        self._save_to_file(_board=candidate_board)
         logger.info(f"Configured devices set to: {valid_devices}")
-        return self._board
+        return candidate_board
 
     @_locked
     def set_boards(self, boards: list[dict]) -> BoardSettings:
@@ -2488,7 +2620,8 @@ class SettingsService:
         if not boards:
             raise ValueError("At least one board instance is required")
 
-        existing_by_id = {b.get("id"): b for b in self._board.boards}
+        candidate_board = copy.deepcopy(self._board)
+        existing_by_id = {b.get("id"): b for b in candidate_board.boards}
 
         from src.settings.board_shape import merge_board_write
 
@@ -2527,15 +2660,17 @@ class SettingsService:
         for board in validated:
             if board.get("id") not in existing_by_id:
                 self._seed_board_silence_defaults(board["id"])
-        self._board.boards = validated
+        candidate_board.boards = validated
         # Keep board_type in sync with the first board's color
         first_color = validated[0].get("board_color") if validated else None
         if first_color in ("black", "white"):
-            self._board.board_type = first_color
-        self._adopt_boardless_override()
-        self._save_to_file()
+            candidate_board.board_type = first_color
+        self._save_to_file(
+            _board=candidate_board,
+            _temporary_overrides=self._adopt_boardless_override(candidate_board),
+        )
         logger.info(f"Configured boards set to: {[b.get('name') for b in validated]}")
-        return self._board
+        return candidate_board
 
     @_locked
     def add_board(self, board: dict) -> BoardSettings:
@@ -2557,11 +2692,14 @@ class SettingsService:
         instance = BoardInstance.from_dict(board)
         _check_grid_floor(instance.to_dict(), None)
         self._seed_board_silence_defaults(instance.id)
-        self._board.boards.append(instance.to_dict())
-        self._adopt_boardless_override()
-        self._save_to_file()
+        candidate_board = copy.deepcopy(self._board)
+        candidate_board.boards.append(instance.to_dict())
+        self._save_to_file(
+            _board=candidate_board,
+            _temporary_overrides=self._adopt_boardless_override(candidate_board),
+        )
         logger.info(f"Added board: {instance.name} ({instance.device_type})")
-        return self._board
+        return candidate_board
 
     def _with_default_transition(self, board: dict) -> dict:
         """*board* with the transition a new display starts with, unless it
@@ -2657,12 +2795,14 @@ class SettingsService:
 
         new_boards = [b for b in self._board.boards if b.get("id") != board_id]
         if len(new_boards) == len(self._board.boards):
-            raise ValueError(f"Board with ID '{board_id}' not found")
+            raise BoardNotFoundError(f"Board with ID '{board_id}' not found")
 
-        self._board.boards = new_boards
+        candidate_board = copy.deepcopy(self._board)
+        candidate_board.boards = new_boards
         # Its timed override goes with it (H1); it must not jump to another board.
-        self._temporary_overrides.pop(board_id, None)
-        self._save_to_file()
+        candidate_overrides = dict(self._temporary_overrides)
+        candidate_overrides.pop(board_id, None)
+        self._save_to_file(_board=candidate_board, _temporary_overrides=candidate_overrides)
         # Drop the board's silence-schedule override too (issue #1788 review):
         # nothing else ever removes it, so orphans accumulate in
         # ``features.silence_schedule.by_board`` for boards that no longer
@@ -2726,7 +2866,8 @@ class SettingsService:
         :meth:`set_boards` and its validation. Returns False, saving nothing,
         when the board is gone or nothing changed.
         """
-        for b in self._board.boards:
+        candidate_board = copy.deepcopy(self._board)
+        for b in candidate_board.boards:
             if b.get("id") != board_id:
                 continue
             current = dict(b.get("output_config") or {})
@@ -2734,7 +2875,7 @@ class SettingsService:
             if merged == current:
                 return False
             b["output_config"] = merged
-            self._save_to_file()
+            self._save_to_file(_board=candidate_board)
             logger.info(f"Board {board_id}: output settings updated by its output: {sorted(updates)}")
             return True
         return False
@@ -2747,11 +2888,12 @@ class SettingsService:
         state if ``board_id`` is provided but no matching board exists.
         """
         paused = bool(paused)
+        candidate_board = copy.deepcopy(self._board)
         if board_id:
-            for b in self._board.boards:
+            for b in candidate_board.boards:
                 if b.get("id") == board_id:
                     b["paused"] = paused
-                    self._save_to_file()
+                    self._save_to_file(_board=candidate_board)
                     logger.info(f"Board {board_id} {'paused' if paused else 'resumed'}")
                     return paused
             # Defense in depth (#1888): unreachable over HTTP today — every
@@ -2759,9 +2901,9 @@ class SettingsService:
             # own path parameter — but returning False for an unknown board
             # is indistinguishable from "resumed successfully".
             raise ValueError(f"Board not found: {board_id}")
-        if self._board.boards:
-            self._board.boards[0]["paused"] = paused
-            self._save_to_file()
+        if candidate_board.boards:
+            candidate_board.boards[0]["paused"] = paused
+            self._save_to_file(_board=candidate_board)
             logger.info(f"Default board {'paused' if paused else 'resumed'}")
         return paused
 
@@ -2809,23 +2951,25 @@ class SettingsService:
         primary_id = self.get_primary_board_id()
         bid = board_id if board_id is not None else primary_id
 
+        candidate_board = copy.deepcopy(self._board)
+        candidate_schedule = copy.deepcopy(self._schedule)
         if bid is not None:
-            for b in self._board.boards:
+            for b in candidate_board.boards:
                 if b.get("id") == bid:
                     b["schedule_enabled"] = enabled
                     if bid == primary_id:
-                        self._schedule.enabled = enabled
-                    self._save_to_file()
+                        candidate_schedule.enabled = enabled
+                    self._save_to_file(_board=candidate_board, _schedule=candidate_schedule)
                     logger.info(f"Schedule mode for board {bid}: {'enabled' if enabled else 'disabled'}")
-                    return self._schedule
+                    return candidate_schedule
             logger.warning(f"Board {bid} not found for set_schedule_enabled")
             return self._schedule
 
         # No boards configured: write the deprecated global mirror only.
-        self._schedule.enabled = enabled
-        self._save_to_file()
+        candidate_schedule.enabled = enabled
+        self._save_to_file(_schedule=candidate_schedule)
         logger.info(f"Schedule mode (global, no boards): {'enabled' if enabled else 'disabled'}")
-        return self._schedule
+        return candidate_schedule
 
     @_locked
     def set_schedule_defer_on_reenable(self, defer: bool, board_id: str | None = None) -> ScheduleSettings:
@@ -2834,12 +2978,13 @@ class SettingsService:
         An omitted board id addresses the primary board.
         """
         self._check_scheduling_preferences({"schedule_defer_on_reenable": defer})
-        board = self._scheduling_board(board_id)
+        candidate_board, board = self._staged_scheduling_board(board_id)
+        candidate_schedule = copy.deepcopy(self._schedule)
         if board is not None:
             board["schedule_defer_on_reenable"] = defer
         if board_id is None or board_id == self.get_primary_board_id():
-            self._schedule.defer_on_reenable = defer
-        self._save_to_file()
+            candidate_schedule.defer_on_reenable = defer
+        self._save_to_file(_board=candidate_board, _schedule=candidate_schedule)
         logger.info(f"Schedule defer-on-reenable: {'on' if defer else 'off'}")
         return self.get_schedule_settings(board_id)
 
@@ -2855,20 +3000,21 @@ class SettingsService:
         current values.  The password is only overwritten when the caller
         supplies a non-empty, non-masked value.
         """
+        candidate_mqtt = copy.deepcopy(self._mqtt)
         if "enabled" in updates:
-            self._mqtt.enabled = bool(updates["enabled"])
+            candidate_mqtt.enabled = bool(updates["enabled"])
         if updates.get("broker_host"):
-            self._mqtt.broker_host = updates["broker_host"]
+            candidate_mqtt.broker_host = updates["broker_host"]
         if "broker_port" in updates:
-            self._mqtt.broker_port = int(updates["broker_port"] or 1883)
+            candidate_mqtt.broker_port = int(updates["broker_port"] or 1883)
         if "username" in updates:
-            self._mqtt.username = updates["username"] or ""
+            candidate_mqtt.username = updates["username"] or ""
         if "password" in updates and updates["password"] not in ("", "***"):
-            self._mqtt.password = updates["password"]
+            candidate_mqtt.password = updates["password"]
         if "external_url" in updates:
-            self._mqtt.external_url = updates["external_url"] or ""
-        self._save_to_file()
-        return self._mqtt
+            candidate_mqtt.external_url = updates["external_url"] or ""
+        self._save_to_file(_mqtt=candidate_mqtt)
+        return candidate_mqtt
 
     def get_display_settings(self) -> "DisplaySettings":
         """Return current web UI display settings."""
@@ -2880,17 +3026,18 @@ class SettingsService:
 
         Only keys present in *updates* are changed.
         """
+        candidate_display = copy.deepcopy(self._display)
         if "reduce_motion" in updates:
-            self._display.reduce_motion = bool(updates["reduce_motion"])
+            candidate_display.reduce_motion = bool(updates["reduce_motion"])
         if "board_animations" in updates:
-            self._display.board_animations = _coerce_board_animations(updates["board_animations"])
+            candidate_display.board_animations = _coerce_board_animations(updates["board_animations"])
         if "site_animations" in updates:
-            self._display.site_animations = _coerce_site_animations(updates["site_animations"])
+            candidate_display.site_animations = _coerce_site_animations(updates["site_animations"])
         if "board_flap_speed" in updates:
-            self._display.board_flap_speed = _coerce_board_flap_speed(updates["board_flap_speed"])
-        self._save_to_file()
-        logger.info(f"Display settings updated: {self._display}")
-        return self._display
+            candidate_display.board_flap_speed = _coerce_board_flap_speed(updates["board_flap_speed"])
+        self._save_to_file(_display=candidate_display)
+        logger.info(f"Display settings updated: {candidate_display}")
+        return candidate_display
 
     def get_location_settings(self) -> "LocationSettings":
         """Return current location settings for sun-based schedules."""
@@ -2902,15 +3049,16 @@ class SettingsService:
 
         Only keys present in *updates* are changed.
         """
+        candidate_location = copy.deepcopy(self._location)
         if "latitude" in updates:
             val = updates["latitude"]
-            self._location.latitude = float(val) if val is not None else None
+            candidate_location.latitude = float(val) if val is not None else None
         if "longitude" in updates:
             val = updates["longitude"]
-            self._location.longitude = float(val) if val is not None else None
-        self._save_to_file()
-        logger.info(f"Location settings updated: {self._location}")
-        return self._location
+            candidate_location.longitude = float(val) if val is not None else None
+        self._save_to_file(_location=candidate_location)
+        logger.info(f"Location settings updated: {candidate_location}")
+        return candidate_location
 
     def get_plugin_settings(self) -> "PluginSettings":
         """Return current plugin system settings."""
@@ -2924,12 +3072,13 @@ class SettingsService:
         key is ignored — ``output_plugins_enabled`` included: display plugins
         need no opt-in since settings v7.
         """
+        candidate_plugins = copy.deepcopy(self._plugins)
         for key in ("auto_update", "transition_plugins_enabled"):
             if key in updates and updates[key] is not None:
-                setattr(self._plugins, key, bool(updates[key]))
-        self._save_to_file()
-        logger.info(f"Plugin settings updated: {self._plugins}")
-        return self._plugins
+                setattr(candidate_plugins, key, bool(updates[key]))
+        self._save_to_file(_plugins=candidate_plugins)
+        logger.info(f"Plugin settings updated: {candidate_plugins}")
+        return candidate_plugins
 
     # Setup wizard
     def get_wizard_state(self) -> WizardState | None:
@@ -2945,10 +3094,11 @@ class SettingsService:
         """
         if state is not None and state not in VALID_WIZARD_STATES:
             raise ValueError(f"Invalid wizard state: {state}. Must be one of {VALID_WIZARD_STATES}")
-        self._wizard.state = state
-        self._save_to_file()
+        candidate_wizard = copy.deepcopy(self._wizard)
+        candidate_wizard.state = state
+        self._save_to_file(_wizard=candidate_wizard)
         logger.info(f"Setup wizard state set to: {state}")
-        return self._wizard
+        return candidate_wizard
 
     # Temporary override (one per board since H1)
     def _override_key(self, board_id: str | None) -> str:
@@ -2995,18 +3145,22 @@ class SettingsService:
         """
         return {key: o for key, o in self._temporary_overrides.items() if not o.is_expired()}
 
-    def _adopt_boardless_override(self) -> None:
-        """Move an override set before any board existed onto the (new) primary board.
+    def _adopt_boardless_override(self, board: BoardSettings) -> dict[str, TemporaryOverride]:
+        """The overrides once *board* (a staged board section) is saved: one set
+        before any board existed moves onto its primary board.
 
         Called with the lock held, when boards are added or replaced. If the
         primary already has its own override, that one wins.
         """
-        orphan = self._temporary_overrides.pop(PRIMARY_RUNTIME_KEY, None)
-        primary = self.get_primary_board_id()
+        overrides = dict(self._temporary_overrides)
+        orphan = overrides.pop(PRIMARY_RUNTIME_KEY, None)
+        boards = board.boards or []
+        primary = boards[0].get("id") if boards and isinstance(boards[0], dict) else None
         if orphan is not None and primary:
-            self._temporary_overrides.setdefault(primary, orphan)
+            overrides.setdefault(primary, orphan)
         elif orphan is not None:
-            self._temporary_overrides[PRIMARY_RUNTIME_KEY] = orphan
+            overrides[PRIMARY_RUNTIME_KEY] = orphan
+        return overrides
 
     def _persist_override_gc(self) -> None:
         try:
@@ -3179,16 +3333,15 @@ class SettingsService:
             or key in self._temporary_overrides
         ):
             raise ValueError("Override Undo is unavailable")
-        self._temporary_overrides[key] = copy.deepcopy(original)
-        self._save_to_file()
-        return self._temporary_overrides[key]
+        restored = copy.deepcopy(original)
+        self._save_to_file(_temporary_overrides={**self._temporary_overrides, key: restored})
+        return restored
 
     @_locked
     def set_temporary_override(self, override: TemporaryOverride, board_id: str | None = None) -> TemporaryOverride:
         """Persist a new override for *board_id* (default: primary), replacing that board's only."""
         override.started_at = datetime.now(UTC).isoformat()
-        self._temporary_overrides[self._override_key(board_id)] = override
-        self._save_to_file()
+        self._save_to_file(_temporary_overrides={**self._temporary_overrides, self._override_key(board_id): override})
         logger.info(
             "Temporary override set on %s: %s expires=%s revert=%s",
             self._override_key(board_id),
@@ -3201,9 +3354,11 @@ class SettingsService:
     @_locked
     def clear_temporary_override(self, board_id: str | None = None) -> None:
         """Remove *board_id*'s override (default: primary) without applying any revert logic."""
-        if self._temporary_overrides.pop(self._override_key(board_id), None) is not None:
+        candidate_overrides = dict(self._temporary_overrides)
+        removed = candidate_overrides.pop(self._override_key(board_id), None)
+        self._save_to_file(_temporary_overrides=candidate_overrides)
+        if removed is not None:
             logger.info("Temporary override cleared on %s", self._override_key(board_id))
-        self._save_to_file()
 
 
 # Singleton instance

@@ -389,6 +389,29 @@ test.describe("phone", () => {
     await page.setViewportSize({ width: 390, height: 328 });
   }
 
+  // The tap that places a text changes the layout under the finger (the input row comes up),
+  // then the browser sends that tap's compatibility mousedown. Whether the input row has taken
+  // focus by then is a race with the next frame; when it has, the mousedown's default action
+  // took the focus to whatever was under the finger (the stage, or a canvas chip that moved
+  // there) and the keyboard dropped as it came up. That mousedown is swallowed with its click.
+  test("390 × 664: the tap that places a text can't take the focus off the input row", async ({ page }) => {
+    await openStage(page, 390, 664);
+    await bar(page).getByRole("button", { name: "Text" }).tap();
+    // Every mousedown, read once its dispatch is over: whether its default action was cancelled.
+    await page.evaluate(() => {
+      const seen: boolean[] = ((window as unknown as { __mousedowns: boolean[] }).__mousedowns = []);
+      window.addEventListener("mousedown", (e) => setTimeout(() => seen.push(e.defaultPrevented)), true);
+    });
+    const at = await inLogo(page, 4, 4);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page.getByRole("textbox", { name: "Text" })).toBeFocused();
+    const mousedowns = () => page.evaluate(() => (window as unknown as { __mousedowns: boolean[] }).__mousedowns);
+    await expect.poll(mousedowns).toEqual([true]);
+    // Past the swallow window: nothing took the focus late.
+    await page.waitForTimeout(800);
+    await expect(page.getByRole("textbox", { name: "Text" })).toBeFocused();
+  });
+
   test("390 × 328, typing: the input row's field is uncovered", async ({ page }) => {
     await typing(page);
     await expectUncovered(page.getByRole("textbox", { name: "Text" }));

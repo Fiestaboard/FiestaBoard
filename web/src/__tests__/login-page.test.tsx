@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "./mocks/server";
 
@@ -306,6 +306,22 @@ describe("LoginPage sign-in form (07e Sign in `326:40175` / `326:34407`)", () =>
     expect(password).toHaveFocus();
     expect(screen.getByRole("alert")).toHaveTextContent(/Check caps lock and try again/i);
   });
+
+  // A12: the lockout reads in the reader's language, not the server's English detail.
+  it("explains a sign-in lockout in its own words", async () => {
+    server.use(
+      http.post("/api/auth/login", () => HttpResponse.json({ detail: "SERVER ENGLISH: locked out" }, { status: 429 })),
+    );
+    render(<LoginPage />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/Username/i), "maya");
+    await user.type(screen.getByLabelText(/^Password$/i), "wrong-password");
+    await user.click(screen.getByRole("button", { name: /^Sign in$/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Too many failed login attempts. Please wait a minute and try again.");
+    expect(alert).not.toHaveTextContent("SERVER ENGLISH");
+  });
 });
 
 it("keeps the docs footnote as one sentence on the first-run picker (BB-C-10)", async () => {
@@ -322,4 +338,79 @@ it("keeps the docs footnote as one sentence on the first-run picker (BB-C-10)", 
   expect(sentence).not.toBeNull();
   expect(sentence).toHaveTextContent(/You can change this later — see the authentication docs/);
   expect(sentence?.textContent?.trim().endsWith(".")).toBe(true);
+});
+
+describe("LoginPage setup errors", () => {
+  async function renderSetup() {
+    server.use(
+      http.get("/api/auth/status", () =>
+        HttpResponse.json(makeStatus({ mode: "enabled", first_run: false, setup_required: true })),
+      ),
+    );
+    render(<LoginPage />);
+    const user = userEvent.setup();
+    const username = await screen.findByLabelText("Username");
+    await user.type(username, "maya");
+    return { user, username };
+  }
+
+  it("sends focus to the confirmation, described by the error, when the passwords differ", async () => {
+    const { user, username } = await renderSetup();
+    await user.type(screen.getByLabelText("Password"), "longenough1");
+    const confirm = screen.getByLabelText("Confirm password");
+    await user.type(confirm, "longenough2");
+    await user.click(screen.getByRole("button", { name: /create/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/match/i);
+    await waitFor(() => expect(confirm).toHaveFocus());
+    // Stays there: the focus effect must not then pull it to the username.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(confirm).toHaveFocus();
+    expect(username).not.toHaveFocus();
+    expect(confirm).toHaveAttribute("aria-invalid", "true");
+    expect(confirm).toHaveAccessibleDescription(alert.textContent!);
+  });
+
+  it("sends focus to the password, described by the error, when it is too short", async () => {
+    const { user } = await renderSetup();
+    const password = screen.getByLabelText("Password");
+    await user.type(password, "short");
+    await user.type(screen.getByLabelText("Confirm password"), "short");
+    // minLength would stop a real submit before the handler; jsdom submits.
+    password.removeAttribute("minLength");
+    screen.getByLabelText("Confirm password").removeAttribute("minLength");
+    await user.click(screen.getByRole("button", { name: /create/i }));
+
+    await screen.findByRole("alert");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(password).toHaveFocus();
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password.getAttribute("aria-describedby")).toContain("setup-error");
+  });
+});
+
+describe("LoginPage after an expired session", () => {
+  afterEach(() => stableSearchParams.delete("signed_out"));
+
+  function signInForm() {
+    server.use(
+      http.get("/api/auth/status", () =>
+        HttpResponse.json(makeStatus({ mode: "enabled", first_run: false, setup_required: false })),
+      ),
+    );
+    render(<LoginPage />);
+  }
+
+  it("says the reader was signed out when a 401 sent them here", async () => {
+    stableSearchParams.set("signed_out", "1");
+    signInForm();
+    expect(await screen.findByText("You were signed out. Sign in again to continue.")).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind on an ordinary visit", async () => {
+    signInForm();
+    await screen.findByLabelText("Username");
+    expect(screen.queryByText("You were signed out. Sign in again to continue.")).not.toBeInTheDocument();
+  });
 });

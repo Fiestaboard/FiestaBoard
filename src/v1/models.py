@@ -146,8 +146,12 @@ class BoardDetail(BoardSummary):
             "a collection that cannot rotate."
         ),
     )
-    source: Literal["manual", "schedule", "none"] = Field(
-        description="Where ``resolved_page_id`` came from.",
+    source: Literal["override", "manual", "schedule", "none"] = Field(
+        description=(
+            "Where ``resolved_page_id`` came from, by the display engine's own order: a running timed message "
+            "(``override``; ``resolved_page_id`` is null for composed text), the schedule while Schedule Mode is "
+            "on, else the page pinned by hand (``manual``)."
+        ),
     )
     default_page_id: str | None = Field(
         default=None,
@@ -555,10 +559,8 @@ class PluginListResponse(BaseModel):
 class PluginUpdate(BaseModel):
     """``PATCH /v1/plugins/{plugin}``.
 
-    Collapses ``POST /plugins/{plugin_id}/enable``,
-    ``POST /plugins/{plugin_id}/disable`` and ``PUT /plugins/{plugin_id}/config``
-    into one call. ``config`` stays a free-form map on purpose: a typed body would
-    reject the ``"***"`` sentinel the API serves in place of a stored secret,
+    Enable, disable and reconfigure a plugin in one call. ``config`` stays a
+    free-form map on purpose: a typed body would reject the ``"***"`` sentinel the API serves in place of a stored secret,
     which is what a client round-trips when it edits one field of a form.
     """
 
@@ -577,7 +579,7 @@ class PluginData(BaseModel):
     data: dict[str, Any] | None = Field(default=None, description="The plugin's own variable payload.")
     lines: list[str] = Field(
         default_factory=list,
-        description="The plugin's board-ready lines, as GET /displays/{type} served them.",
+        description="The plugin's board-ready lines.",
     )
     text: str = Field(default="", description="``lines`` joined with newlines.")
     error: str | None = Field(default=None, description="Why the data is unavailable, when it is.")
@@ -595,10 +597,9 @@ class DisabledPluginSample(BaseModel):
 class VariableCatalog(BaseModel):
     """``GET /v1/variables`` — every name a template may use, from both sources.
 
-    Merges ``GET /templates/variables`` (the engine's vocabulary plus the
-    static colour, symbol and filter tables) with ``GET
-    /plugins/variables/all`` (what installed plugins contribute). They were
-    two endpoints answering one question.
+    Merges the engine's vocabulary (plus the static colour, symbol and filter
+    tables) with what installed plugins contribute. Those were two endpoints
+    answering one question until FiestaBoard 11 retired both.
     """
 
     variables: dict[str, list[str]] = Field(description="Variable names grouped by their source namespace.")

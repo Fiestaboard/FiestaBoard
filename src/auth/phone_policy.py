@@ -157,21 +157,42 @@ def plugin_config_needs_key(plugin_id: str, config: Any, *, merge: bool) -> bool
     if not isinstance(config, dict):
         return False
     from src.config_manager import get_config_manager, unmask_sensitive_values
+    from src.plugins.registry import get_plugin_settings_schema
 
     from .key_reentry import moves_a_secret
 
+    # The manifest's own secret annotations count, not only legacy key names.
+    # Resolved before any config read: the registry lock precedes the config lock.
+    schema = get_plugin_settings_schema(plugin_id)
     manager = get_config_manager()
     stored = manager.get_plugin_config(plugin_id, include_env_overrides=False) or {}
     live = manager.get_plugin_config(plugin_id) or {}
     if not live:
         return False
     env_only = {key: value for key, value in live.items() if stored.get(key) != value}
-    saved = unmask_sensitive_values({**stored, **config} if merge else config, stored)
-    # The masked view every plugin read answers with (PluginService.mask_config).
-    masked = manager._mask_sensitive(live)
+    saved = unmask_sensitive_values({**stored, **config} if merge else config, stored, schema)
+    # The masked view every plugin read answers with (PluginService.mask_config),
+    # falling back to legacy names when the manifest is unavailable.
+    masked = _expand_masked_containers(manager._mask_sensitive(live, schema=schema), live)
     # Judged twice: as the plugin runs now (environment values on top) and as
     # saved (what it runs with once an environment variable is removed).
     return moves_a_secret(live, {**saved, **env_only}, masked, config) or moves_a_secret(live, saved, masked, config)
+
+
+def _expand_masked_containers(masked: Any, raw: Any) -> Any:
+    """*masked* with each whole-object secret spelled out leaf by leaf.
+
+    A secret object or list reads back as one ``"***"`` and an echoed ``"***"``
+    restores all of it, so every string inside it is a stored key for the
+    re-entry rule (which compares scalar leaves).
+    """
+    if masked == MASK and isinstance(raw, (dict, list)):
+        return redact(raw, inside_secret=True)
+    if isinstance(masked, dict) and isinstance(raw, dict):
+        return {key: _expand_masked_containers(value, raw.get(key)) for key, value in masked.items()}
+    if isinstance(masked, list) and isinstance(raw, list) and len(masked) == len(raw):
+        return [_expand_masked_containers(value, item) for value, item in zip(masked, raw, strict=True)]
+    return masked
 
 
 PLUGIN_KEY_DETAIL = "Enter the plugin's key again: its address or sign-in settings changed."
@@ -227,12 +248,37 @@ def _mask_display_configs(data: dict[str, Any]) -> None:
             board["output_config"] = redact(board["output_config"], inside_secret=True)
 
 
+def _mask_plugin_configs(data: dict[str, Any]) -> None:
+    """Mask each installed plugin's settings by its manifest's secret schema, in place.
+
+    The browser's plugin view masks these the same way (``PluginService.mask_config``),
+    whatever the secret field is called. A plugin whose manifest is unavailable has
+    every string in its settings masked (fail closed).
+    """
+    config = data.get("config")
+    plugins = config.get("plugins") if isinstance(config, dict) else None
+    if not isinstance(plugins, dict):
+        return
+    from src.config_manager import get_config_manager
+    from src.plugins.registry import get_plugin_settings_schema
+
+    manager = get_config_manager()
+    for plugin_id, settings in plugins.items():
+        if not isinstance(settings, dict):
+            continue
+        schema = get_plugin_settings_schema(str(plugin_id))
+        plugins[plugin_id] = (
+            redact(settings, inside_secret=True) if schema is None else manager._mask_sensitive(settings, schema=schema)
+        )
+
+
 def redact_backup(backup: dict[str, Any]) -> dict[str, Any]:
     """A phone's copy of a backup document: secrets masked, marked ``redacted``."""
     document = dict(backup)
     data = copy.deepcopy(backup.get("data") or {})
     if isinstance(data, dict):
         _mask_display_configs(data)
+        _mask_plugin_configs(data)
     document["data"] = redact(data)
     document["redacted"] = True
     document["redacted_note"] = (

@@ -84,6 +84,15 @@ curl -O https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-co
 docker compose -f docker-compose.hub.yml up -d
 ```
 
+On **Windows (PowerShell)**, use these instead (`&&` and `curl -O` don't work there):
+
+```powershell
+mkdir ~\fiestaboard
+cd ~\fiestaboard
+Invoke-WebRequest https://raw.githubusercontent.com/Fiestaboard/FiestaBoard/main/docker-compose.hub.yml -OutFile docker-compose.hub.yml -UseBasicParsing
+docker compose -f docker-compose.hub.yml up -d
+```
+
 Open **http://localhost:4420** in your browser, connect your board, and you're running.
 
 > **Important — keep using the same folder.** FiestaBoard stores all your settings, board credentials, and plugin configuration in a `./data` folder next to the compose file. Always `cd ~/fiestaboard` (or wherever you put it) before running `docker compose pull`, `up`, `down`, or any other compose command. Running compose from a different folder creates a brand-new empty `./data` and your previous settings will appear to be gone. See the [troubleshooting guide](https://fiestaboard.app/docs/troubleshooting#settings-or-board-credentials-are-gone-after-an-update) if this has already happened to you.
@@ -98,7 +107,7 @@ cd FiestaBoard
 ./scripts/install.sh
 
 # Windows (PowerShell)
-.\scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 The wizard collects your board API key, starts the server, and opens the setup page in your browser.

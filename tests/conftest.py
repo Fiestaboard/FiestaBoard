@@ -136,11 +136,9 @@ def _drop_all_singletons() -> None:
       idle thread pools that are already self-healing (shut down to ``None``,
       rebuilt lazily). Their threads hold no config or data-dir state.
     * ``src.network.wifi._service``, ``src.system.mdns._mdns_service``,
-      ``src.utils.transit_cache._cache_instance``, ``src.time_service._bootstrap``
-      and the ad-hoc response caches (``_ai_generate_last_call``,
-      ``_muni_stops_cache``, ``_station_info_cache``) — no test was observed
-      leaving any of them dirty. ``transit_cache`` does own a background
-      thread; add it here if one ever starts leaking.
+      ``src.time_service._bootstrap`` and the ad-hoc response cache
+      ``_ai_generate_last_call`` — no test was observed leaving any of them
+      dirty.
     """
     import src.auth.service as auth_service_module
     import src.backup.service as backup_service_module

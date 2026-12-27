@@ -192,7 +192,7 @@ test.describe("Character code 62 — per-board glyph", () => {
       await page.goto(`/pages/edit/${noteId}`);
       await expect(tile(page, GLYPH_COL)).toHaveAttribute("data-target-char", HEART, { timeout: 20_000 });
     } finally {
-      await fetch(`${API_URL}/pages/${noteId}`, { method: "DELETE", headers: authHeaders() });
+      await fetch(`${API_URL}/v1/pages/${noteId}`, { method: "DELETE", headers: authHeaders() });
     }
   });
 
@@ -216,7 +216,7 @@ test.describe("Character code 62 — per-board glyph", () => {
         sentRows.push(lastMockMessage(await getMockBoardState()).characters[0]);
       }
     } finally {
-      await fetch(`${API_URL}/pages/${filler}`, { method: "DELETE", headers: authHeaders() });
+      await fetch(`${API_URL}/v1/pages/${filler}`, { method: "DELETE", headers: authHeaders() });
     }
 
     expect(sentRows[0][GLYPH_COL]).toBe(CODE_62);

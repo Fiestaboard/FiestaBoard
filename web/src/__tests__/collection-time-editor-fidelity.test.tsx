@@ -65,9 +65,12 @@ describe("Now in this Collection (BB-FP-22)", () => {
     expect(body).toEqual({ window_seconds: 1200 });
   });
 
-  it("says how long the page shows, from the dry-run timeline", () => {
+  // Review 2026-12: a dry run is not a display. Until a display is confirmed
+  // showing the Collection, its end is what it *would* show until (the live
+  // "showing until" comes from the display: collection-preview.test.tsx).
+  it("says how long the page would show, from the dry-run timeline", () => {
     preview();
-    expect(screen.getByText(/^Morning commute · showing until 7:15\sAM$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Morning commute · would show until 7:15\sAM$/)).toBeInTheDocument();
   });
 
   it("names the next page with its duration and when the Schedule runs the Collection", () => {

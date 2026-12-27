@@ -114,15 +114,20 @@ def claim(payload: PairingClaim, request: Request):
     expired code counts towards the sign-in lockout.
     """
     ip = auth_routes._client_ip(request)
-    auth_routes._check_lockout(ip)
-    service = DeviceService(get_auth_service())
-    service.limit("pairing-claim:" + ip, 10)
-    metadata = DeviceMetadata(
-        client_id=payload.client_id, device_name=payload.device_name, app_version=payload.app_version
-    )
+    # Reserved before the claim so concurrent wrong codes cannot outrun the
+    # lockout; given back unless the claim fails on the code itself.
+    reservation = auth_routes._check_lockout(ip)
+    failed = False
     try:
+        service = DeviceService(get_auth_service())
+        service.limit("pairing-claim:" + ip, 10)
+        metadata = DeviceMetadata(
+            client_id=payload.client_id, device_name=payload.device_name, app_version=payload.app_version
+        )
         return service.claim_pairing(payload.pairing_code, metadata)
     except AuthFlowError as exc:
-        if exc.error in _CLAIM_FAILURES:
-            auth_routes._record_failure(ip)
+        failed = exc.error in _CLAIM_FAILURES
         raise
+    finally:
+        if not failed:
+            auth_routes._release_attempt(ip, reservation)

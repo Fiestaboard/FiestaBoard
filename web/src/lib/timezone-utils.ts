@@ -167,6 +167,9 @@ export function getTimezoneOffsetString(timezone: string): string {
   try {
     const now = new Date();
     const offsetMs = getDateFnsTimezoneOffset(timezone, now);
+    // date-fns-tz answers NaN, rather than throwing, for a name that is not a
+    // zone; never let that reach a label as "UTC-NaN:NaN".
+    if (!Number.isFinite(offsetMs)) return "UTC";
     const offsetMinutes = offsetMs / (1000 * 60);
     const hours = Math.floor(Math.abs(offsetMinutes) / 60);
     const minutes = Math.abs(offsetMinutes) % 60;
@@ -182,7 +185,13 @@ export function getTimezoneOffsetString(timezone: string): string {
 }
 
 /**
- * All IANA timezones with their current UTC offsets
+ * The curated IANA zones the pickers offer, with their current UTC offsets.
+ *
+ * Every entry must be a real IANA zone: the hub refuses anything zoneinfo
+ * cannot load. City names that are not zones (Munich, Milan, Barcelona,
+ * Frankfurt, Rio de Janeiro, Mumbai, Delhi) were listed here once; they are
+ * served by Europe/Berlin, Europe/Rome, Europe/Madrid, America/Sao_Paulo and
+ * Asia/Kolkata.
  */
 export const ALL_TIMEZONES = [
   // UTC
@@ -212,7 +221,6 @@ export const ALL_TIMEZONES = [
   "America/Santiago",
   "America/Buenos_Aires",
   "America/Sao_Paulo",
-  "America/Rio_de_Janeiro",
   "America/Caracas",
   "America/La_Paz",
   "America/Guyana",
@@ -225,12 +233,8 @@ export const ALL_TIMEZONES = [
   "Europe/Lisbon",
   "Europe/Paris",
   "Europe/Madrid",
-  "Europe/Barcelona",
   "Europe/Berlin",
-  "Europe/Frankfurt",
-  "Europe/Munich",
   "Europe/Rome",
-  "Europe/Milan",
   "Europe/Vienna",
   "Europe/Zurich",
   "Europe/Amsterdam",
@@ -259,8 +263,6 @@ export const ALL_TIMEZONES = [
   "Asia/Karachi",
   "Asia/Tashkent",
   "Asia/Kolkata",
-  "Asia/Mumbai",
-  "Asia/Delhi",
   "Asia/Colombo",
   "Asia/Kathmandu",
   "Asia/Dhaka",
@@ -341,3 +343,42 @@ export const ALL_TIMEZONES = [
 
 // Keep COMMON_TIMEZONES as an alias for backwards compatibility
 export const COMMON_TIMEZONES = ALL_TIMEZONES;
+
+/**
+ * The browser's IANA zone, or `fallback` when it is not one this browser
+ * lists (`Intl.supportedValuesOf`) or the app's curated list.
+ *
+ * Some browsers report "Etc/Unknown" (or nothing) when they cannot tell; the
+ * hub refuses a zone its tz database cannot load, which would otherwise block
+ * a save that merely auto-filled the browser's zone.
+ */
+export function browserTimeZone(fallback = "UTC"): string {
+  let zone: string | undefined;
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return fallback;
+  }
+  if (!zone || zone === "Etc/Unknown") return fallback;
+  if (ALL_TIMEZONES.some((tz) => tz.value === zone)) return zone;
+  const supported = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
+  if (typeof supported !== "function") return zone;
+  try {
+    return supported("timeZone").includes(zone) ? zone : fallback;
+  } catch {
+    return zone;
+  }
+}
+
+/**
+ * Whether an API error is the hub's 422 refusing a `timezone` field, so a
+ * caller that auto-filled the zone can retry with a safe one.
+ */
+export function isTimezoneRejection(error: unknown): boolean {
+  const { status, detail } = (error ?? {}) as { status?: unknown; detail?: unknown };
+  if (status !== 422 || !Array.isArray(detail)) return false;
+  return detail.some(
+    (entry) =>
+      Array.isArray((entry as { loc?: unknown })?.loc) && (entry as { loc: unknown[] }).loc.includes("timezone"),
+  );
+}

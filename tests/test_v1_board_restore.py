@@ -205,13 +205,18 @@ def test_restore_reports_the_page_the_pass_pinned(client, boards, service):  # n
     assert body["page_id"] == "page-first"
 
 
-def test_restore_that_raises_is_a_500_naming_the_reason(client, boards, service):  # noqa: F811
+def test_restore_that_raises_is_a_500_with_a_reference(client, boards, service):  # noqa: F811
+    # CHANGED (QA C2): this pinned the exception text in the body. Raised
+    # exception text can quote upstream URLs and keys, so the body now names
+    # the operation and a reference, and the exception goes to the log.
     service.check_and_send_for_board_with_status.side_effect = RuntimeError("driver exploded")
 
     response = _restore(client)
 
     assert response.status_code == 500
-    assert "driver exploded" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert detail.startswith("Restoring board ") and "failed (ref " in detail
+    assert "driver exploded" not in detail
 
 
 # ── through the real display pass ───────────────────────────────────────────

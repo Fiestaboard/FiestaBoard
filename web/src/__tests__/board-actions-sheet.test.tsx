@@ -79,3 +79,26 @@ describe("board actions on a coarse pointer", () => {
     expect(within(menu).getByText("P")).toBeInTheDocument();
   });
 });
+
+// v11 a11y audit (2.5.3 Label in Name / 4.1.2): the shortcut letters were read
+// as part of each item's name ("Change Page… P"). They are hidden from the
+// name and exposed as aria-keyshortcuts instead.
+describe("board actions menu shortcuts", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps the shortcut letter out of each item's name and declares it as a key shortcut", async () => {
+    pointer(false);
+    render(<BoardActionsMenu actions={actions()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Actions for Kitchen/ }));
+    const menu = await screen.findByRole("menu");
+    for (const [name, key] of [
+      [/^Change Page/, "P"],
+      [/^Compose a message/, "C"],
+      [/^Edit page/, "E"],
+    ] as const) {
+      const item = within(menu).getByRole("menuitem", { name });
+      expect(item).toHaveAttribute("aria-keyshortcuts", key);
+      expect(item).not.toHaveAccessibleName(new RegExp(`${key}$`));
+    }
+  });
+});

@@ -462,7 +462,8 @@ export interface BoardDetail {
   active_page_id: string | null;
   scheduled_page_id: string | null;
   resolved_page_id: string | null;
-  source: "manual" | "schedule" | "none";
+  /** Where `resolved_page_id` came from: a running override wins, then the Schedule (when on), then the pin. */
+  source: "override" | "manual" | "schedule" | "none";
   default_page_id: string | null;
   override_expires_at: string | null;
   /**

@@ -304,7 +304,8 @@ def test_failed_claims_share_the_login_lockout(auth, browser):
 
 def test_claims_are_rate_limited_per_address(auth, browser, monkeypatch):
     # Even without failures, one address gets 10 claim attempts a minute.
-    monkeypatch.setattr(routes_module, "_record_failure", lambda ip: None)
+    # Keep the shared IP lockout out of the way to see the per-address limit.
+    monkeypatch.setattr(routes_module, "_LOCKOUT_THRESHOLD", 1000)
     client = TestClient(app)
     for _ in range(10):
         claim("fb_pair_" + "C" * 43, client=client)

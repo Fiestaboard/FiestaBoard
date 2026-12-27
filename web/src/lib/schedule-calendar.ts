@@ -237,9 +237,14 @@ export function scheduleToCalendarEvents(
 
     const rawEndFallback =
       schedule.resolved_end_time !== undefined ? (schedule.resolved_end_time ?? null) : (schedule.end_time ?? null);
-    const endTime = rawEndFallback
+    const resolvedEnd = rawEndFallback
       ? resolveTimeForDay(schedule.end_type, schedule.end_sun_offset ?? 0, rawEndFallback, dateStr, sunTimesMap)
       : null;
+    // Entry ends are exclusive, but the hub reads an end of 23:59 (the latest
+    // time the pickers offer) as "through the end of the day", the same as an
+    // open-ended entry (END_OF_DAY in src/schedules/models.py), so it is drawn
+    // to the end of the day and never rolls over midnight.
+    const endTime = resolvedEnd && !(resolvedEnd.hours === 23 && resolvedEnd.minutes === 59) ? resolvedEnd : null;
 
     const isMidnightRollover = endTime
       ? endTime.hours < startTime.hours || (endTime.hours === startTime.hours && endTime.minutes <= startTime.minutes)
@@ -303,7 +308,7 @@ export function scheduleToCalendarEvents(
         },
       });
     } else {
-      // Normal same-day event (or open-ended — use end-of-day when no end_time)
+      // Normal same-day event (open-ended or ending 23:59 — use end-of-day)
       const eventEnd = endTime ? setMinutes(setHours(day, endTime.hours), endTime.minutes) : endOfDay(day);
       events.push({
         id: `${schedule.id}-${format(day, "yyyy-MM-dd")}`,

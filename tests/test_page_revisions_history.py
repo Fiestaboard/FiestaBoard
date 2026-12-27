@@ -52,7 +52,7 @@ def _lines(text: str) -> list[str]:
 
 
 def _save(client, page_id, **fields):
-    response = client.put(f"/pages/{page_id}", json=fields)
+    response = client.put(f"/v1/pages/{page_id}", json=fields)
     assert response.status_code == 200, response.text
     return response.json()["page"]
 
@@ -165,7 +165,7 @@ def test_a_page_untouched_for_100_days_keeps_its_baseline(client, page, clock, _
 
     for path in (_isolated_data_dir / "page_revisions").glob("*.json"):
         path.unlink()
-    live = client.get(f"/pages/{page}").json()
+    live = client.get(f"/v1/pages/{page}").json()
     updated_at = datetime.fromisoformat(live["updated_at"] or live["created_at"]).timestamp()
     clock.now = updated_at + 100 * DAY
     _save(client, page, template=_lines("FIRST EDIT"))
@@ -184,7 +184,7 @@ def test_a_baseline_ages_out_ninety_days_after_it_was_recorded(client, page, clo
 
     for path in (_isolated_data_dir / "page_revisions").glob("*.json"):
         path.unlink()
-    live = client.get(f"/pages/{page}").json()
+    live = client.get(f"/v1/pages/{page}").json()
     updated_at = datetime.fromisoformat(live["updated_at"] or live["created_at"]).timestamp()
     clock.now = updated_at + 100 * DAY
     _save(client, page, template=_lines("FIRST EDIT"))
@@ -195,7 +195,7 @@ def test_a_baseline_ages_out_ninety_days_after_it_was_recorded(client, page, clo
 
 def test_a_tag_or_extension_only_change_is_not_a_content_change(client, page, clock):
     clock.now += 120
-    response = client.put(f"/pages/{page}", json={"duration_seconds": 300})  # the value it already has
+    response = client.put(f"/v1/pages/{page}", json={"duration_seconds": 300})  # the value it already has
     assert response.status_code == 200
     assert len(_revisions(client, page)) == 1
 
@@ -260,7 +260,7 @@ def test_a_phone_save_is_via_phone(phone, browser, clock):
     page_id = _seed_page(browser, "From the phone")
     phone_client, _ = phone
     clock.now += 120
-    assert phone_client.put(f"/pages/{page_id}", json={"name": "Phone edit"}).status_code == 200
+    assert phone_client.put(f"/v1/pages/{page_id}", json={"name": "Phone edit"}).status_code == 200
     rev = _revisions(phone_client, page_id)[0]
     assert (rev["origin"], rev["via"]) == ("edited", "phone")
 
@@ -268,7 +268,7 @@ def test_a_phone_save_is_via_phone(phone, browser, clock):
 def test_an_assistant_save_is_origin_assistant(client, page, clock):
     from src.ops import executors
 
-    revision = client.get(f"/pages/{page}").json()["revision"]
+    revision = client.get(f"/v1/pages/{page}").json()["revision"]
     clock.now += 120
     result = executors.update_page(page_id=page, expected_revision=revision, name="Bot renamed")
     assert result.get("success", True) is not False, result
@@ -292,7 +292,7 @@ def test_restore_writes_the_draft_and_leaves_the_live_page(client, two_versions)
     draft = response.json()
     assert draft["restored_from"] == old
     assert draft["content"]["template"][0] == "HI"
-    assert client.get(f"/pages/{page}").json()["template"][0] == "NEWER"
+    assert client.get(f"/v1/pages/{page}").json()["template"][0] == "NEWER"
     assert client.get(f"/pages/{page}/draft").json() == draft
 
 
@@ -341,7 +341,7 @@ def test_unknown_page_or_revision_is_404(client, page):
 
 def test_deleting_the_page_deletes_its_history(client, page, _isolated_data_dir):
     _seed_page(client, "Keep one")
-    assert client.delete(f"/pages/{page}").status_code == 200
+    assert client.delete(f"/v1/pages/{page}").status_code == 200
     assert client.get(f"/pages/{page}/revisions").status_code == 404
     remaining = [json.loads(p.read_text())["page_id"] for p in (_isolated_data_dir / "page_revisions").glob("*.json")]
     assert page not in remaining
@@ -413,9 +413,9 @@ def test_edits_from_different_clients_within_a_minute_are_separate_versions(phon
     page_id = _seed_page(browser, "Shared")
     phone_client, _ = phone
     clock.now += 120
-    assert browser.put(f"/pages/{page_id}", json={"name": "Web edit"}).status_code == 200
+    assert browser.put(f"/v1/pages/{page_id}", json={"name": "Web edit"}).status_code == 200
     clock.now += 10
-    assert phone_client.put(f"/pages/{page_id}", json={"name": "Phone edit"}).status_code == 200
+    assert phone_client.put(f"/v1/pages/{page_id}", json={"name": "Phone edit"}).status_code == 200
     revs = _revisions(browser, page_id)
     assert [(r["origin"], r["via"], r["name"]) for r in revs] == [
         ("edited", "phone", "Phone edit"),

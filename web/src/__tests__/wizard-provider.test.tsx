@@ -61,6 +61,48 @@ describe("WizardProvider", () => {
     localStorage.clear();
   });
 
+  // A21: a fresh install with no admin account answers 409 to every setup
+  // probe. Ask the unauthenticated auth status first and go to /login.
+  it("sends a fresh install that needs an admin account to /login without probing setup", async () => {
+    const probed: string[] = [];
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname: "/", search: "", assign });
+    server.use(
+      http.get("/api/auth/status", () =>
+        HttpResponse.json({
+          enabled: true,
+          setup_required: true,
+          authenticated: false,
+          username: null,
+          mode: "enabled",
+          first_run: true,
+        }),
+      ),
+      http.get("/api/config/validate", () => {
+        probed.push("validate");
+        return HttpResponse.json({ detail: "Setup required", setup_required: true }, { status: 409 });
+      }),
+      http.get("/api/settings/board", () => {
+        probed.push("board");
+        return HttpResponse.json({ detail: "Setup required", setup_required: true }, { status: 409 });
+      }),
+    );
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(
+        <WizardProvider>
+          <Probe />
+        </WizardProvider>,
+      );
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?redirect=%2F"));
+      expect(probed).toEqual([]);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not render the wizard while the user is on /login", async () => {
     currentPathname = "/login";
     server.use(firstRunValidation());

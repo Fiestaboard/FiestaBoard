@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { asJSONSchema } from "@/components/plugin-settings";
 import { useTranslations } from "@/i18n/translations";
-import type { ActionGeometry, BoardInstance } from "@/lib/api";
+import type { ActionGeometry, BoardInstance, OutputSummary } from "@/lib/api";
 import { api } from "@/lib/api";
 import { isNoteArray } from "@/lib/board-dimensions";
 import type { BoardFacts } from "@/lib/visible-when";
@@ -31,6 +31,25 @@ export const AVAILABLE_OUTPUTS_QUERY_KEY = ["outputs", "available"] as const;
 /** The outputs this install has (`GET /outputs`). */
 export function useOutputs() {
   return useQuery({ queryKey: OUTPUTS_QUERY_KEY, queryFn: () => api.listOutputs(), staleTime: 60_000 });
+}
+
+/** The built-in outputs' names, for while `GET /outputs` has not answered. */
+const BUILTIN_OUTPUT_NAMES: Record<string, string> = { vestaboard: "Vestaboard", fiestapanel: "FiestaPanel" };
+
+/**
+ * An output's display name ("Divoom Pixoo"), never its raw id while the
+ * outputs load (A22): a built-in has its name already; a plugin's is empty
+ * until the list answers, so callers drop it and its separator. An output
+ * the list does not carry (uninstalled) falls back to its id.
+ */
+export function outputDisplayName(
+  outputId: string | null | undefined,
+  outputs: ReadonlyArray<Pick<OutputSummary, "id" | "name">> | undefined,
+): string {
+  const id = outputId || "vestaboard";
+  const name = outputs?.find((output) => output.id === id)?.name;
+  if (name) return name;
+  return BUILTIN_OUTPUT_NAMES[id] ?? (outputs ? id : "");
 }
 
 /** A board an output plugin drives: neither a Vestaboard nor a FiestaPanel. */
@@ -205,32 +224,37 @@ export function OutputBoardSettings({
   };
 
   return (
-    <Stack
-      gap="3"
-      onBlur={
-        saves
-          ? (event: React.FocusEvent) => {
-              if (pending.current && isTypingField(event.target)) commit(latest.current);
-            }
-          : undefined
-      }
-    >
-      <PluginBoardSettings
-        output={output}
-        values={values}
-        onChange={onChange}
-        boardId={board.id}
-        facts={boardFacts(board)}
-        layout={boardLayout(board)}
-        onGeometry={onGeometry}
-      />
-      {!saves && (
-        <Box>
-          <Button type="button" size="sm" disabled={!dirty || saving} onClick={() => onSave(values)}>
-            {saving ? tc("saving") : t("saveSettings")}
-          </Button>
-        </Box>
-      )}
-    </Stack>
+    // A form, so the browser has one around its password fields (an API key);
+    // nothing submits it: settings save as they go or with the button below.
+    // An action's input dialog stops its own submit from bubbling here.
+    <Box as="form" onSubmit={(event: React.FormEvent) => event.preventDefault()}>
+      <Stack
+        gap="3"
+        onBlur={
+          saves
+            ? (event: React.FocusEvent) => {
+                if (pending.current && isTypingField(event.target)) commit(latest.current);
+              }
+            : undefined
+        }
+      >
+        <PluginBoardSettings
+          output={output}
+          values={values}
+          onChange={onChange}
+          boardId={board.id}
+          facts={boardFacts(board)}
+          layout={boardLayout(board)}
+          onGeometry={onGeometry}
+        />
+        {!saves && (
+          <Box>
+            <Button type="button" size="sm" disabled={!dirty || saving} onClick={() => onSave(values)}>
+              {saving ? tc("saving") : t("saveSettings")}
+            </Button>
+          </Box>
+        )}
+      </Stack>
+    </Box>
   );
 }

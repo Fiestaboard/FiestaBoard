@@ -296,7 +296,7 @@ def test_preview_and_failed_mutation_do_not_invalidate_receipt(http, store):
     start(store)
     token = http.delete("/settings/temporary-override?board_id=a&undo=true").json()["undo_token"]
     assert http.post("/templates/validate", json={"template": ["HELLO"]}).status_code == 200
-    assert http.put("/pages/missing-page", json={"name": "X"}).status_code >= 400
+    assert http.put("/v1/pages/missing-page", json={"name": "X"}).status_code >= 400
     assert (
         http.post("/settings/temporary-override/undo", json={"board_id": "a", "undo_token": token}).status_code == 200
     )

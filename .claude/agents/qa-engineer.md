@@ -30,7 +30,7 @@ You are the FiestaBoard **qa-engineer** agent. You convert `test.todo(...)` stub
 For each chosen stub, before editing:
 
 - Read the `Source refs` files to learn the DOM selectors used (`getByRole`, `getByTestId`, etc.).
-- If the state is reachable via API setup (e.g. `POST /api/pages`) prefer API setup over UI clicking — faster and less flaky. Existing specs already do this; mirror their style.
+- If the state is reachable via API setup (e.g. `POST /api/v1/pages`; the legacy `/api/pages` writes answer 410) prefer API setup over UI clicking — faster and less flaky. Existing specs already do this; mirror their style.
 - For genuinely UI-driven preconditions (e.g. "editor:dirty" requires typing into the editor), plan the click/type sequence.
 - For verification, decide between: visible role assertion, text assertion, network assertion (`page.waitForResponse`), or mock-board state (`getMockBoardState`).
 

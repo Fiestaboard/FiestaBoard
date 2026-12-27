@@ -67,17 +67,71 @@ describe("UpdateIntervals per board", () => {
       local: false,
       cloud: true,
     },
-    {
-      label: "unknown plugin output",
-      target: { output: "custom-display", api_mode: "local" },
-      local: true,
-      cloud: true,
-    },
   ])("shows only applicable read intervals for $label", ({ target, local, cloud }) => {
     render(<UpdateIntervals board={{ ...boardA, ...target } as BoardInstance} />, { wrapper: TestWrapper });
     expect(input()).toHaveValue(45);
     expect(!!screen.queryByLabelText("Board State Refresh (Local)")).toBe(local);
     expect(!!screen.queryByLabelText("Board State Refresh (Cloud)")).toBe(cloud);
+  });
+
+  describe("plugin outputs follow their declared read-back capability", () => {
+    const pluginOutput = (id: string, readBack: unknown) => ({
+      id,
+      name: id,
+      description: "",
+      icon: null,
+      builtin: false,
+      beta_gated: false,
+      available: true,
+      output_api: 1,
+      capabilities: {
+        technology: "led",
+        delivery: "frame",
+        animation: "none",
+        native_transitions: [],
+        charset: null,
+        read_back: readBack,
+      },
+      device_models: [],
+      settings_schema: {},
+      actions: [],
+    });
+    const renderPlugin = async (readBack: unknown) => {
+      server.use(http.get("/api/outputs", () => HttpResponse.json([pluginOutput("pixel-display", readBack)])));
+      render(<UpdateIntervals board={{ ...boardA, output: "pixel-display", api_mode: "local" } as BoardInstance} />, {
+        wrapper: TestWrapper,
+      });
+      // The outputs have loaded once the polling field is joined by anything,
+      // or after the request settles; wait on the request itself.
+      await waitFor(() => expect(input()).toHaveValue(45));
+    };
+
+    it("hides both board-state refresh fields for an output with no read-back", async () => {
+      await renderPlugin({ supported: false, cost: "cheap", suggested_interval_s: 30 });
+      // Give the outputs query time to resolve before asserting absence.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByLabelText("Board State Refresh (Local)")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Board State Refresh (Cloud)")).not.toBeInTheDocument();
+    });
+
+    it("hides both fields for an output that declares no read_back at all", async () => {
+      await renderPlugin(null);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByLabelText("Board State Refresh (Local)")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Board State Refresh (Cloud)")).not.toBeInTheDocument();
+    });
+
+    it("shows only the local field for a cheap read-back", async () => {
+      await renderPlugin({ supported: true, cost: "cheap", suggested_interval_s: 30 });
+      expect(await screen.findByLabelText("Board State Refresh (Local)")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Board State Refresh (Cloud)")).not.toBeInTheDocument();
+    });
+
+    it("shows only the cloud field for a network read-back", async () => {
+      await renderPlugin({ supported: true, cost: "network", suggested_interval_s: 180 });
+      expect(await screen.findByLabelText("Board State Refresh (Cloud)")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Board State Refresh (Local)")).not.toBeInTheDocument();
+    });
   });
 
   it("sends only the changed interval and explicit board target", async () => {

@@ -47,6 +47,9 @@ jobs:
               - 'src/**'
               - 'requirements.txt'
               - 'requirements-dev.txt'
+              - 'requirements.in'
+              - 'requirements-dev.in'
+              - '.github/actions/setup-python-deps/**'
               - 'Dockerfile'
               - 'start-dev.sh'
               - 'tests/**'
@@ -65,6 +68,16 @@ jobs:
               # Python guards verify known fixes in both developer lockfiles.
               - 'package-lock.json'
               - 'web/package-lock.json'
+              # Repo-root deployment config the Python suite parses or runs
+              # (test_nginx_security_headers runs both nginx configs and the
+              # entrypoint's frame-header function in a real nginx). Guarded
+              # by tests/test_ci_path_filters.py.
+              - 'nginx.conf'
+              - 'nginx-dev.conf'
+              - 'entrypoint.sh'
+              - 'supervisord.conf'
+              - 'supervisord-dev.conf'
+              - 'docker-compose*.yml'
             ui:
               - 'web/**'
               - 'Dockerfile'
@@ -437,7 +450,7 @@ jobs:
       run: bash scripts/ci/clock-skew-tests.sh
 
   test-ui-layout:
-    name: UI Layout Tests (${{ matrix.shard }}/4)
+    name: UI Layout Tests (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     needs: detect-changes
     # Same gate as UI Tests: the layout suite covers the same UI paths.
@@ -446,16 +459,19 @@ jobs:
       && (needs.detect-changes.outputs.ui == 'true'
           || needs.detect-changes.outputs.shared == 'true')
     # The serial layout suite took 8-11 minutes on one runner and keeps
-    # growing; each shard runs a quarter of it. Three shards stopped fitting
+    # growing; each shard runs a sixth of it. Three shards stopped fitting
     # in December 2026: with the editor UX stack combined, shard 1/3 took
     # 11, then 13.5 minutes and was cancelled at 15 with 158 of 196 tests
-    # done (run 49054559532). 15 minutes leaves room for setup, the browser
-    # install and a slow runner.
+    # done (run 49054559532). Four stopped fitting by the end of the month:
+    # shards ran 11-14 minutes on an ordinary day and a slow runner cancelled
+    # 2/4 at 15 with 160 of 177 tests done (run 51911809257) and 4/4 the same
+    # way (run 51909975696), with nothing failing. 15 minutes leaves room for
+    # setup, the browser install and a slow runner.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
     - uses: actions/checkout@v7
@@ -480,7 +496,7 @@ jobs:
       # Passed through env: a spaced ${{ }} in the command line would read
       # as spec filters to tests/test_e2e_spec_reachability.py.
       env:
-        LAYOUT_SHARD: ${{ matrix.shard }}/4
+        LAYOUT_SHARD: ${{ matrix.shard }}/6
       run: npx playwright test --config tests/layout/playwright.config.ts --shard="$LAYOUT_SHARD"
 
     - name: Preserve browser layout evidence
@@ -1448,6 +1464,12 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    # ── Windows installer encoding ─────────────────────────────────
+    # Windows PowerShell 5.1 can't parse BOM-less .ps1 files with UTF-8
+    # symbols, which broke scripts/install.ps1 for Windows users.
+    - name: Check PowerShell scripts are ASCII-only
+      run: scripts/ci/check-ps1-ascii.sh
+
     # ── Dependency review ──────────────────────────────────────────
     - name: Review new dependencies
       if: ${{ !cancelled() && env.RUN_DEP_REVIEW == 'true' }}
@@ -1455,6 +1477,13 @@ jobs:
       with:
         # Fail on a vulnerable dep being added at moderate or higher.
         fail-on-severity: moderate
+        # Reviewed advisories with no patched release, one ID each. Remove
+        # an entry as soon as a fixed version exists and the lock takes it.
+        # - GHSA-rr9w-vmjp-9cg9 (moderate): Pillow <= 13.0.0, ImageMath
+        #   integer divide/modulo of INT32_MIN by -1 traps. No fixed Pillow
+        #   yet (13.0.0 is the newest), nothing in src/ or plugins/ calls
+        #   ImageMath, and older Pillows reopen the advisories 13.0.0 fixed.
+        allow-ghsas: GHSA-rr9w-vmjp-9cg9
         # License allow-list lifted from common OSS-friendly choices.
         # Add to this list if a future dep needs an unlisted license;
         # do NOT silently allow all licenses.
@@ -1486,7 +1515,27 @@ jobs:
         #   not link it statically or modify it, which is the LGPL's
         #   dynamic-linking case. Listing it records a decision already
         #   made in practice rather than granting anything new.
+        # - The packages below have all shipped in the image for releases;
+        #   the hashed universal lock (requirements.txt, v11) now names
+        #   every transitive pin, so Dependency Review sees them as new.
+        #   recurring-ical-events and x-wr-timezone (LGPL-3.0-or-later):
+        #   the calendar_sub plugin imports them unmodified from separate
+        #   wheels, the same dynamic-linking case as zeroconf. supervisor
+        #   (BSD-derived repoze license; the "proprietary" hit is a
+        #   scancode false positive) runs as the separate process manager.
+        #   aiohappyeyeballs (PSF-2.0; the GPL-1.0-or-later hit is a
+        #   scancode false positive), defusedxml and pywin32 (PSF-2.0),
+        #   typing-extensions (PSF/Python-2.0.1) and cffi (MIT-0) are
+        #   permissive.
         allow-dependencies-licenses: >-
+          pkg:pypi/aiohappyeyeballs,
+          pkg:pypi/cffi,
+          pkg:pypi/defusedxml,
+          pkg:pypi/pywin32,
+          pkg:pypi/recurring-ical-events,
+          pkg:pypi/supervisor,
+          pkg:pypi/typing-extensions,
+          pkg:pypi/x-wr-timezone,
           pkg:pypi/zeroconf,
           pkg:pypi/regex,
           pkg:npm/caniuse-lite,

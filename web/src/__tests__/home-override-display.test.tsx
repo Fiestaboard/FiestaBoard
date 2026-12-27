@@ -14,7 +14,13 @@ import { HomeCompose } from "@/components/home/home-compose";
 import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+import { composeRenderWithReport } from "./mocks/compose-render";
 import { server } from "./mocks/server";
+
+// Compose asks the hub for its fit report; answer as the real endpoint does.
+beforeEach(() => {
+  server.use(composeRenderWithReport());
+});
 
 const API = "/api";
 
@@ -415,19 +421,25 @@ describe("Compose completion stays on its submitted display", () => {
         "Shows on Kitchen board when you choose Show now. Nothing reaches the board before that.",
       );
       fireEvent.change(screen.getByRole("textbox", { name: /^Message$/ }), { target: { value: "HELLO" } });
+      // Show now waits for the preview of exactly what is typed (55665f103).
+      await waitFor(() => expect(screen.getByRole("button", { name: "Show now" })).toBeEnabled());
       fireEvent.click(screen.getByRole("button", { name: "Show now" }));
       await waitFor(() => expect(posts).toHaveLength(1));
       expect(posts[0]).toMatchObject({ board_id: "board-1", template: ["HELLO"] });
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("combobox", { name: "Show on" }));
-      await user.click(await screen.findByRole("option", { name: /Office board/ }));
-      await screen.findByText("Shows on Office board when you choose Show now. Nothing reaches the board before that.");
+      // Contract since the Compose review (55665f103): Show on is locked while
+      // the POST is pending, so the target cannot change under it. (Before, this
+      // test switched to Office here; that step is no longer possible.)
+      expect(screen.getByRole("combobox", { name: "Show on" })).toHaveAttribute("data-disabled");
       await act(async () => {
         finishSend();
       });
+      // Completion is still attributed to the submitted display only.
+      expect(posts).toHaveLength(1);
+      expect(posts[0]).toMatchObject({ board_id: "board-1", template: ["HELLO"] });
       await waitFor(() => expect(restores).toEqual(["board-1"]));
-      expect(toast.success).toHaveBeenCalledWith("On Kitchen board now");
-      expect(toast.success).not.toHaveBeenCalledWith("On Office board now");
+      // Wording since 9fa94b7f6: accepted, not "on the board now".
+      expect(toast.success).toHaveBeenCalledWith("Sent to Kitchen board. It shows once the display updates.");
+      expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining("Office board"));
     } finally {
       finishSend();
     }

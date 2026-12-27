@@ -5,12 +5,14 @@ import { useCallback, useState } from "react";
 import { Outlet } from "react-router";
 
 import { IntegrationPaneMenuContext } from "@/components/integrations/integration-pane-menu";
+import { PluginProvenance } from "@/components/plugin-provenance";
 import { PluginUpdatesMenu } from "@/components/plugin-updates-control";
 import { SectionShell } from "@/components/section-shell";
 import { useBelowRail } from "@/hooks/use-below-rail";
 import { useParams, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/document-title";
 
 /** Categories with a translated label under pluginDetail.categories. */
 const CATEGORY_KEYS = new Set([
@@ -37,6 +39,7 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
   const t = useTranslations("integrations");
   const tDetail = useTranslations("pluginDetail");
   const tCommon = useTranslations("common");
+  const tMeta = useTranslations("metadata");
   const { pluginId } = useParams<{ pluginId?: string }>();
   // On a phone the list leads with its title alone (Figma 324:50158); the
   // update controls sit under the installed list instead (BB-C-22).
@@ -55,9 +58,12 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
   // The open detail pane's actions, shown in the header menu (BB-FC-9).
   const [paneItems, setPaneItems] = useState<(() => React.ReactNode) | null>(null);
   const registerPaneItems = useCallback((render: (() => React.ReactNode) | null) => setPaneItems(() => render), []);
-  const entry = installedPlugin || (pluginId ? registry?.entries.find((e) => e.id === pluginId) : undefined);
+  const registryEntry = pluginId ? registry?.entries.find((e) => e.id === pluginId) : undefined;
+  const entry = installedPlugin || registryEntry;
   const category = entry?.category ?? "utility";
   const categoryLabel = CATEGORY_KEYS.has(category) ? tDetail(`categories.${category}`) : category;
+  // The tab names the section, or the open plugin once its name is known (2.4.2).
+  useDocumentTitle(tMeta("titleFormat", { name: entry?.name ?? t("title") }));
 
   // Everything that says what the plugin IS sits under its name: what it does,
   // then its category, who made it and what it needs. It used to be a hero
@@ -65,7 +71,12 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
   // full-width board, half of it ended up below the fold.
   const about = entry && (
     <Stack gap="2" className="mt-1">
-      {entry.description && <Text tone="muted">{entry.description}</Text>}
+      {entry.description && (
+        // Manifest text is English and never localized (3.1.2).
+        <Text tone="muted" lang="en">
+          {entry.description}
+        </Text>
+      )}
       <Flex align="center" gap="3" wrap>
         <PluginCategoryBadge category={category} label={categoryLabel} />
         {entry.author && (
@@ -73,6 +84,10 @@ export function IntegrationsSection({ children }: { children: React.ReactNode })
             {tDetail("byAuthor", { author: entry.author })}
           </Text>
         )}
+        {/* The Marketplace card's provenance marker, here too (B18). */}
+        <PluginProvenance
+          repository={installedPlugin ? installedPlugin.source?.repository_url : registryEntry?.repository}
+        />
         {entry.fiestaboard_version && (
           <Text as="span" size="xs" tone="muted">
             {tDetail("requiresFiestaboard", { version: entry.fiestaboard_version })}

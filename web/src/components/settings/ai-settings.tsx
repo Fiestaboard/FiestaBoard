@@ -51,6 +51,7 @@ import {
   readOAuthReturn,
 } from "@/components/plugin-settings";
 import { SettingsPanel } from "@/components/settings/settings-panel";
+import { UnsavedSettingsGuard } from "@/components/settings/unsaved-settings-guard";
 import { useAiSignInConnected, useProviderModels } from "@/hooks/use-provider-models";
 import { useRouter, useSearchParams } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
@@ -451,7 +452,7 @@ function ProviderRow({
     } catch (err) {
       setTestResult({
         ok: false,
-        message: err instanceof Error ? err.message : "Test failed",
+        message: err instanceof Error ? err.message : t("testFailed"),
       });
     } finally {
       setTesting(false);
@@ -461,7 +462,7 @@ function ProviderRow({
   const endpointUrl = parseUrl(provider.base_url);
   const promptDestination =
     endpointUrl && ["http:", "https:"].includes(endpointUrl.protocol) ? endpointUrl.origin : null;
-  const summaryName = provider.name.trim() || "Unnamed provider";
+  const summaryName = provider.name.trim() || t("unnamedProvider");
   const modelCount = provider.models.length;
 
   // The form's fields. The full form (advanced) shows them all; the simple
@@ -530,7 +531,7 @@ function ProviderRow({
           return (
             <Flex key={group} wrap align="center" gap="1">
               <Text as="span" tone="muted" className="text-[10px] uppercase tracking-wide pr-1 w-10">
-                {group === "cloud" ? "Cloud" : "Local"}
+                {group === "cloud" ? t("presetGroupCloud") : t("presetGroupLocal")}
               </Text>
               {presets.map((preset) => (
                 <Button
@@ -572,8 +573,8 @@ function ProviderRow({
           value={provider.api_key}
           onChange={(e) => onChange({ ...provider, api_key: e.target.value })}
           placeholder="sk-..."
-          showLabel="Show API key"
-          hideLabel="Hide API key"
+          showLabel={t("showApiKey")}
+          hideLabel={t("hideApiKey")}
           className="h-8 pl-7 text-xs"
         />
       </Box>
@@ -730,7 +731,7 @@ function ProviderRow({
               className="h-7"
               onClick={onMakeDefault}
               disabled={provider.models.length === 0}
-              title={provider.models.length === 0 ? "Add at least one model first" : "Make this the default provider"}
+              title={provider.models.length === 0 ? t("makeDefaultNeedsModel") : t("makeDefaultTitle")}
             >
               {t("makeDefaultButton")}
             </Button>
@@ -993,6 +994,17 @@ export function AiSettings() {
   };
 
   const hasDraft = draft !== null;
+  // Unsaved: the fields this page saves differ from what is stored (a draft
+  // edited back to the stored values is clean; a save clears the draft).
+  const editable = (settings: AISettings | undefined | null) =>
+    JSON.stringify({
+      enabled: settings?.enabled ?? false,
+      providers: settings?.providers ?? [],
+      default_provider_id: settings?.default_provider_id ?? null,
+      max_model_calls: settings?.max_model_calls ?? null,
+      max_tool_calls: settings?.max_tool_calls ?? null,
+    });
+  const isDirty = draft !== null && editable(draft) !== editable(data);
 
   if (isLoading) {
     return (
@@ -1024,6 +1036,7 @@ export function AiSettings() {
       }
       contentClassName="space-y-3"
     >
+      <UnsavedSettingsGuard dirty={isDirty} />
       <Alert>
         <AlertDescription className="text-xs">{t("privacyNotice")}</AlertDescription>
       </Alert>

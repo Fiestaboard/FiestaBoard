@@ -55,6 +55,13 @@ export interface OutputSummary {
     animation: string;
     native_transitions: string[];
     charset: string | null;
+    /**
+     * Whether core may read the board's frame back, and at what cost:
+     * `network` reads use the cloud interval, `cheap` ones the local one
+     * (src/main.py `_board_read_interval_for`). `null` when the output
+     * declares none.
+     */
+    read_back?: { supported: boolean; cost: "cheap" | "network"; suggested_interval_s: number } | null;
   };
   device_models: OutputDeviceModel[];
   /** JSON Schema of `output_config`, with ui:sections / ui:visible_when / ui:widget. */

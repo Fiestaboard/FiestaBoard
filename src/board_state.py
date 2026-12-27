@@ -26,8 +26,10 @@ Two intents
 The surfaces do not all ask the same question, and the difference is real:
 
 ``want="board"``
-    What the board *shows*. The background poll cache answers first — it is
-    the only evidence of the physical flaps — then the fallbacks below.
+    What the board *shows*. For a physical board the background poll cache
+    answers first — it is the only evidence of the physical flaps — then the
+    fallbacks below. A virtual board skips the poll cache: nothing polls it,
+    and its memory is the board.
 
 ``want="sent"``
     What FiestaBoard last *displayed or sent*, immediately. The panel viewer
@@ -37,8 +39,8 @@ The surfaces do not all ask the same question, and the difference is real:
 
 Selection order
 ---------------
-1. ``want="board"`` only: the poll cache, when populated — ``"polled"``,
-   stamped with the poll time.
+1. ``want="board"`` on a physical board only: the poll cache, when
+   populated — ``"polled"``, stamped with the poll time.
 2. A **virtual** board reads from its own memory: that memory *is* the
    board, the read is a mutex and a copy, and it refuses a frame whose
    shape no longer matches the board (a re-fit left it behind). ``"live"``
@@ -185,7 +187,11 @@ def _select_codes(rt: Any, board_id: str | None, *, want: Want, skip_poll_cache:
         api_mode="cloud" if getattr(client, "use_cloud", False) else "local",
     )
 
-    if want == "board" and not skip_poll_cache:
+    # A virtual (pull-delivery) board is never polled: its memory *is* the
+    # board, so a poll-cache entry for one can only be stale — it would pin
+    # the answer to whatever was read first and never move again (v11 live
+    # QA: a FiestaPanel stuck "out of sync" on the page it showed before).
+    if want == "board" and not skip_poll_cache and not _is_virtual(client):
         polled, polled_at = _polled_pair(rt)
         if polled is not None:
             return replace(base, characters=polled, source="polled", polled_at=polled_at)
@@ -241,9 +247,9 @@ async def read_board_state_live(
 
     The network read runs on a worker thread, and only when it happens: a
     populated poll cache (unless ``force``) and a virtual board's memory are
-    served inline. A live read that succeeds primes the poll cache, so the
-    next request is fast; a virtual board's memory read primes it too, as
-    the poll thread would.
+    served inline. A live read of a physical board that succeeds primes the
+    poll cache, so the next request is fast; a virtual board's memory read
+    primes nothing (its memory answers every read).
 
     Raises:
         BoardReadError: the physical board was read and answered nothing. A
@@ -261,8 +267,7 @@ async def read_board_state_live(
     if state.source == "polled" or client is None or paused:
         return state
     if _is_virtual(client):
-        if state.characters is not None:
-            _prime(rt, state.characters, time.time())
+        # Served from memory on every read; nothing to prime (see _select_codes).
         return state
     if getattr(getattr(client, "read_back", None), "supported", None) is False:
         # The device cannot be read back (an output declaring read_back

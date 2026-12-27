@@ -3,6 +3,7 @@ import {
   AlertDescription,
   Button,
   DEFAULT_SCHEDULE_ENTRY,
+  normalizeScheduleEntry,
   type ScheduleDay,
   ScheduleEntryForm as KitScheduleEntryForm,
   type ScheduleEntryFormLabels,
@@ -13,6 +14,7 @@ import {
   type ComponentPropsWithoutRef,
   forwardRef,
   type ReactNode,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -32,6 +34,14 @@ type Props = ComponentPropsWithoutRef<typeof LegacyScheduleEntryForm> & {
   notice?: (value: ScheduleEntryValue) => ReactNode;
   /** BB-C-5: "compact" is the 07d phone sheet (the kit tucks the rarer fields behind More options). */
   layout?: "default" | "compact";
+  /** Whether the draft differs from what the sheet opened with (after normalizing), on every change. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Read-only while something else is writing this entry (its delete). */
+  locked?: boolean;
+  /** The user changed a field themselves (not the walkthrough or a repair). */
+  onUserChange?: () => void;
+  /** No location: a sunrise/sunset time is the saved fallback, said as such (B10). */
+  sunUnavailable?: boolean;
 };
 const DAYS: ScheduleDay[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 function canonicalDays(values: string[] | null | undefined): ScheduleDay[] | null {
@@ -40,6 +50,16 @@ function canonicalDays(values: string[] | null | undefined): ScheduleDay[] | nul
         .map((value) => DAYS.find((day) => day.slice(0, 3) === value.toLowerCase().slice(0, 3)))
         .filter((day): day is ScheduleDay => !!day)
     : null;
+}
+/** The days a preset stands for, so Custom starts from what was showing (not Monday only, not nothing). */
+const PRESET_DAYS: Record<"all" | "weekdays" | "weekends", ScheduleDay[]> = {
+  all: DAYS,
+  weekdays: DAYS.slice(0, 5),
+  weekends: DAYS.slice(5),
+};
+/** One comparable form of a value: what Save would send, so a change put back reads clean. */
+function draftKey(value: ScheduleEntryValue): string {
+  return JSON.stringify(normalizeScheduleEntry(value));
 }
 /** The host owns filtering, revisions and the AI bridge; the kit owns editing/validation/presentation. */
 export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(function ScheduleEntryAdapter(
@@ -57,11 +77,16 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     prefillCustomDays,
     notice,
     layout = "default",
+    onDirtyChange,
+    locked = false,
+    onUserChange,
+    sunUnavailable = false,
   },
   ref,
 ) {
   const t = useTranslations("schedule.scheduleEntryForm");
   const ta = useTranslations("schedule.adapter");
+  const tg = useTranslations("schedule.agenda");
   const td = useTranslations("daySelector");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -69,7 +94,7 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
   const [revision] = useState(() =>
     schedule?.edit_protocol === "schedule-revision-v1" ? schedule.revision : undefined,
   );
-  const [value, setValue] = useState<ScheduleEntryValue>(() => ({
+  const [initial] = useState<ScheduleEntryValue>(() => ({
     ...DEFAULT_SCHEDULE_ENTRY,
     page_id: schedule?.page_id ?? prefillPageId ?? "",
     start_time: schedule?.start_time ?? prefillStartTime ?? "09:00",
@@ -87,12 +112,38 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     one_off_date: schedule?.one_off_date ?? null,
     one_off_end_date: schedule?.one_off_end_date ?? null,
   }));
+  const [value, setValue] = useState<ScheduleEntryValue>(initial);
+  const [initialKey] = useState(() => draftKey(initial));
+  const dirty = draftKey(value) !== initialKey;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  // Set with `busy`, read by the change handler: a click that lands while a
+  // save is in flight (before the fieldset below disables) changes nothing.
+  const saving = useRef(false);
+  const changeValue = (next: ScheduleEntryValue) => {
+    if (saving.current || locked) return;
+    onUserChange?.();
+    setValue((previous) =>
+      // Weekdays → Custom checks Mon–Fri: the days that were showing, not a
+      // stale list from an earlier custom rule and not an empty row.
+      next.day_pattern === "custom" && previous.day_pattern !== "custom"
+        ? { ...next, custom_days: PRESET_DAYS[previous.day_pattern] }
+        : next,
+    );
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The lock as of this render, for the imperative path below.
+  const lockedNow = useRef(locked);
+  useEffect(() => {
+    lockedNow.current = locked;
+  }, [locked]);
   useImperativeHandle(
     ref,
     () => ({
       setField: (field, next) => {
+        // The overlap repair and the walkthrough write here: never while this
+        // entry's save or delete is in flight (f6ce325a review).
+        if (saving.current || lockedNow.current) return;
         if (field === "custom_days" && Array.isArray(next))
           setValue((previous) => ({ ...previous, custom_days: canonicalDays(next.map(String)) }));
         else if (field === "enabled") setValue((previous) => ({ ...previous, enabled: Boolean(next) }));
@@ -123,6 +174,14 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     : currentBoard && selected && !pagesCompatibleWithBoard(selected, currentBoard)
       ? t("incompatiblePageWarning")
       : null;
+  // "Today: 06:52", or with no location the fallback said as one:
+  // "Sunrise (needs a location) · using 09:00" (B10).
+  const resolvedLine = (type: string | undefined, time: string | null | undefined) =>
+    !time
+      ? undefined
+      : sunUnavailable && (type === "sunrise" || type === "sunset")
+        ? tg("sunNeedsLocation", { sun: t(type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset"), time })
+        : t("resolvedTime", { time });
   const labels: ScheduleEntryFormLabels = {
     target: t("pageOrCollection"),
     targetPlaceholder: t("selectPageOrCollection"),
@@ -144,7 +203,9 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
     offset: () => t("sunOffset"),
     sunOffset: (minutes, type) =>
       `${t(type === "sunrise" ? "timeTypeSunrise" : "timeTypeSunset")} ${minutes >= 0 ? "+" : ""}${minutes}`,
-    resolvedTime: (time) => t("resolvedTime", { time }),
+    // The kit prints this under a sunrise/sunset choice with the time passed
+    // below; that is already the whole sentence (B10).
+    resolvedTime: (text) => text,
     repeat: t("recurrenceLabel"),
     weekly: t("recurrenceWeekly"),
     everyYear: t("recurrenceAnnual"),
@@ -240,42 +301,49 @@ export const ScheduleEntryAdapter = forwardRef<ScheduleFormHandle, Props>(functi
         </Alert>
       )}
       {notice?.(value)}
-      <KitScheduleEntryForm
-        ref={formRef}
-        value={value}
-        onValueChange={setValue}
-        targets={[
-          ...visible.map((page) => ({ value: page.id, label: page.name, kind: "page" as const })),
-          ...collections.map((collection) => ({
-            value: collection.id,
-            label: collection.name,
-            kind: "collection" as const,
-          })),
-        ]}
-        display={currentBoard?.name}
-        resolvedStartTime={schedule?.resolved_start_time}
-        resolvedEndTime={schedule?.resolved_end_time ?? undefined}
-        onDelete={onDelete}
-        busy={busy}
-        layout={layout}
-        labels={labels}
-        {...anchorProps("schedule.entry-form")}
-        onSubmit={async (normalized) => {
-          setBusy(true);
-          setError(null);
-          try {
-            await onSubmit({
-              ...normalized,
-              custom_days: normalized.custom_days ?? undefined,
-              ...(revision ? { expected_revision: revision } : {}),
-            });
-          } catch (failure) {
-            setError(failure instanceof Error ? failure.message : t("submitError"));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+      {/* Frozen while saving: what is sent is what the fields show, so a save
+          that lands never closes over a change made after it left. */}
+      <fieldset disabled={busy || locked} className="contents">
+        <KitScheduleEntryForm
+          ref={formRef}
+          value={value}
+          onValueChange={changeValue}
+          targets={[
+            ...visible.map((page) => ({ value: page.id, label: page.name, kind: "page" as const })),
+            ...collections.map((collection) => ({
+              value: collection.id,
+              label: collection.name,
+              kind: "collection" as const,
+            })),
+          ]}
+          display={currentBoard?.name}
+          resolvedStartTime={resolvedLine(value.start_type, schedule?.resolved_start_time)}
+          resolvedEndTime={resolvedLine(value.end_type, schedule?.resolved_end_time)}
+          onDelete={onDelete}
+          busy={busy}
+          layout={layout}
+          labels={labels}
+          {...anchorProps("schedule.entry-form")}
+          onSubmit={async (normalized) => {
+            saving.current = true;
+            setBusy(true);
+            setError(null);
+            try {
+              // custom_days is null, not omitted, off Custom: the hub keeps an
+              // omitted list, which then reappears the next time Custom is chosen.
+              await onSubmit({
+                ...normalized,
+                ...(revision ? { expected_revision: revision } : {}),
+              });
+            } catch (failure) {
+              setError(failure instanceof Error ? failure.message : t("submitError"));
+            } finally {
+              saving.current = false;
+              setBusy(false);
+            }
+          }}
+        />
+      </fieldset>
       <Button variant="ghost" onClick={onCancel} disabled={busy}>
         {tc("cancel")}
       </Button>

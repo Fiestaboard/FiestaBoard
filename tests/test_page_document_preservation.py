@@ -262,7 +262,7 @@ def test_tool_share_import_preserves_top_level_author_extensions(storage, docume
     assert imported.model_dump()["future_page"] == document["pages"][0]["future_page"]
 
 
-@pytest.mark.parametrize("prefix", ["", "/v1"])
+@pytest.mark.parametrize("prefix", ["/v1"])
 def test_http_sparse_put_preserves_extensions_and_original_token(prefix, storage, document, monkeypatch):
     from fastapi.testclient import TestClient
 

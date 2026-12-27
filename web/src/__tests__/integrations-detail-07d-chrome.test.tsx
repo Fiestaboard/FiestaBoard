@@ -133,11 +133,11 @@ describe("Integration detail pane chrome against 07d (BB-FC-9)", () => {
     expect(badge.closest("[data-slot=badge]")).toHaveClass("font-mono");
   });
 
-  it("drops the tab strip, the switch, the ⋯ and the version chips from the pane", async () => {
+  // B17 brought the on/off switch back into the pane (integrations-toggle-feedback.test.tsx).
+  it("drops the tab strip, the ⋯ and the version chips from the pane", async () => {
     const pane = await openPane(userEvent.setup(), "Countdown");
     expect(within(pane).queryByRole("tablist")).toBeNull();
     expect(within(pane).queryByRole("tabpanel")).toBeNull();
-    expect(within(pane).queryByRole("switch", { name: /countdown/i })).toBeNull();
     expect(within(pane).queryByRole("button", { name: "More options" })).toBeNull();
     expect(within(pane).queryByText("v1.3.1")).toBeNull();
   });

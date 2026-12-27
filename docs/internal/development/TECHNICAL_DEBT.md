@@ -41,11 +41,11 @@ Removing the kind in v11 would mean: `TransitionPluginBase` and the transition b
 
 | Endpoint | Deprecated Since | Planned Removal |
 |----------|-----------------|-----------------|
-| `GET /displays/{display_type}/raw` | v1.x | `Sunset: Tue, 01 Dec 2026 00:00:00 GMT` (#1941) |
+| `GET /displays/{display_type}/raw` | v1.x | Removed in v11: answers 410 (#1941) |
 | Flat board fields (see above) | v10.0.0 | v11 (no `Sunset` date yet) |
 | Transition plugins (see above) | v10.0.0 | Removal considered for v11 |
 
-> **Note:** The route sends the shared `Sunset` date on every response (it is in `SUPERSEDED_BY_V1`, `src/api_deprecation.py`) and is deleted with the rest of that cohort in #1941, not before. The `Link` header names `/api/v1/plugins/{plugin_id}/data` as the successor; `/plugins/{plugin_id}/data` is itself in the same cohort.
+> **Note:** Retired in v11 with the rest of its cohort (#1941): it answers `410 Gone` with a `Link` to `/api/v1/plugins/{plugin_id}/data` (`src/api_retired.py`).
 
 ---
 

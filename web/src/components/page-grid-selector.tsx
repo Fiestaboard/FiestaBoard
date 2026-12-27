@@ -1055,7 +1055,8 @@ export function PageGridSelector({
   if (libraryQuery && pagesError && !pagesData) {
     return (
       <Stack gap="3" role="alert">
-        <Text>{tPages("loadError")}</Text>
+        {/* "Your search is kept" only when there is one (B21). */}
+        <Text>{tPages(libraryQuery.text.trim() ? "loadError" : "loadErrorNoSearch")}</Text>
         <Button variant="outline" onClick={() => void retryPages()} disabled={fetchingPages}>
           {tPages("retryLoading")}
         </Button>

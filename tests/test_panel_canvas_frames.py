@@ -115,7 +115,7 @@ def test_page_canvases_reach_the_tv_through_real_output_delivery(panel_frame):
             ]
         )
         created = api.post(
-            "/pages",
+            "/v1/pages",
             json={
                 "name": "Pixel art",
                 "type": "template",
@@ -159,7 +159,7 @@ def test_style_round_trip_rebinds_delivery_but_sizing_keeps_the_runtime(panel_fr
     assert service.get_runtime(board["id"]) is led_runtime
 
     page = api.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Style switch",
             "type": "template",

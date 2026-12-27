@@ -24,13 +24,16 @@ import { useTranslations } from "@/i18n/translations";
 export function BoardInitErrorBanner() {
   const t = useTranslations("statusBanners");
   const { data: status } = useStatus();
-  const { boards } = useCurrentBoard();
+  const { boards, isLoading: boardsLoading } = useCurrentBoard();
 
   const failedBoards = Object.entries(status?.boards ?? {}).flatMap(([id, boardStatus]) =>
     boardStatus.error ? [{ id, error: boardStatus.error, name: boards.find((b) => b.id === id)?.name ?? "" }] : [],
   );
 
-  if (failedBoards.length === 0) return null;
+  // Wait for the board list (it now follows the auth-status check, A21), so
+  // the alert names the display the first time it is announced instead of
+  // reading "A display couldn't start" and then changing.
+  if (failedBoards.length === 0 || boardsLoading) return null;
 
   return (
     <Stack gap="2" data-testid="board-init-error-banner">

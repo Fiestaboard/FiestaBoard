@@ -7,7 +7,7 @@ name = "fiestaboard"
 dynamic = ["version"]
 description = "FiestaBoard Display Service - Home hub for your split-flap display"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 license = {text = "MIT"}
 authors = [
     {name = "FiestaBoard Contributors"}
@@ -22,7 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 
-# Dependencies from requirements.txt
+# Dependencies from requirements.in (requirements.txt is the hashed lock)
 dependencies = [
     "requests>=2.32.0",
     "pywebpush>=2.5.0,<3",

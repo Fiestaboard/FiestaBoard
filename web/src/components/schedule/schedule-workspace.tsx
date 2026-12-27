@@ -1,3 +1,5 @@
+import "@/styles/schedule-week.css";
+
 import {
   Box,
   Button,
@@ -29,7 +31,7 @@ import {
 } from "@/lib/schedule-calendar";
 import { weeklyConflictRepair } from "@/lib/schedule-conflict-repair";
 
-import { ScheduleAgenda, type ScheduleView, supportsDatedGaps } from "./schedule-agenda";
+import { ScheduleAgenda, type ScheduleView, supportsDatedGaps, useSolarNote } from "./schedule-agenda";
 import { ScheduleCopy } from "./schedule-copy";
 import { useOverlapText } from "./schedule-entry-conflict";
 import { ScheduleLookup } from "./schedule-lookup";
@@ -55,7 +57,11 @@ interface Props {
   onCreate: (start: Date, end: Date) => void;
   onSilenceClick: () => void;
   onRepair?: (entry: ScheduleEntry, startTime: string) => Promise<void>;
-  legacyCalendar?: React.ReactNode;
+  /**
+   * "Move or resize entries". A function is given the week the header names
+   * (its Monday), so the drag grid draws that week and not another.
+   */
+  legacyCalendar?: React.ReactNode | ((weekStart: Date) => React.ReactNode);
   /** The Day/Week/List switcher, led into the one toolbar row (07d `322:9978`). */
   viewSwitcher?: React.ReactNode;
   /** Controls the frame does not draw but the page keeps (default page, issues; DD-W149), at the toolbar's right. */
@@ -119,6 +125,8 @@ export function ScheduleWorkspace({
     retry: false,
   });
   const sunTimesMap = sun.data?.location_configured ? sun.data.dates : undefined;
+  const sunUnavailable = needsSun && (sun.isError || (!!sun.data && !sun.data.location_configured));
+  const solarNote = useSolarNote();
   const current = useQuery({
     queryKey: ["schedule-agenda-active", boardId],
     queryFn: () => api.getActiveSchedule(boardId),
@@ -128,15 +136,32 @@ export function ScheduleWorkspace({
   const silence = silenceSchedule?.enabled ? silenceToCalendarEvents(silenceSchedule, weekStart, pages) : [];
   const minute = (value: Date, day: Date) =>
     isSameDay(value, day) ? value.getHours() * 60 + value.getMinutes() : 1440;
+  // An end at the end of the day (the calendar's 23:59:59.999) is midnight,
+  // 1440, as the agenda says it: "12:00 AM", not "11:59 PM" (BB-C-6, B11).
+  const endMinute = (value: Date, day: Date) => {
+    const at = minute(value, day);
+    return at === 1439 ? 1440 : at;
+  };
+  // A span that fills the day reads "All day" here as in the agenda (B11).
+  const span = (start: number, end: number) =>
+    start === 0 && end === 1440 ? t("allDay") : `${time(start)} – ${time(end)}`;
   const time = (value: number) =>
     new Date(2000, 0, 1, 0, value).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true });
   const entries: WeekCalendarEntry[] = events.map((event) => ({
     id: event.id,
     day: column(event.start),
     start: minute(event.start, event.start),
-    end: minute(event.end, event.start),
+    end: endMinute(event.end, event.start),
     title: event.title,
-    meta: isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+    meta: [
+      isCollectionId(event.resource.pageId) ? t("collection") : t("page"),
+      solarNote(event.resource.originalSchedule, {
+        sunUnavailable,
+        formatTime: (hhmm) => time(Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))),
+      }),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     conflict: (supportsDatedGaps(schedules) ? overlaps : []).some(
       (overlap) =>
         overlap.schedule1_id === event.resource.scheduleId || overlap.schedule2_id === event.resource.scheduleId,
@@ -153,10 +178,10 @@ export function ScheduleWorkspace({
       kind: "silence" as const,
     })),
   );
-  const fallback =
+  const defaultName =
     pages.find((page) => page.id === defaultPageId)?.name ??
-    collections.find((collection) => collection.id === defaultPageId)?.name ??
-    t("noDefault");
+    collections.find((collection) => collection.id === defaultPageId)?.name;
+  const fallback = defaultName ?? t("noDefault");
   for (const [index, day] of days.entries()) {
     const dayName = day.toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
     for (const [gapIndex, gap] of (supportsDatedGaps(schedules) ? gaps : []).entries()) {
@@ -299,7 +324,8 @@ export function ScheduleWorkspace({
           {t("datedGapsUnavailable")}
         </Text>
       )}
-      {!lookupOpen && needsSun && (sun.isError || (sun.data && !sun.data.location_configured)) && (
+      {/* A missing location is the Schedule page's banner, with its Settings link: said once (B12). */}
+      {!lookupOpen && needsSun && sun.isError && (
         <Text role="status" size="sm" tone="muted">
           {t("sunUnavailable")}
         </Text>
@@ -321,7 +347,7 @@ export function ScheduleWorkspace({
               <EmptyState
                 icon={Calendar}
                 title={tSchedule("noSchedulesCreated")}
-                description={t("gapUses", { name: fallback })}
+                description={defaultName ? t("gapUses", { name: defaultName }) : t("gapsNoDefault")}
                 action={
                   <Stack gap="3" className="mx-auto w-full min-w-0 max-w-sm">
                     <SchedulePagePreview
@@ -351,43 +377,56 @@ export function ScheduleWorkspace({
             {view === "calendar" && schedules.length > 0 ? (
               <>
                 {legacy ? (
-                  legacyCalendar
+                  typeof legacyCalendar === "function" ? (
+                    legacyCalendar(weekStart)
+                  ) : (
+                    legacyCalendar
+                  )
                 ) : (
-                  <WeekCalendar
-                    aria-label={t("calendar")}
-                    days={days.map((day) => ({
-                      id: format(day, "yyyy-MM-dd"),
-                      label: dayLabel(day),
-                      name: day.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }),
-                    }))}
-                    entries={entries}
-                    selectedId={selectedId}
-                    startHour={entries.some((entry) => entry.start < 360) ? 0 : 6}
-                    endHour={entries.some((entry) => entry.end > 1380) ? 24 : 23}
-                    hourHeight={34}
-                    formatTime={time}
-                    // "6 AM", not "6:00 AM" (07d `322:9978`).
-                    formatHour={(hour) =>
-                      new Date(2000, 0, 1, hour).toLocaleTimeString(locale, { hour: "numeric", hour12: true })
-                    }
-                    labels={{ conflict: t("overlap"), off: t("off") }}
-                    now={
-                      days.some((day) => isSameDay(day, today))
-                        ? { day: column(today), minute: today.getHours() * 60 + today.getMinutes() }
-                        : null
-                    }
-                    onSelect={(entry) => {
-                      if (entry.kind === "silence") onSilenceClick();
-                      else if (entry.kind !== "gap") setSelectedId(entry.id);
-                    }}
-                    onCreate={(range) => {
-                      const start = new Date(days[range.day]);
-                      start.setMinutes(range.start);
-                      const end = new Date(days[range.day]);
-                      end.setMinutes(range.end);
-                      onCreate(start, end);
-                    }}
-                  />
+                  // Narrow windows scroll the week sideways rather than squeeze seven
+                  // columns: 60rem keeps a day ~130px, enough for an entry's name
+                  // (at 40rem, 31 of 38 names were cut at 800px). Focusing an entry
+                  // scrolls it in; the hour scale stays pinned (schedule-week.css).
+                  <Box data-testid="schedule-week-scroll" className="min-w-0 overflow-x-auto overscroll-x-contain">
+                    <WeekCalendar
+                      aria-label={t("calendar")}
+                      // Scheduled blocks and gaps read apart (styles/schedule-week.css).
+                      className="schedule-week-grid min-w-[60rem]"
+                      days={days.map((day) => ({
+                        id: format(day, "yyyy-MM-dd"),
+                        label: dayLabel(day),
+                        name: day.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" }),
+                      }))}
+                      entries={entries}
+                      selectedId={selectedId}
+                      startHour={entries.some((entry) => entry.start < 360) ? 0 : 6}
+                      endHour={entries.some((entry) => entry.end > 1380) ? 24 : 23}
+                      // 40px an hour leaves an hour-long block room for its name and kind.
+                      hourHeight={40}
+                      formatTime={time}
+                      // "6 AM", not "6:00 AM" (07d `322:9978`).
+                      formatHour={(hour) =>
+                        new Date(2000, 0, 1, hour).toLocaleTimeString(locale, { hour: "numeric", hour12: true })
+                      }
+                      labels={{ conflict: t("overlap"), off: t("off") }}
+                      now={
+                        days.some((day) => isSameDay(day, today))
+                          ? { day: column(today), minute: today.getHours() * 60 + today.getMinutes() }
+                          : null
+                      }
+                      onSelect={(entry) => {
+                        if (entry.kind === "silence") onSilenceClick();
+                        else if (entry.kind !== "gap") setSelectedId(entry.id);
+                      }}
+                      onCreate={(range) => {
+                        const start = new Date(days[range.day]);
+                        start.setMinutes(range.start);
+                        const end = new Date(days[range.day]);
+                        end.setMinutes(range.end);
+                        onCreate(start, end);
+                      }}
+                    />
+                  </Box>
                 )}
                 {legacyCalendar && (
                   <Button variant="ghost" onClick={() => setLegacy(!legacy)}>
@@ -408,6 +447,7 @@ export function ScheduleWorkspace({
                   defaultPageId={defaultPageId}
                   silenceSchedule={silenceSchedule}
                   sunTimesMap={sunTimesMap}
+                  sunUnavailable={sunUnavailable}
                   now={today}
                   activePageId={
                     current.data?.source === "schedule" && !current.data.temporary_override?.active
@@ -425,7 +465,7 @@ export function ScheduleWorkspace({
           {selectedEntry && (
             <WeekCalendarInspector
               title={selected!.title}
-              description={`${time(minute(selected!.start, selected!.start))} – ${time(minute(selected!.end, selected!.start))} · ${boardName ?? ""}`}
+              description={`${span(minute(selected!.start, selected!.start), endMinute(selected!.end, selected!.start))} · ${boardName ?? ""}`}
               conflict={conflict ? describeOverlap(conflict, selectedEntry.id, schedules) : undefined}
               conflictActions={
                 repairStart && onRepair ? (

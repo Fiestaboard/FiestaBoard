@@ -18,7 +18,6 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from src.api_deprecation import superseded_by_v1
 from src.api_errors import errors
 from src.board_guards import _board_is_paused, _find_board, _require_board, silence_verdict
 from src.board_send_executor import run_board_preview
@@ -53,16 +52,22 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["templates"])
 
+_LOG_EXCERPT_CHARS = 200
 
-# No 4xx of its own: it reads the in-process template engine and plugin
-# registry, both of which always exist — an install with no plugins answers
-# empty catalogs. See the declared_errors exception in
-# tests/conventions_manifest.json.
-@router.get(
-    "/templates/variables",
-    response_model=TemplateVariablesResponse,
-    dependencies=[superseded_by_v1("GET /templates/variables")],
-)
+
+def _log_excerpt(template: object) -> str:
+    """A bounded, escaped excerpt of a user template for the log.
+
+    ``repr`` escapes newlines and control characters, so a template cannot
+    forge log lines (QA C8), and the cut keeps a large template out of the log.
+    """
+    text = repr(template)
+    if len(text) <= _LOG_EXCERPT_CHARS:
+        return text
+    return f"{text[:_LOG_EXCERPT_CHARS]}... ({len(text)} chars)"
+
+
+# Behind GET /v1/variables; the old route answers 410 (src/api_retired.py).
 async def get_template_variables():
     """
     Get available template variables by source.
@@ -197,14 +202,7 @@ async def validate_template(request: TemplateValidateRequest):
     )
 
 
-# No 4xx of its own: the function table is a module-level constant, so this
-# route cannot fail on anything the caller controls. See the declared_errors
-# exception in tests/conventions_manifest.json.
-@router.get(
-    "/templates/formula-functions",
-    response_model=FormulaFunctionsResponse,
-    dependencies=[superseded_by_v1("GET /templates/formula-functions")],
-)
+# Behind GET /v1/functions; the old route answers 410 (src/api_retired.py).
 async def get_formula_functions():
     """
     Return metadata for every built-in formula function.
@@ -321,7 +319,7 @@ async def _render_template(request: TemplateRenderRequest) -> TemplateRenderChec
         # on the event loop. The engine's own fetch is demand-driven, so a
         # template naming four variables fetches four plugins, not every one.
         if isinstance(template, list):
-            logger.info(f"Rendering template lines: {template}")
+            logger.debug("Rendering template lines: %s", _log_excerpt(template))
             rendered = await asyncio.to_thread(
                 template_engine.render_lines,
                 template,
@@ -337,7 +335,7 @@ async def _render_template(request: TemplateRenderRequest) -> TemplateRenderChec
                 **check.lines_kw,
             )
         else:
-            logger.info(f"Rendering template string: {template}")
+            logger.debug("Rendering template string: %s", _log_excerpt(template))
             rendered = await asyncio.to_thread(
                 template_engine.render, template, report=report, preview=preview, **check.render_kw
             )

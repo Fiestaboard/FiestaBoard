@@ -129,7 +129,7 @@ test.describe("Settings – Full Coverage", () => {
     await advanced.getByRole("button", { name: "System Information", exact: true }).click();
     await expect(advanced.getByText(/^(Running|Stopped)$/)).toBeVisible({ timeout: 10_000 });
 
-    const initialStatus = await fetch(`${API_URL}/status`);
+    const initialStatus = await fetch(`${API_URL}/v1/status`);
     expect(initialStatus.ok).toBe(true);
     expect(typeof (await initialStatus.json()).running).toBe("boolean");
 
@@ -140,7 +140,7 @@ test.describe("Settings – Full Coverage", () => {
       expect(startRes.status).toBe(200);
       expect(await startRes.json()).toMatchObject({ running: true });
 
-      const runningStatus = await fetch(`${API_URL}/status`);
+      const runningStatus = await fetch(`${API_URL}/v1/status`);
       expect(runningStatus.ok).toBe(true);
       expect(await runningStatus.json()).toMatchObject({ running: true });
 
@@ -148,7 +148,7 @@ test.describe("Settings – Full Coverage", () => {
       expect(stopRes.status).toBe(200);
       expect(await stopRes.json()).toMatchObject({ running: false, changed: true });
 
-      const stoppedStatus = await fetch(`${API_URL}/status`);
+      const stoppedStatus = await fetch(`${API_URL}/v1/status`);
       expect(stoppedStatus.ok).toBe(true);
       expect(await stoppedStatus.json()).toMatchObject({ running: false });
     } finally {

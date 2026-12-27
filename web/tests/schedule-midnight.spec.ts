@@ -34,7 +34,7 @@ test.describe("Schedule — Midnight Rollover", () => {
     const pageId = await createPage("Night Owl Page", ["NIGHT MODE", "", "", "", "", ""]);
 
     // Create a schedule that spans midnight: starts at 22:00, ends at 06:00
-    const res = await fetch(`${API_URL}/schedules`, {
+    const res = await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -82,7 +82,7 @@ test.describe("Schedule — Midnight Rollover", () => {
     await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Both schedules should be fetchable from the API
-    const res = await fetch(`${API_URL}/schedules`);
+    const res = await fetch(`${API_URL}/v1/schedules`);
     const data = await res.json();
     expect(data.schedules.length).toBeGreaterThanOrEqual(2);
   });
@@ -91,7 +91,7 @@ test.describe("Schedule — Midnight Rollover", () => {
     const pageId = await createPage("Same Time Page", ["TEST", "", "", "", "", ""]);
 
     // Same start/end time — behaviour is implementation-defined, but API should respond
-    const res = await fetch(`${API_URL}/schedules`, {
+    const res = await fetch(`${API_URL}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -110,7 +110,7 @@ test.describe("Schedule — Midnight Rollover", () => {
     const pageId = await createPage("Overnight", ["OVERNIGHT", "", "", "", "", ""]);
     await createSchedule(pageId, "21:30", "07:30", "weekends");
 
-    const res = await fetch(`${API_URL}/schedules`);
+    const res = await fetch(`${API_URL}/v1/schedules`);
     expect(res.ok).toBe(true);
     const data = await res.json();
 

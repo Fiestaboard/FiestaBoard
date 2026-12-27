@@ -1,5 +1,6 @@
-// Misc domain: legacy display endpoints and per-plugin helper
-// endpoints (Bay Wheels, Muni, traffic, stocks, generic data).
+// Misc domain: the batch display read and the generic-data test fetch.
+// The eleven per-plugin helper endpoints (Bay Wheels, Muni, traffic,
+// stocks, transit cache) were retired in v11 (#1915) and answer 410 Gone.
 
 import { fetchApi } from "./core";
 import type { ActionResponse } from "./shared";
@@ -25,54 +26,10 @@ export interface DisplayRawBatchResponse {
   successful: number;
 }
 
-// Utility types for API helper endpoints (station finder, stop finder, etc.)
-export interface MuniStop {
-  stop_code: string;
-  stop_id: string;
-  name: string;
-  lat: number | null;
-  lon: number | null;
-  distance_km?: number;
-  routes?: string[];
-}
-
-export interface BayWheelsStation {
-  station_id: string;
-  name: string;
-  lat?: number;
-  lon?: number;
-  address?: string;
-  capacity?: number;
-  distance_km?: number;
-  num_bikes_available?: number;
-  electric_bikes?: number;
-  classic_bikes?: number;
-  num_docks_available?: number;
-  is_renting?: boolean;
-}
-
-export interface TrafficRoute {
-  origin: string;
-  destination: string;
-  destination_name: string;
-}
-
-export interface StockSymbol {
-  symbol: string;
-  name: string;
-}
-
-export interface StockSymbolValidation {
-  valid: boolean;
-  symbol: string;
-  name?: string;
-  error?: string;
-}
-
 export const miscApi = {
   // Display endpoints. `getDisplayRaw` (GET /displays/{type}/raw) is gone:
-  // the route is deprecated (#1911) and `pluginsApi.getPluginData` reads the
-  // successor.
+  // the route was retired in v11 (410, #1911) and `pluginsApi.getPluginData`
+  // reads the successor.
   getDisplaysRawBatch: (displayTypes: string[], enabledOnly?: boolean) =>
     fetchApi<DisplayRawBatchResponse>("/displays/raw/batch", {
       method: "POST",
@@ -80,107 +37,6 @@ export const miscApi = {
         display_types: displayTypes,
         enabled_only: enabledOnly ?? true,
       }),
-    }),
-  // Bay Wheels station search endpoints
-  listBayWheelsStations: () => fetchApi<{ stations: BayWheelsStation[]; total: number }>("/baywheels/stations"),
-  findNearbyBayWheelsStations: (lat: number, lng: number, radius?: number, limit?: number) => {
-    const params = new URLSearchParams({
-      lat: lat.toString(),
-      lng: lng.toString(),
-      ...(radius !== undefined && { radius: radius.toString() }),
-      ...(limit !== undefined && { limit: limit.toString() }),
-    });
-    return fetchApi<{
-      stations: BayWheelsStation[];
-      count: number;
-      search_location: { lat: number; lng: number };
-      radius_km: number;
-    }>(`/baywheels/stations/nearby?${params}`);
-  },
-  searchBayWheelsStationsByAddress: (address: string, radius?: number, limit?: number) => {
-    const params = new URLSearchParams({
-      address,
-      ...(radius !== undefined && { radius: radius.toString() }),
-      ...(limit !== undefined && { limit: limit.toString() }),
-    });
-    return fetchApi<{
-      stations: BayWheelsStation[];
-      count: number;
-      search_address: string;
-      geocoded_location: { lat: number; lng: number; display_name: string };
-      radius_km: number;
-    }>(`/baywheels/stations/search?${params}`);
-  },
-
-  // MUNI stop search endpoints
-  listMuniStops: () => fetchApi<{ stops: MuniStop[]; total: number }>("/muni/stops"),
-  findNearbyMuniStops: (lat: number, lng: number, radius?: number, limit?: number) => {
-    const params = new URLSearchParams({
-      lat: lat.toString(),
-      lng: lng.toString(),
-      ...(radius !== undefined && { radius: radius.toString() }),
-      ...(limit !== undefined && { limit: limit.toString() }),
-    });
-    return fetchApi<{
-      stops: MuniStop[];
-      count: number;
-      search_location: { lat: number; lng: number };
-      radius_km: number;
-    }>(`/muni/stops/nearby?${params}`);
-  },
-  searchMuniStopsByAddress: (address: string, radius?: number, limit?: number) => {
-    const params = new URLSearchParams({
-      address,
-      ...(radius !== undefined && { radius: radius.toString() }),
-      ...(limit !== undefined && { limit: limit.toString() }),
-    });
-    return fetchApi<{
-      stops: MuniStop[];
-      count: number;
-      search_address: string;
-      geocoded_location: { lat: number; lng: number; display_name: string };
-      radius_km: number;
-    }>(`/muni/stops/search?${params}`);
-  },
-
-  // Traffic route endpoints
-  geocodeAddress: (address: string) =>
-    fetchApi<{ lat: number; lng: number; formatted_address: string }>("/traffic/routes/geocode", {
-      method: "POST",
-      body: JSON.stringify({ address }),
-    }),
-  validateTrafficRoute: (
-    origin: string,
-    destination: string,
-    destination_name: string,
-    travel_mode: string = "DRIVE",
-  ) =>
-    fetchApi<{
-      valid: boolean;
-      distance_km?: number;
-      static_duration_minutes?: number;
-      error?: string;
-    }>("/traffic/routes/validate", {
-      method: "POST",
-      body: JSON.stringify({ origin, destination, destination_name, travel_mode }),
-    }),
-
-  // Stocks endpoints
-  searchStockSymbols: (query: string, limit?: number) => {
-    const params = new URLSearchParams({
-      query,
-      ...(limit !== undefined && { limit: limit.toString() }),
-    });
-    return fetchApi<{
-      symbols: StockSymbol[];
-      count: number;
-      query: string;
-    }>(`/stocks/search?${params}`);
-  },
-  validateStockSymbol: (symbol: string) =>
-    fetchApi<StockSymbolValidation>("/stocks/validate", {
-      method: "POST",
-      body: JSON.stringify({ symbol }),
     }),
   // Generic Data helper
   genericDataTestFetch: (request: {

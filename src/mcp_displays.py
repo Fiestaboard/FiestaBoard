@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+#: key_required (see src.ops.executors.key_required): a connection change that
+#: would send the display's stored key to the new address.
+_KEY_REQUIRED = (
+    "key_required: changing where this display connects would send its stored key to the new address. "
+    "Ask the user to make this change in the web UI and enter the key again there."
+)
+
 
 def register_display_tools(tool: Any, tool_error: type[Exception]) -> None:
     """Register through the server's standard annotation/error boundary."""
@@ -129,6 +136,11 @@ def register_display_tools(tool: Any, tool_error: type[Exception]) -> None:
             board["name"] = name
         if device_model is not None:
             board["device_model"] = device_model
+        from .settings.phone_displays import moves_a_stored_secret
+
+        # A merge keeps the stored secret, so a new host must not inherit it.
+        if moves_a_stored_secret(board, stored, sent=output_config):
+            raise tool_error(_KEY_REQUIRED)
         boards = [board if b.get("id") == board_id else b for b in get_settings_service().get_board_settings().boards]
         try:
             result = await update_board_settings(BoardSettingsUpdate(boards=boards))
@@ -162,6 +174,10 @@ def register_display_tools(tool: Any, tool_error: type[Exception]) -> None:
         """
         from .outputs.models import SavedBoardActionRequest
         from .outputs.routes import board_action
+        from .settings.phone_displays import action_moves_a_stored_secret
+
+        if output_config and action_moves_a_stored_secret(output_config, board_for(board_id)):
+            raise tool_error(_KEY_REQUIRED)
 
         try:
             result = await board_action(

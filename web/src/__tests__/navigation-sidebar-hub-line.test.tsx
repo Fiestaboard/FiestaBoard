@@ -144,6 +144,46 @@ describe("the selected display's own state (BB-A-10)", () => {
   });
 });
 
+describe("the switcher's line and its dot agree (A22)", () => {
+  it("reads 'Needs a look' under a selected display that needs one, not a green Online", async () => {
+    twoBoards();
+    server.use(
+      http.get("/api/v1/status", () =>
+        HttpResponse.json({
+          running: true,
+          initialized: true,
+          config_summary: {},
+          boards: { kitchen: { health: { reachable: false } } },
+        }),
+      ),
+    );
+    render(<NavigationSidebar />, { wrapper: Wrapper });
+    const host = window.location.hostname;
+    await waitFor(() =>
+      expect(hubLines().some((line) => line.textContent?.includes(`${host} · Needs a look`))).toBe(true),
+    );
+    expect(hubLines().some((line) => line.textContent?.includes("Online"))).toBe(false);
+  });
+
+  it("keeps the hub's own state while the selected display is fine", async () => {
+    twoBoards();
+    server.use(
+      http.get("/api/v1/status", () =>
+        HttpResponse.json({
+          running: true,
+          initialized: true,
+          config_summary: {},
+          boards: { clock: { health: { reachable: false } } },
+        }),
+      ),
+    );
+    render(<NavigationSidebar />, { wrapper: Wrapper });
+    const host = window.location.hostname;
+    await waitFor(() => expect(hubLines().some((line) => line.textContent?.includes(`${host} · Online`))).toBe(true));
+    expect(hubLines().some((line) => line.textContent?.includes("Needs a look"))).toBe(false);
+  });
+});
+
 describe("one hub-state source", () => {
   const host = () => window.location.hostname;
   const pill = () => document.querySelector<HTMLElement>('[data-slot="board-selector-hub"]');

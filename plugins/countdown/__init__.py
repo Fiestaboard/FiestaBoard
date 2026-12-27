@@ -33,11 +33,13 @@ class CountdownPlugin(PluginBase):
         """Validate countdown configuration."""
         errors = []
 
-        timezone = config.get("timezone", "America/Los_Angeles")
-        try:
-            ZoneInfo(timezone)
-        except (ZoneInfoNotFoundError, ValueError):
-            errors.append(f"Invalid timezone: {timezone}")
+        # Empty means the hub's timezone (B19); only a zone of its own is checked.
+        timezone = config.get("timezone")
+        if timezone:
+            try:
+                ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                errors.append(f"Invalid timezone: {timezone}")
 
         target = config.get("target_datetime") or os.getenv("COUNTDOWN_TARGET")
         if not target:
@@ -50,11 +52,19 @@ class CountdownPlugin(PluginBase):
 
         return errors
 
+    def _timezone(self) -> str:
+        """The plugin's own timezone, else the hub's (B19), as date_time does."""
+        timezone_str = self.config.get("timezone")
+        if not timezone_str:
+            from src.config import Config
+
+            timezone_str = Config.GENERAL_TIMEZONE or "America/Los_Angeles"
+        return timezone_str
+
     def fetch_data(self) -> PluginResult:
         """Fetch countdown data."""
         try:
-            timezone_str = self.config.get("timezone", "America/Los_Angeles")
-            tz = ZoneInfo(timezone_str)
+            tz = ZoneInfo(self._timezone())
             now = datetime.now(tz)
 
             target_str = self.config.get("target_datetime") or os.getenv("COUNTDOWN_TARGET")

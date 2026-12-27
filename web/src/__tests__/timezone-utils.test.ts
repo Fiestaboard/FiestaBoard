@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  ALL_TIMEZONES,
   formatLogTimestamp,
   formatLogTimestampFull,
   formatTimestampLocal,
@@ -163,6 +164,35 @@ describe("timezone-utils", () => {
       const result = getTimezoneOffsetString("Invalid/Timezone");
       // Should return UTC as fallback
       expect(result).toMatch(/^UTC/);
+    });
+
+    it("falls back to plain UTC instead of printing NaN for a name that is not a zone", () => {
+      expect(getTimezoneOffsetString("Europe/Munich")).toBe("UTC");
+    });
+  });
+
+  describe("ALL_TIMEZONES", () => {
+    // The hub refuses any zone zoneinfo cannot load (422), so a curated
+    // entry that is a city name rather than an IANA zone can never be saved.
+    it("offers only zones this runtime can load", () => {
+      const invalid = ALL_TIMEZONES.map((tz) => tz.value).filter((zone) => {
+        try {
+          new Intl.DateTimeFormat("en-US", { timeZone: zone });
+          return false;
+        } catch {
+          return true;
+        }
+      });
+      expect(invalid).toEqual([]);
+    });
+
+    it("labels every zone with a real offset", () => {
+      expect(ALL_TIMEZONES.filter((tz) => tz.label.includes("NaN")).map((tz) => tz.value)).toEqual([]);
+    });
+
+    it("lists each zone once", () => {
+      const values = ALL_TIMEZONES.map((tz) => tz.value);
+      expect(new Set(values).size).toBe(values.length);
     });
   });
 

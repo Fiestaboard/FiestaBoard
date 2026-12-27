@@ -86,6 +86,33 @@ With the updater enabled and reachable, open **Settings → System → Release c
 
 The UI reconnecting or an API response saying `queued` is not enough: check the running version, image and data. Updater capability, readable-backup ordering and completed replacement still require the production runtime test gate.
 
+## API routes removed in v11
+
+If a script, cron job or Home Assistant `rest_command` calls the FiestaBoard API directly, check it before you upgrade. 36 internal routes that carried a `Sunset: Tue, 01 Dec 2026` notice now answer **410 Gone**. The web app, the iOS app and the Home Assistant add-on are not affected.
+
+A 410 response names its replacement in two places: the JSON body (`{"detail": "...", "successor": "/api/v1/..."}`) and a `Link: <...>; rel="successor-version"` header. Three routes have no replacement, so their 410 carries `successor: null` and no `Link`: `/api/transit/cache/status`, `/api/traffic/routes/geocode` and `/api/traffic/routes/validate`.
+
+| Removed | Use instead |
+| --- | --- |
+| `POST /api/pages`, `GET`/`PUT`/`DELETE /api/pages/{id}` | the same method on `/api/v1/pages` and `/api/v1/pages/{id}` |
+| `/api/schedules` and `/api/schedules/{id}` (list, create, read, update, delete) | `/api/v1/schedules` and `/api/v1/schedules/{id}` |
+| `/api/collections` and `/api/collections/{id}` | `/api/v1/collections` and `/api/v1/collections/{id}` |
+| `GET /api/plugins/{id}` | `GET /api/v1/plugins/{id}` |
+| `PUT /api/plugins/{id}/config`, `POST /api/plugins/{id}/enable`, `POST /api/plugins/{id}/disable` | `PATCH /api/v1/plugins/{id}` with `{"config": {...}}` and/or `{"enabled": true}` |
+| `GET /api/plugins/{id}/data`, `GET /api/displays/{id}`, `GET /api/displays/{id}/raw` | `GET /api/v1/plugins/{id}/data` |
+| `GET /api/templates/variables`, `GET /api/plugins/variables/all` | `GET /api/v1/variables` |
+| `GET /api/templates/formula-functions` | `GET /api/v1/functions` |
+| `GET /api/status` | `GET /api/v1/status` |
+| `/api/baywheels/*`, `/api/muni/stops*`, `/api/stocks/search`, `POST /api/stocks/validate` | the plugin's options endpoint, `POST /api/plugins/{id}/options/{options_id}` |
+
+Where the replacement answers differently:
+
+- **Plugin writes** (`PATCH /api/v1/plugins/{id}`) return the plugin's full detail, not `{plugin_id, enabled}` or `{plugin_id, config}`. A body with neither `enabled` nor `config` is a 400.
+- **Plugin data** (`GET /api/v1/plugins/{id}/data`) answers **200** with `available: false` and the reason in `error` when the plugin is disabled, not configured or its fetch failed. The old routes answered 400 or 503. A script that alerts on the status code must read `available` instead.
+- **Plugin data fields:** `formatted_lines` (and the display read's `message`/`lines`) becomes `lines` plus `text` (the lines joined by newlines). `display_type` becomes `plugin_id`. Raw data is still `data`.
+
+`GET /api/pages` still works for now and is deprecated: shipped tvOS builds read it. Move to `GET /api/v1/pages`, which also accepts `?tag=`.
+
 ## Recovery options
 
 **Stop making changes when the preview fails.** Retain a separate copy of its current files and redacted logs for diagnosis. Do not let an older build write into a newer data directory whose compatibility has not been checked, delete newer files to make it boot, or overwrite your pre-upgrade copy.

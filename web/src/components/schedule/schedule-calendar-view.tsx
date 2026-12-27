@@ -13,7 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@fiestaboard/ui";
-import { addDays, format, getDay, parse, startOfWeek } from "date-fns";
+import { addDays, format, getDay, isSameDay, parse, startOfWeek } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -37,10 +37,13 @@ const locales = {
   "en-US": enUS,
 };
 
+// Monday-first, as the Schedule's week header and Week view draw it: the grid
+// and the header name the same seven days.
+const WEEK_STARTS_ON = 1;
 const localizer = dateFnsLocalizer({
   format,
   parse,
-  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 0 }),
+  startOfWeek: (date: Date) => startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON }),
   getDay,
   locales,
 });
@@ -58,8 +61,8 @@ const withDragAndDrop = ((withDragAndDropImport as unknown as { default?: typeof
 // Create DnD-enabled calendar
 const DnDCalendar = withDragAndDrop<CalendarEvent>(Calendar);
 
-// Day names for mobile navigation indicator
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// Day names for mobile navigation indicator, in the grid's (Monday-first) order
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Zoom presets: [label, px-per-hour, step-minutes, timeslots]
 // step × timeslots = minutes per visual group.
@@ -81,7 +84,19 @@ const DEFAULT_ZOOM = 0;
 const MAX_ZOOM = ZOOM_PRESETS.length - 1;
 const ZOOM_STORAGE_KEY = "schedule-calendar-zoom";
 
+/** What a drag or resize changes; a field left out is kept as stored. */
+export interface ScheduleTimeChange {
+  start_time?: string;
+  end_time?: string | null;
+}
+
 interface ScheduleCalendarViewProps {
+  /**
+   * The first day (a Monday) of the week to draw: the week the Schedule's
+   * header names, so a dated entry is moved in the week it is shown in.
+   * Defaults to this week.
+   */
+  weekStart?: Date;
   schedules: ScheduleEntry[];
   pages: Page[];
   collections?: Collection[];
@@ -89,11 +104,15 @@ interface ScheduleCalendarViewProps {
   silenceSchedule?: ResolvedSilenceSchedule | null;
   onEventClick: (schedule: ScheduleEntry) => void;
   onSlotSelect: (start: Date, end: Date) => void;
-  onEventTimeChange: (scheduleId: string, startTime: string, endTime: string | null) => void;
+  /** A drop or resize, with the entry as drawn (its revision guards the write). */
+  onEventTimeChange: (schedule: ScheduleEntry, change: ScheduleTimeChange) => void;
+  /** A drop onto another day: refused, since only the clock times can change here. */
+  onMoveRejected?: () => void;
   onSilenceClick?: () => void;
 }
 
 export function ScheduleCalendarView({
+  weekStart: weekStartProp,
   schedules,
   pages,
   collections = [],
@@ -102,6 +121,7 @@ export function ScheduleCalendarView({
   onEventClick,
   onSlotSelect,
   onEventTimeChange,
+  onMoveRejected,
   onSilenceClick,
 }: ScheduleCalendarViewProps) {
   // Track mobile state
@@ -141,8 +161,10 @@ export function ScheduleCalendarView({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Use current week as reference (doesn't matter which week since this is a template)
-  const weekStart = useMemo(() => startOfWeek(new Date(), { weekStartsOn: 0 }), []);
+  // The host's week (dated entries only appear in theirs); keyed by day so a
+  // fresh Date for the same week neither recomputes nor refetches.
+  const weekKey = format(startOfWeek(weekStartProp ?? new Date(), { weekStartsOn: WEEK_STARTS_ON }), "yyyy-MM-dd");
+  const weekStart = useMemo(() => parse(weekKey, "yyyy-MM-dd", new Date()), [weekKey]);
 
   // Calculate the date to show based on mobile navigation
   const displayDate = useMemo(() => {
@@ -219,32 +241,64 @@ export function ScheduleCalendarView({
 
   // Handle event drag (move) or resize
   const handleEventDropOrResize = useCallback(
-    ({ event, start, end }: EventInteractionArgs<CalendarEvent>) => {
+    (kind: "drop" | "resize", { event, start, end }: EventInteractionArgs<CalendarEvent>) => {
       // Silence events are read-only — guard even though draggable/resizable
       // accessors should prevent this from firing.
       if (event.resource.kind === "silence") return;
+      const startDate = new Date(start);
+      const endDate = new Date(end);
+      const orig = event.resource.originalSchedule;
 
-      const startTime = extractTimeFromDate(start as Date);
-      const endTime = extractTimeFromDate(end as Date);
+      // Only the clock times are the calendar's to change. A drop on another
+      // day would rewrite the original day's times (and, for a repeating
+      // entry, every day's) while the entry stayed off the day it was dropped
+      // on, so it is refused, out loud.
+      if (!isSameDay(startDate, event.start)) {
+        onMoveRejected?.();
+        return;
+      }
+
+      const startTime = extractTimeFromDate(startDate);
+      const endTime = extractTimeFromDate(endDate);
 
       if (event.resource.isMidnightSplit) {
-        const orig = event.resource.originalSchedule;
         if (event.resource.splitPart === "evening") {
           // Evening part: end is always pinned to the midnight boundary.
-          // Only the start time can be changed; orig.end_time is always preserved.
-          onEventTimeChange(event.resource.scheduleId, startTime, orig.end_time ?? null);
+          // Only the start time can be changed; the stored end is kept.
+          onEventTimeChange(orig, { start_time: startTime });
         } else {
           // Morning part: start must stay at midnight (00:00)
           if (startTime !== "00:00") {
             return; // Revert – can't change midnight boundary
           }
-          onEventTimeChange(event.resource.scheduleId, orig.start_time, endTime);
+          onEventTimeChange(orig, { end_time: endTime });
         }
-      } else {
-        onEventTimeChange(event.resource.scheduleId, startTime, endTime);
+        return;
       }
+      // An open-ended entry is drawn to the end of the day. It stays
+      // open-ended unless its end edge is what was dragged.
+      const keepsOpenEnd = orig.end_time == null && (kind === "drop" || endDate.getTime() === event.end.getTime());
+      onEventTimeChange(orig, keepsOpenEnd ? { start_time: startTime } : { start_time: startTime, end_time: endTime });
     },
-    [onEventTimeChange],
+    [onEventTimeChange, onMoveRejected],
+  );
+  const handleEventDrop = useCallback(
+    (args: EventInteractionArgs<CalendarEvent>) => handleEventDropOrResize("drop", args),
+    [handleEventDropOrResize],
+  );
+  const handleEventResize = useCallback(
+    (args: EventInteractionArgs<CalendarEvent>) => handleEventDropOrResize("resize", args),
+    [handleEventDropOrResize],
+  );
+  // Enter or Space on a focused entry opens it, as a click does.
+  const handleKeyPressEvent = useCallback(
+    (event: CalendarEvent, e: React.SyntheticEvent) => {
+      const key = (e as React.KeyboardEvent).key;
+      if (key !== "Enter" && key !== " ") return;
+      e.preventDefault();
+      handleSelectEvent(event);
+    },
+    [handleSelectEvent],
   );
 
   // Mobile navigation handlers
@@ -442,8 +496,9 @@ export function ScheduleCalendarView({
             defaultView={Views.WEEK}
             onSelectEvent={handleSelectEvent}
             onSelectSlot={handleSelectSlot}
-            onEventDrop={handleEventDropOrResize}
-            onEventResize={handleEventDropOrResize}
+            onKeyPressEvent={handleKeyPressEvent}
+            onEventDrop={handleEventDrop}
+            onEventResize={handleEventResize}
             selectable
             resizable
             step={zoomStep}

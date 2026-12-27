@@ -27,7 +27,7 @@ test.describe("Pages CRUD", () => {
     const pageName = `E2E Page ${Date.now()}`;
 
     // Create a page via API so we can verify it shows in the UI
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -52,7 +52,7 @@ test.describe("Pages CRUD", () => {
     const pageName = `Delete Me ${Date.now()}`;
 
     // Create a page via API
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -76,7 +76,7 @@ test.describe("Pages CRUD", () => {
 
     // Delete via API (UI delete usually requires confirmation dialog
     // interaction which varies; API delete is deterministic)
-    const deleteRes = await fetch(`${API_URL}/pages/${pageId}`, {
+    const deleteRes = await fetch(`${API_URL}/v1/pages/${pageId}`, {
       method: "DELETE",
     });
     expect(deleteRes.ok).toBe(true);
@@ -93,7 +93,7 @@ test.describe("Pages CRUD", () => {
 
   test("pages have device_type field defaulting to flagship", async () => {
     const pageName = `Device Type Test ${Date.now()}`;
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -107,18 +107,18 @@ test.describe("Pages CRUD", () => {
     expect(created.device_type).toBe("flagship");
 
     // List endpoint also returns device_type
-    const listRes = await fetch(`${API_URL}/pages`);
+    const listRes = await fetch(`${API_URL}/v1/pages`);
     const listData = await listRes.json();
     const found = listData.pages.find((p: { id: string }) => p.id === created.id);
     expect(found).toBeDefined();
     expect(found.device_type).toBe("flagship");
 
-    await fetch(`${API_URL}/pages/${created.id}`, { method: "DELETE" });
+    await fetch(`${API_URL}/v1/pages/${created.id}`, { method: "DELETE" });
   });
 
   test("can create a Note page with 3 lines", async () => {
     const pageName = `Note E2E ${Date.now()}`;
-    const createRes = await fetch(`${API_URL}/pages`, {
+    const createRes = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -134,11 +134,11 @@ test.describe("Pages CRUD", () => {
     expect(created.template).toHaveLength(3);
 
     // Verify via GET
-    const getRes = await fetch(`${API_URL}/pages/${created.id}`);
+    const getRes = await fetch(`${API_URL}/v1/pages/${created.id}`);
     expect(getRes.ok).toBe(true);
     const getData = await getRes.json();
     expect(getData.device_type).toBe("note");
 
-    await fetch(`${API_URL}/pages/${created.id}`, { method: "DELETE" });
+    await fetch(`${API_URL}/v1/pages/${created.id}`, { method: "DELETE" });
   });
 });

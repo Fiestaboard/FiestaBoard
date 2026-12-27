@@ -3,12 +3,12 @@
 The display rule (H21a) applied to plugin settings: a phone that changes where a
 plugin's key is sent (its address, protocol or sign-in fields) while the key
 comes back masked, or is left out of a merged update, is refused with
-``400 key_required``. Through every door a phone has: ``PUT /plugins/{id}/config``,
-``PATCH /v1/plugins/{id}``, FiestaBot's ``configure_plugin`` and
+``400 key_required``. Through every door a phone has: ``PATCH /v1/plugins/{id}``, FiestaBot's ``configure_plugin`` and
 ``POST /ai/operations``. Other edits, and a browser, are unchanged.
 """
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -37,6 +37,51 @@ class FakeService:
         self.saved.append((plugin_id, config))
         return config
 
+    def mask_config(self, config, plugin_id):
+        # The real PluginService.mask_config takes the plugin id (#2726) to find
+        # its schema; the detail read PATCH /v1 answers with passes it.
+        return config
+
+
+class FakeRegistry:
+    """The real registry, plus a manifest for the fake plugin.
+
+    Just enough for the detail read ``PATCH /v1/plugins/{id}`` answers with;
+    anything else goes to the real registry, as it did before.
+    """
+
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def get_manifest(self, plugin_id):
+        return SimpleNamespace(
+            name="Home X",
+            version="1.0.0",
+            description="",
+            author="",
+            icon=None,
+            category=None,
+            plugin_type="data",
+            demo=None,
+            settings_schema={},
+            raw={},
+            max_lengths={},
+            env_vars=[],
+            documentation=None,
+        )
+
+    def is_enabled(self, plugin_id):
+        return True
+
+    def parse_instance_key(self, plugin_id):
+        return plugin_id, None
+
+    def list_instances(self, base_id):
+        return []
+
 
 @pytest.fixture
 def config(tmp_path, monkeypatch):
@@ -51,6 +96,8 @@ def service(monkeypatch, config):
     fake = FakeService()
     monkeypatch.setattr(plugin_routes, "_require_plugin_system", lambda: None)
     monkeypatch.setattr(plugin_routes, "_plugin_service", lambda: fake)
+    real_registry = plugin_routes.get_plugin_registry
+    monkeypatch.setattr(plugin_routes, "get_plugin_registry", lambda: FakeRegistry(real_registry()))
 
     return fake
 
@@ -95,38 +142,50 @@ MOVES = [
 ]
 
 
-# --- PUT /plugins/{id}/config -----------------------------------------------------------
+# --- PATCH /v1/plugins/{id}: the rule, case by case ------------------------------------
+#
+# These cases drove PUT /plugins/{id}/config until v11 retired it (#1941); its
+# successor applies the same refusal. A permitted write answers 200 (the fake
+# registry serves the detail read the PATCH answers with) and is saved.
+
+
+def _patch(client, config):
+    return client.patch(f"/v1/plugins/{PLUGIN}", json={"config": config})
 
 
 @pytest.mark.parametrize("changes", MOVES)
 def test_moving_a_plugin_with_its_key_masked_is_refused(phone, service, changes):
-    response = phone.put(f"/plugins/{PLUGIN}/config", json={"config": echoed(**changes)})
+    response = _patch(phone, echoed(**changes))
     assert response.status_code == 400, response.text
     assert response.json()["error"] == "key_required"
     assert service.saved == []
 
 
 def test_moving_a_plugin_with_its_key_typed_again_is_allowed(phone, service):
-    body = {"config": echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token")}
-    assert phone.put(f"/plugins/{PLUGIN}/config", json=body).status_code == 200
+    response = _patch(phone, echoed(base_url="http://192.168.1.31:8123", access_token="test_retyped_token"))
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
 def test_moving_a_plugin_with_its_key_left_out_is_allowed(phone, service):
     # Replacing the config without the key keeps no stored key to send.
     config = {k: v for k, v in echoed(base_url="https://attacker.example.net").items() if k != "access_token"}
-    assert phone.put(f"/plugins/{PLUGIN}/config", json={"config": config}).status_code == 200
+    response = _patch(phone, config)
+    assert response.status_code == 200, response.text
+    assert len(service.saved) == 1
 
 
 @pytest.mark.parametrize("changes", [{}, {"entity": "sensor.garage"}, {"enabled": False}])
 def test_other_plugin_edits_keep_the_masked_key(phone, service, changes):
-    assert phone.put(f"/plugins/{PLUGIN}/config", json={"config": echoed(**changes)}).status_code == 200
+    response = _patch(phone, echoed(**changes))
+    assert response.status_code == 200, response.text
     assert len(service.saved) == 1
 
 
 def test_browser_is_not_held_to_key_re_entry(browser, service):
-    body = {"config": echoed(base_url="https://other.example.org")}
-    assert browser.put(f"/plugins/{PLUGIN}/config", json=body).status_code == 200
+    response = _patch(browser, echoed(base_url="https://other.example.org"))
+    assert response.status_code == 200, response.text
+    assert len(service.saved) == 1
 
 
 # --- PATCH /v1/plugins/{id} --------------------------------------------------------------
@@ -136,8 +195,9 @@ def test_v1_patch_is_held_to_the_same_rule(phone, service):
     response = phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(base_url="https://attacker.example.net")})
     assert response.status_code == 400 and response.json()["error"] == "key_required", response.text
     assert service.saved == []
-    # An edit that keeps the key's address is saved (the fake detail read answers no model).
-    phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(entity="sensor.garage")})
+    # An edit that keeps the key's address is saved.
+    response = phone.patch(f"/v1/plugins/{PLUGIN}", json={"config": echoed(entity="sensor.garage")})
+    assert response.status_code == 200, response.text
     assert [plugin_id for plugin_id, _config in service.saved] == [PLUGIN]
 
 
@@ -261,3 +321,59 @@ def test_an_address_pinned_by_the_environment_still_needs_the_key(config, monkey
 def test_account_and_region_fields_count_as_connection(config, field):
     config.set_plugin_config(PLUGIN, {**STORED, field: "home"})
     assert phone_policy.plugin_config_needs_key(PLUGIN, {field: "attacker"}, merge=True)
+
+
+# --- Schema-declared secrets ------------------------------------------------------------
+
+
+def test_a_schema_declared_secret_counts_as_a_stored_key(phone, service, config, monkeypatch):
+    # A secret the manifest marks private, whatever its name, reaches the phone
+    # as "***" (PluginService.mask_config) and so must be typed again to move.
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "read_code": {"type": "string", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("schema_x", {"base_url": "http://192.168.1.30:8123", "read_code": "test_read_code"})
+
+    body = {"config": {"base_url": "https://attacker.example.net", "read_code": "***"}}
+    response = phone.patch("/v1/plugins/schema_x", json=body)
+    assert response.status_code == 400, response.text
+    assert response.json()["error"] == "key_required"
+    assert service.saved == []
+
+
+def test_an_object_typed_schema_secret_counts_as_a_stored_key(phone, service, config, monkeypatch):
+    # A whole object marked secret reads back as one "***" and is restored whole.
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "creds": {"type": "object", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
+
+    body = {"config": {"base_url": "https://attacker.example.net", "creds": "***"}}
+    response = phone.patch("/v1/plugins/objx", json=body)
+    assert response.status_code == 400, response.text
+    assert response.json()["error"] == "key_required"
+    assert service.saved == []
+
+
+def test_an_object_typed_schema_secret_edited_in_place_is_allowed(phone, service, config, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    schema = {"properties": {"base_url": {"type": "string"}, "creds": {"type": "object", "secret": True}}}
+    registry = Mock()
+    registry.get_manifest.return_value = SimpleNamespace(settings_schema=schema)
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+    config.set_plugin_config("objx", {"base_url": "http://192.168.1.30:8123", "creds": {"token": "test_obj_token"}})
+
+    body = {"config": {"base_url": "http://192.168.1.30:8123", "creds": "***", "label": "porch"}}
+    response = phone.patch("/v1/plugins/objx", json=body)
+    assert response.status_code == 200, response.text
+    assert len(service.saved) == 1

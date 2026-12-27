@@ -98,7 +98,7 @@ def test_conversion_copies_referenced_content_and_keeps_original(api):
 
     p = api.post("/panels", json={"name": "TV"}).json()
     original = api.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Shared page",
             "type": "template",

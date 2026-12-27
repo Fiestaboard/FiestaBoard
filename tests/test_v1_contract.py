@@ -288,6 +288,49 @@ def test_primary_on_an_install_with_no_boards_is_a_404(client):
     assert response.json() == {"detail": "No board is configured on this install."}
 
 
+def _board_and_schedule(client: TestClient, board: str = "primary") -> tuple[dict, dict]:
+    board_body = client.get(f"/v1/boards/{board}").json()
+    params = {} if board == "primary" else {"board_id": board}
+    return board_body, client.get("/schedules/active/page", params=params).json()
+
+
+def test_schedule_mode_beats_a_page_pinned_before_it_was_turned_on(client, boards, board_client):
+    """Live QA on v11: a page pinned by hand, then Schedule Mode turned on. The
+    engine and ``GET /schedules/active/page`` follow the schedule; ``GET
+    /v1/boards/{id}`` still answered ``source: "manual"`` with the old pin,
+    because a manual pin won with no check that Schedule Mode was on."""
+    pinned = _seed_page(client, "Pinned")
+    scheduled = _seed_page(client, "Scheduled")
+    assert client.put("/v1/boards/primary/active-page", json={"page_id": pinned}).status_code == 200
+    patched = client.patch("/v1/boards/primary", json={"schedule_enabled": True, "default_page_id": scheduled})
+    assert patched.status_code == 200
+
+    body, schedule = _board_and_schedule(client)
+
+    assert (schedule["source"], schedule["resolved_page_id"]) == ("schedule", scheduled)
+    assert (body["source"], body["resolved_page_id"]) == ("schedule", scheduled)
+    assert body["active_page_id"] == pinned, "the pin itself is still reported as what it is"
+
+
+def test_a_running_page_override_is_what_the_board_resolves_to(client, boards, board_client):
+    """The engine shows a live page override before the schedule or the pin,
+    so ``resolved_page_id`` is the override's page and ``source`` says so."""
+    from src.settings.service import TemporaryOverride, get_settings_service
+
+    pinned = _seed_page(client, "Pinned")
+    override_page = _seed_page(client, "Override")
+    assert client.put("/v1/boards/primary/active-page", json={"page_id": pinned}).status_code == 200
+    get_settings_service().set_temporary_override(TemporaryOverride(page_id=override_page))
+
+    body = client.get("/v1/boards/primary").json()
+
+    assert (body["source"], body["resolved_page_id"], body["override_page_id"]) == (
+        "override",
+        override_page,
+        override_page,
+    )
+
+
 def test_get_board_merges_the_three_reads_into_one_answer(client, boards, board_client):
     """current-message + settings/active-page + schedules/active/page, once."""
     primary_id, _ = boards
@@ -425,7 +468,7 @@ def test_the_gap_page_set_on_the_primary_reads_back_without_a_board_id(client, b
 
     assert client.patch("/v1/boards/primary", json={"default_page_id": page_id}).status_code == 200
 
-    assert client.get("/schedules").json()["default_page_id"] == page_id
+    assert client.get("/v1/schedules").json()["default_page_id"] == page_id
     assert client.get("/schedules/default-page").json()["default_page_id"] == page_id
 
 
@@ -438,7 +481,7 @@ def test_clearing_the_primarys_gap_page_does_not_resurrect_a_legacy_one(client, 
     response = client.patch("/v1/boards/primary", json={"default_page_id": None})
 
     assert response.json()["default_page_id"] is None
-    assert client.get("/schedules").json()["default_page_id"] is None
+    assert client.get("/v1/schedules").json()["default_page_id"] is None
 
 
 def test_patch_with_an_unknown_default_page_is_a_404(client, boards):

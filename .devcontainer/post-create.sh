@@ -2,8 +2,7 @@
 set -e
 
 echo "==> Installing Python dependencies..."
-pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
-pip install --no-cache-dir supervisor
+pip install --no-cache-dir --require-hashes -r requirements.txt -r requirements-dev.txt
 
 echo "==> Configuring nginx..."
 cp nginx.conf /etc/nginx/nginx.conf

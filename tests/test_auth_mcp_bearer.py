@@ -139,8 +139,11 @@ def test_bearer_works_for_unstripped_api_mcp_path(client, setup_user, with_token
 
 def test_bearer_does_not_grant_access_to_non_mcp_paths(client, setup_user, with_token):
     """The MCP token must not let a caller bypass cookie auth on the rest
-    of the API. /api/pages should still 401 even with a valid Bearer."""
-    r = client.get("/pages", headers={"Authorization": f"Bearer {with_token}"})
+    of the internal API. /api/pages/tags should still 401 even with a valid Bearer.
+
+    (``/v1`` is not the probe: the API token is meant to reach the whole
+    consumer API, so an internal route is what this must be refused on.)"""
+    r = client.get("/pages/tags", headers={"Authorization": f"Bearer {with_token}"})
     # Cookie still required; either standard 401 or a non-Bearer challenge.
     assert r.status_code == 401
     assert not r.headers.get("WWW-Authenticate", "").startswith("Bearer")

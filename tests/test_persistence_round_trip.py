@@ -87,7 +87,7 @@ _AI_PROVIDER = {
 
 def _create_page(client: TestClient, name: str = "Restart Survivor") -> dict:
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": name,
             "type": "template",
@@ -102,7 +102,7 @@ def _create_page(client: TestClient, name: str = "Restart Survivor") -> dict:
 
 def _create_schedule(client: TestClient, page_id: str) -> dict:
     response = client.post(
-        "/schedules",
+        "/v1/schedules",
         json={"page_id": page_id, "start_time": "07:30", "end_time": "09:15", "day_pattern": "weekdays"},
     )
     assert response.status_code == 201, response.text  # 201 since the conventions pass
@@ -111,7 +111,7 @@ def _create_schedule(client: TestClient, page_id: str) -> dict:
 
 def _create_collection(client: TestClient, page_id: str) -> dict:
     response = client.post(
-        "/collections",
+        "/v1/collections",
         json={"name": "Mornings", "page_ids": [page_id]},
     )
     # 201 + bare resource since the collections conventions pass (Phase 2 slice 1).
@@ -138,16 +138,18 @@ def _assert_page_content_and_new_generation(client, before, after):
     """Only the runtime generation changes; every content field still matches."""
     assert after["revision"] and after["revision"] != before["revision"]
     assert {k: v for k, v in after.items() if k != "revision"} == {k: v for k, v in before.items() if k != "revision"}
-    stale = client.put(f"/pages/{before['id']}", json={"name": "Stale draft", "expected_revision": before["revision"]})
+    stale = client.put(
+        f"/v1/pages/{before['id']}", json={"name": "Stale draft", "expected_revision": before["revision"]}
+    )
     assert stale.status_code == 412, stale.text
-    assert client.get(f"/pages/{before['id']}").json() == after
+    assert client.get(f"/v1/pages/{before['id']}").json() == after
 
 
 def test_page_survives_a_restart(client, isolated_data_dir):
     """Page content survives restart while the prior runtime generation expires."""
     created = _create_page(client)
 
-    after = _restart(isolated_data_dir).get(f"/pages/{created['id']}")
+    after = _restart(isolated_data_dir).get(f"/v1/pages/{created['id']}")
 
     assert after.status_code == 200, after.text
     _assert_page_content_and_new_generation(client, created, after.json())
@@ -158,7 +160,7 @@ def test_schedule_survives_a_restart(client, isolated_data_dir):
     page = _create_page(client)
     created = _create_schedule(client, page["id"])
 
-    after = _restart(isolated_data_dir).get(f"/schedules/{created['id']}")
+    after = _restart(isolated_data_dir).get(f"/v1/schedules/{created['id']}")
 
     assert after.status_code == 200, after.text
     assert after.json()["start_time"] == created["start_time"]
@@ -172,7 +174,7 @@ def test_collection_survives_a_restart(client, isolated_data_dir):
     page = _create_page(client)
     created = _create_collection(client, page["id"])
 
-    after = _restart(isolated_data_dir).get(f"/collections/{created['id']}")
+    after = _restart(isolated_data_dir).get(f"/v1/collections/{created['id']}")
 
     assert after.status_code == 200, after.text
     assert after.json()["name"] == "Mornings"
@@ -270,7 +272,7 @@ def test_restart_does_not_re_migrate_an_already_current_pages_file(client, isola
     _create_page(client)
 
     restarted = _restart(isolated_data_dir)
-    assert restarted.get("/pages").status_code == 200
+    assert restarted.get("/v1/pages").status_code == 200
 
     assert not list(isolated_data_dir.glob("pages.json.v*_backup"))
 
@@ -295,13 +297,13 @@ def test_backup_import_restores_a_deleted_page(client, isolated_data_dir):
     page = _create_page(client)
     backup = client.get("/backup/export").json()
 
-    assert client.delete(f"/pages/{page['id']}").status_code == 200
-    assert client.get(f"/pages/{page['id']}").status_code == 404
+    assert client.delete(f"/v1/pages/{page['id']}").status_code == 200
+    assert client.get(f"/v1/pages/{page['id']}").status_code == 404
 
     imported = client.post("/backup/import?reinstall_plugins=false", json=backup)
     assert imported.status_code == 200, imported.text
 
-    restored = client.get(f"/pages/{page['id']}")
+    restored = client.get(f"/v1/pages/{page['id']}")
     assert restored.status_code == 200, restored.text
     _assert_page_content_and_new_generation(client, page, restored.json())
 
@@ -339,9 +341,9 @@ def test_backup_import_restores_every_data_file_byte_for_byte(client, isolated_d
 
     # Remove saved dependencies before deleting their page, then restore all
     # three stores together. Referenced content deletion is refused with 409.
-    assert client.delete(f"/schedules/{schedule['id']}").status_code == 200
-    assert client.delete(f"/collections/{collection['id']}").status_code == 200
-    assert client.delete(f"/pages/{page['id']}").status_code == 200
+    assert client.delete(f"/v1/schedules/{schedule['id']}").status_code == 200
+    assert client.delete(f"/v1/collections/{collection['id']}").status_code == 200
+    assert client.delete(f"/v1/pages/{page['id']}").status_code == 200
     assert client.put("/settings/display", json={"reduce_motion": False}).status_code == 200
     after_mutation = {name: json.loads((isolated_data_dir / name).read_text()) for name in DATA_FILES}
     assert after_mutation != before, "the mutation step changed nothing — the test proves nothing"
@@ -404,10 +406,10 @@ def test_restored_state_survives_a_restart(client, isolated_data_dir):
     page = _create_page(client)
     backup = client.get("/backup/export").json()
 
-    assert client.delete(f"/pages/{page['id']}").status_code == 200
+    assert client.delete(f"/v1/pages/{page['id']}").status_code == 200
     assert client.post("/backup/import?reinstall_plugins=false", json=backup).status_code == 200
 
-    after = _restart(isolated_data_dir).get(f"/pages/{page['id']}")
+    after = _restart(isolated_data_dir).get(f"/v1/pages/{page['id']}")
 
     assert after.status_code == 200, after.text
     _assert_page_content_and_new_generation(client, page, after.json())
@@ -420,7 +422,7 @@ def test_import_rejects_a_document_that_is_not_a_backup(client, isolated_data_di
     response = client.post("/backup/import?reinstall_plugins=false", json={"pages": {"pages": []}})
 
     assert response.status_code == 400
-    assert client.get(f"/pages/{page['id']}").status_code == 200, "a rejected upload still overwrote pages.json"
+    assert client.get(f"/v1/pages/{page['id']}").status_code == 200, "a rejected upload still overwrote pages.json"
 
 
 # ── isolation guard ─────────────────────────────────────────────────────────

@@ -59,7 +59,7 @@ async function setScheduleEnabled(enabled: boolean, boardId: string): Promise<vo
 }
 
 async function createSchedule(pageId: string, boardId: string): Promise<void> {
-  const res = await fetch(`${API_URL}/schedules`, {
+  const res = await fetch(`${API_URL}/v1/schedules`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
@@ -77,7 +77,7 @@ async function createSchedule(pageId: string, boardId: string): Promise<void> {
 async function createArrayPage(name: string, token: string, notesWide: number, notesTall: number): Promise<string> {
   const rows = notesTall * NOTE_ROWS;
   const template = Array.from({ length: rows }, (_, i) => (i === 0 ? token : ""));
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({

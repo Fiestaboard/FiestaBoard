@@ -15,6 +15,20 @@ function normalize(pathname: string): string {
   return queryIndex === -1 ? stripped : stripped.slice(0, queryIndex);
 }
 
+/**
+ * Public auth routes: a signed-out visitor is expected here. A background
+ * 401 must never bounce them to /login, which would throw away a half-typed
+ * reset or TV sign-in code. Keep in step with the routes in app/routes.ts
+ * that render without a session.
+ */
+const PUBLIC_AUTH_PATHS = ["/login", "/reset-password", "/activate"] as const;
+
+/** True on a public auth route (`/login`, `/reset-password`, `/activate`). */
+export function isPublicAuthPath(pathname: string): boolean {
+  const path = normalize(pathname);
+  return PUBLIC_AUTH_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 /** True on the FiestaPanel viewer routes (`/panel/:panelId`, `/p/:ref`). */
 export function isPanelPath(pathname: string): boolean {
   const path = normalize(pathname);

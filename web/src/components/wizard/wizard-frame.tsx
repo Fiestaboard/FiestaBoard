@@ -27,7 +27,9 @@ export function WizardFrame({
   footer: ReactNode;
 }) {
   return (
-    <Box className="fixed inset-0 z-50 w-screen overflow-y-auto bg-background" data-testid="setup-wizard">
+    // The wizard replaces the whole app shell, MainContent included, so it is
+    // the page's main landmark itself (1.3.1).
+    <Box as="main" className="fixed inset-0 z-50 w-screen overflow-y-auto bg-background" data-testid="setup-wizard">
       <Box className="hidden md:block">
         <BoardBackdrop phrases={PHRASES} fixed />
       </Box>

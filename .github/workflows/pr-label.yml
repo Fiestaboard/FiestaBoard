@@ -38,7 +38,7 @@ jobs:
               else if (p.startsWith('web/')) areaLabels.add('frontend');
               else if (p.startsWith('src/')) areaLabels.add('backend');
               else if (p.startsWith('docs/')) areaLabels.add('docs');
-              if (p === 'requirements.txt' || p === 'package-lock.json' || p === 'web/package-lock.json') areaLabels.add('dependencies');
+              if (p === 'requirements.txt' || p === 'requirements.in' || p === 'requirements-dev.txt' || p === 'requirements-dev.in' || p === 'package-lock.json' || p === 'web/package-lock.json') areaLabels.add('dependencies');
             }
 
             if (areaLabels.size > 0) {

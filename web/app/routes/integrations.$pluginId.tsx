@@ -193,7 +193,6 @@ function MarketplacePluginDetail() {
 
 function InstalledPluginRoute({ plugin }: { plugin: PluginInfo }) {
   const queryClient = useQueryClient();
-  const router = useRouter();
   const actions = useInstalledPluginActions();
   const { data: connections } = useQuery({ queryKey: OAUTH_CONNECTIONS_QUERY_KEY, queryFn: api.listOAuthConnections });
   const { data: registry } = useQuery({
@@ -214,9 +213,8 @@ function InstalledPluginRoute({ plugin }: { plugin: PluginInfo }) {
         onConfigUpdate={() => queryClient.invalidateQueries({ queryKey: ["plugins"] })}
         onUpdate={actions.handleUpdate}
         isUpdating={actions.updatingId === plugin.id}
-        onUninstall={async (id) => {
-          if (await actions.handleUninstall(id)) router.push("/integrations?tab=installed");
-        }}
+        // The row leaves once this resolves true; false keeps the page and its draft.
+        onUninstall={(id) => actions.handleUninstall(id)}
         isUninstalling={actions.uninstallingId === plugin.id}
       />
     </PageSection>

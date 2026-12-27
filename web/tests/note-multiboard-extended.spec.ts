@@ -160,7 +160,7 @@ test.describe("Device Mismatch — Flagship page on Note board", () => {
 test.describe("Note Display — 3×15 Grid Enforcement", () => {
   test("Note page template can have at most 3 lines", async () => {
     // Creating a Note page with 3 lines should succeed
-    const res = await fetch(`${API_URL}/pages`, {
+    const res = await fetch(`${API_URL}/v1/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -176,7 +176,7 @@ test.describe("Note Display — 3×15 Grid Enforcement", () => {
   test("Note page has device_type=note in API response", async () => {
     const pageId = await createNotePage("Note Check", ["A", "B", "C"]);
 
-    const res = await fetch(`${API_URL}/pages/${pageId}`);
+    const res = await fetch(`${API_URL}/v1/pages/${pageId}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.device_type).toBe("note");
@@ -185,7 +185,7 @@ test.describe("Note Display — 3×15 Grid Enforcement", () => {
   test("Note page template has 3 entries in list response", async () => {
     const pageId = await createNotePage("Note Template Check", ["X", "Y", "Z"]);
 
-    const res = await fetch(`${API_URL}/pages/${pageId}`);
+    const res = await fetch(`${API_URL}/v1/pages/${pageId}`);
     const data = await res.json();
 
     if (Array.isArray(data.template)) {
@@ -298,7 +298,7 @@ test.describe("Multi-Board — Per-Board Schedule Isolation", () => {
     const page1Id = await createPage("Board1 Page", ["BOARD 1", "", "", "", "", ""]);
     await createSchedule(page1Id, "09:00", "12:00", "weekdays", board1Id);
 
-    const res = await fetch(`${API_URL}/schedules?board_id=${board2Id}`);
+    const res = await fetch(`${API_URL}/v1/schedules?board_id=${board2Id}`);
     expect(res.ok).toBe(true);
     const data = await res.json();
 
@@ -316,11 +316,11 @@ test.describe("Multi-Board — Per-Board Schedule Isolation", () => {
     await createSchedule(flagship_page, "10:00", "14:00", "weekdays", board1Id);
     await createSchedule(note_page, "10:00", "14:00", "weekdays", board2Id);
 
-    const res1 = await fetch(`${API_URL}/schedules?board_id=${board1Id}`);
+    const res1 = await fetch(`${API_URL}/v1/schedules?board_id=${board1Id}`);
     const data1 = await res1.json();
     expect(data1.schedules.length).toBeGreaterThanOrEqual(1);
 
-    const res2 = await fetch(`${API_URL}/schedules?board_id=${board2Id}`);
+    const res2 = await fetch(`${API_URL}/v1/schedules?board_id=${board2Id}`);
     const data2 = await res2.json();
     expect(data2.schedules.length).toBeGreaterThanOrEqual(1);
 

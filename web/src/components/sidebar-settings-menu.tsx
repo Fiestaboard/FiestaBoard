@@ -28,6 +28,7 @@ import { useRouter } from "@/hooks/use-router";
 import { useTheme } from "@/hooks/use-theme";
 import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
+import { readLastAccountName, writeLastAccountName } from "@/lib/last-account-name";
 import { HELP_DOCS_URL } from "@/lib/nav-items";
 import { moreVisibilityChanged } from "@/lib/pwa/app-badge";
 import { clearAccountDataOnDevice } from "@/lib/pwa/sign-out";
@@ -85,7 +86,13 @@ export function SidebarSettingsMenu({
   });
 
   const signedIn = Boolean(authStatus?.enabled && authStatus.authenticated);
-  const username = signedIn ? (authStatus?.username ?? null) : null;
+  // Until /auth/status answers, the name this browser showed last (A22):
+  // reading "More" for that moment made the trigger flicker on every load.
+  const [lastName] = useState(readLastAccountName);
+  const username = authStatus ? (signedIn ? (authStatus.username ?? null) : null) : lastName;
+  useEffect(() => {
+    if (authStatus) writeLastAccountName(signedIn ? (authStatus.username ?? null) : null);
+  }, [authStatus, signedIn]);
 
   // Shared cache key with AboutDialog, so opening either usually costs no
   // request.

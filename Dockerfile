@@ -17,11 +17,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     make \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install Python dependencies
+# Install Python dependencies from the hashed lock, so every build of a given
+# commit gets the same packages. requirements.txt pins and hashes every package
+# (compiled from the ranges in requirements.in by scripts/lock_python_deps.sh),
+# and --require-hashes refuses anything it does not list.
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-cache-dir -r requirements.txt && \
-    pip install --no-cache-dir fastapi uvicorn[standard] supervisor
+    pip install --no-cache-dir --require-hashes -r requirements.txt
 
 # --- Stage 2: Build the React Router v7 UI (static SPA) ---
 FROM node:26-alpine AS ui-builder

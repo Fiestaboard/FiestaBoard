@@ -54,21 +54,23 @@ function BoardMenuItems({ actions }: { actions: BoardActions }) {
   return (
     <>
       <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{actions.boardName}</DropdownMenuLabel>
-      <DropdownMenuItem onClick={actions.onChangePage} disabled={actions.sendsDisabled}>
+      {/* The letters are a hint for sighted keyboard users; to assistive tech
+          they are a key shortcut, not part of the item's name (2.5.3, 4.1.2). */}
+      <DropdownMenuItem onClick={actions.onChangePage} disabled={actions.sendsDisabled} aria-keyshortcuts="P">
         <LayoutGrid aria-hidden="true" />
         {t("changePage")}
-        <DropdownMenuShortcut>P</DropdownMenuShortcut>
+        <DropdownMenuShortcut aria-hidden="true">P</DropdownMenuShortcut>
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={actions.onCompose} disabled={actions.sendsDisabled}>
+      <DropdownMenuItem onClick={actions.onCompose} disabled={actions.sendsDisabled} aria-keyshortcuts="C">
         <PencilLine aria-hidden="true" />
         {t("compose")}
-        <DropdownMenuShortcut>C</DropdownMenuShortcut>
+        <DropdownMenuShortcut aria-hidden="true">C</DropdownMenuShortcut>
       </DropdownMenuItem>
       {actions.editHref && (
-        <DropdownMenuItem render={<Link href={actions.editHref} />}>
+        <DropdownMenuItem render={<Link href={actions.editHref} />} aria-keyshortcuts="E">
           <FileText aria-hidden="true" />
           {t("editPage")}
-          <DropdownMenuShortcut>E</DropdownMenuShortcut>
+          <DropdownMenuShortcut aria-hidden="true">E</DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
       {actions.onCopyText && (

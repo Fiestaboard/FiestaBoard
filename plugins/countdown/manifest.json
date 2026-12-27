@@ -1,7 +1,7 @@
 {
   "id": "countdown",
   "name": "Countdown",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Display the time until an event — or, in count-up mode, the time since it — in real time",
   "author": "FiestaBoard Team",
   "repository": "https://github.com/FiestaBoard/FiestaBoard",
@@ -32,8 +32,7 @@
       "timezone": {
         "type": "string",
         "title": "Timezone",
-        "description": "IANA timezone name (e.g., America/Los_Angeles)",
-        "default": "America/Los_Angeles",
+        "description": "IANA timezone name (e.g., America/Los_Angeles). Leave empty to use the hub's timezone.",
         "ui:widget": "timezone"
       },
       "count_up": {

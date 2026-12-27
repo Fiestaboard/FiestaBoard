@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 // ---------------------------------------------------------------------------
 
 async function ensurePage(): Promise<{ id: string; name: string }> {
-  const pagesRes = await fetch(`${API()}/pages`);
+  const pagesRes = await fetch(`${API()}/v1/pages`);
   const pagesData = await pagesRes.json();
   // The primary board is a flagship (configureBoard) and since #1245 the
   // backend rejects size-incompatible schedule pages, so pick a FLAGSHIP page
@@ -37,7 +37,7 @@ async function ensurePage(): Promise<{ id: string; name: string }> {
   if (flagshipPage) {
     return flagshipPage;
   }
-  const createRes = await fetch(`${API()}/pages`, {
+  const createRes = await fetch(`${API()}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -59,7 +59,7 @@ test.describe("Schedule CRUD", () => {
     const { id: pageId, name: pageName } = await ensurePage();
 
     // Create a schedule via API
-    const createRes = await fetch(`${API()}/schedules`, {
+    const createRes = await fetch(`${API()}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -88,7 +88,7 @@ test.describe("Schedule CRUD", () => {
     const { id: pageId } = await ensurePage();
 
     // Create a schedule via API
-    const createRes = await fetch(`${API()}/schedules`, {
+    const createRes = await fetch(`${API()}/v1/schedules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -103,18 +103,18 @@ test.describe("Schedule CRUD", () => {
     const scheduleId = created.id;
 
     // Verify the schedule exists via API
-    const listBefore = await fetch(`${API()}/schedules`);
+    const listBefore = await fetch(`${API()}/v1/schedules`);
     const dataBefore = await listBefore.json();
     expect(dataBefore.schedules.some((s: { id: string }) => s.id === scheduleId)).toBe(true);
 
     // Delete via API
-    const deleteRes = await fetch(`${API()}/schedules/${scheduleId}`, {
+    const deleteRes = await fetch(`${API()}/v1/schedules/${scheduleId}`, {
       method: "DELETE",
     });
     expect(deleteRes.ok).toBe(true);
 
     // Verify the schedule no longer exists via API
-    const listAfter = await fetch(`${API()}/schedules`);
+    const listAfter = await fetch(`${API()}/v1/schedules`);
     const dataAfter = await listAfter.json();
     expect(dataAfter.schedules.some((s: { id: string }) => s.id === scheduleId)).toBe(false);
 

@@ -256,14 +256,14 @@ def test_middleware_disabled_allows_everything(client, disabled):
     # /health is public regardless, /status is a protected endpoint when auth is on.
     r = client.get("/health")
     assert r.status_code == 200
-    r2 = client.get("/status")
+    r2 = client.get("/v1/status")
     # Whatever the response, it must NOT be a 401 from the auth layer.
     assert r2.status_code != 401
 
 
 def test_middleware_blocks_protected_when_no_user(client, enabled):
     # Auth on, no user yet -> protected endpoint should 409 (setup required).
-    r = client.get("/status")
+    r = client.get("/v1/status")
     assert r.status_code == 409
     assert r.json().get("setup_required") is True
 
@@ -271,14 +271,14 @@ def test_middleware_blocks_protected_when_no_user(client, enabled):
 def test_middleware_blocks_without_cookie(client, enabled):
     client.post("/auth/setup", json={"username": "admin", "password": "supersecret"})
     client.cookies.clear()
-    r = client.get("/status")
+    r = client.get("/v1/status")
     assert r.status_code == 401
 
 
 def test_middleware_allows_with_valid_cookie(client, enabled):
     client.post("/auth/setup", json={"username": "admin", "password": "supersecret"})
     # Cookie set by setup endpoint; should now pass through to /status.
-    r = client.get("/status")
+    r = client.get("/v1/status")
     # /status itself may return non-200 due to unrelated state, but it must
     # not be 401 or 409 from the middleware.
     assert r.status_code not in (401, 409)
@@ -292,7 +292,7 @@ def test_middleware_public_paths_when_enabled(client, enabled):
 
 def test_middleware_options_preflight_passes(client, enabled):
     r = client.options(
-        "/status",
+        "/v1/status",
         headers={
             "Origin": "http://example.com",
             "Access-Control-Request-Method": "GET",
@@ -303,7 +303,7 @@ def test_middleware_options_preflight_passes(client, enabled):
 
 def test_middleware_first_run_includes_marker(client, undecided):
     """Undecided + no user => 409 with first_run=true so the UI shows the picker."""
-    r = client.get("/status")
+    r = client.get("/v1/status")
     assert r.status_code == 409
     body = r.json()
     assert body["setup_required"] is True
@@ -322,7 +322,7 @@ def test_preference_disable_short_circuits_auth(client, undecided):
     assert status_body["mode"] == "disabled"
     assert status_body["enabled"] is False
     # Protected endpoints are now reachable without a session cookie.
-    r2 = client.get("/status")
+    r2 = client.get("/v1/status")
     assert r2.status_code != 401
     assert r2.status_code != 409
 

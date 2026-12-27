@@ -74,23 +74,147 @@
     {
       "label": "all_variables",
       "method": "GET",
-      "path_template": "/plugins/variables/all",
+      "path_template": "/v1/variables",
       "status": 200,
       "shape": {
-        "max_lengths": {
-          "alpha": {
-            "value": "int"
+        "colors": {
+          "black": "int",
+          "blue": "int",
+          "green": "int",
+          "orange": "int",
+          "red": "int",
+          "violet": "int",
+          "white": "int",
+          "yellow": "int"
+        },
+        "disabled_plugins": {
+          "countdown": {
+            "examples": {
+              "days": "str",
+              "event_name": "str",
+              "formatted": "str",
+              "hours": "str",
+              "is_count_up": "str",
+              "is_expired": "str",
+              "minutes": "str",
+              "seconds": "str",
+              "target_datetime": "str",
+              "total_seconds": "str"
+            },
+            "name": "str"
+          },
+          "date_time": {
+            "examples": {
+              "date": "str",
+              "date_pretty": "str",
+              "date_us": "str",
+              "date_us_short": "str",
+              "datetime": "str",
+              "day": "str",
+              "day_of_week": "str",
+              "day_of_week_abbr": "str",
+              "day_of_week_adaptive": "str",
+              "day_of_week_num": "str",
+              "day_of_year": "str",
+              "hour": "str",
+              "minute": "str",
+              "month": "str",
+              "month_abbr": "str",
+              "month_adaptive": "str",
+              "month_number": "str",
+              "month_number_padded": "str",
+              "quarter": "str",
+              "time": "str",
+              "time_12h": "str",
+              "time_24h": "str",
+              "time_english": "str",
+              "timezone": "str",
+              "timezone_abbr": "str",
+              "week_of_year": "str",
+              "year": "str"
+            },
+            "name": "str"
+          },
+          "fiestapanel": {
+            "examples": {},
+            "name": "str"
+          },
+          "quiet_library": {
+            "examples": {},
+            "name": "str"
+          },
+          "random": {
+            "examples": {
+              "choice": "str",
+              "coin_flip": "str",
+              "color": "str",
+              "color_name": "str"
+            },
+            "name": "str"
+          },
+          "simple_dissolve": {
+            "examples": {},
+            "name": "str"
+          },
+          "slot_machine": {
+            "examples": {},
+            "name": "str"
+          },
+          "typewriter": {
+            "examples": {},
+            "name": "str"
+          },
+          "vestaboard": {
+            "examples": {},
+            "name": "str"
           }
         },
-        "plugin_system_enabled": "bool",
-        "variables": {
-          "alpha": {
-            "value": {
-              "description": "str",
-              "example": "str"
-            }
+        "filters": [
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str"
+        ],
+        "formatting": {
+          "fill_space": {
+            "description": "str",
+            "syntax": "str"
+          },
+          "fill_space_repeat": {
+            "description": "str",
+            "syntax": "str"
           }
-        }
+        },
+        "max_lengths": {},
+        "plugin_system_enabled": "bool",
+        "symbols": [
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str",
+          "str"
+        ],
+        "syntax_examples": {
+          "color_code": "str",
+          "color_inline": "str",
+          "fill_space": "str",
+          "fill_space_three_columns": "str",
+          "symbol": "str",
+          "variable": "str",
+          "variable_with_filter": "str",
+          "wrap": "str"
+        },
+        "variable_groups": {},
+        "variable_metadata": {},
+        "variables": {}
       }
     },
     {
@@ -157,7 +281,7 @@
     {
       "label": "get_plugin_ok",
       "method": "GET",
-      "path_template": "/plugins/{plugin_id}",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 200,
       "shape": {
         "author": "str",
@@ -226,7 +350,7 @@
     {
       "label": "get_plugin_missing",
       "method": "GET",
-      "path_template": "/plugins/{plugin_id}",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -262,22 +386,77 @@
     },
     {
       "label": "update_config_ok",
-      "method": "PUT",
-      "path_template": "/plugins/{plugin_id}/config",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 200,
       "shape": {
+        "author": "str",
+        "base_plugin_id": "str",
+        "category": "str",
         "config": {
           "api_key": "str",
           "location": "str",
           "refresh_seconds": "int"
         },
-        "plugin_id": "str"
+        "demo_page_id": "null",
+        "description": "str",
+        "documentation": "null",
+        "enabled": "bool",
+        "env_overridden_keys": [],
+        "env_vars": [],
+        "has_demo": "bool",
+        "icon": "str",
+        "id": "str",
+        "instance_label": "null",
+        "instances": [
+          {
+            "enabled": "bool",
+            "has_config": "bool",
+            "key": "null",
+            "label": "str"
+          }
+        ],
+        "max_lengths": {
+          "value": "int"
+        },
+        "name": "str",
+        "plugin_type": "str",
+        "settings_schema": {
+          "properties": {
+            "api_key": {
+              "title": "str",
+              "type": "str"
+            },
+            "location": {
+              "title": "str",
+              "type": "str"
+            },
+            "symbols": {
+              "type": "str",
+              "ui:options": {
+                "options_id": "str"
+              },
+              "ui:widget": "str"
+            }
+          },
+          "required": [
+            "str"
+          ],
+          "type": "str"
+        },
+        "variables": {
+          "value": {
+            "description": "str",
+            "example": "str"
+          }
+        },
+        "version": "str"
       }
     },
     {
       "label": "update_config_invalid",
-      "method": "PUT",
-      "path_template": "/plugins/{plugin_id}/config",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 400,
       "shape": {
         "detail": {
@@ -290,8 +469,8 @@
     },
     {
       "label": "update_config_missing",
-      "method": "PUT",
-      "path_template": "/plugins/{plugin_id}/config",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -299,18 +478,78 @@
     },
     {
       "label": "enable_ok",
-      "method": "POST",
-      "path_template": "/plugins/{plugin_id}/enable",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 200,
       "shape": {
+        "author": "str",
+        "base_plugin_id": "str",
+        "category": "str",
+        "config": {
+          "api_key": "str",
+          "enabled": "bool",
+          "location": "str",
+          "refresh_seconds": "int"
+        },
+        "demo_page_id": "null",
+        "description": "str",
+        "documentation": "null",
         "enabled": "bool",
-        "plugin_id": "str"
+        "env_overridden_keys": [],
+        "env_vars": [],
+        "has_demo": "bool",
+        "icon": "str",
+        "id": "str",
+        "instance_label": "null",
+        "instances": [
+          {
+            "enabled": "bool",
+            "has_config": "bool",
+            "key": "null",
+            "label": "str"
+          }
+        ],
+        "max_lengths": {
+          "value": "int"
+        },
+        "name": "str",
+        "plugin_type": "str",
+        "settings_schema": {
+          "properties": {
+            "api_key": {
+              "title": "str",
+              "type": "str"
+            },
+            "location": {
+              "title": "str",
+              "type": "str"
+            },
+            "symbols": {
+              "type": "str",
+              "ui:options": {
+                "options_id": "str"
+              },
+              "ui:widget": "str"
+            }
+          },
+          "required": [
+            "str"
+          ],
+          "type": "str"
+        },
+        "variables": {
+          "value": {
+            "description": "str",
+            "example": "str"
+          }
+        },
+        "version": "str"
       }
     },
     {
       "label": "enable_missing",
-      "method": "POST",
-      "path_template": "/plugins/{plugin_id}/enable",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 404,
       "shape": {
         "detail": "str"
@@ -318,8 +557,8 @@
     },
     {
       "label": "enable_failed",
-      "method": "POST",
-      "path_template": "/plugins/{plugin_id}/enable",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 400,
       "shape": {
         "detail": "str"
@@ -327,18 +566,78 @@
     },
     {
       "label": "disable_ok",
-      "method": "POST",
-      "path_template": "/plugins/{plugin_id}/disable",
+      "method": "PATCH",
+      "path_template": "/v1/plugins/{plugin_id}",
       "status": 200,
       "shape": {
+        "author": "str",
+        "base_plugin_id": "str",
+        "category": "str",
+        "config": {
+          "api_key": "str",
+          "enabled": "bool",
+          "location": "str",
+          "refresh_seconds": "int"
+        },
+        "demo_page_id": "null",
+        "description": "str",
+        "documentation": "null",
         "enabled": "bool",
-        "plugin_id": "str"
+        "env_overridden_keys": [],
+        "env_vars": [],
+        "has_demo": "bool",
+        "icon": "str",
+        "id": "str",
+        "instance_label": "null",
+        "instances": [
+          {
+            "enabled": "bool",
+            "has_config": "bool",
+            "key": "null",
+            "label": "str"
+          }
+        ],
+        "max_lengths": {
+          "value": "int"
+        },
+        "name": "str",
+        "plugin_type": "str",
+        "settings_schema": {
+          "properties": {
+            "api_key": {
+              "title": "str",
+              "type": "str"
+            },
+            "location": {
+              "title": "str",
+              "type": "str"
+            },
+            "symbols": {
+              "type": "str",
+              "ui:options": {
+                "options_id": "str"
+              },
+              "ui:widget": "str"
+            }
+          },
+          "required": [
+            "str"
+          ],
+          "type": "str"
+        },
+        "variables": {
+          "value": {
+            "description": "str",
+            "example": "str"
+          }
+        },
+        "version": "str"
       }
     },
     {
       "label": "get_data_ok",
       "method": "GET",
-      "path_template": "/plugins/{plugin_id}/data",
+      "path_template": "/v1/plugins/{plugin_id}/data",
       "status": 200,
       "shape": {
         "available": "bool",
@@ -346,28 +645,39 @@
           "value": "str"
         },
         "error": "null",
-        "formatted_lines": [
+        "lines": [
           "str"
         ],
-        "plugin_id": "str"
+        "plugin_id": "str",
+        "text": "str"
       }
     },
     {
       "label": "get_data_unavailable",
       "method": "GET",
-      "path_template": "/plugins/{plugin_id}/data",
-      "status": 503,
+      "path_template": "/v1/plugins/{plugin_id}/data",
+      "status": 200,
       "shape": {
-        "detail": "str"
+        "available": "bool",
+        "data": "null",
+        "error": "str",
+        "lines": [],
+        "plugin_id": "str",
+        "text": "str"
       }
     },
     {
       "label": "get_data_disabled",
       "method": "GET",
-      "path_template": "/plugins/{plugin_id}/data",
-      "status": 400,
+      "path_template": "/v1/plugins/{plugin_id}/data",
+      "status": 200,
       "shape": {
-        "detail": "str"
+        "available": "bool",
+        "data": "null",
+        "error": "str",
+        "lines": [],
+        "plugin_id": "str",
+        "text": "str"
       }
     },
     {

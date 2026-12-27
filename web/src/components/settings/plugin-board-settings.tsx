@@ -181,6 +181,8 @@ export interface PluginBoardSettingsProps {
   /** Start/end notifications let setup clear a previous verification before a retest. */
   onActionStateChange?: (actionId: string, pending: boolean) => void;
   disabled?: boolean;
+  /** Messages the hub refused the settings with, by field (SchemaForm's `errors`). */
+  errors?: Record<string, string[]>;
 }
 
 interface Asking {
@@ -201,6 +203,7 @@ export function PluginBoardSettings({
   onActionResult,
   onActionStateChange,
   disabled,
+  errors,
 }: PluginBoardSettingsProps) {
   const t = useTranslations("boardSettingsScreen");
   const text = useOutputText();
@@ -316,6 +319,7 @@ export function PluginBoardSettings({
             pluginId={output.builtin ? undefined : output.id}
             idPrefix={`${output.id}-${boardId ?? "draft"}-`}
             requiredHints
+            errors={errors}
           />
 
           {buttons.length > 0 && (

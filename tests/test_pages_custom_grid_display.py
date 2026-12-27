@@ -82,7 +82,7 @@ def api(tmp_path, output_plugin):
 
 def _create(client, **geometry) -> dict:
     body = {"name": "Hot", "type": "template", "template": TEMPLATE, **geometry}
-    response = client.post("/pages", json=body)
+    response = client.post("/v1/pages", json=body)
     assert response.status_code in (200, 201), response.text
     return response.json()
 
@@ -97,7 +97,7 @@ def test_a_page_for_the_display_saves_as_authored(api):
     client, _ = api
     page = _create(client, device_type="panel", grid_rows=10, grid_cols=16)
 
-    stored = client.get(f"/pages/{page['id']}").json()
+    stored = client.get(f"/v1/pages/{page['id']}").json()
     assert (stored["device_type"], stored["grid_rows"], stored["grid_cols"]) == ("panel", 10, 16)
     assert stored["template"] == TEMPLATE
 

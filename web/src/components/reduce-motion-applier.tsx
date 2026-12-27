@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { useBrowserA11y } from "@/hooks/use-browser-a11y";
+import { useHubSetUp } from "@/hooks/use-hub-set-up";
 import { api } from "@/lib/api";
 import { isChromelessPath } from "@/lib/chromeless";
 
@@ -28,10 +29,12 @@ export function ReduceMotionApplier() {
   // The FiestaPanel TV viewer must not fire this authenticated query — see
   // CurrentBoardProvider for why this reads window.location, not useLocation().
   const chromeless = typeof window !== "undefined" && isChromelessPath(window.location.pathname);
+  // Before the first admin account exists every settings read is a 409.
+  const hubSetUp = useHubSetUp({ enabled: !chromeless });
   const { data: allSettings } = useQuery({
     queryKey: ["all-settings"],
     queryFn: api.getAllSettings,
-    enabled: !chromeless,
+    enabled: !chromeless && hubSetUp,
   });
 
   const display = allSettings?.display;

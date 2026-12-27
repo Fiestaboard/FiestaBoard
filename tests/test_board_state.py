@@ -95,6 +95,27 @@ def test_board_wants_a_virtual_boards_memory_before_its_last_sent_cache():
     assert (state.source, state.characters, state.polled_at) == ("live", NOTE_FRAME, None)
 
 
+def test_a_virtual_board_shows_its_newest_send_after_an_earlier_read():
+    """Live QA on v11: a FiestaPanel board read once (GET /board/current-message
+    answers from its memory) then sent a new page kept serving the OLD frame
+    from want="board" forever. Nothing ever polls a pull-delivery board, so a
+    poll-cache entry for one can only go stale: the home banner read it as
+    "out of sync — another app may have changed it" and the preview froze."""
+    bravo, charlie = grid(FLAGSHIP, 2), grid(FLAGSHIP, 3)
+    vclient = virtual("flagship", frame=bravo)
+    rt = Runtime(vclient)
+    service = Service({"b1": rt})
+    assert _live("b1", service=service).characters == bravo
+
+    ok, sent = vclient.send_characters(charlie)
+    assert (ok, sent) == (True, True)
+
+    state = read_board_state("b1", want="board", service=service)
+
+    assert (state.source, state.characters, state.expected_characters) == ("live", charlie, charlie)
+    assert state.polled_at is None
+
+
 def test_nothing_known_is_empty():
     service = Service({"b1": Runtime(PhysicalClient(live=LIVE))})
 
@@ -178,14 +199,26 @@ def test_api_mode_reflects_the_clients_connection():
 
 def test_last_sent_at_is_published_whatever_answered():
     vclient = virtual("note", frame=NOTE_FRAME, sent_at=42.0)
+    service = Service({"b1": Runtime(PhysicalClient()), "vb": Runtime(vclient)})
+
+    for want in ("board", "sent"):
+        state = read_board_state("vb", want=want, service=service)
+        assert state.source == "live"
+        assert state.last_sent_at == 42.0
+
+
+def test_board_ignores_a_stale_poll_cache_on_a_virtual_board():
+    """RE-PINNED (v11 live QA): this used to answer "polled". Nothing polls a
+    pull-delivery board, so any poll-cache entry for one is a leftover that
+    can only go stale; its memory is the board and answers instead."""
+    vclient = virtual("note", frame=NOTE_FRAME)
     service = Service(
         {"b1": Runtime(PhysicalClient()), "vb": Runtime(vclient, polled=grid(NOTE, 9), polled_at=POLLED_AT)}
     )
 
     state = read_board_state("vb", want="board", service=service)
 
-    assert state.source == "polled"
-    assert state.last_sent_at == 42.0
+    assert (state.source, state.characters, state.polled_at) == ("live", NOTE_FRAME, None)
 
 
 # ---------------------------------------------------------------------------
@@ -461,16 +494,19 @@ def test_a_live_read_on_a_secondary_board_primes_that_boards_runtime():
     assert service.runtimes["b1"].polled_characters is None, "the primary cache was primed with a secondary's grid"
 
 
-def test_a_virtual_board_answers_from_memory_inline_and_primes_the_poll_cache():
+@pytest.mark.parametrize("force", [False, True], ids=["unforced", "forced"])
+def test_a_virtual_board_answers_from_memory_inline_and_primes_nothing(force):
+    """RE-PINNED (v11 live QA): the memory read used to prime the poll cache,
+    and that primed copy then outranked every later send forever."""
     vclient = virtual("flagship", frame=grid(FLAGSHIP, 4))
     service = Service({"b1": Runtime(vclient)})
 
-    with _no_thread_hop(), patch("src.board_state.time.time", return_value=123.0):
-        state = _live(None, service=service, force=True)
+    with _no_thread_hop():
+        state = _live(None, service=service, force=force)
 
     assert (state.source, state.characters, state.polled_at) == ("live", grid(FLAGSHIP, 4), None)
     rt = service.runtimes["b1"]
-    assert (rt.polled_characters, rt.polled_at) == (grid(FLAGSHIP, 4), 123.0)
+    assert (rt.polled_characters, rt.polled_at) == (None, None)
 
 
 @pytest.mark.parametrize("force", [False, True], ids=["cache_empty", "forced"])

@@ -27,11 +27,13 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -57,12 +59,12 @@ REGENERATE_HINT = (
 # ---------------------------------------------------------------------------
 
 PAGES_ROUTES = {
-    ("GET", "/pages"),
+    ("GET", "/v1/pages"),
     ("GET", "/pages/current-display"),
-    ("POST", "/pages"),
-    ("GET", "/pages/{page_id}"),
-    ("PUT", "/pages/{page_id}"),
-    ("DELETE", "/pages/{page_id}"),
+    ("POST", "/v1/pages"),
+    ("GET", "/v1/pages/{page_id}"),
+    ("PUT", "/v1/pages/{page_id}"),
+    ("DELETE", "/v1/pages/{page_id}"),
     ("GET", "/pages/{page_id}/share"),
     ("POST", "/pages/import/preview"),
     ("POST", "/pages/import"),
@@ -76,25 +78,25 @@ PAGES_ROUTES = {
 }
 
 SCHEDULES_ROUTES = {
-    ("GET", "/schedules"),
-    ("POST", "/schedules"),
+    ("GET", "/v1/schedules"),
+    ("POST", "/v1/schedules"),
     ("GET", "/schedules/active/page"),
     ("POST", "/schedules/validate"),
     ("GET", "/schedules/default-page"),
     ("PUT", "/schedules/default-page"),
     ("GET", "/schedules/enabled"),
     ("PUT", "/schedules/enabled"),
-    ("GET", "/schedules/{schedule_id}"),
-    ("PUT", "/schedules/{schedule_id}"),
-    ("DELETE", "/schedules/{schedule_id}"),
+    ("GET", "/v1/schedules/{schedule_id}"),
+    ("PUT", "/v1/schedules/{schedule_id}"),
+    ("DELETE", "/v1/schedules/{schedule_id}"),
 }
 
 COLLECTIONS_ROUTES = {
-    ("GET", "/collections"),
-    ("POST", "/collections"),
-    ("GET", "/collections/{collection_id}"),
-    ("PUT", "/collections/{collection_id}"),
-    ("DELETE", "/collections/{collection_id}"),
+    ("GET", "/v1/collections"),
+    ("POST", "/v1/collections"),
+    ("GET", "/v1/collections/{collection_id}"),
+    ("PUT", "/v1/collections/{collection_id}"),
+    ("DELETE", "/v1/collections/{collection_id}"),
 }
 
 # The /plugins family issue #1757 moves. Deliberately excluded, other domains:
@@ -127,16 +129,14 @@ AI_CONVERSATIONS_ROUTES = {
 
 PLUGINS_ROUTES = {
     ("GET", "/plugins"),
-    ("GET", "/plugins/variables/all"),
+    ("GET", "/v1/variables"),
     ("GET", "/plugins/errors"),
     ("GET", "/plugins/registry"),
     ("GET", "/plugins/updates"),
-    ("GET", "/plugins/{plugin_id}"),
+    ("GET", "/v1/plugins/{plugin_id}"),
     ("GET", "/plugins/{plugin_id}/manifest"),
-    ("PUT", "/plugins/{plugin_id}/config"),
-    ("POST", "/plugins/{plugin_id}/enable"),
-    ("POST", "/plugins/{plugin_id}/disable"),
-    ("GET", "/plugins/{plugin_id}/data"),
+    ("PATCH", "/v1/plugins/{plugin_id}"),
+    ("GET", "/v1/plugins/{plugin_id}/data"),
     ("GET", "/plugins/{plugin_id}/variables"),
     ("POST", "/plugins/{plugin_id}/options/{options_id}"),
     ("GET", "/plugins/{plugin_id}/demo-page"),
@@ -291,7 +291,7 @@ def _assert_matches_golden(domain: str, recorder: Recorder, expected_routes: set
 
 def _seed_page(client: TestClient, name: str, first_line: str) -> str:
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": name,
             "type": "template",
@@ -305,6 +305,20 @@ def _seed_page(client: TestClient, name: str, first_line: str) -> str:
 
 
 MISSING_ID = "00000000-dead-beef-0000-000000000000"
+
+#: The instant the schedules golden reads as "now". ``GET /schedules/active/page``
+#: answers from the hub's wall clock, and its seeded entry (00:00-23:59, end
+#: exclusive) leaves 23:59 uncovered, so an unpinned clock makes ``page_id``
+#: flip from str to null for one minute a day (CI run 160515987032, 23:59 PT).
+#: Pinned to midday, well inside the entry, on a fixed date.
+GOLDEN_LOCAL_NOW = datetime(2026, 12, 25, 12, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
+
+
+def _frozen_clock() -> Mock:
+    """A time service whose "now" is :data:`GOLDEN_LOCAL_NOW`."""
+    clock = Mock()
+    clock.get_current_time.return_value = GOLDEN_LOCAL_NOW
+    return clock
 
 
 # ---------------------------------------------------------------------------
@@ -320,11 +334,11 @@ def test_pages_response_shapes():
     other_id = _seed_page(client, "Golden Page B", "SECOND PAGE")
     rec.id_map = {page_id: "<page_id>", other_id: "<other_page_id>", MISSING_ID: "<missing_id>"}
 
-    rec.hit("list_pages", "GET", "/pages")
+    rec.hit("list_pages", "GET", "/v1/pages")
     rec.hit(
         "create_page_ok",
         "POST",
-        "/pages",
+        "/v1/pages",
         json_body={
             "name": "Golden Created",
             "type": "template",
@@ -332,28 +346,28 @@ def test_pages_response_shapes():
             "template": ["CREATED", "", "", "", "", ""],
         },
     )
-    rec.hit("create_page_invalid", "POST", "/pages", json_body={"type": "template"})
-    rec.hit("get_page_ok", "GET", "/pages/{page_id}", path_params={"page_id": page_id})
-    rec.hit("get_page_missing", "GET", "/pages/{page_id}", path_params={"page_id": MISSING_ID})
+    rec.hit("create_page_invalid", "POST", "/v1/pages", json_body={"type": "template"})
+    rec.hit("get_page_ok", "GET", "/v1/pages/{page_id}", path_params={"page_id": page_id})
+    rec.hit("get_page_missing", "GET", "/v1/pages/{page_id}", path_params={"page_id": MISSING_ID})
     rec.hit(
         "update_page_ok",
         "PUT",
-        "/pages/{page_id}",
+        "/v1/pages/{page_id}",
         path_params={"page_id": page_id},
         json_body={"name": "Golden Page A Renamed"},
     )
     rec.hit(
         "update_page_missing",
         "PUT",
-        "/pages/{page_id}",
+        "/v1/pages/{page_id}",
         path_params={"page_id": MISSING_ID},
         json_body={"name": "Nobody"},
     )
 
     # Delete a non-active, non-last page so neither fallback branch fires and
     # the response shape stays deterministic.
-    rec.hit("delete_page_ok", "DELETE", "/pages/{page_id}", path_params={"page_id": other_id})
-    rec.hit("delete_page_missing", "DELETE", "/pages/{page_id}", path_params={"page_id": MISSING_ID})
+    rec.hit("delete_page_ok", "DELETE", "/v1/pages/{page_id}", path_params={"page_id": other_id})
+    rec.hit("delete_page_missing", "DELETE", "/v1/pages/{page_id}", path_params={"page_id": MISSING_ID})
 
     share_body = rec.hit("share_page_ok", "GET", "/pages/{page_id}/share", path_params={"page_id": page_id})
     rec.hit("share_page_missing", "GET", "/pages/{page_id}/share", path_params={"page_id": MISSING_ID})
@@ -429,11 +443,11 @@ def test_schedules_response_shapes():
     page_id = _seed_page(client, "Golden Sched Page", "SCHEDULED")
     rec.id_map = {page_id: "<page_id>", MISSING_ID: "<missing_id>"}
 
-    rec.hit("list_schedules_empty", "GET", "/schedules")
+    rec.hit("list_schedules_empty", "GET", "/v1/schedules")
     body = rec.hit(
         "create_schedule_ok",
         "POST",
-        "/schedules",
+        "/v1/schedules",
         json_body={
             "page_id": page_id,
             "start_time": "00:00",
@@ -443,14 +457,15 @@ def test_schedules_response_shapes():
     )
     schedule_id = body["id"]
     rec.id_map[schedule_id] = "<schedule_id>"
-    rec.hit("create_schedule_invalid", "POST", "/schedules", json_body={"start_time": "25:99"})
+    rec.hit("create_schedule_invalid", "POST", "/v1/schedules", json_body={"start_time": "25:99"})
 
-    rec.hit("list_schedules", "GET", "/schedules")
-    rec.hit("list_schedules_all_boards", "GET", "/schedules", params={"board_id": "*"})
+    rec.hit("list_schedules", "GET", "/v1/schedules")
+    rec.hit("list_schedules_all_boards", "GET", "/v1/schedules", params={"board_id": "*"})
 
-    rec.hit("active_page_disabled", "GET", "/schedules/active/page")
-    rec.hit("set_enabled_ok", "PUT", "/schedules/enabled", json_body={"enabled": True})
-    rec.hit("active_page_enabled", "GET", "/schedules/active/page")
+    with patch("src.schedules.routes.get_time_service", return_value=_frozen_clock()):
+        rec.hit("active_page_disabled", "GET", "/schedules/active/page")
+        rec.hit("set_enabled_ok", "PUT", "/schedules/enabled", json_body={"enabled": True})
+        rec.hit("active_page_enabled", "GET", "/schedules/active/page")
     rec.hit("get_enabled", "GET", "/schedules/enabled")
     rec.hit("set_enabled_invalid", "PUT", "/schedules/enabled", json_body={"enabled": "yes"})
     rec.hit("set_enabled_missing", "PUT", "/schedules/enabled", json_body={})
@@ -463,32 +478,32 @@ def test_schedules_response_shapes():
     rec.hit("set_default_page_missing_param", "PUT", "/schedules/default-page", json_body={})
     rec.hit("set_default_page_unknown_page", "PUT", "/schedules/default-page", json_body={"page_id": MISSING_ID})
 
-    rec.hit("get_schedule_ok", "GET", "/schedules/{schedule_id}", path_params={"schedule_id": schedule_id})
-    rec.hit("get_schedule_missing", "GET", "/schedules/{schedule_id}", path_params={"schedule_id": MISSING_ID})
+    rec.hit("get_schedule_ok", "GET", "/v1/schedules/{schedule_id}", path_params={"schedule_id": schedule_id})
+    rec.hit("get_schedule_missing", "GET", "/v1/schedules/{schedule_id}", path_params={"schedule_id": MISSING_ID})
     rec.hit(
         "update_schedule_ok",
         "PUT",
-        "/schedules/{schedule_id}",
+        "/v1/schedules/{schedule_id}",
         path_params={"schedule_id": schedule_id},
         json_body={"start_time": "01:00"},
     )
     rec.hit(
         "update_schedule_missing",
         "PUT",
-        "/schedules/{schedule_id}",
+        "/v1/schedules/{schedule_id}",
         path_params={"schedule_id": MISSING_ID},
         json_body={"start_time": "01:00"},
     )
     rec.hit(
         "delete_schedule_ok",
         "DELETE",
-        "/schedules/{schedule_id}",
+        "/v1/schedules/{schedule_id}",
         path_params={"schedule_id": schedule_id},
     )
     rec.hit(
         "delete_schedule_missing",
         "DELETE",
-        "/schedules/{schedule_id}",
+        "/v1/schedules/{schedule_id}",
         path_params={"schedule_id": MISSING_ID},
     )
 
@@ -503,11 +518,11 @@ def test_collections_response_shapes():
     page_b = _seed_page(client, "Golden Coll Page B", "COLL B")
     rec.id_map = {page_a: "<page_a>", page_b: "<page_b>", MISSING_ID: "<missing_id>"}
 
-    rec.hit("list_collections_empty", "GET", "/collections")
+    rec.hit("list_collections_empty", "GET", "/v1/collections")
     body = rec.hit(
         "create_collection_ok",
         "POST",
-        "/collections",
+        "/v1/collections",
         json_body={"name": "Golden Collection", "page_ids": [page_a, page_b]},
     )
     collection_id = body["id"]  # 201 + bare resource since the conventions pass
@@ -515,55 +530,55 @@ def test_collections_response_shapes():
     rec.hit(
         "create_collection_unknown_page",
         "POST",
-        "/collections",
+        "/v1/collections",
         json_body={"name": "Bad Collection", "page_ids": [MISSING_ID]},
     )
-    rec.hit("create_collection_invalid", "POST", "/collections", json_body={"name": "No Pages"})
+    rec.hit("create_collection_invalid", "POST", "/v1/collections", json_body={"name": "No Pages"})
 
-    rec.hit("list_collections", "GET", "/collections")
+    rec.hit("list_collections", "GET", "/v1/collections")
     rec.hit(
         "get_collection_ok",
         "GET",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": collection_id},
     )
     rec.hit(
         "get_collection_missing",
         "GET",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": MISSING_ID},
     )
     rec.hit(
         "update_collection_ok",
         "PUT",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": collection_id},
         json_body={"name": "Golden Collection Renamed"},
     )
     rec.hit(
         "update_collection_unknown_page",
         "PUT",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": collection_id},
         json_body={"page_ids": [MISSING_ID]},
     )
     rec.hit(
         "update_collection_missing",
         "PUT",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": MISSING_ID},
         json_body={"name": "Nobody"},
     )
     rec.hit(
         "delete_collection_ok",
         "DELETE",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": collection_id},
     )
     rec.hit(
         "delete_collection_missing",
         "DELETE",
-        "/collections/{collection_id}",
+        "/v1/collections/{collection_id}",
         path_params={"collection_id": MISSING_ID},
     )
 
@@ -839,24 +854,45 @@ class _GoldenRegistry:
     def list_instances(self, base_id: str) -> list[dict[str, Any]]:
         return [{"label": "work", "enabled": False}] if base_id == "alpha" else []
 
-    def create_instance(self, base_id: str, label: str) -> list[str]:
-        return [] if label != "bad label" else ["Invalid instance label"]
+    def create_instance(self, base_id: str, label: str, *, before_change=None) -> list[str]:
+        if label == "bad label":
+            return ["Invalid instance label"]
+        if before_change is not None:
+            before_change()
+        return []
 
-    def delete_instance(self, base_id: str, label: str) -> list[str]:
+    def delete_instance(self, base_id: str, label: str, *, before_change=None) -> list[str]:
         key = self.make_instance_key(base_id, label)
-        return [] if key in self.plugins else [f"Instance not found: {key}"]
+        if key not in self.plugins:
+            return [f"Instance not found: {key}"]
+        if before_change is not None:
+            before_change()
+        return []
 
     def apply_stored_config(self, compound_key: str, stored: dict[str, Any]) -> list[str]:
         return []
 
     # -- mutation surface ---------------------------------------------------
-    def set_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> list[str]:
+    def commit_plugin_config(self, plugin_id: str, persist) -> bool:
+        if plugin_id not in self.plugins:
+            return False
+        persist()
+        return True
+
+    def validate_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> list[str]:
         return list(self.config_errors)
 
-    def enable_plugin(self, plugin_id: str) -> bool:
+    def set_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> list[str]:
+        return self.validate_plugin_config(plugin_id, config)
+
+    def enable_plugin(self, plugin_id: str, *, before_change=None) -> bool:
+        if self.enable_ok and before_change is not None:
+            before_change()
         return self.enable_ok
 
-    def disable_plugin(self, plugin_id: str) -> bool:
+    def disable_plugin(self, plugin_id: str, *, before_change=None) -> bool:
+        if before_change is not None:
+            before_change()
         return True
 
     # -- install / update surface -------------------------------------------
@@ -866,7 +902,9 @@ class _GoldenRegistry:
     def install_from_git(self, repository: str, plugin_id: str | None = None, branch: str = "") -> list[str]:
         return []
 
-    def uninstall_external_plugin(self, plugin_id: str) -> list[str]:
+    def uninstall_external_plugin(self, plugin_id: str, *, on_committed=None) -> list[str]:
+        if plugin_id == "ext_plugin" and on_committed is not None:
+            on_committed([plugin_id])
         return [] if plugin_id == "ext_plugin" else [f"Plugin '{plugin_id}' is a built-in plugin"]
 
     def check_for_updates(self) -> dict[str, bool]:
@@ -905,13 +943,24 @@ class _GoldenConfigManager:
     def delete_plugin_config(self, plugin_id: str) -> None:
         self.configs.pop(plugin_id, None)
 
+    def delete_plugin_instance_config(self, plugin_id: str) -> None:
+        self.delete_plugin_config(plugin_id)
+        self.mark_plugin_removed(plugin_id)
+
+    def prepare_plugin_instance_config(self, plugin_id: str) -> dict | None:
+        stored = self.get_plugin_config(plugin_id)
+        if not stored:
+            self.set_plugin_config(plugin_id, {"enabled": False})
+        self.clear_plugin_removed(plugin_id)
+        return stored
+
     def mark_plugin_removed(self, plugin_id: str) -> None:
         pass
 
     def clear_plugin_removed(self, plugin_id: str) -> None:
         pass
 
-    def _mask_sensitive(self, obj: Any, path: str = "") -> Any:
+    def _mask_sensitive(self, obj: Any, path: str = "", schema: Any = None) -> Any:
         if isinstance(obj, dict):
             return {
                 key: ("***" if key in self.SENSITIVE and isinstance(value, str) else self._mask_sensitive(value))
@@ -949,13 +998,13 @@ def test_plugins_response_shapes():
             rec.hit("plugin_system_unavailable", "GET", "/plugins")
 
         rec.hit("list_plugins", "GET", "/plugins")
-        rec.hit("all_variables", "GET", "/plugins/variables/all")
+        rec.hit("all_variables", "GET", "/v1/variables")
         rec.hit("plugin_errors", "GET", "/plugins/errors")
         rec.hit("registry_list", "GET", "/plugins/registry")
         rec.hit("updates_status", "GET", "/plugins/updates")
 
-        rec.hit("get_plugin_ok", "GET", "/plugins/{plugin_id}", path_params={"plugin_id": "alpha"})
-        rec.hit("get_plugin_missing", "GET", "/plugins/{plugin_id}", path_params={"plugin_id": "missing"})
+        rec.hit("get_plugin_ok", "GET", "/v1/plugins/{plugin_id}", path_params={"plugin_id": "alpha"})
+        rec.hit("get_plugin_missing", "GET", "/v1/plugins/{plugin_id}", path_params={"plugin_id": "missing"})
         rec.hit("get_manifest_ok", "GET", "/plugins/{plugin_id}/manifest", path_params={"plugin_id": "alpha"})
         rec.hit("get_manifest_missing", "GET", "/plugins/{plugin_id}/manifest", path_params={"plugin_id": "missing"})
 
@@ -963,42 +1012,66 @@ def test_plugins_response_shapes():
         # not clobber the stored credential) plus validation + missing errors.
         rec.hit(
             "update_config_ok",
-            "PUT",
-            "/plugins/{plugin_id}/config",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
             path_params={"plugin_id": "alpha"},
             json_body={"config": {"api_key": "***", "location": "London, UK", "refresh_seconds": 300}},
         )
         registry.config_errors = ["api_key: does not match the schema"]
         rec.hit(
             "update_config_invalid",
-            "PUT",
-            "/plugins/{plugin_id}/config",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
             path_params={"plugin_id": "alpha"},
             json_body={"config": {"api_key": 5}},
         )
         registry.config_errors = []
         rec.hit(
             "update_config_missing",
-            "PUT",
-            "/plugins/{plugin_id}/config",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
             path_params={"plugin_id": "missing"},
             json_body={"config": {}},
         )
 
-        rec.hit("enable_ok", "POST", "/plugins/{plugin_id}/enable", path_params={"plugin_id": "alpha"})
-        rec.hit("enable_missing", "POST", "/plugins/{plugin_id}/enable", path_params={"plugin_id": "missing"})
+        rec.hit(
+            "enable_ok",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
+            path_params={"plugin_id": "alpha"},
+            json_body={"enabled": True},
+        )
+        rec.hit(
+            "enable_missing",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
+            path_params={"plugin_id": "missing"},
+            json_body={"enabled": True},
+        )
         registry.enable_ok = False
-        rec.hit("enable_failed", "POST", "/plugins/{plugin_id}/enable", path_params={"plugin_id": "alpha"})
+        rec.hit(
+            "enable_failed",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
+            path_params={"plugin_id": "alpha"},
+            json_body={"enabled": True},
+        )
         registry.enable_ok = True
-        rec.hit("disable_ok", "POST", "/plugins/{plugin_id}/disable", path_params={"plugin_id": "alpha"})
+        rec.hit(
+            "disable_ok",
+            "PATCH",
+            "/v1/plugins/{plugin_id}",
+            path_params={"plugin_id": "alpha"},
+            json_body={"enabled": False},
+        )
 
-        rec.hit("get_data_ok", "GET", "/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
+        rec.hit("get_data_ok", "GET", "/v1/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
         registry.fetch_result = SimpleNamespace(
             available=False, data=None, formatted_lines=None, error="not configured"
         )
-        rec.hit("get_data_unavailable", "GET", "/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
+        rec.hit("get_data_unavailable", "GET", "/v1/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
         registry.enabled["alpha"] = False
-        rec.hit("get_data_disabled", "GET", "/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
+        rec.hit("get_data_disabled", "GET", "/v1/plugins/{plugin_id}/data", path_params={"plugin_id": "alpha"})
         registry.enabled["alpha"] = True
 
         rec.hit("get_variables_ok", "GET", "/plugins/{plugin_id}/variables", path_params={"plugin_id": "alpha"})

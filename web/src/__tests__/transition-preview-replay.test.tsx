@@ -22,6 +22,15 @@ afterEach(() => {
   document.documentElement.classList.remove("reduce-motion");
 });
 
+describe("LED preview label", () => {
+  it("names the whole message, never a slice clipped to the panel", async () => {
+    vi.useFakeTimers();
+    render(<TransitionPreview value="flip" model={model} spec={flip.spec!} />);
+    await advance(20_000);
+    expect(matrix()).toHaveAttribute("aria-label", "FIESTA BOARD preview");
+  });
+});
+
 describe("LED replay", () => {
   it("starts each replay from a newly settled layout then makes one device-adjusted change", async () => {
     vi.useFakeTimers();

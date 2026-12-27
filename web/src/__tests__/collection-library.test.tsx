@@ -68,10 +68,12 @@ describe("Collections library", () => {
     expect(screen.queryByTestId("collection-page-stack")).not.toBeInTheDocument();
   });
   it("opens the collection's own detail route", async () => {
-    const user = userEvent.setup();
     renderLibrary();
-    await user.click(await screen.findByRole("button", { name: /Rotation/ }));
-    expect(push).toHaveBeenCalledWith("/collections/collection%3Arotation");
+    // A link to the route, not a button that pushes it (WCAG 2.1.1, 4.1.2).
+    expect(await screen.findByRole("link", { name: /Rotation/ })).toHaveAttribute(
+      "href",
+      "/collections/collection%3Arotation",
+    );
   });
   it("reorders pages from the keyboard and preserves custom duration", async () => {
     const user = userEvent.setup();

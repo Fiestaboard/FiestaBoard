@@ -38,8 +38,8 @@ from fastapi import APIRouter, HTTPException, Response
 
 from src import __version__
 from src import display_runtime as runtime
-from src.api_deprecation import V1_BOARD_MESSAGE_SUCCESSOR, deprecation_notice, superseded_by_v1
-from src.api_errors import errors
+from src.api_deprecation import V1_BOARD_MESSAGE_SUCCESSOR, deprecation_notice
+from src.api_errors import errors, internal_error
 from src.board_guards import _require_board, silence_timing
 from src.board_send_executor import run_board_send
 from src.config import Config
@@ -104,7 +104,15 @@ async def root():
 @router.get("/health", response_model=HealthResponse)
 async def health():
     """Health check endpoint."""
-    return HealthResponse(status="ok", service_running=_loop_is_running(), version=__version__)
+    from src.paths import get_data_dir
+    from src.storage.corrupt import quarantined_stores
+
+    return HealthResponse(
+        status="ok",
+        service_running=_loop_is_running(),
+        version=__version__,
+        quarantined_stores=quarantined_stores(get_data_dir()),
+    )
 
 
 @router.head("/health", response_model=HealthResponse)
@@ -137,8 +145,10 @@ async def discover(response: Response):
     person looking for their board has no session on it yet.
     """
     # Under the default CORS policy the middleware replaces this with "*".
-    # Under an operator's allow-list it leaves it alone, so the find page
-    # still works without the operator having to know it exists.
+    # Under an operator's allow-list (or the request-address policy's
+    # enforce mode, which permits this one finder origin and route) it
+    # leaves it alone, so the find page still works without the operator
+    # having to know it exists.
     response.headers["Access-Control-Allow-Origin"] = FIND_ORIGIN
     response.headers["Cache-Control"] = "no-store"
 
@@ -152,12 +162,7 @@ async def discover(response: Response):
 # ---------------------------------------------------------------------------
 
 
-@router.get(
-    "/status",
-    response_model=StatusResponse,
-    responses=errors(503),
-    dependencies=[superseded_by_v1("GET /status")],
-)
+# Behind GET /v1/status; the old route answers 410 (src/api_retired.py).
 async def get_status():
     """Get current service status."""
     service = runtime.get_service()
@@ -313,8 +318,7 @@ async def refresh_display(board_id: str | None = None, payload: RefreshRequest |
                 "check_and_send_active_page",
             )
         except Exception as e:
-            logger.error(f"Error refreshing display: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to refresh display: {e!s}") from e
+            raise internal_error(e, "Refreshing the display", logger=logger) from e
         # Outside the try on purpose: inside it, this raise was caught by the
         # handler's own `except Exception` and re-raised as
         # HTTPException(500, str(e)) — and str(HTTPException) is
@@ -342,8 +346,7 @@ async def refresh_display(board_id: str | None = None, payload: RefreshRequest |
             board=board,
         )
     except Exception as e:
-        logger.error(f"Error refreshing board {board_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to refresh display: {e!s}") from e
+        raise internal_error(e, "Refreshing the board", logger=logger) from e
     if error:
         raise HTTPException(status_code=500, detail=f"Failed to refresh board {board_id}: {error}")
     return RefreshResponse(message=f"Board {board_id} refreshed successfully", board_id=board_id, sent=sent)

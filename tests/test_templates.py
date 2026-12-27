@@ -804,8 +804,8 @@ class TestTemplateAPIEndpoints:
         return TestClient(app)
 
     def test_get_template_variables(self, client):
-        """Test GET /templates/variables."""
-        response = client.get("/templates/variables")
+        """Test GET /v1/variables (successor of the retired GET /templates/variables)."""
+        response = client.get("/v1/variables")
 
         assert response.status_code == 200
         data = response.json()

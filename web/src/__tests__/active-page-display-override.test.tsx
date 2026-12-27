@@ -233,6 +233,75 @@ describe("ActivePageDisplay - Now showing", () => {
     expect(within(card).queryByRole("link", { name: /Edit page/ })).not.toBeInTheDocument();
   });
 
+  // Issue #2642: Home linked the scheduled page while an override held the board.
+  it("links the override's page, not the scheduled page, until the override is canceled", async () => {
+    let held: Record<string, unknown> = override(30 * 60);
+    server.use(
+      http.get(`${API_BASE}/schedules/active/page`, () =>
+        HttpResponse.json(activeSchedule({ temporary_override: held })),
+      ),
+      http.get(`${API_BASE}/v1/boards/:board`, () => HttpResponse.json(boardDetail())),
+      http.delete(`${API_BASE}/settings/temporary-override`, () => {
+        held = inactive;
+        return HttpResponse.json({ revert_mode: "schedule" });
+      }),
+    );
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    const card = await screen.findByTestId("now-showing");
+    await within(card).findByRole("heading", { level: 2, name: "Custom Template" });
+    expect(within(card).getByRole("link", { name: /Edit page/ })).toHaveAttribute("href", "/pages/edit/page-2");
+
+    fireEvent.click(within(card).getByRole("button", { name: "Cancel override" }));
+    await within(card).findByRole("heading", { level: 2, name: "Weather Page" });
+    expect(within(card).getByRole("link", { name: /Edit page/ })).toHaveAttribute("href", "/pages/edit/page-1");
+  });
+
+  it("links an override collection and not the schedule's collection member", async () => {
+    server.use(
+      http.get(`${API_BASE}/v1/collections`, () =>
+        HttpResponse.json({
+          collections: [
+            { id: "collection:override", name: "Evening rotation", page_ids: ["page-2"] },
+            { id: "collection:scheduled", name: "Morning rotation", page_ids: ["page-1"] },
+          ],
+          total: 2,
+        }),
+      ),
+    );
+    useSchedule(
+      {
+        page_id: "collection:scheduled",
+        source: "schedule",
+        schedule_enabled: true,
+        resolved_page_id: "page-1",
+        temporary_override: override(30 * 60, { page_id: "collection:override" }),
+      },
+      { active_page_id: "collection:scheduled" },
+    );
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    const card = await screen.findByTestId("now-showing");
+    await within(card).findByRole("heading", { level: 2, name: "Evening rotation" });
+    expect(within(card).getByRole("link", { name: /Edit page/ })).toHaveAttribute(
+      "href",
+      "/collections/collection%3Aoverride",
+    );
+    expect(within(card).queryByTestId("home-collection-line")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("link", { name: /Weather Page/ })).not.toBeInTheDocument();
+  });
+
+  it("links the override's page rather than the silence page", async () => {
+    server.use(
+      http.get(`${API_BASE}/silence-status`, () =>
+        HttpResponse.json({ active: true, mode: "page", page_id: "page-1" }),
+      ),
+    );
+    useSchedule({ schedule_enabled: true, temporary_override: override(30 * 60) });
+    render(<ActivePageDisplay />, { wrapper: TestWrapper });
+    const card = await screen.findByTestId("now-showing");
+    await within(card).findByRole("heading", { level: 2, name: "Custom Template" });
+    expect(within(card).getByRole("link", { name: /Edit page/ })).toHaveAttribute("href", "/pages/edit/page-2");
+  });
+
   it("never claims the override is on screen while a plugin trigger shows (H1 carry)", async () => {
     useSchedule({ temporary_override: override(300) });
     server.use(

@@ -1,0 +1,5 @@
+---
+"fiestaboard": patch
+---
+
+The time zone pickers (setup, Settings and the Countdown plugin) list only real IANA zones; seven city names that showed "UTC-NaN:NaN" and that the hub refuses are gone, and setup says so when it has to fall back to UTC. A refused save now reads as words instead of raw JSON, with the field marked: MQTT port, host and external URL, the time zone (which goes back to the saved one), and a display's name (a blank name is stopped before saving). A display that was added without a connection test reads "Not connected yet" instead of a green "Connected", and "Offline" once it stops answering. After a restart that set unreadable data aside, Home and the setup wizard say which files were kept, where, and how to restore a backup. On phones an offline display's status row no longer touches the screen edge; Compose's warnings meet AA contrast in the light theme; a refused backup restore stays on screen until dismissed; and the Silence Schedule refuses a page that does not exist.

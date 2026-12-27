@@ -9,6 +9,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
+import { writeLastAccountName } from "../last-account-name";
 import { clearAppBadge } from "./app-badge";
 import { clearLastKnownBoards } from "./last-known-board";
 import { clearBrowserPush } from "./push";
@@ -21,6 +22,8 @@ export async function clearAccountDataOnDevice(queryClient?: QueryClient): Promi
   // the next session's consent state after logout.
   queryClient?.removeQueries({ queryKey: ["push-status"] });
   queryClient?.removeQueries({ queryKey: ["browser-push"] });
+  // The rail's remembered name belongs to this account too.
+  writeLastAccountName(null);
   // A wedged IndexedDB (another tab holding an upgrade, a broken profile)
   // must not trap anyone in a session they asked to leave.
   await Promise.race([

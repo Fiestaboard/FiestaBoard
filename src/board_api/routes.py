@@ -62,7 +62,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from src import display_runtime as runtime
 from src.api_deprecation import V1_BOARD_MESSAGE_SUCCESSOR, deprecation_notice, flat_board_fields_notice
-from src.api_errors import errors
+from src.api_errors import errors, internal_error
 from src.board_chars import characters_to_message
 from src.board_guards import (
     SILENCE_DETAIL,
@@ -372,8 +372,7 @@ async def send_message(request: MessageRequest, response: Response):
             )
         )
     except Exception as e:
-        logger.error(f"Error sending message: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to send message: {e!s}") from e
+        raise internal_error(e, "Sending the message", logger=logger) from e
 
     # Every raise below sits OUTSIDE the try above on purpose: inside it, the
     # handler's own except caught its own HTTPException and re-raised it as
@@ -492,8 +491,7 @@ async def send_welcome_message(request: WelcomeMessageRequest | None = None):
             )
         )
     except Exception as e:
-        logger.error(f"Error sending welcome message: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to send welcome message: {e!s}") from e
+        raise internal_error(e, "Sending the welcome message", logger=logger) from e
 
     if not outcome.success:
         raise HTTPException(status_code=500, detail="Failed to send welcome message")
@@ -551,8 +549,7 @@ async def _send_welcome_to(board: dict) -> SendResponse:
             )
         )
     except Exception as e:
-        logger.error(f"Error sending welcome message: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to send welcome message: {e!s}") from e
+        raise internal_error(e, "Sending the welcome message", logger=logger) from e
 
     if not outcome.success:
         raise HTTPException(status_code=500, detail="Failed to send welcome message")

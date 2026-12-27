@@ -99,12 +99,14 @@ def _settings_service(boards, *, paused=(), schedule_off=(), manual=None, overri
     return svc
 
 
-def _page(page_id, device_type="flagship", notes_wide=1, notes_tall=1):
+def _page(page_id, device_type="flagship", notes_wide=1, notes_tall=1, grid_rows=None, grid_cols=None):
     return SimpleNamespace(
         id=page_id,
         device_type=device_type,
         notes_wide=notes_wide,
         notes_tall=notes_tall,
+        grid_rows=grid_rows,
+        grid_cols=grid_cols,
         transition_strategy=None,
         transition_interval_ms=None,
         transition_step_size=None,
@@ -119,7 +121,14 @@ def _page_service(specs):
         spec = specs.get(pid)
         if spec is None:
             return None
-        return _page(pid, spec.get("device_type", "flagship"), spec.get("notes_wide", 1), spec.get("notes_tall", 1))
+        return _page(
+            pid,
+            spec.get("device_type", "flagship"),
+            spec.get("notes_wide", 1),
+            spec.get("notes_tall", 1),
+            spec.get("grid_rows"),
+            spec.get("grid_cols"),
+        )
 
     def _preview(pid, force_refresh=False, **_kwargs):
         spec = specs.get(pid)
@@ -129,7 +138,7 @@ def _page_service(specs):
 
     svc.get_page.side_effect = _get_page
     svc.preview_page.side_effect = _preview
-    svc.list_pages.return_value = [_page(pid) for pid in specs]
+    svc.list_pages.return_value = [_get_page(pid) for pid in specs]
     return svc
 
 
@@ -341,6 +350,36 @@ class TestPrimaryFallback:
         clients["b1"].render.assert_called_once()
         settings.set_active_page_id.assert_called_once()
         assert svc.runtimes["b1"].last_active_page_id == "pFirst"
+
+    def test_primary_defaults_only_to_a_page_that_fits_the_board(self):
+        """Live QA on v11: a new 29x12 panel with no active page was pinned to
+        pages[0], a 22x6 flagship page it cannot show. The default skips pages
+        that do not fit (Change Page's fit rule) and takes the first that does."""
+        boards = [_board("b1", "Panel", device_type="panel", grid_rows=12, grid_cols=29, schedule_enabled=False)]
+        svc, _clients = _service_with_runtimes(boards)
+        pages = _page_service(
+            {
+                "pFlagship": {"content": "FLAGSHIP"},
+                "pPanel": {"content": "PANEL", "device_type": "panel", "grid_rows": 12, "grid_cols": 29},
+            }
+        )
+        settings = _settings_service(boards, schedule_off=("b1",), manual={})
+
+        _drive(svc, boards, settings=settings, pages=pages)
+
+        settings.set_active_page_id.assert_called_once_with("pPanel", board_id="b1")
+        assert svc.runtimes["b1"].last_active_page_id == "pPanel"
+
+    def test_primary_pins_nothing_when_no_page_fits_the_board(self):
+        boards = [_board("b1", "Panel", device_type="panel", grid_rows=12, grid_cols=29, schedule_enabled=False)]
+        svc, clients = _service_with_runtimes(boards)
+        pages = _page_service({"pFlagship": {"content": "FLAGSHIP"}})
+        settings = _settings_service(boards, schedule_off=("b1",), manual={})
+
+        assert _drive(svc, boards, settings=settings, pages=pages) is False
+
+        settings.set_active_page_id.assert_not_called()
+        clients["b1"].render.assert_not_called()
 
 
 class TestPartialFailureIsolation:

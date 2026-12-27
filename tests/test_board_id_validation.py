@@ -85,7 +85,7 @@ class TestScheduleWritesRejectUnknownBoards:
         schedule_service = Mock()
         with patch("src.schedules.routes.get_schedule_service", return_value=schedule_service):
             response = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={
                     "board_id": "ghost-board",
                     "page_id": "page-1",
@@ -99,7 +99,7 @@ class TestScheduleWritesRejectUnknownBoards:
     def test_update_schedule_404s_and_does_not_reparent(self, client, one_board):
         schedule_service = Mock()
         with patch("src.schedules.routes.get_schedule_service", return_value=schedule_service):
-            response = client.put("/schedules/sched-1", json={"board_id": "ghost-board"})
+            response = client.put("/v1/schedules/sched-1", json={"board_id": "ghost-board"})
         assert response.status_code == 404
         schedule_service.update_schedule.assert_not_called()
 
@@ -139,9 +139,11 @@ class TestKnownAndOmittedBoardIdsStillWork:
         with (
             patch("src.schedules.routes.get_schedule_service", return_value=schedule_service),
             patch("src.schedules.routes.check_ref_board_compatibility", return_value=compat),
+            # POST /schedules refuses an unknown page (QA B7).
+            patch("src.schedules.routes._validate_page_ref"),
         ):
             response = client.post(
-                "/schedules",
+                "/v1/schedules",
                 json={"page_id": "page-1", "start_time": "09:00", "end_time": "17:00"},
             )
         assert response.status_code == 201  # 201 since the conventions pass
@@ -212,8 +214,8 @@ class TestReadsDeliberatelyFallBack:
             "revision": "default-generation",
         }
         with patch("src.schedules.routes.get_schedule_service", return_value=schedule_service):
-            known = client.get("/schedules", params={"board_id": "board-1"})
-            unknown = client.get("/schedules", params={"board_id": "ghost-board"})
+            known = client.get("/v1/schedules", params={"board_id": "board-1"})
+            unknown = client.get("/v1/schedules", params={"board_id": "ghost-board"})
 
         # Control: the store is not empty, and a board-scoped read can see it.
         assert known.status_code == 200

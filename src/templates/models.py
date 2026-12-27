@@ -34,7 +34,7 @@ from src.templates.expressions import MAX_STRING_LENGTH, find_formulas
 
 
 class TemplateVariablesResponse(BaseModel):
-    """``GET /templates/variables`` — everything the editor autocompletes on."""
+    """The engine's template vocabulary — half of ``GET /v1/variables``."""
 
     variables: dict[str, list[str]] = Field(description="Source name -> available field names")
     max_lengths: dict[str, int] = Field(description="Variable -> longest rendered width, for layout hints")
@@ -56,7 +56,7 @@ class FormulaFunctionEntry(BaseModel):
 
 
 class FormulaFunctionsResponse(BaseModel):
-    """``GET /templates/formula-functions``."""
+    """``GET /v1/functions``."""
 
     functions: dict[str, FormulaFunctionEntry]
 

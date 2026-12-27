@@ -24,6 +24,10 @@ class HealthResponse(BaseModel):
     status: str
     service_running: bool
     version: str
+    #: Store files that were unusable at startup and moved aside as
+    #: ``<name>.corrupt-<ts>`` (``src/storage/corrupt.py``), until
+    #: ``store_quarantine_notice.json`` is removed from the data directory.
+    quarantined_stores: list[str] = []
 
 
 class DiscoverResponse(BaseModel):
@@ -69,7 +73,7 @@ class BoardStatus(BaseModel):
 
 
 class StatusResponse(BaseModel):
-    """``GET /status`` — the display loop's state plus a per-board breakdown."""
+    """``GET /v1/status`` — the display loop's state plus a per-board breakdown."""
 
     running: bool
     initialized: bool

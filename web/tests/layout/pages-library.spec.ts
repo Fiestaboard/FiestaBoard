@@ -233,10 +233,19 @@ for (const width of [1440, 390]) {
           },
         }),
     );
+    // Held only: no schedule entry uses it. The confirm reads every schedule
+    // as it opens and lists what still uses the page instead (B9), so a
+    // scheduled page would read "in use", not "showing on".
+    await page.route(
+      (url) => url.pathname === "/api/v1/schedules",
+      (route) => route.fulfill({ json: { schedules: [], total: 0, default_page_id: null, enabled: null } }),
+    );
     await page.reload();
     await expect(card(page).locator("[data-card-state-detail]")).toHaveText("until 9:00 PM");
     await card(page).click({ button: "right" });
+    const usagesRead = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/schedules");
     await page.getByRole("menuitem", { name: "Delete page…" }).click();
+    await usagesRead;
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("It’s showing on Kitchen board until 9:00 PM.");
     const cancel = dialog.getByRole("button", { name: "Cancel" });

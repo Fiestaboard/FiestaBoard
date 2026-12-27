@@ -409,9 +409,9 @@ test.describe("regression: integrations.installed", () => {
       await expect(sw).toHaveAttribute("aria-checked", "true");
       await sw.click();
 
-      // Error toast appears (Sonner Notifications region). i18n template:
-      // "Failed to toggle {pluginId}: {error}" — we match the prefix loosely.
-      const toast = page.getByRole("region", { name: /Notifications/i }).getByText(/Failed to toggle/i);
+      // Error toast appears (Sonner Notifications region). i18n template
+      // (B16): "Couldn’t turn {name} off: {error}", with the display name.
+      const toast = page.getByRole("region", { name: /Notifications/i }).getByText(/Couldn[’']t turn .+ off/);
       await expect(toast).toBeVisible({ timeout: 15_000 });
 
       // The item reverts to its prior (enabled) state.

@@ -106,9 +106,25 @@ export function useBoardCurrentMessage(boardId?: string, { poll = true }: { poll
   return useQuery({
     queryKey: queryKeys.boardCurrentMessage(boardId),
     queryFn: () => api.getBoardCurrentMessage(boardId),
-    refetchInterval: poll ? 30_000 : false,
+    refetchInterval: poll ? (query) => boardStatePollMs(query.state.status, query.state.errorUpdateCount) : false,
+    // The poll is the retry: an unplugged board answers 503 to every read,
+    // and two quick retries per poll kept it busy (and the drum spinning).
+    retry: false,
     staleTime: 25_000,
   });
+}
+
+/** How often a readable board's state is polled. */
+export const BOARD_STATE_POLL_MS = 30_000;
+const BOARD_STATE_MAX_POLL_MS = 5 * 60_000;
+
+/**
+ * The next board-state poll: every 30 s while reads succeed; while they fail,
+ * twice as long after each failure (1, 2, 4 min), capped at 5 min.
+ */
+export function boardStatePollMs(status: "pending" | "error" | "success", errors: number): number {
+  if (status !== "error") return BOARD_STATE_POLL_MS;
+  return Math.min(BOARD_STATE_POLL_MS * 2 ** Math.max(1, errors), BOARD_STATE_MAX_POLL_MS);
 }
 
 // Set active page mutation - backend handles immediate send to board.

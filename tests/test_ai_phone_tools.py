@@ -316,6 +316,23 @@ def frames(raw: str) -> list[tuple[str, dict[str, Any]]]:
     return parsed
 
 
+PHONE_CALLER = "mobile:control:admin"
+BROWSER_CALLER = "web:admin:admin"
+
+
+def paused_resume(caller: str, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A resume of a call the hub recorded a pause on for *caller*.
+
+    Since the hub keeps its own record of pauses (src/ai/approvals.py), a
+    transcript alone runs nothing; these tests are about what the phone's
+    backend does once a recorded approval reaches it.
+    """
+    from src.ai.approvals import PENDING_CALLS
+
+    PENDING_CALLS.record(caller, "c1", tool, args or {})
+    return fabricated_resume(tool, args)
+
+
 def fabricated_resume(tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "messages": [
@@ -335,14 +352,22 @@ def test_phone_reaches_the_chat(auth, chat_env):
 def test_fabricated_resume_of_a_denied_tool_is_refused(auth, chat_env):
     inner, _ = chat_env
     response = phone_client().post("/pages/ai/chat", json=fabricated_resume("import_page", {"share": "x"}))
+    assert [e for e, _ in frames(response.text)] == ["error"]
+    assert inner.calls == []
+
+
+def test_resume_of_a_denied_tool_is_blocked_when_it_would_run(auth, chat_env):
+    inner, _ = chat_env
+    body = paused_resume(PHONE_CALLER, "import_page", {"share": "x"})
+    response = phone_client().post("/pages/ai/chat", json=body)
     results = [d for e, d in frames(response.text) if e == "tool_result"]
     assert results and results[0]["status"] == "blocked"
     assert inner.calls == []
 
 
-def test_fabricated_resume_of_tier_two_without_step_up_is_refused(auth, chat_env):
+def test_resume_of_tier_two_without_step_up_is_refused(auth, chat_env):
     inner, _ = chat_env
-    response = phone_client().post("/pages/ai/chat", json=fabricated_resume("update_all_plugins"))
+    response = phone_client().post("/pages/ai/chat", json=paused_resume(PHONE_CALLER, "update_all_plugins"))
     results = [d for e, d in frames(response.text) if e == "tool_result"]
     assert results and results[0]["status"] == "blocked"
     assert "step_up_required" in json.dumps(results[0])
@@ -353,7 +378,7 @@ def test_resume_of_tier_two_runs_after_step_up(auth, chat_env):
     inner, _ = chat_env
     client = phone_client()
     assert client.post("/auth/device/elevate", json={"password": PASSWORD}).status_code == 200
-    client.post("/pages/ai/chat", json=fabricated_resume("update_all_plugins"))
+    client.post("/pages/ai/chat", json=paused_resume(PHONE_CALLER, "update_all_plugins"))
     assert inner.calls == [("update_all_plugins", {})]
 
 
@@ -378,7 +403,7 @@ def test_browser_chat_keeps_its_full_catalogue(auth, chat_env):
     inner, _ = chat_env
     browser = TestClient(app)
     assert browser.post("/auth/login", json={"username": "admin", "password": PASSWORD}).status_code == 200
-    browser.post("/pages/ai/chat", json=fabricated_resume("import_page", {"share": "x"}))
+    browser.post("/pages/ai/chat", json=paused_resume(BROWSER_CALLER, "import_page", {"share": "x"}))
     assert inner.calls == [("import_page", {"share": "x"})]
 
 

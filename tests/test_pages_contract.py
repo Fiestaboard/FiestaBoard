@@ -68,7 +68,7 @@ def _create(client: TestClient, name: str, first_line: str) -> dict:
     was a one-line change here instead of a sweep through the file.
     """
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": name,
             "type": "template",
@@ -90,7 +90,7 @@ def page(client) -> dict:
 
 def test_create_returns_the_created_page_with_its_values(client):
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "Morning Board",
             "type": "template",
@@ -116,7 +116,7 @@ def test_create_returns_the_created_page_with_its_values(client):
 def test_create_persists_the_page_under_the_id_it_returned(client):
     created = _create(client, "Persisted", "PERSISTED")
 
-    fetched = client.get(f"/pages/{created['id']}")
+    fetched = client.get(f"/v1/pages/{created['id']}")
 
     assert fetched.status_code == 200
     assert fetched.json()["id"] == created["id"]
@@ -124,7 +124,7 @@ def test_create_persists_the_page_under_the_id_it_returned(client):
 
 
 def test_create_rejects_a_body_missing_required_fields_with_422(client):
-    response = client.post("/pages", json={"type": "template"})
+    response = client.post("/v1/pages", json={"type": "template"})
 
     assert response.status_code == 422
     # FastAPI's structured validation list, naming the field that was missing.
@@ -135,7 +135,7 @@ def test_create_rejects_a_body_missing_required_fields_with_422(client):
 def test_create_rejects_an_invalid_page_configuration_with_400(client):
     # A template page with no template content fails the service's own
     # validate_config(), not Pydantic's — so this is the 400 path, not 422.
-    response = client.post("/pages", json={"name": "Empty", "type": "template", "template": []})
+    response = client.post("/v1/pages", json={"name": "Empty", "type": "template", "template": []})
 
     assert response.status_code == 400
     assert "template" in response.json()["detail"].lower()
@@ -148,7 +148,7 @@ def test_list_returns_every_page_and_a_matching_total(client):
     first = _create(client, "List One", "ONE")
     second = _create(client, "List Two", "TWO")
 
-    body = client.get("/pages").json()
+    body = client.get("/v1/pages").json()
 
     ids = [p["id"] for p in body["pages"]]
     assert first["id"] in ids
@@ -160,7 +160,7 @@ def test_list_returns_every_page_and_a_matching_total(client):
 
 
 def test_get_returns_the_bare_page_not_an_envelope(client, page):
-    body = client.get(f"/pages/{page['id']}").json()
+    body = client.get(f"/v1/pages/{page['id']}").json()
 
     assert body["id"] == page["id"]
     assert body["name"] == "Contract Page A"
@@ -168,7 +168,7 @@ def test_get_returns_the_bare_page_not_an_envelope(client, page):
 
 
 def test_get_missing_page_is_404_naming_the_id(client):
-    response = client.get(f"/pages/{MISSING_ID}")
+    response = client.get(f"/v1/pages/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == f"Page not found: {MISSING_ID}"
@@ -178,7 +178,7 @@ def test_get_missing_page_is_404_naming_the_id(client):
 
 
 def test_update_returns_the_updated_page_with_the_new_values(client, page):
-    response = client.put(f"/pages/{page['id']}", json={"name": "Renamed", "duration_seconds": 90})
+    response = client.put(f"/v1/pages/{page['id']}", json={"name": "Renamed", "duration_seconds": 90})
 
     assert response.status_code == 200, response.text
     # RE-PINNED: the {"status": "success"} key is gone; the page and its
@@ -193,7 +193,7 @@ def test_update_returns_the_updated_page_with_the_new_values(client, page):
 
 
 def test_update_without_a_size_change_reports_no_incompatible_references(client, page):
-    body = client.put(f"/pages/{page['id']}", json={"name": "Same Size"}).json()
+    body = client.put(f"/v1/pages/{page['id']}", json={"name": "Same Size"}).json()
 
     # RE-PINNED: the key used to be absent unless the size changed. It is now
     # always present so the response is one typed shape, and empty here.
@@ -201,7 +201,7 @@ def test_update_without_a_size_change_reports_no_incompatible_references(client,
 
 
 def test_update_that_retargets_the_size_reports_incompatible_references(client, page):
-    body = client.put(f"/pages/{page['id']}", json={"device_type": "note"}).json()
+    body = client.put(f"/v1/pages/{page['id']}", json={"device_type": "note"}).json()
 
     # Present (list-valued) because the size changed; empty because nothing
     # references this page yet. Warn-only — the page itself did retarget.
@@ -210,7 +210,7 @@ def test_update_that_retargets_the_size_reports_incompatible_references(client, 
 
 
 def test_update_missing_page_is_404_naming_the_id(client):
-    response = client.put(f"/pages/{MISSING_ID}", json={"name": "Nobody"})
+    response = client.put(f"/v1/pages/{MISSING_ID}", json={"name": "Nobody"})
 
     assert response.status_code == 404
     assert response.json()["detail"] == f"Page not found: {MISSING_ID}"
@@ -222,7 +222,7 @@ def test_update_missing_page_is_404_naming_the_id(client):
 def test_delete_reports_the_deleted_page_and_removes_it(client, page):
     other = _create(client, "Survivor", "SURVIVES")
 
-    response = client.delete(f"/pages/{other['id']}")
+    response = client.delete(f"/v1/pages/{other['id']}")
 
     assert response.status_code == 200, response.text
     body = response.json()
@@ -231,23 +231,23 @@ def test_delete_reports_the_deleted_page_and_removes_it(client, page):
     assert body["message"] == f"Page {other['id']} deleted"
     assert body["default_page_created"] is False
     assert body["active_page_updated"] is False
-    assert client.get(f"/pages/{other['id']}").status_code == 404
+    assert client.get(f"/v1/pages/{other['id']}").status_code == 404
     # The other page is untouched.
-    assert client.get(f"/pages/{page['id']}").status_code == 200
+    assert client.get(f"/v1/pages/{page['id']}").status_code == 200
 
 
 def test_deleting_the_last_page_creates_a_default_and_says_so(client, page):
-    response = client.delete(f"/pages/{page['id']}")
+    response = client.delete(f"/v1/pages/{page['id']}")
 
     body = response.json()
     assert body["default_page_created"] is True
     assert body["message"] == f"Page {page['id']} deleted. A default welcome page was created."
     assert body["new_page_id"] != page["id"]
-    assert client.get(f"/pages/{body['new_page_id']}").status_code == 200
+    assert client.get(f"/v1/pages/{body['new_page_id']}").status_code == 200
 
 
 def test_delete_missing_page_is_404_naming_the_id(client):
-    response = client.delete(f"/pages/{MISSING_ID}")
+    response = client.delete(f"/v1/pages/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == f"Page not found: {MISSING_ID}"
@@ -268,7 +268,7 @@ def test_share_round_trips_through_import_preview_without_persisting(client, pag
     assert decoded["template"] == FLAGSHIP_TEMPLATE
     assert decoded["device_type"] == "flagship"
     # A preview never persists: still exactly one page on the instance.
-    assert client.get("/pages").json()["total"] == 1
+    assert client.get("/v1/pages").json()["total"] == 1
 
 
 def test_share_missing_page_is_404_naming_the_id(client):
@@ -297,7 +297,7 @@ def test_import_creates_a_new_page_carrying_the_shared_values(client, page):
     assert imported["template"] == FLAGSHIP_TEMPLATE
     # A fresh resource, not the one that was shared.
     assert imported["id"] != page["id"]
-    assert client.get("/pages").json()["total"] == 2
+    assert client.get("/v1/pages").json()["total"] == 2
 
 
 def test_import_rejects_a_malformed_share_string_with_422(client):
@@ -615,11 +615,11 @@ def test_import_preview_rejects_invalid_page_content_without_persisting(client, 
     import json
 
     share = base64.urlsafe_b64encode(json.dumps({"v": 1, "page": content}).encode()).decode()
-    before = client.get("/pages").json()
+    before = client.get("/v1/pages").json()
     client.raise_server_exceptions = False
     imported = client.post("/pages/import", json={"share_string": share})
     preview = client.post("/pages/import/preview", json={"share_string": share})
 
     assert imported.status_code == 422
     assert preview.status_code == 422, preview.text
-    assert client.get("/pages").json() == before
+    assert client.get("/v1/pages").json() == before

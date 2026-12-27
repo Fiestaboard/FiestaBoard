@@ -371,7 +371,13 @@ While the board is silenced the page is pinned but not shown: `sent` is false, `
 
 **List saved pages**
 
-Every page saved on this install. A page is a reusable board layout — literal text, plugin variables, or rows composed from other sources — that a schedule, a collection or `POST /v1/boards/{board}/message` can refer to by id.
+Every page saved on this install. A page is a reusable board layout — literal text, plugin variables, or rows composed from other sources — that a schedule, a collection or `POST /v1/boards/{board}/message` can refer to by id. `?tag=` keeps only the pages carrying that tag (case-insensitive).
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+|------|----|------|----------|-------------|
+| `tag` | query | `string` \| `null` | no | — |
 
 **Responses**
 
@@ -383,6 +389,7 @@ Every page saved on this install. A page is a reusable board layout — literal 
 
 | Status | Body | Meaning |
 |--------|------|---------|
+| `422` | [`HTTPValidationError`](#schema-httpvalidationerror) | Validation Error |
 | `503` | [`ErrorResponse`](#schema-errorresponse) | A required dependency is unavailable. |
 
 ### `POST /v1/pages` {#post-v1-pages}
@@ -398,12 +405,12 @@ Saves a new page and answers with it, including the generated `id` you refer to 
 | `name` | `string` | yes | min length 1; max length 100 |
 | `type` | `"single"` \| `"composite"` \| `"template"` | yes | — |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` | no | default `"flagship"` |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` | no | 10–3600; default `300` |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `demo_plugin_id` | `string` \| `null` | no | — |
@@ -471,12 +478,12 @@ Applies the fields you send and leaves the rest alone. The response carries the 
 | `expected_revision` | `string` \| `null` | no | min length 1; max length 128 |
 | `name` | `string` \| `null` | no | min length 1; max length 100 |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` \| `null` | no | — |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` \| `null` | no | 10–3600 |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `notes_wide` | `integer` \| `null` | no | 1–8 |
@@ -577,9 +584,9 @@ Adds a rule: show `page_id` from `start_time` to `end_time` on the days `day_pat
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `start_sun_offset` | `integer` | no | default `0` |
+| `start_sun_offset` | `integer` | no | -720–720; default `0` |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `end_sun_offset` | `integer` | no | default `0` |
+| `end_sun_offset` | `integer` | no | -720–720; default `0` |
 
 **Responses**
 
@@ -650,9 +657,9 @@ Applies only the fields you send, so a partial update cannot silently clear the 
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `start_sun_offset` | `integer` \| `null` | no | — |
+| `start_sun_offset` | `integer` \| `null` | no | -720–720 |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `end_sun_offset` | `integer` \| `null` | no | — |
+| `end_sun_offset` | `integer` \| `null` | no | -720–720 |
 
 **Responses**
 
@@ -1311,7 +1318,7 @@ one document, because "what is this board doing" is one question.
 | `scheduled_page_id` | `string` \| `null` | no | The page the schedule selects for right now. Null when scheduling is off or nothing matches. |
 | `resolved_page_id` | `string` \| `null` | no | The page actually being displayed, with any collection resolved to a member page. |
 | `resolved_next_check_seconds` | `integer` \| `null` | no | Seconds until `resolved_page_id` may change on its own, when it came from a collection that rotates. Poll again after this long rather than on a guessed timer. Null for a plain page and for a collection that cannot rotate. |
-| `source` | `"manual"` \| `"schedule"` \| `"none"` | yes | Where `resolved_page_id` came from. |
+| `source` | `"override"` \| `"manual"` \| `"schedule"` \| `"none"` | yes | Where `resolved_page_id` came from, by the display engine's own order: a running timed message (`override`; `resolved_page_id` is null for composed text), the schedule while Schedule Mode is on, else the page pinned by hand (`manual`). |
 | `default_page_id` | `string` \| `null` | no | The page shown when the schedule has a gap. |
 | `override_expires_at` | `string` \| `null` | no | When this board's active timed message expires (ISO 8601), or null if none is running. Null after expiry even while the display engine still has a pending revert. |
 | `next_change_at` | `string` \| `null` | no | When this board is next expected to change (ISO 8601 UTC, whole seconds): its override ends, its schedule hands over to a different page, its quiet hours start or end, or the collection showing rotates. Null when paused or when nothing changes within 8 days. Plugin triggers are never predicted. |
@@ -1420,7 +1427,7 @@ A flattened built-in set, retaining FiestaUI's document field names.
 | `colorSpans` | `boolean` | yes | — |
 | `blockSpans` | `boolean` | yes | — |
 | `extends` | `string` \| `null` | no | — |
-| `font` | `"5x7"` \| `"3x5"` \| `null` | no | — |
+| `font` | `"3x5"` \| `"5x7"` \| `null` | no | — |
 | `code62Glyph` | `"degree"` \| `"heart"` \| `null` | no | — |
 | `glyphs` | object of array of `string` \| `null` | no | — |
 
@@ -1469,7 +1476,7 @@ Request model for creating a new collection.
 
 ### `CollectionDeleteResponse` {#schema-collectiondeleteresponse}
 
-Body of `DELETE /collections/{collection_id}`.
+Body of `DELETE /v1/collections/{collection_id}`.
 
 Per `docs/internal/reference/API_CONVENTIONS.md` a delete answers 200
 with the deleted resource id (this domain's choice) — not a
@@ -1481,7 +1488,7 @@ with the deleted resource id (this domain's choice) — not a
 
 ### `CollectionListResponse` {#schema-collectionlistresponse}
 
-Body of `GET /collections`.
+Body of `GET /v1/collections`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1707,7 +1714,7 @@ One built-in formula function, as the function picker lists it.
 
 ### `FormulaFunctionsResponse` {#schema-formulafunctionsresponse}
 
-`GET /templates/formula-functions`.
+`GET /v1/functions`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1723,10 +1730,11 @@ gate all use.
 | `status` | `string` | yes | — |
 | `service_running` | `boolean` | yes | — |
 | `version` | `string` | yes | — |
+| `quarantined_stores` | array of `string` | no | default `[]` |
 
 ### `HealthSummary` {#schema-healthsummary}
 
-A display's health, as `GET /status` and `GET /v1/boards/{board}` report it.
+A display's health, as `GET /v1/status` and `GET /v1/boards/{board}` report it.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1924,12 +1932,12 @@ Create author content; server-assigned identity and timestamps are ignored.
 | `name` | `string` | yes | min length 1; max length 100 |
 | `type` | `"single"` \| `"composite"` \| `"template"` | yes | — |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` | no | default `"flagship"` |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` | no | 10–3600; default `300` |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `demo_plugin_id` | `string` \| `null` | no | — |
@@ -1942,7 +1950,7 @@ Create author content; server-assigned identity and timestamps are ignored.
 
 ### `PageDeleteResponse` {#schema-pagedeleteresponse}
 
-`DELETE /pages/{page_id}` — the deleted id plus what else moved.
+`DELETE /v1/pages/{page_id}` — the deleted id plus what else moved.
 
 Deleting the last page auto-creates a default welcome page, and deleting
 the active page re-points the active reference; both are reported here so
@@ -1959,7 +1967,7 @@ the client can follow without re-fetching everything.
 
 ### `PageListResponse` {#schema-pagelistresponse}
 
-`GET /pages` — every saved page, plus the count.
+`GET /v1/pages` — every saved page, plus the count.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1979,12 +1987,12 @@ merged by position or guessed identity.
 | `expected_revision` | `string` \| `null` | no | min length 1; max length 128 |
 | `name` | `string` \| `null` | no | min length 1; max length 100 |
 | `device_type` | `"flagship"` \| `"note"` \| `"note_array"` \| `"panel"` \| `null` | no | — |
-| `display_type` | `string` \| `null` | no | — |
+| `display_type` | `string` \| `null` | no | max length 200 |
 | `rows` | array of [`RowConfig`](#schema-rowconfig) \| `null` | no | — |
 | `template` | array of `string` \| `null` | no | — |
 | `line_metadata` | array of [`LineMetadata`](#schema-linemetadata) \| `null` | no | — |
 | `duration_seconds` | `integer` \| `null` | no | 10–3600 |
-| `transition_strategy` | `string` \| `null` | no | — |
+| `transition_strategy` | `string` \| `null` | no | max length 200 |
 | `transition_interval_ms` | `integer` \| `null` | no | 0–5000 |
 | `transition_step_size` | `integer` \| `null` | no | min 1 |
 | `notes_wide` | `integer` \| `null` | no | 1–8 |
@@ -1996,7 +2004,7 @@ merged by position or guessed identity.
 
 ### `PageUpdateResponse` {#schema-pageupdateresponse}
 
-`PUT /pages/{page_id}` — the updated page and its stale references.
+`PUT /v1/pages/{page_id}` — the updated page and its stale references.
 
 Not a bare `Page` because the retarget warning is genuine payload, not
 an envelope: the editor shows it to the user after a size change.
@@ -2040,13 +2048,13 @@ the same content again retries only those.
 | `plugin_id` | `string` | yes | — |
 | `available` | `boolean` | yes | False when the plugin is disabled, unconfigured, or its fetch failed. |
 | `data` | `object` \| `null` | no | The plugin's own variable payload. |
-| `lines` | array of `string` | no | The plugin's board-ready lines, as GET /displays/`{type}` served them. |
+| `lines` | array of `string` | no | The plugin's board-ready lines. |
 | `text` | `string` | no | `lines` joined with newlines. (default `""`) |
 | `error` | `string` \| `null` | no | Why the data is unavailable, when it is. |
 
 ### `PluginDetail` {#schema-plugindetail}
 
-`GET /plugins/{plugin_id}` — derived, masked, and its own model.
+`GET /v1/plugins/{plugin_id}` — derived, masked, and its own model.
 
 `config` is the **stored** configuration with sensitive values masked,
 deliberately _without_ the env-var overlay: this response feeds the
@@ -2141,10 +2149,8 @@ acked.
 
 `PATCH /v1/plugins/{plugin}`.
 
-Collapses `POST /plugins/{plugin_id}/enable`,
-`POST /plugins/{plugin_id}/disable` and `PUT /plugins/{plugin_id}/config`
-into one call. `config` stays a free-form map on purpose: a typed body would
-reject the `"***"` sentinel the API serves in place of a stored secret,
+Enable, disable and reconfigure a plugin in one call. `config` stays a
+free-form map on purpose: a typed body would reject the `"***"` sentinel the API serves in place of a stored secret,
 which is what a client round-trips when it edits one field of a form.
 
 | Field | Type | Required | Description |
@@ -2264,9 +2270,9 @@ Request model for creating a new schedule entry.
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `start_sun_offset` | `integer` | no | default `0` |
+| `start_sun_offset` | `integer` | no | -720–720; default `0` |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` | no | default `"fixed"` |
-| `end_sun_offset` | `integer` | no | default `0` |
+| `end_sun_offset` | `integer` | no | -720–720; default `0` |
 
 ### `ScheduleDeleteResponse` {#schema-scheduledeleteresponse}
 
@@ -2278,7 +2284,7 @@ The id of the schedule that was deleted.
 
 ### `ScheduleListResponse` {#schema-schedulelistresponse}
 
-What `GET /schedules` answers with.
+What `GET /v1/schedules` answers with.
 
 `default_page_id` and `enabled` are per-board, so both are `null` on
 the cross-board listing (`board_id=*`) — that listing has no single board
@@ -2347,9 +2353,9 @@ Request model for updating an existing schedule entry.
 | `one_off_date` | `string` \| `null` | no | — |
 | `one_off_end_date` | `string` \| `null` | no | — |
 | `start_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `start_sun_offset` | `integer` \| `null` | no | — |
+| `start_sun_offset` | `integer` \| `null` | no | -720–720 |
 | `end_type` | `"fixed"` \| `"sunrise"` \| `"sunset"` \| `null` | no | — |
-| `end_sun_offset` | `integer` \| `null` | no | — |
+| `end_sun_offset` | `integer` \| `null` | no | -720–720 |
 
 ### `ScheduleWriteResponse` {#schema-schedulewriteresponse}
 
@@ -2405,7 +2411,7 @@ a status code, not a flag.
 
 ### `StatusResponse` {#schema-statusresponse}
 
-`GET /status` — the display loop's state plus a per-board breakdown.
+`GET /v1/status` — the display loop's state plus a per-board breakdown.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -2466,10 +2472,9 @@ One predicted change on a board (`BoardDetail.upcoming_changes`).
 
 `GET /v1/variables` — every name a template may use, from both sources.
 
-Merges `GET /templates/variables` (the engine's vocabulary plus the
-static colour, symbol and filter tables) with `GET
-/plugins/variables/all` (what installed plugins contribute). They were
-two endpoints answering one question.
+Merges the engine's vocabulary (plus the static colour, symbol and filter
+tables) with what installed plugins contribute. Those were two endpoints
+answering one question until FiestaBoard 11 retired both.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

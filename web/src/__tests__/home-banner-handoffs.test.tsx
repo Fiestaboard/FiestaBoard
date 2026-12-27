@@ -8,7 +8,13 @@ import { CurrentBoardProvider } from "@/components/current-board-context";
 import { ConfigOverridesProvider } from "@/hooks/use-config-overrides";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+import { composeRenderWithReport } from "./mocks/compose-render";
 import { server } from "./mocks/server";
+
+// Compose asks the hub for its fit report; answer as the real endpoint does.
+beforeEach(() => {
+  server.use(composeRenderWithReport());
+});
 
 const connection = {
   deviceOnline: true,

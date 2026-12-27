@@ -42,12 +42,20 @@ async function seedScheduleAndOpen(page: Page) {
   return { pageId, schedId };
 }
 
-async function openDeleteConfirmation(page: Page) {
-  await page
-    .getByRole("button", { name: /Sched Page/ })
-    .first()
-    .click();
-  const editor = page.getByRole("dialog", { name: "Edit Schedule", exact: true });
+const editorOf = (page: Page) => page.getByRole("dialog", { name: "Edit Schedule", exact: true });
+
+/**
+ * Opens the delete question. From the list by default; `fromEditor` asks again
+ * from the entry sheet, which stays open behind a cancelled or failed delete
+ * (#2717: the question on top answers for itself and returns to the form).
+ */
+async function openDeleteConfirmation(page: Page, { fromEditor = false } = {}) {
+  if (!fromEditor)
+    await page
+      .getByRole("button", { name: /Sched Page/ })
+      .first()
+      .click();
+  const editor = editorOf(page);
   await expect(editor.getByLabel("Start Time", { exact: true })).toContainText("9:00 AM");
   await editor.getByRole("button", { name: "Delete entry…", exact: true }).click();
   await expect(page.getByRole("alertdialog", { name: "Delete Schedule", exact: true })).toBeVisible();
@@ -71,13 +79,18 @@ test.describe("regression: schedule.delete-confirm", () => {
     await expect(dialog.getByRole("heading", { name: "Delete Schedule", exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).toBeHidden();
+    await expect(editorOf(page)).toBeVisible();
     await expectPersisted(schedId, true);
 
-    await openDeleteConfirmation(page);
+    await openDeleteConfirmation(page, { fromEditor: true });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+    await expect(editorOf(page)).toBeVisible();
     await expectPersisted(schedId, true);
     expect(deletes).toBe(0);
+    // Leaving the untouched entry asks nothing, and the entry is still listed.
+    await editorOf(page).getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(editorOf(page)).toBeHidden();
     await expect(page.getByRole("button", { name: /Sched Page/ }).first()).toBeVisible();
   });
 
@@ -103,8 +116,9 @@ test.describe("regression: schedule.delete-confirm", () => {
     await page.route(`**/api/v1/schedules/${schedId}*`, (route) => {
       if (route.request().method() === "DELETE") {
         attempts++;
-        // Providers retries failed mutations once. Keep the outage active until
-        // the user sees the terminal error and explicitly retries below.
+        // The delete is not retried automatically (#2717: retry: false, so a
+        // late duplicate can't land). Keep the outage active until the user
+        // sees the error and explicitly retries below.
         if (rejectDeletes) {
           return route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"boom"}' });
         }
@@ -119,18 +133,18 @@ test.describe("regression: schedule.delete-confirm", () => {
     expect((await failed).status()).toBe(500);
     await expect(dialog).toBeHidden();
     await expect(page.getByText("boom", { exact: true }).first()).toBeVisible();
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(1);
     await expectPersisted(schedId, true);
 
     rejectDeletes = false;
-    await openDeleteConfirmation(page);
+    await openDeleteConfirmation(page, { fromEditor: true });
     const retried = page.waitForResponse(
       (response) => response.url().includes(`/api/v1/schedules/${schedId}`) && response.request().method() === "DELETE",
     );
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     expect((await retried).ok()).toBe(true);
     await expect(page.getByRole("button", { name: /Sched Page/ })).toHaveCount(0);
-    expect(attempts).toBe(3);
+    expect(attempts).toBe(2);
     await expectPersisted(schedId, false);
   });
 

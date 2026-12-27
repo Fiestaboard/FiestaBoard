@@ -53,9 +53,9 @@ def test_a_saved_draft_is_returned_with_its_content(client, page):
 
 
 def test_the_published_page_is_unchanged_by_a_draft(client, page):
-    before = client.get(f"/pages/{page}").json()
+    before = client.get(f"/v1/pages/{page}").json()
     _ok_draft(client, page, template=["DRAFT", "", "", "", "", ""], name="Commute v2")
-    after = client.get(f"/pages/{page}").json()
+    after = client.get(f"/v1/pages/{page}").json()
     assert after["template"] == before["template"]
     assert after["name"] == "Commute"
     assert after["updated_at"] == before["updated_at"]
@@ -107,7 +107,7 @@ def test_a_draft_write_with_a_stale_draft_revision_is_412(client, page):
 
 def test_a_draft_is_stale_once_the_page_is_published_elsewhere(client, page):
     _ok_draft(client, page, template=["MINE", "", "", "", "", ""])
-    assert client.put(f"/pages/{page}", json={"name": "Changed on the iPad"}).status_code == 200
+    assert client.put(f"/v1/pages/{page}", json={"name": "Changed on the iPad"}).status_code == 200
     assert client.get(f"/pages/{page}/draft").json()["stale"] is True
 
 
@@ -202,12 +202,12 @@ def test_publishing_applies_the_draft_and_deletes_it(client, page):
     assert published["template"][0] == "LIVE NOW"
     assert published["name"] == "Commute v2"
     assert response.json()["incompatible_references"] == []
-    assert client.get(f"/pages/{page}").json()["template"][0] == "LIVE NOW"
+    assert client.get(f"/v1/pages/{page}").json()["template"][0] == "LIVE NOW"
     assert client.get(f"/pages/{page}/draft").status_code == 404
 
 
 def test_publishing_can_clear_a_nullable_field(client, page):
-    assert client.put(f"/pages/{page}", json={"transition_strategy": "column"}).status_code == 200
+    assert client.put(f"/v1/pages/{page}", json={"transition_strategy": "column"}).status_code == 200
     _ok_draft(client, page, transition_strategy=None)
     published = client.post(f"/pages/{page}/draft/publish").json()["page"]
     assert published["transition_strategy"] is None
@@ -218,12 +218,12 @@ def test_publishing_without_a_draft_is_409(client, page):
 
 
 def test_publishing_against_a_stale_page_revision_is_412_and_keeps_the_draft(client, page):
-    revision = client.get(f"/pages/{page}").json()["revision"]
+    revision = client.get(f"/v1/pages/{page}").json()["revision"]
     _ok_draft(client, page, name="Mine")
-    assert client.put(f"/pages/{page}", json={"name": "Theirs"}).status_code == 200
+    assert client.put(f"/v1/pages/{page}", json={"name": "Theirs"}).status_code == 200
     response = client.post(f"/pages/{page}/draft/publish", json={"expected_revision": revision})
     assert response.status_code == 412
-    assert client.get(f"/pages/{page}").json()["name"] == "Theirs"
+    assert client.get(f"/v1/pages/{page}").json()["name"] == "Theirs"
     assert client.get(f"/pages/{page}/draft").status_code == 200
 
 
@@ -245,7 +245,7 @@ def test_publishing_reports_a_size_change_that_no_longer_fits(client, page):
 def test_deleting_the_page_deletes_its_draft(client, page, _isolated_data_dir):
     _seed_page(client, "Keep one")  # so the delete is not the last page
     _ok_draft(client, page, name="Doomed")
-    assert client.delete(f"/pages/{page}").status_code == 200
+    assert client.delete(f"/v1/pages/{page}").status_code == 200
     assert client.get("/pages/drafts").json() == {"drafts": []}
     assert not list((_isolated_data_dir / "page_drafts").glob("*.json"))
 
@@ -362,7 +362,7 @@ def test_publishing_another_devices_draft_is_412_when_the_draft_revision_is_sent
     _ok_draft(client, page, name="From B")  # another device saved over it
     response = client.post(f"/pages/{page}/draft/publish", json={"expected_draft_revision": mine["revision"]})
     assert response.status_code == 412, response.text
-    assert client.get(f"/pages/{page}").json()["name"] == "Commute"
+    assert client.get(f"/v1/pages/{page}").json()["name"] == "Commute"
     assert client.get(f"/pages/{page}/draft").json()["content"]["name"] == "From B"
 
 
@@ -393,13 +393,13 @@ def test_publishing_a_plugin_transition_needs_the_beta(client, page, beta):
     response = client.post(f"/pages/{page}/draft/publish")
     assert response.status_code == 400, response.text
     assert "beta" in response.json()["detail"]
-    assert client.get(f"/pages/{page}").json()["transition_strategy"] != "plugin:typewriter"
+    assert client.get(f"/v1/pages/{page}").json()["transition_strategy"] != "plugin:typewriter"
     assert client.get(f"/pages/{page}/draft").status_code == 200
 
 
 def test_restoring_a_plugin_transition_needs_the_beta(client, page, beta):
     beta(True)
-    assert client.put(f"/pages/{page}", json={"transition_strategy": "plugin:typewriter"}).status_code == 200
+    assert client.put(f"/v1/pages/{page}", json={"transition_strategy": "plugin:typewriter"}).status_code == 200
     revs = client.get(f"/pages/{page}/revisions").json()["revisions"]
     with_plugin = revs[0]["id"]
     beta(False)

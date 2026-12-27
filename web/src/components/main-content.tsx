@@ -1,6 +1,7 @@
 "use client";
 
 import { MainContent as UIMainContent } from "@fiestaboard/ui";
+import { useLayoutEffect } from "react";
 
 import { useGlobalAiPanel } from "@/components/global-ai-panel-context";
 import { useSidebar } from "@/components/sidebar-context";
@@ -20,6 +21,12 @@ export function MainContent({ children }: { children: React.ReactNode }) {
   // replaces the tab bar (BB-B-17), so no room is kept for either bar.
   const belowRail = useBelowRail();
   const isAuthScreen = isChromelessPath(pathname) || (belowRail && isPageEditorPath(pathname));
+  // "Skip to content" lands here, so the landmark takes focus when the link
+  // is followed (2.4.1). The kit's <main> has no tabIndex prop.
+  // TODO(FiestaUI): MainContent should set tabIndex={-1} itself.
+  useLayoutEffect(() => {
+    document.getElementById("main-content")?.setAttribute("tabindex", "-1");
+  }, []);
 
   return (
     <UIMainContent

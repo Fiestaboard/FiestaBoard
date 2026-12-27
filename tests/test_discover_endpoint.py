@@ -125,7 +125,7 @@ def test_hides_the_name_when_sign_in_is_required(client, auth_enabled):
 def test_neighbouring_routes_stay_protected(client, auth_enabled):
     # Guard against the exemption being widened into a prefix by mistake.
     assert client.get("/discover/anything").status_code in (401, 404, 409)
-    assert client.get("/status").status_code in (401, 409)
+    assert client.get("/v1/status").status_code in (401, 409)
 
 
 def test_find_page_can_read_it_under_the_default_cors_policy(client):

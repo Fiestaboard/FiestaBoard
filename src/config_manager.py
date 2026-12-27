@@ -496,11 +496,49 @@ SENSITIVE_FIELDS = {
 MASKED_VALUE = "***"
 
 
-def unmask_sensitive_values(values: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
+def mask_ai_provider_headers(block: Any) -> Any:
+    """Copy an AI settings block with custom header values kept private."""
+    result = copy.deepcopy(block)
+    if not isinstance(result, dict) or not isinstance(result.get("providers"), list):
+        return result
+    for provider in result["providers"]:
+        if not isinstance(provider, dict) or "headers" not in provider:
+            continue
+        headers = provider["headers"]
+        provider["headers"] = (
+            {name: MASKED_VALUE if value else value for name, value in headers.items()}
+            if isinstance(headers, dict)
+            else {}
+        )
+    return result
+
+
+def restore_ai_provider_headers(provider: dict[str, Any], stored: list[Any]) -> None:
+    """Restore header echoes only from an unambiguous provider and header."""
+    headers = provider.get("headers")
+    if not isinstance(headers, dict) or MASKED_VALUE not in headers.values():
+        return
+    matches = [p for p in stored if isinstance(p, dict) and p.get("id") == provider.get("id")]
+    previous = matches[0].get("headers") if provider.get("id") and len(matches) == 1 else None
+    for name, value in headers.items():
+        if value != MASKED_VALUE:
+            continue
+        found = (
+            [v for k, v in previous.items() if k.casefold() == name.casefold()] if isinstance(previous, dict) else []
+        )
+        if len(found) != 1 or found[0] == MASKED_VALUE:
+            raise ValueError("Re-enter the private header value for this provider.")
+        headers[name] = copy.deepcopy(found[0])
+
+
+def unmask_sensitive_values(
+    values: dict[str, Any], stored: dict[str, Any], schema: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Return *values* with every masked sensitive field restored from *stored*.
 
     The browser never holds a real secret: :meth:`ConfigManager._mask_sensitive`
-    replaces every :data:`SENSITIVE_FIELDS` entry with :data:`MASKED_VALUE`
+    replaces schema-declared secrets and :data:`SENSITIVE_FIELDS` entries
+    with :data:`MASKED_VALUE`
     before the config leaves the process. Anything the form posts back
     therefore says ``"***"`` where the API key used to be, and writing that
     through — or handing it to a plugin — replaces a working credential with
@@ -525,11 +563,12 @@ def unmask_sensitive_values(values: dict[str, Any], stored: dict[str, Any]) -> d
     Args:
         values: Incoming settings, possibly carrying masked placeholders.
         stored: The currently persisted settings to restore secrets from.
+        schema: Optional manifest settings schema; legacy names always apply.
 
     Returns:
         A new dict; *values* is not mutated.
     """
-    return _unmask_node(values, stored)
+    return _unmask_node(values, stored, schema or {})
 
 
 # Sentinel for "no stored counterpart could be identified for this node", as
@@ -541,7 +580,7 @@ _UNMATCHED = object()
 IDENTITY_FIELDS = ("id", "name", "key")
 
 
-def _match_stored_element(item: Any, stored_list: list[Any]) -> Any:
+def _match_stored_element(item: Any, stored_list: list[Any], schema: Any = None) -> Any:
     """Return the stored element *item* is confidently the same as, or ``_UNMATCHED``.
 
     Positional matching is not safe here: deleting, reordering, or inserting a
@@ -563,40 +602,175 @@ def _match_stored_element(item: Any, stored_list: list[Any]) -> Any:
     candidates = [element for element in stored_list if isinstance(element, dict)]
 
     for field in IDENTITY_FIELDS:
-        if field in item and isinstance(item[field], (str, int)) and not isinstance(item[field], bool):
+        if (
+            field in item
+            and not _secret_schema(_property_schema(schema, field), field)
+            and isinstance(item[field], (str, int))
+            and not isinstance(item[field], bool)
+        ):
             matches = [element for element in candidates if element.get(field) == item[field]]
             return matches[0] if len(matches) == 1 else _UNMATCHED
 
-    signature = _non_sensitive_keys(item)
-    matches = [element for element in candidates if _non_sensitive_keys(element) == signature]
+    signature = _non_sensitive_keys(item, schema)
+    matches = [element for element in candidates if _non_sensitive_keys(element, schema) == signature]
     return matches[0] if len(matches) == 1 else _UNMATCHED
 
 
-def _non_sensitive_keys(element: dict[str, Any]) -> dict[str, Any]:
-    """The part of *element* a client can echo back unchanged: everything unmasked."""
-    return {key: value for key, value in element.items() if key not in SENSITIVE_FIELDS}
+# A schema branch the walker cannot follow (``allOf``, ``$ref``,
+# ``patternProperties``, tuple ``items``, a malformed ``properties``...). It
+# could declare a secret anywhere below it, so everything below it is treated
+# as secret: every string is masked on the way out and every echoed ``"***"``
+# under it is restored (or refused), the same as a declared secret.
+_OPAQUE: dict[str, Any] = {"secret": True}
+
+# Keywords the walker understands, plus annotations and value constraints that
+# cannot introduce a schema branch. Any other keyword makes its node opaque.
+_WALKABLE_KEYWORDS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "$anchor",
+        "$comment",
+        "title",
+        "description",
+        "type",
+        "default",
+        "examples",
+        "enum",
+        "enumNames",
+        "const",
+        "required",
+        "readOnly",
+        "writeOnly",
+        "deprecated",
+        "format",
+        "pattern",
+        "minLength",
+        "maxLength",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "minProperties",
+        "maxProperties",
+        "properties",
+        "items",
+        "additionalProperties",
+        "secret",
+    }
+)
 
 
-def _unmask_node(value: Any, stored: Any) -> Any:
-    """Recursive worker for :func:`unmask_sensitive_values`."""
+def _resolve_schema(schema: Any) -> Any:
+    """*schema* when the walker can follow it, else :data:`_OPAQUE` (fail closed)."""
+    if schema is None or schema is _OPAQUE:
+        return schema
+    if not isinstance(schema, dict):
+        return {}
+    for keyword in schema:
+        if keyword not in _WALKABLE_KEYWORDS and not keyword.startswith(("ui:", "x-")):
+            return _OPAQUE
+    if not isinstance(schema.get("properties", {}), dict):
+        return _OPAQUE
+    if not isinstance(schema.get("items", {}), (dict, bool)):
+        return _OPAQUE
+    if not isinstance(schema.get("additionalProperties", {}), (dict, bool)):
+        return _OPAQUE
+    return schema
+
+
+def _secret_schema(schema: Any, key: str = "") -> bool:
+    return key in SENSITIVE_FIELDS or (
+        isinstance(schema, dict) and (schema.get("secret") is True or schema.get("ui:widget") == "password")
+    )
+
+
+def _property_schema(schema: Any, key: str) -> Any:
+    schema = _resolve_schema(schema)
+    if schema is _OPAQUE:
+        return _OPAQUE
+    if not isinstance(schema, dict):
+        return {}
+    additional = schema.get("additionalProperties", {})
+    return _resolve_schema(schema.get("properties", {}).get(key, additional if isinstance(additional, dict) else {}))
+
+
+def _item_schema(schema: Any) -> Any:
+    schema = _resolve_schema(schema)
+    if schema is _OPAQUE:
+        return _OPAQUE
+    items = schema.get("items", {}) if isinstance(schema, dict) else {}
+    return _resolve_schema(items if isinstance(items, dict) else {})
+
+
+def _mask_opaque(obj: Any) -> Any:
+    """Every non-empty string under an opaque schema branch, masked; structure kept."""
+    if isinstance(obj, dict):
+        return {key: _mask_opaque(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [_mask_opaque(item) for item in obj]
+    return MASKED_VALUE if isinstance(obj, str) and obj else obj
+
+
+def _non_sensitive_keys(element: Any, schema: Any = None) -> Any:
+    """Recursive public signature; masked values cannot identify array elements."""
+    if isinstance(element, dict):
+        return {
+            key: _non_sensitive_keys(value, _property_schema(schema, key))
+            for key, value in element.items()
+            if not _secret_schema(_property_schema(schema, key), key)
+        }
+    if isinstance(element, list):
+        return (
+            []
+            if _secret_schema(_item_schema(schema))
+            else [_non_sensitive_keys(item, _item_schema(schema)) for item in element]
+        )
+    return element
+
+
+def _unmask_node(value: Any, stored: Any, schema: Any = None, key: str = "") -> Any:
+    """Restore only confidently identified stored secrets, never an env overlay."""
+    schema = _resolve_schema(schema)
+    if _secret_schema(schema, key) and value == MASKED_VALUE:
+        return MASKED_VALUE if stored is _UNMATCHED else stored if stored is not None else ""
     if isinstance(value, dict):
-        unmatched = stored is _UNMATCHED
         stored_dict = stored if isinstance(stored, dict) else {}
-        merged: dict[str, Any] = {}
-        for key, item in value.items():
-            if key in SENSITIVE_FIELDS and item == MASKED_VALUE:
-                # Under an unmatched element there is nothing to restore from,
-                # and "" would destroy a secret just as surely as "***" did.
-                merged[key] = MASKED_VALUE if unmatched else stored_dict.get(key, "")
-            else:
-                merged[key] = _unmask_node(item, _UNMATCHED if unmatched else stored_dict.get(key))
-        return merged
+        return {
+            name: _unmask_node(
+                item,
+                _UNMATCHED if stored is _UNMATCHED else stored_dict.get(name),
+                _property_schema(schema, name),
+                name,
+            )
+            for name, item in value.items()
+        }
     if isinstance(value, list):
-        if stored is _UNMATCHED:
-            return [_unmask_node(item, _UNMATCHED) for item in value]
+        item_schema = _item_schema(schema)
         stored_list = stored if isinstance(stored, list) else []
-        return [_unmask_node(item, _match_stored_element(item, stored_list)) for item in value]
+        return [
+            _unmask_node(item, _match_stored_element(item, stored_list, item_schema), item_schema) for item in value
+        ]
     return value
+
+
+def has_masked_placeholder(value: Any, schema: Any = None, key: str = "") -> bool:
+    """Detect unresolved secret sentinels, conservatively when schema is unknown."""
+    schema = _resolve_schema(schema)
+    if value == MASKED_VALUE and (schema is None or _secret_schema(schema, key)):
+        return True
+    if isinstance(value, dict):
+        return any(
+            has_masked_placeholder(item, None if schema is None else _property_schema(schema, name), name)
+            for name, item in value.items()
+        )
+    if isinstance(value, list):
+        return any(has_masked_placeholder(item, None if schema is None else _item_schema(schema)) for item in value)
+    return False
 
 
 class ConfigManager:
@@ -662,57 +836,74 @@ class ConfigManager:
     def _load_or_create(self) -> None:
         """Load config from file or create with defaults if missing."""
         with self._file_lock:
-            if self._config_path.exists():
-                try:
-                    with self._config_path.open() as f:
-                        self._config = json.load(f)
-                    logger.info(f"Loaded config from {self._config_path}")
+            loaded = self._read_config_or_recover() if self._config_path.exists() else None
+            if loaded is not None:
+                self._config = loaded
+                logger.info(f"Loaded config from {self._config_path}")
 
-                    # Back up the file exactly as found — before the defaults
-                    # merge resaves it and before any migration rewrites it —
-                    # whenever it is behind the current schema version. Doing
-                    # this here rather than in _run_schema_migrations is what
-                    # makes the backup a copy of the *stored* bytes rather
-                    # than of the merged rewrite.
-                    stored_version = self._schema_version_of(self._config)
-                    if stored_version < CURRENT_SCHEMA_VERSION:
-                        self._backup_before_migration(stored_version)
+                # Back up the file exactly as found — before the defaults
+                # merge resaves it and before any migration rewrites it —
+                # whenever it is behind the current schema version. Doing
+                # this here rather than in _run_schema_migrations is what
+                # makes the backup a copy of the *stored* bytes rather
+                # than of the merged rewrite.
+                stored_version = self._schema_version_of(self._config)
+                if stored_version < CURRENT_SCHEMA_VERSION:
+                    self._backup_before_migration(stored_version)
 
-                    # Take a pre-init safety snapshot BEFORE any migration or
-                    # merge touches the loaded data. This covers every upgrade
-                    # path (docker compose pull, FiestaUpdater button, FiestaPi
-                    # button, watchtower, manual swap) — anything that brings
-                    # up a new binary against an existing data dir. See
-                    # issue #948 (integrations lost on upgrade).
-                    self._maybe_snapshot_on_version_change()
+                # Take a pre-init safety snapshot BEFORE any migration or
+                # merge touches the loaded data. This covers every upgrade
+                # path (docker compose pull, FiestaUpdater button, FiestaPi
+                # button, watchtower, manual swap) — anything that brings
+                # up a new binary against an existing data dir. See
+                # issue #948 (integrations lost on upgrade).
+                self._maybe_snapshot_on_version_change()
 
-                    # Snapshot features actually present before merge fills in defaults
-                    self._raw_features = self._deep_copy(self._config.get("features", {}))
+                # Snapshot features actually present before merge fills in defaults
+                self._raw_features = self._deep_copy(self._config.get("features", {}))
 
-                    # Merge with defaults to handle missing keys
-                    self._config = self._merge_with_defaults(self._config)
-                    self._stamp_app_version_seen()
-                    self._save_internal()
-                except json.JSONDecodeError as e:
-                    logger.error(f"Invalid JSON in config file: {e}")
-                    logger.info("Creating new config with defaults")
-                    # Deep copy: a shallow .copy() shares the nested dicts, so
-                    # every later in-place write (env overrides, profile
-                    # defaults) would silently mutate DEFAULT_CONFIG itself.
-                    self._config = self._deep_copy(DEFAULT_CONFIG)
-                    self._apply_profile_defaults()
-                    self._stamp_app_version_seen()
-                    # A config built from defaults has nothing to migrate.
-                    self._stamp_schema_version()
-                    self._save_internal()
+                # Merge with defaults to handle missing keys
+                self._config = self._merge_with_defaults(self._config)
+                self._stamp_app_version_seen()
+                self._save_internal()
             else:
-                logger.info(f"Config file not found, creating defaults at {self._config_path}")
+                if not self._config_path.exists():
+                    logger.info(f"Config file not found, creating defaults at {self._config_path}")
                 self._config = self._deep_copy(DEFAULT_CONFIG)
                 self._apply_profile_defaults()
                 self._stamp_app_version_seen()
                 # A config built from defaults has nothing to migrate.
                 self._stamp_schema_version()
                 self._save_internal()
+
+    def _read_config_or_recover(self) -> dict[str, Any] | None:
+        """The stored config, or what a corrupt file can be recovered to.
+
+        A file that is not a JSON object used to be overwritten with defaults
+        (invalid JSON) or to crash every start (``[1, 2, 3]``). It is now moved
+        aside and replaced by the newest valid pre-restore snapshot; ``None``
+        (no snapshot) means start from defaults. See src/storage/corrupt.py.
+        """
+        try:
+            with self._config_path.open() as f:
+                loaded = json.load(f)
+        except ValueError as e:
+            reason = f"invalid JSON: {e}"
+        else:
+            if isinstance(loaded, dict):
+                return loaded
+            reason = "top level is not a JSON object"
+        from src import __version__ as current_version
+        from src.storage.corrupt import quarantine_corrupt_file
+
+        recovered = quarantine_corrupt_file(self._config_path, label="Config", reason=reason)
+        if recovered is not None:
+            # An old snapshot is not an upgrade: its app_version_seen would
+            # latch version_changed_on_load, and the orphan-plugin reconcile
+            # and post-upgrade auto-restore that follow could reinstall
+            # plugins removed since the snapshot was taken (FABLE-2733 S2).
+            recovered[APP_VERSION_SEEN_KEY] = current_version
+        return recovered
 
     # ── boot-time safety snapshot (issue #948) ──────────────────────────
     #
@@ -989,7 +1180,7 @@ class ConfigManager:
         """
         return self._config_generation
 
-    def _save_internal(self) -> None:
+    def _save_internal(self, candidate: dict[str, Any] | None = None) -> None:
         """Internal save without acquiring lock (called from locked context).
 
         Writes go through :func:`src.atomic_io.write_json_atomic` (process-
@@ -1004,16 +1195,24 @@ class ConfigManager:
         of any PUT that stores the value already stored. Only the disk write is
         conditional; the generation bump below is not.
         """
-        # Bump BEFORE the write (and regardless of its outcome): the in-memory
+        # Staged callers publish and invalidate only after a successful save.
+        # Legacy no-argument callers already mutated live state, so they
+        # bump BEFORE the write (and regardless of its outcome): the in-memory
         # config this process reads from has already changed by the time any
         # caller reaches a save, so generation-keyed caches must invalidate
         # even when the disk write fails (issue #1752). This must NOT become
         # conditional on the write happening — a caller that mutated the config
         # and then wrote identical bytes still changed what this process reads
         # if the file on disk was ahead of it.
-        self._config_generation = getattr(self, "_config_generation", 0) + 1
+        if candidate is None:
+            self._config_generation = getattr(self, "_config_generation", 0) + 1
         try:
-            if write_json_atomic(self._config_path, self._config, if_changed=True):
+            data = self._config if candidate is None else candidate
+            changed = write_json_atomic(self._config_path, data, if_changed=True)
+            if candidate is not None:
+                self._config = candidate
+                self._config_generation = getattr(self, "_config_generation", 0) + 1
+            if changed:
                 logger.debug(f"Saved config to {self._config_path}")
             else:
                 logger.debug(f"Config unchanged on disk; skipped rewrite of {self._config_path}")
@@ -1148,22 +1347,44 @@ class ConfigManager:
     def get_all_masked(self) -> dict[str, Any]:
         """Get full configuration with sensitive fields masked."""
         config = self.get_all()
-        return self._mask_sensitive(config)
+        masked = self._mask_sensitive(config)
+        if isinstance(config.get("plugins"), dict):
+            masked["plugins"] = {key: self.mask_plugin_config(key, value) for key, value in config["plugins"].items()}
+        if "ai_providers" in masked:
+            masked["ai_providers"] = mask_ai_provider_headers(masked["ai_providers"])
+        return masked
 
-    def _mask_sensitive(self, obj: Any, path: str = "") -> Any:
-        """Recursively mask sensitive fields in config."""
+    def mask_plugin_config(self, plugin_id: str, config: Any) -> dict[str, Any]:
+        """Project stored or effective plugin settings without bootstrapping plugins."""
+        from src.plugins.registry import get_plugin_settings_schema
+
+        schema = get_plugin_settings_schema(plugin_id)
+        if schema is None or not isinstance(config, dict):
+            return {}
+        masked = self._mask_sensitive(config, schema=schema)
+        return masked if isinstance(masked, dict) else {}
+
+    def _mask_sensitive(self, obj: Any, path: str = "", schema: Any = None) -> Any:
+        """Recursively mask schema-declared secrets and legacy sensitive names.
+
+        A branch the schema walker cannot follow has every string masked.
+        """
+        schema = _resolve_schema(schema)
+        if schema is _OPAQUE:
+            return _mask_opaque(obj)
+        if _secret_schema(schema):
+            return MASKED_VALUE if obj else obj
         if isinstance(obj, dict):
             result = {}
             for key, value in obj.items():
-                current_path = f"{path}.{key}" if path else key
-                if key in SENSITIVE_FIELDS and value:
-                    # Show that a value is set without revealing it
-                    result[key] = "***" if value else ""
+                child = _property_schema(schema, key)
+                if child is not _OPAQUE and _secret_schema(child, key):
+                    result[key] = MASKED_VALUE if value else value
                 else:
-                    result[key] = self._mask_sensitive(value, current_path)
+                    result[key] = self._mask_sensitive(value, schema=child)
             return result
         if isinstance(obj, list):
-            return [self._mask_sensitive(item, path) for item in obj]
+            return [self._mask_sensitive(item, schema=_item_schema(schema)) for item in obj]
         return obj
 
     def get_board(self) -> dict[str, Any]:
@@ -1282,11 +1503,10 @@ class ConfigManager:
         renamed = False
         try:
             with self._file_lock:
-                if "general" not in self._config:
-                    self._config["general"] = {}
-                renamed = "instance_name" in settings and settings["instance_name"] != self._config["general"].get(
-                    "instance_name"
-                )
+                had_general = "general" in self._config
+                previous = self._config.get("general", {})
+                updated = self._deep_copy(previous)
+                renamed = "instance_name" in settings and settings["instance_name"] != previous.get("instance_name")
 
                 for key, value in settings.items():
                     if key in DEFAULT_CONFIG.get("general", {}):
@@ -1294,9 +1514,20 @@ class ConfigManager:
                         if key in SENSITIVE_FIELDS and value == "***":
                             logger.debug(f"Preserving existing value for masked field: general.{key}")
                             continue
-                        self._config["general"][key] = value
+                        updated[key] = value
 
-                self._save_internal()
+                self._config["general"] = updated
+                try:
+                    self._save_internal()
+                except Exception:
+                    # Keep rollback inside the reader/writer lock so a rejected
+                    # timezone cannot leak into a later save or suppress the
+                    # TimeService reset on a successful retry.
+                    if had_general:
+                        self._config["general"] = previous
+                    else:
+                        self._config.pop("general", None)
+                    raise
             logger.info("General settings updated")
         except Exception as e:
             logger.error(f"Failed to update general settings: {e}")
@@ -1377,8 +1608,8 @@ class ConfigManager:
         return "ask"
 
     def get_ai_providers_masked(self) -> dict[str, Any]:
-        """Get the AI providers config with each provider's api_key masked."""
-        return self._mask_sensitive(self.get_ai_providers())
+        """Get AI provider configuration with keys and custom headers masked."""
+        return mask_ai_provider_headers(self._mask_sensitive(self.get_ai_providers()))
 
     def get_ai_provider(self, provider_id: str) -> dict[str, Any] | None:
         """Return the unmasked provider dict for ``provider_id``, or None."""
@@ -1413,6 +1644,26 @@ class ConfigManager:
                 p.get("id"): p for p in existing.get("providers", []) if isinstance(p, dict) and p.get("id")
             }
 
+            # Resolve all private echoes before changing any settings. An
+            # unresolved header must not leave a partially applied edit.
+            cleaned: list[dict[str, Any]] | None = None
+            if "providers" in settings and isinstance(settings["providers"], list):
+                cleaned = []
+                for raw in settings["providers"]:
+                    if not isinstance(raw, dict):
+                        continue
+                    provider = self._deep_copy(raw)
+                    pid = provider.get("id")
+                    headers = provider.get("headers")
+                    if isinstance(headers, dict) and MASKED_VALUE in headers.values():
+                        matches = [p for p in settings["providers"] if isinstance(p, dict) and p.get("id") == pid]
+                        if len(matches) != 1:
+                            raise ValueError("Each provider with private header values must have a unique ID.")
+                    if provider.get("api_key") == "***" and pid in existing_by_id:
+                        provider["api_key"] = existing_by_id[pid].get("api_key", "")
+                    restore_ai_provider_headers(provider, existing.get("providers", []))
+                    cleaned.append(provider)
+
             if "enabled" in settings:
                 existing["enabled"] = bool(settings["enabled"])
 
@@ -1434,17 +1685,7 @@ class ConfigManager:
                     else:
                         existing[cap_key] = coerced
 
-            if "providers" in settings and isinstance(settings["providers"], list):
-                cleaned: list[dict[str, Any]] = []
-                for raw in settings["providers"]:
-                    if not isinstance(raw, dict):
-                        continue
-                    provider = self._deep_copy(raw)
-                    pid = provider.get("id")
-                    # Preserve api_key if the incoming value is the mask
-                    if provider.get("api_key") == "***" and pid in existing_by_id:
-                        provider["api_key"] = existing_by_id[pid].get("api_key", "")
-                    cleaned.append(provider)
+            if cleaned is not None:
                 existing["providers"] = cleaned
 
             self._save_internal()
@@ -1962,6 +2203,15 @@ class ConfigManager:
             self._apply_plugin_env_overlay(plugin_id, config)
         return config
 
+    def _restore_plugin_config(
+        self, incoming: dict[str, Any], stored: dict[str, Any], schema: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """Restore masked settings before persistence; refuse unresolved placeholders."""
+        restored = unmask_sensitive_values(incoming, stored, schema)
+        if has_masked_placeholder(restored, schema):
+            raise ValueError("Cannot save unresolved masked plugin settings; re-enter the affected values.")
+        return restored
+
     def set_plugin_config(self, plugin_id: str, config: dict[str, Any]) -> bool:
         """Set configuration for a specific plugin.
 
@@ -1972,16 +2222,20 @@ class ConfigManager:
         Returns:
             True if successful.
         """
+        from src.plugins.registry import get_plugin_settings_schema
+
+        # Registry operations can hold its lock while calling into config.
+        # Resolve the schema before taking the file lock to preserve that order.
+        schema = get_plugin_settings_schema(plugin_id)
         with self._file_lock:
-            if "plugins" not in self._config:
-                self._config["plugins"] = {}
-
-            # Preserve sensitive fields if they're masked
-            existing = self._config["plugins"].get(plugin_id, {})
-            config.update(unmask_sensitive_values(config, existing))
-
-            self._config["plugins"][plugin_id] = config
-            self._save_internal()
+            # Stage on a copy so a failed save leaves live config untouched.
+            # Restore masked sensitive fields from what is stored, and refuse
+            # unresolved placeholders, before staging anything.
+            candidate = self._deep_copy(self._config)
+            plugins = candidate.setdefault("plugins", {})
+            existing = plugins.get(plugin_id, {})
+            plugins[plugin_id] = self._restore_plugin_config(config, existing, schema)
+            self._save_internal(candidate)
 
         logger.info(f"Plugin '{plugin_id}' configuration updated")
         return True
@@ -1996,22 +2250,25 @@ class ConfigManager:
         Returns:
             True if successful.
         """
-        with self._file_lock:
-            if "plugins" not in self._config:
-                self._config["plugins"] = {}
+        from src.plugins.registry import get_plugin_settings_schema
 
-            if plugin_id not in self._config["plugins"]:
-                self._config["plugins"][plugin_id] = {}
+        # Registry operations can hold its lock while calling into config.
+        # Resolve the schema before taking the file lock to preserve that order.
+        schema = get_plugin_settings_schema(plugin_id)
+        with self._file_lock:
+            candidate = self._deep_copy(self._config)
+            plugins = candidate.setdefault("plugins", {})
 
             # Merge updates, restoring masked sensitive fields from what is
             # already stored. Shares unmask_sensitive_values with
             # set_plugin_config: a flat top-level check here would go on
             # persisting "***" over secrets nested in dicts and lists, which is
-            # exactly the drift that produced #1743.
-            existing = self._config["plugins"][plugin_id]
-            existing.update(unmask_sensitive_values(updates, existing))
+            # exactly the drift that produced #1743. Restore before merging so
+            # an unresolved placeholder raises with nothing staged or saved.
+            existing = plugins.setdefault(plugin_id, {})
+            existing.update(self._restore_plugin_config(updates, existing, schema))
 
-            self._save_internal()
+            self._save_internal(candidate)
 
         logger.debug(f"Plugin '{plugin_id}' configuration updated")
         return True
@@ -2081,7 +2338,37 @@ class ConfigManager:
             Dict mapping plugin_id to masked configuration.
         """
         configs = self.get_all_plugin_configs()
-        return self._mask_sensitive(configs)
+        return {key: self.mask_plugin_config(key, config) for key, config in configs.items()}
+
+    def prepare_plugin_instance_config(self, plugin_id: str) -> dict[str, Any] | None:
+        """Commit an instance's presence and clear its removal marker together.
+
+        Return its previous config for live adoption (None when absent).
+        Absent or empty configs receive the fresh disabled default.
+        Existing saved settings are preserved, including when the plugin is
+        temporarily missing from the live registry.
+        """
+        with self._file_lock:
+            candidate = self._deep_copy(self._config)
+            plugins = candidate.setdefault("plugins", {})
+            stored = self._deep_copy(plugins.get(plugin_id))
+            if not stored:
+                plugins[plugin_id] = {"enabled": False}
+            removed = candidate.get("removed_plugins")
+            if isinstance(removed, list):
+                prefix = f"{plugin_id}:"
+                kept = [
+                    pid
+                    for pid in removed
+                    if isinstance(pid, str) and pid and pid != plugin_id and not pid.startswith(prefix)
+                ]
+                if kept:
+                    candidate["removed_plugins"] = kept
+                else:
+                    candidate.pop("removed_plugins", None)
+            if candidate != self._config:
+                self._save_internal(candidate)
+            return stored
 
     def delete_plugin_config(self, plugin_id: str) -> bool:
         """Delete configuration for a specific plugin.
@@ -2104,6 +2391,43 @@ class ConfigManager:
 
         logger.info(f"Plugin '{plugin_id}' configuration deleted")
         return True
+
+    def delete_plugin_instance_config(self, plugin_id: str) -> None:
+        """Atomically remove an instance's config and record deliberate removal.
+
+        Publish neither half in memory until the combined file commits, so a
+        rejected delete remains retryable and cannot leak into another save.
+        """
+        with self._file_lock:
+            candidate = self._deep_copy(self._config)
+            candidate.get("plugins", {}).pop(plugin_id, None)
+            removed = candidate.get("removed_plugins")
+            removed = [pid for pid in removed if isinstance(pid, str) and pid] if isinstance(removed, list) else []
+            candidate["removed_plugins"] = sorted({*removed, plugin_id})
+            self._save_internal(candidate)
+
+    def uninstall_plugin_config(self, plugin_id: str) -> list[str]:
+        """Commit base/instance config removal and its tombstone together.
+
+        Caller stages code removal before this write and retires live objects
+        only after it returns. Failed writes publish neither partial config
+        deletion nor the removal marker, and do not bump the generation.
+        """
+        if not isinstance(plugin_id, str) or not plugin_id:
+            raise ValueError("plugin_id must be a nonempty string")
+        with self._file_lock:
+            candidate = self._deep_copy(self._config)
+            plugins = candidate.get("plugins", {})
+            prefix = f"{plugin_id}:"
+            purged = [key for key in plugins if key == plugin_id or key.startswith(prefix)]
+            candidate["plugins"] = {
+                key: value for key, value in plugins.items() if key != plugin_id and not key.startswith(prefix)
+            }
+            removed = candidate.get("removed_plugins")
+            removed = [pid for pid in removed if isinstance(pid, str) and pid] if isinstance(removed, list) else []
+            candidate["removed_plugins"] = sorted({*removed, plugin_id})
+            self._save_internal(candidate)
+            return purged
 
     def get_enabled_plugins(self) -> list[str]:
         """Get list of enabled plugin IDs.

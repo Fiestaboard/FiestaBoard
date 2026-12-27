@@ -62,7 +62,7 @@ async function ensureLocalArrayBoard(): Promise<string> {
 
 /** Create a 3×30 note-array page and return its ID. */
 async function createArrayPage(name: string, template: string[]): Promise<string> {
-  const res = await fetch(`${API_URL}/pages`, {
+  const res = await fetch(`${API_URL}/v1/pages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ name, type: "template", template, device_type: "note_array", notes_wide: 2, notes_tall: 1 }),

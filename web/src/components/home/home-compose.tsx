@@ -32,12 +32,25 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
   // null follows the display in the switcher; a Show on pick overrides it.
   const [targetId, setTargetId] = useState<string | null>(null);
 
+  // The display this session opened on. A display that later vanishes from
+  // the list is never silently replaced by another (round-2 review 2026-12-16).
+  const [sessionTargetId, setSessionTargetId] = useState<string | null>(null);
   // Each opening starts on the display in the switcher.
   if (useDepsChanged([open]) && open) {
     setTargetId(null);
+    setSessionTargetId(null);
+  }
+  // Taken once the switcher's display is actually in the loaded list (not a
+  // placeholder before boards arrive), then kept for the session.
+  if (open && sessionTargetId === null && currentBoardId && allBoards.some((b) => b.id === currentBoardId)) {
+    setSessionTargetId(currentBoardId);
   }
 
-  const target = allBoards.find((b) => b.id === (targetId ?? currentBoardId)) ?? allBoards[0];
+  const target = allBoards.find((b) => b.id === (targetId ?? sessionTargetId ?? currentBoardId)) ?? allBoards[0];
+  // A display picked in Show on that is no longer listed is not replaced by
+  // another one behind the reader's back (review 2026-12-16): Compose waits.
+  const chosenId = targetId ?? sessionTargetId;
+  const targetMissing = chosenId !== null && allBoards.length > 0 && !allBoards.some((b) => b.id === chosenId);
   // Board-scoped reads only in a multi-display install, as elsewhere on Home.
   const scopedId = allBoards.length > 1 ? target?.id : undefined;
   const silence = useSilence(scopedId);
@@ -65,6 +78,9 @@ export function HomeCompose({ open, onOpenChange }: { open: boolean; onOpenChang
       boardColor={target?.board_color ?? getEffectiveBoardColor(boardSettings)}
       code62Glyph={resolveCode62Glyph(deviceType, target?.code62_glyph ?? getEffectiveCode62Glyph(boardSettings))}
       targetBoardId={target?.id}
+      // A loaded list with no displays is no target at all (aba2406 review).
+      targetMissing={targetMissing || (!!boardSettings && allBoards.length === 0)}
+      targetsLoading={allBoards.length === 0 && !boardSettings}
       targetBoardLabel={target?.name}
       // H1: always name the display (review S7).
       sendBoardId={target?.id}

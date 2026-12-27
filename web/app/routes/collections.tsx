@@ -6,6 +6,7 @@ import { SectionShell } from "@/components/section-shell";
 import { useCollections } from "@/hooks/use-board";
 import { useParams, usePathname } from "@/hooks/use-router";
 import { useTranslations } from "@/i18n/translations";
+import { useDocumentTitle } from "@/lib/document-title";
 
 // Keep the existing public utility/form imports stable.
 export type { IntervalUnit } from "@/components/collection-form";
@@ -19,6 +20,14 @@ export default function CollectionsLayout() {
   const { data, isLoading } = useCollections();
   const isNew = pathname === "/collections/new";
   const collection = data?.collections.find((item) => item.id === collectionId);
+  const tMeta = useTranslations("metadata");
+  // The tab names the library, a new Collection, or the open one by name
+  // once it has loaded (2.4.2).
+  useDocumentTitle(
+    tMeta("titleFormat", {
+      name: isNew ? t("newCollection") : (collection?.name ?? (collectionId ? t("editCollection") : t("title"))),
+    }),
+  );
   const detail = isNew
     ? { id: "new", title: t("newCollection"), description: t("createDescription") }
     : collectionId

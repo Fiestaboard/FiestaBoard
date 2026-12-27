@@ -42,7 +42,12 @@ from .errors import (
     UndeclaredDeviceModelError,
 )
 from .geometry import resolve_content_grid
-from .output_config import mask_output_config, masked_secret_paths, validate_output_config
+from .output_config import (
+    mask_output_config,
+    masked_secret_paths,
+    output_config_field_errors,
+    validate_output_config,
+)
 from .registry import OutputDefinition, output_registry
 
 logger = logging.getLogger(__name__)
@@ -67,9 +72,10 @@ def _checked_config(config: dict[str, Any], schema: Mapping[str, Any], device_mo
     masked = masked_secret_paths(config, schema)
     if masked:
         raise InvalidOutputConfigError(f"A new board has no stored secret to restore: enter {', '.join(masked)}")
-    errors = validate_output_config(config, schema, {"device_type": "panel", "device_model": device_model})
+    context = {"device_type": "panel", "device_model": device_model}
+    errors = validate_output_config(config, schema, context)
     if errors:
-        raise InvalidOutputConfigError("; ".join(errors))
+        raise InvalidOutputConfigError("; ".join(errors), output_config_field_errors(config, schema, context))
     return config
 
 

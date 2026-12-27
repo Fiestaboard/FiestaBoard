@@ -68,7 +68,7 @@ def api(tmp_path, output_plugin):
 
 def _create(client, **body) -> str:
     page = {"name": "Sun", "type": "template", "template": ["HELLO"], "canvases": [CANVAS], **body}
-    response = client.post("/pages", json=page)
+    response = client.post("/v1/pages", json=page)
     assert response.status_code in (200, 201), response.text
     return response.json()["id"]
 
@@ -82,13 +82,13 @@ def test_the_page_api_stores_and_returns_canvases(api):
     client, _ = api
     page_id = _create(client, device_type="panel", grid_rows=10, grid_cols=16)
     # Page documents preserve canvas omission; typed render defaults still apply.
-    assert client.get(f"/pages/{page_id}").json()["canvases"] == [CANVAS]
+    assert client.get(f"/v1/pages/{page_id}").json()["canvases"] == [CANVAS]
 
 
 def test_an_area_past_the_grid_is_a_422(api):
     client, _ = api
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": "X",
             "type": "template",

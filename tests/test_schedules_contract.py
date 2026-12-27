@@ -74,7 +74,7 @@ def board_id(client) -> str:
 
 def _seed_page(client: TestClient, name: str, first_line: str) -> str:
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": name,
             "type": "template",
@@ -99,7 +99,7 @@ def _create(client: TestClient, **body) -> dict:
     The one place that knows the create envelope, so re-pinning the envelope is
     a one-line change instead of a sweep.
     """
-    response = client.post("/schedules", json=body)
+    response = client.post("/v1/schedules", json=body)
     assert response.status_code == 201, response.text  # RE-PINNED: 201 (was 200)
     return response.json()
 
@@ -108,7 +108,7 @@ def _create(client: TestClient, **body) -> dict:
 
 
 def test_create_returns_the_created_schedule_with_its_values(client, page_id):
-    response = client.post("/schedules", json={"page_id": page_id, "start_time": "09:00", "end_time": "17:00"})
+    response = client.post("/v1/schedules", json={"page_id": page_id, "start_time": "09:00", "end_time": "17:00"})
 
     # RE-PINNED: 201 (was 200). The body is unchanged apart from `warnings`.
     assert response.status_code == 201, response.text
@@ -153,7 +153,7 @@ def test_create_keeps_an_open_ended_schedule_open_ended(client, page_id):
 
 
 def test_create_rejects_a_zero_duration_schedule_with_400(client, page_id):
-    response = client.post("/schedules", json={"page_id": page_id, "start_time": "09:00", "end_time": "09:00"})
+    response = client.post("/v1/schedules", json={"page_id": page_id, "start_time": "09:00", "end_time": "09:00"})
 
     assert response.status_code == 400
     assert response.json() == {
@@ -165,7 +165,7 @@ def test_create_rejects_a_zero_duration_schedule_with_400(client, page_id):
 
 def test_create_rejects_an_unknown_board_with_404_naming_the_board(client, page_id):
     response = client.post(
-        "/schedules",
+        "/v1/schedules",
         json={"page_id": page_id, "start_time": "09:00", "end_time": "17:00", "board_id": GHOST_BOARD},
     )
 
@@ -174,7 +174,7 @@ def test_create_rejects_an_unknown_board_with_404_naming_the_board(client, page_
 
 
 def test_create_rejects_a_malformed_start_time_with_422(client, page_id):
-    response = client.post("/schedules", json={"page_id": page_id, "start_time": "9am", "end_time": "17:00"})
+    response = client.post("/v1/schedules", json={"page_id": page_id, "start_time": "9am", "end_time": "17:00"})
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "start_time"]
@@ -190,7 +190,7 @@ def test_create_accepts_the_installs_real_board_id(client, page_id, board_id):
 
 
 def test_list_is_empty_on_a_fresh_install(client):
-    response = client.get("/schedules")
+    response = client.get("/v1/schedules")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -207,7 +207,7 @@ def test_list_returns_the_created_schedules_and_a_matching_total(client, page_id
     first = _create(client, page_id=page_id, start_time="06:00", end_time="09:00")
     second = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    body = client.get("/schedules").json()
+    body = client.get("/v1/schedules").json()
 
     assert body["total"] == 2
     assert {s["id"] for s in body["schedules"]} == {first["id"], second["id"]}
@@ -218,7 +218,7 @@ def test_list_reports_the_default_page_and_the_enabled_flag(client, page_id):
     client.put("/schedules/default-page", json={"page_id": page_id})
     client.put("/schedules/enabled", json={"enabled": True})
 
-    body = client.get("/schedules").json()
+    body = client.get("/v1/schedules").json()
 
     assert body["default_page_id"] == page_id
     assert body["enabled"] is True
@@ -232,7 +232,7 @@ def test_list_scoped_to_the_primary_board_also_returns_legacy_unscoped_entries(c
     scoped = _create(client, page_id=page_id, start_time="06:00", end_time="09:00", board_id=board_id)
     legacy = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    body = client.get("/schedules", params={"board_id": board_id}).json()
+    body = client.get("/v1/schedules", params={"board_id": board_id}).json()
 
     assert {s["id"] for s in body["schedules"]} == {scoped["id"], legacy["id"]}
     assert body["total"] == 2
@@ -243,7 +243,7 @@ def test_list_for_an_unknown_board_falls_back_to_empty_rather_than_404(client, p
     Reads fall back; only writes 404."""
     _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.get("/schedules", params={"board_id": GHOST_BOARD})
+    response = client.get("/v1/schedules", params={"board_id": GHOST_BOARD})
 
     assert response.status_code == 200
     assert response.json()["schedules"] == []
@@ -254,7 +254,7 @@ def test_wildcard_listing_returns_every_board(client, page_id, board_id):
     scoped = _create(client, page_id=page_id, start_time="06:00", end_time="09:00", board_id=board_id)
     unscoped = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    body = client.get("/schedules", params={"board_id": "*"}).json()
+    body = client.get("/v1/schedules", params={"board_id": "*"}).json()
 
     assert {s["id"] for s in body["schedules"]} == {scoped["id"], unscoped["id"]}
     assert body["total"] == 2
@@ -264,7 +264,7 @@ def test_wildcard_listing_reports_no_default_page(client, page_id):
     """``default_page_id`` is per-board, so the cross-board listing has none."""
     client.put("/schedules/default-page", json={"page_id": page_id})
 
-    assert client.get("/schedules", params={"board_id": "*"}).json()["default_page_id"] is None
+    assert client.get("/v1/schedules", params={"board_id": "*"}).json()["default_page_id"] is None
 
 
 def test_wildcard_listing_does_not_claim_schedule_mode_is_off(client, page_id):
@@ -280,7 +280,7 @@ def test_wildcard_listing_does_not_claim_schedule_mode_is_off(client, page_id):
     client.put("/schedules/enabled", json={"enabled": True})
 
     assert client.get("/schedules/enabled").json()["enabled"] is True
-    assert client.get("/schedules", params={"board_id": "*"}).json()["enabled"] is None
+    assert client.get("/v1/schedules", params={"board_id": "*"}).json()["enabled"] is None
 
 
 # ── GET /schedules/{schedule_id} ────────────────────────────────────────────
@@ -289,7 +289,7 @@ def test_wildcard_listing_does_not_claim_schedule_mode_is_off(client, page_id):
 def test_get_returns_the_schedule_by_id(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.get(f"/schedules/{created['id']}")
+    response = client.get(f"/v1/schedules/{created['id']}")
 
     assert response.status_code == 200
     # RE-PINNED: the read carries no `warnings`. Page<->board compatibility is
@@ -299,7 +299,7 @@ def test_get_returns_the_schedule_by_id(client, page_id):
 
 
 def test_get_missing_schedule_404s_naming_the_id(client):
-    response = client.get(f"/schedules/{MISSING_ID}")
+    response = client.get(f"/v1/schedules/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Schedule not found: {MISSING_ID}"}
@@ -311,7 +311,7 @@ def test_get_missing_schedule_404s_naming_the_id(client):
 def test_update_applies_only_the_supplied_fields(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.put(f"/schedules/{created['id']}", json={"start_time": "10:00"})
+    response = client.put(f"/v1/schedules/{created['id']}", json={"start_time": "10:00"})
 
     assert response.status_code == 200
     updated = response.json()
@@ -324,7 +324,7 @@ def test_update_applies_only_the_supplied_fields(client, page_id):
 def test_update_stamps_updated_at_and_re_resolves_the_times(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    updated = client.put(f"/schedules/{created['id']}", json={"start_time": "10:00"}).json()
+    updated = client.put(f"/v1/schedules/{created['id']}", json={"start_time": "10:00"}).json()
 
     assert updated["updated_at"] is not None
     assert updated["created_at"] == created["created_at"]
@@ -332,7 +332,7 @@ def test_update_stamps_updated_at_and_re_resolves_the_times(client, page_id):
 
 
 def test_update_missing_schedule_404s_naming_the_id(client):
-    response = client.put(f"/schedules/{MISSING_ID}", json={"start_time": "10:00"})
+    response = client.put(f"/v1/schedules/{MISSING_ID}", json={"start_time": "10:00"})
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Schedule not found: {MISSING_ID}"}
@@ -341,7 +341,7 @@ def test_update_missing_schedule_404s_naming_the_id(client):
 def test_update_rejects_an_unknown_board_with_404_naming_the_board(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.put(f"/schedules/{created['id']}", json={"board_id": GHOST_BOARD})
+    response = client.put(f"/v1/schedules/{created['id']}", json={"board_id": GHOST_BOARD})
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Board not found: {GHOST_BOARD}"}
@@ -350,7 +350,7 @@ def test_update_rejects_an_unknown_board_with_404_naming_the_board(client, page_
 def test_update_to_a_zero_duration_window_400s(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.put(f"/schedules/{created['id']}", json={"end_time": "09:00"})
+    response = client.put(f"/v1/schedules/{created['id']}", json={"end_time": "09:00"})
 
     assert response.status_code == 400
     assert "zero-duration schedule" in response.json()["detail"]
@@ -362,16 +362,16 @@ def test_update_to_a_zero_duration_window_400s(client, page_id):
 def test_delete_removes_the_schedule(client, page_id):
     created = _create(client, page_id=page_id, start_time="09:00", end_time="17:00")
 
-    response = client.delete(f"/schedules/{created['id']}")
+    response = client.delete(f"/v1/schedules/{created['id']}")
 
     assert response.status_code == 200
     # RE-PINNED: the deleted id (was {"status": "success", "message": ...}).
     assert response.json() == {"id": created["id"]}
-    assert client.get(f"/schedules/{created['id']}").status_code == 404
+    assert client.get(f"/v1/schedules/{created['id']}").status_code == 404
 
 
 def test_delete_missing_schedule_404s_naming_the_id(client):
-    response = client.delete(f"/schedules/{MISSING_ID}")
+    response = client.delete(f"/v1/schedules/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Schedule not found: {MISSING_ID}"}

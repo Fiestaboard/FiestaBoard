@@ -48,7 +48,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = []
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
         assert resp.status_code == 200
 
     def test_response_has_pages_and_total(self, client):
@@ -57,7 +57,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = []
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
 
         data = resp.json()
         assert "pages" in data
@@ -69,7 +69,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = []
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
 
         # Should not raise
         parsed = PagesListResponse(**resp.json())
@@ -82,7 +82,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = [sample_page]
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
 
         data = resp.json()
         parsed = PagesListResponse(**data)
@@ -97,7 +97,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = [sample_page]
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
 
         page = resp.json()["pages"][0]
         assert isinstance(page["id"], str)
@@ -110,7 +110,7 @@ class TestListPagesContract:
             svc.list_pages.return_value = [sample_page, page2]
             mock_svc.return_value = svc
 
-            resp = client.get("/pages")
+            resp = client.get("/v1/pages")
 
         data = resp.json()
         assert data["total"] == len(data["pages"])
@@ -129,7 +129,7 @@ class TestCreatePageContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/pages",
+                "/v1/pages",
                 json={"name": "Contract Test", "type": "template", "template": ["HELLO", "", "", "", "", ""]},
             )
 
@@ -143,7 +143,7 @@ class TestCreatePageContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/pages",
+                "/v1/pages",
                 json={"name": "Contract Test", "type": "template", "template": ["HELLO", "", "", "", "", ""]},
             )
 
@@ -158,7 +158,7 @@ class TestCreatePageContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/pages",
+                "/v1/pages",
                 json={"name": "T", "type": "template", "template": ["X", "", "", "", "", ""]},
             )
 
@@ -172,7 +172,7 @@ class TestCreatePageContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/pages",
+                "/v1/pages",
                 json={"name": "Bad Page", "type": "template"},  # missing template
             )
 
@@ -186,7 +186,7 @@ class TestCreatePageContract:
             mock_svc.return_value = svc
 
             resp = client.post(
-                "/pages",
+                "/v1/pages",
                 json={"name": "T", "type": "template", "template": ["X", "", "", "", "", ""]},
             )
 
@@ -208,7 +208,7 @@ class TestGetPageContract:
             svc.get_page.return_value = sample_page
             mock_svc.return_value = svc
 
-            resp = client.get("/pages/test-page-contract-1")
+            resp = client.get("/v1/pages/test-page-contract-1")
 
         assert resp.status_code == 200
 
@@ -218,7 +218,7 @@ class TestGetPageContract:
             svc.get_page.return_value = sample_page
             mock_svc.return_value = svc
 
-            resp = client.get("/pages/test-page-contract-1")
+            resp = client.get("/v1/pages/test-page-contract-1")
 
         # GET /pages/{id} returns the page directly (not nested under "page")
         parsed = GetPageResponse(**resp.json())
@@ -230,7 +230,7 @@ class TestGetPageContract:
             svc.get_page.return_value = None
             mock_svc.return_value = svc
 
-            resp = client.get("/pages/does-not-exist")
+            resp = client.get("/v1/pages/does-not-exist")
 
         assert resp.status_code == 404
 
@@ -249,7 +249,7 @@ class TestDeletePageContract:
             svc.delete_page.return_value = DeleteResult(deleted=True)
             mock_svc.return_value = svc
 
-            resp = client.delete("/pages/test-page-contract-1")
+            resp = client.delete("/v1/pages/test-page-contract-1")
 
         assert resp.status_code == 200
 
@@ -261,7 +261,7 @@ class TestDeletePageContract:
             svc.delete_page.return_value = DeleteResult(deleted=True)
             mock_svc.return_value = svc
 
-            resp = client.delete("/pages/test-page-contract-1")
+            resp = client.delete("/v1/pages/test-page-contract-1")
 
         data = resp.json()
         # The envelope's "status" is gone; the deleted id is the contract now.

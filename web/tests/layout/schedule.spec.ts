@@ -152,6 +152,11 @@ for (const width of [390, 768, 1280]) {
       await expect(save).toBeInViewport({ ratio: 1 });
       await shot("entry-actions", false);
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
+      // #2717: Cancel with unsaved edits (the time and Specific date above) asks first.
+      const discard = page.getByRole("alertdialog", { name: "Discard changes to this entry?" });
+      await expect(discard).toBeVisible();
+      await discard.getByRole("button", { name: "Discard changes", exact: true }).click();
+      await expect(discard).toBeHidden();
       await page.getByRole("button", { name: "Which page at…", exact: true }).click();
       // Browser zone is UTC, while this value must stay in the hub's Los Angeles zone.
       await expect(page.getByLabel("Instant", { exact: true })).toHaveValue("2026-11-16T18:18");

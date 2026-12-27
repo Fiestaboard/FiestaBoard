@@ -86,7 +86,7 @@ test.describe("Setup Wizard", () => {
     await page.getByLabel("Address", { exact: true }).fill(BOARD_HOST);
     await page.getByLabel("Local API key", { exact: true }).fill("test-key");
 
-    const pagesBefore = await (await fetch(`${API_URL}/pages`, { headers: authHeaders() })).json();
+    const pagesBefore = await (await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() })).json();
     const settingsBefore = await (await fetch(`${API_URL}/settings/board`, { headers: authHeaders() })).json();
 
     // Testing a draft must not create a board or persist its secret.
@@ -127,7 +127,7 @@ test.describe("Setup Wizard", () => {
 
     expect(board.output_config.host).toBe(BOARD_HOST);
     expect(board.output_config.local_api_key).toBe("***");
-    const pagesAfter = await (await fetch(`${API_URL}/pages`, { headers: authHeaders() })).json();
+    const pagesAfter = await (await fetch(`${API_URL}/v1/pages`, { headers: authHeaders() })).json();
     expect(pagesAfter.pages.map((item: { id: string }) => item.id).sort()).toEqual(
       pagesBefore.pages.map((item: { id: string }) => item.id).sort(),
     );

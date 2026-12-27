@@ -281,8 +281,12 @@ def test_phone_reads_ai_settings_masked(phone):
     assert SECRET_KEY not in json.dumps(body) and SECRET_HEADER not in json.dumps(body)
 
 
-def test_browser_still_reads_headers(browser):
-    assert browser.get("/settings/ai").json()["providers"][0]["headers"] == {"X-Org": SECRET_HEADER}
+def test_browser_reads_headers_masked_too(browser):
+    # Header values are private for every caller, not only phones: the browser
+    # echoes "***" back and the hub restores the stored value by provider id.
+    body = browser.get("/settings/ai").json()
+    assert body["providers"][0]["headers"] == {"X-Org": "***"}
+    assert SECRET_HEADER not in json.dumps(body)
 
 
 def provider_update(**changes):
@@ -474,6 +478,30 @@ def test_redaction_fails_closed_when_an_output_cannot_mask(monkeypatch):
     backup = {"data": {"settings": {"board": {"boards": [{"output": "x", "output_config": {"word": "s3", "n": 1}}]}}}}
     config = phone_policy.redact_backup(backup)["data"]["settings"]["board"]["boards"][0]["output_config"]
     assert config == {"word": "***", "n": 1}
+
+
+def _plugin_schema(monkeypatch, schema):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    registry = Mock()
+    registry.get_manifest.side_effect = lambda key: SimpleNamespace(settings_schema=schema) if key == "probe" else None
+    monkeypatch.setattr("src.plugins.registry._registry", registry)
+
+
+def test_redaction_masks_plugin_secrets_by_their_manifest_schema(monkeypatch):
+    # A plugin secret called something no name rule would catch.
+    _plugin_schema(monkeypatch, {"properties": {"pairing_word": {"type": "string", "secret": True}}})
+    backup = {"data": {"config": {"plugins": {"probe:office": {"pairing_word": "s3", "city": "Paris"}}}}}
+    redacted = phone_policy.redact_backup(backup)
+    assert redacted["data"]["config"]["plugins"]["probe:office"] == {"pairing_word": "***", "city": "Paris"}
+    assert backup["data"]["config"]["plugins"]["probe:office"]["pairing_word"] == "s3"
+
+
+def test_redaction_fails_closed_for_a_plugin_without_a_manifest(monkeypatch):
+    _plugin_schema(monkeypatch, {})
+    backup = {"data": {"config": {"plugins": {"gone": {"word": "s3", "n": 1}}}}}
+    assert phone_policy.redact_backup(backup)["data"]["config"]["plugins"]["gone"] == {"word": "***", "n": 1}
 
 
 def test_table_rows():

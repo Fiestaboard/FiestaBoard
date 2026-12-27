@@ -93,7 +93,7 @@ export interface CollectionsResponse {
   total: number;
 }
 
-/** Body of `DELETE /collections/{id}` — the id of the collection that was removed. */
+/** Body of `DELETE /v1/collections/{id}` — the id of the collection that was removed. */
 export interface CollectionDeleteResponse {
   id: string;
 }

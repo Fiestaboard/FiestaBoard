@@ -44,7 +44,7 @@ def client(_isolated_data_dir):
 
 def _seed_page(client: TestClient, name: str, first_line: str) -> str:
     response = client.post(
-        "/pages",
+        "/v1/pages",
         json={
             "name": name,
             "type": "template",
@@ -73,7 +73,7 @@ def _create(client: TestClient, **body) -> dict:
     The one place that knows the create envelope, so re-pinning the envelope
     is a one-line change instead of a sweep.
     """
-    response = client.post("/collections", json=body)
+    response = client.post("/v1/collections", json=body)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -84,7 +84,7 @@ def _create(client: TestClient, **body) -> dict:
 def test_create_returns_the_created_collection_with_its_values(client, pages):
     page_a, page_b = pages
 
-    response = client.post("/collections", json={"name": "Morning", "page_ids": [page_a, page_b]})
+    response = client.post("/v1/collections", json={"name": "Morning", "page_ids": [page_a, page_b]})
 
     # RE-PINNED: 201 + bare resource (was 200 + {"status", "collection"}).
     assert response.status_code == 201, response.text
@@ -121,14 +121,14 @@ def test_create_preserves_page_ids_order_verbatim(client, pages):
 def test_create_rejects_an_unknown_page_with_400_naming_the_page(client, pages):
     page_a, _ = pages
 
-    response = client.post("/collections", json={"name": "Bad", "page_ids": [page_a, "no-such-page"]})
+    response = client.post("/v1/collections", json={"name": "Bad", "page_ids": [page_a, "no-such-page"]})
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Page not found: no-such-page"}
 
 
 def test_create_rejects_a_missing_page_ids_field_with_422(client):
-    response = client.post("/collections", json={"name": "No Pages"})
+    response = client.post("/v1/collections", json={"name": "No Pages"})
 
     assert response.status_code == 422
     detail = response.json()["detail"]
@@ -138,7 +138,7 @@ def test_create_rejects_a_missing_page_ids_field_with_422(client):
 
 
 def test_create_rejects_an_empty_page_ids_list_with_422(client):
-    response = client.post("/collections", json={"name": "Empty", "page_ids": []})
+    response = client.post("/v1/collections", json={"name": "Empty", "page_ids": []})
 
     assert response.status_code == 422
     detail = response.json()["detail"]
@@ -153,21 +153,21 @@ def test_get_round_trips_the_created_collection_by_id(client, pages):
     page_a, page_b = pages
     created = _create(client, name="Round Trip", page_ids=[page_a, page_b])
 
-    response = client.get(f"/collections/{created['id']}")
+    response = client.get(f"/v1/collections/{created['id']}")
 
     assert response.status_code == 200, response.text
     assert response.json() == created
 
 
 def test_get_unknown_collection_returns_404_naming_the_id(client):
-    response = client.get(f"/collections/{MISSING_ID}")
+    response = client.get(f"/v1/collections/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Collection not found: {MISSING_ID}"}
 
 
 def test_list_is_empty_before_anything_is_created(client):
-    response = client.get("/collections")
+    response = client.get("/v1/collections")
 
     assert response.status_code == 200
     assert response.json() == {"collections": [], "total": 0}
@@ -178,7 +178,7 @@ def test_list_returns_every_collection_sorted_by_name_with_a_total(client, pages
     _create(client, name="Zulu", page_ids=[page_a])
     _create(client, name="Alpha", page_ids=[page_b])
 
-    response = client.get("/collections")
+    response = client.get("/v1/collections")
 
     assert response.status_code == 200
     body = response.json()
@@ -194,7 +194,7 @@ def test_update_returns_the_updated_collection_and_keeps_its_id(client, pages):
     page_a, page_b = pages
     created = _create(client, name="Before", page_ids=[page_a])
 
-    response = client.put(f"/collections/{created['id']}", json={"name": "After", "page_ids": [page_b, page_a]})
+    response = client.put(f"/v1/collections/{created['id']}", json={"name": "After", "page_ids": [page_b, page_a]})
 
     # RE-PINNED: bare resource (was {"status", "collection"}); status stays 200.
     assert response.status_code == 200, response.text
@@ -210,7 +210,7 @@ def test_update_leaves_unsent_fields_alone(client, pages):
     page_a, page_b = pages
     created = _create(client, name="Keep Pages", page_ids=[page_a, page_b])
 
-    response = client.put(f"/collections/{created['id']}", json={"name": "Renamed Only"})
+    response = client.put(f"/v1/collections/{created['id']}", json={"name": "Renamed Only"})
 
     assert response.status_code == 200, response.text
     updated = response.json()  # RE-PINNED: bare resource
@@ -222,14 +222,14 @@ def test_update_rejects_an_unknown_page_with_400_naming_the_page(client, pages):
     page_a, _ = pages
     created = _create(client, name="Guarded", page_ids=[page_a])
 
-    response = client.put(f"/collections/{created['id']}", json={"page_ids": ["no-such-page"]})
+    response = client.put(f"/v1/collections/{created['id']}", json={"page_ids": ["no-such-page"]})
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Page not found: no-such-page"}
 
 
 def test_update_unknown_collection_returns_404_naming_the_id(client):
-    response = client.put(f"/collections/{MISSING_ID}", json={"name": "Nobody"})
+    response = client.put(f"/v1/collections/{MISSING_ID}", json={"name": "Nobody"})
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Collection not found: {MISSING_ID}"}
@@ -242,17 +242,17 @@ def test_delete_removes_the_collection_and_reports_it(client, pages):
     page_a, _ = pages
     created = _create(client, name="Doomed", page_ids=[page_a])
 
-    response = client.delete(f"/collections/{created['id']}")
+    response = client.delete(f"/v1/collections/{created['id']}")
 
     assert response.status_code == 200, response.text
     # RE-PINNED: the deleted resource id (was {"status": "success", "message": ...}).
     assert response.json() == {"id": created["id"]}
-    assert client.get(f"/collections/{created['id']}").status_code == 404
-    assert client.get("/collections").json() == {"collections": [], "total": 0}
+    assert client.get(f"/v1/collections/{created['id']}").status_code == 404
+    assert client.get("/v1/collections").json() == {"collections": [], "total": 0}
 
 
 def test_delete_unknown_collection_returns_404_naming_the_id(client):
-    response = client.delete(f"/collections/{MISSING_ID}")
+    response = client.delete(f"/v1/collections/{MISSING_ID}")
 
     assert response.status_code == 404
     assert response.json() == {"detail": f"Collection not found: {MISSING_ID}"}

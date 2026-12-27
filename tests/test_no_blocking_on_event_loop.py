@@ -66,7 +66,7 @@ def test_templates_variables_builds_its_context_off_the_loop(client, monkeypatch
 
     monkeypatch.setattr(PluginRegistry, "get_all_variables_with_metadata", off_loop(dict))
 
-    response = client.get("/templates/variables")
+    response = client.get("/v1/variables")
 
     assert response.status_code == 200
     assert response.json()["variable_metadata"] == {}
@@ -92,17 +92,20 @@ def test_templates_render_live_fetches_off_the_loop(client, monkeypatch):
     assert response.status_code == 200
 
 
-def test_display_get_fetches_off_the_loop(client, monkeypatch):
-    from src.displays.service import DisplayResult
-    from src.displays.service import DisplayService as DisplaysService
+def test_network_diagnostics_runs_its_blocking_checks_off_the_loop(client, monkeypatch):
+    diagnostics = {
+        "dns": {"ok": True},
+        "internet": {"ok": True},
+        "vestaboard": {"ok": True},
+        "overall_ok": True,
+        "recommendations": [],
+    }
+    monkeypatch.setattr("src.network_diagnostics.run_full_diagnostics", off_loop(diagnostics))
 
-    stub = DisplayResult(display_type="date_time", formatted="STUB", raw={}, available=True)
-    monkeypatch.setattr(DisplaysService, "get_display", off_loop(stub))
-
-    response = client.get("/displays/date_time")
+    response = client.get("/debug/network-diagnostics")
 
     assert response.status_code == 200
-    assert response.json()["message"] == "STUB"
+    assert response.json()["overall_ok"] is True
 
 
 # ---------------------------------------------------------------------------
@@ -164,12 +167,14 @@ BLOCKING_NAMES = {
     "read_current_message",
     "send_characters",
     "get_display",
+    "run_full_diagnostics",
     "render_lines",
 }
 BOARD_RENDER_RECEIVERS = {"board_client", "vb_client", "client"}
 
-# ``src/v1`` is a separate slice; its one remaining site is tracked there.
-KNOWN_REMAINING = {("src/v1/routes_plugins.py", "get_display")}
+# Empty: the last site (GET /v1/plugins/{id}/data's display fallback) moved
+# to a worker thread when GET /displays/{type} was retired (#1941).
+KNOWN_REMAINING: set[tuple[str, str]] = set()
 
 
 def _dotted(node: ast.AST) -> str:

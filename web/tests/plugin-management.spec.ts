@@ -37,7 +37,7 @@ test.describe("Plugin Management", () => {
     await enablePlugin("date_time");
 
     // Verify via API
-    const res = await fetch(`${API_URL}/plugins/date_time`);
+    const res = await fetch(`${API_URL}/v1/plugins/date_time`);
     if (res.ok) {
       const data = await res.json();
       expect(data.enabled).toBe(true);
@@ -59,7 +59,7 @@ test.describe("Plugin Management", () => {
     await disablePlugin("date_time");
 
     // Verify via API
-    const res = await fetch(`${API_URL}/plugins/date_time`);
+    const res = await fetch(`${API_URL}/v1/plugins/date_time`);
     if (res.ok) {
       const data = await res.json();
       expect(data.enabled).toBe(false);
@@ -87,16 +87,16 @@ test.describe("Plugin Management", () => {
     await enablePlugin("date_time");
 
     // Update config via API directly
-    const res = await fetch(`${API_URL}/plugins/date_time/config`, {
-      method: "PUT",
+    // PATCH /v1/plugins/{id} replaced PUT /plugins/{id}/config (retired in
+    // v11). It answers with the plugin's detail, masked config included.
+    const res = await fetch(`${API_URL}/v1/plugins/date_time`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ config: { timezone: "UTC" } }),
     });
     if (res.ok) {
       const data = await res.json();
-      // No "status" envelope since the plugins conventions pass; the 200
-      // carries that, and the body is the plugin id plus its masked config.
-      expect(data.plugin_id).toBe("date_time");
+      expect(data.id).toBe("date_time");
       expect(data).toHaveProperty("config");
     } else {
       // Plugin system may not be fully available
@@ -107,8 +107,9 @@ test.describe("Plugin Management", () => {
   test("shows template variables for enabled plugins", async () => {
     await enablePlugin("date_time");
 
-    // Verify via the template variables catalog API
-    const res = await fetch(`${API_URL}/templates/variables`);
+    // Verify via the template variables catalog API (GET /v1/variables, which
+    // replaced GET /templates/variables in v11; `variables` is a superset).
+    const res = await fetch(`${API_URL}/v1/variables`);
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data).toHaveProperty("variables");

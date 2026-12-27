@@ -134,6 +134,7 @@ export function AddDisplayDialog({
               ref={boardStep}
               replacePlaceholder={false}
               requireTest
+              allowSkipTest
               config={config}
               onConfigChange={setConfig}
               onValidChange={setCanNext}

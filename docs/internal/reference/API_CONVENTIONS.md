@@ -245,8 +245,8 @@ remote-options endpoint also send a `rel="successor-version"` link to
 `/api/plugins/<plugin_id>/options/{options_id}`, with the plugin id filled in
 and `options_id` left as a template because only the plugin's own manifest
 declares it. `/transit/cache/status` has no successor and sends no link. The
-date lives in `DEPRECATED_ROUTES_SUNSET` in `src/api_server.py`, and
-`tests/test_deprecated_route_headers.py` pins which route points where.
+date lived in `DEPRECATED_ROUTES_SUNSET` in `src/api_server.py` until the
+routes were retired (below).
 
 A quarter, not "two releases": FiestaBoard cuts a minor release every few
 days, so a release count is not a window an outside integrator can plan
@@ -261,9 +261,8 @@ with no product caller; #1936 closed five of the ten gaps that migration found.
 **25 of the 33** carry the notice from #1941, on the same clock
 (`Sunset: Tue, 01 Dec 2026 00:00:00 GMT`) — one appliance, one removal date,
 because two countdowns a few weeks apart means an integrator has to track both
-to learn when their script stops working. The cohort is
-`SUPERSEDED_BY_V1` in `src/api_deprecation.py` and
-`tests/test_superseded_route_headers.py` pins it in both directions.
+to learn when their script stops working. The cohort was
+`SUPERSEDED_BY_V1` in `src/api_deprecation.py` until it was retired (below).
 
 `GET /displays/{type}/raw` joined the cohort later (#1911). It was not one of
 the 33 — it had been deprecated on its own since the plugin marketplace
@@ -273,6 +272,28 @@ a 404. It now sends the shared clock and names
 `/api/v1/plugins/{plugin_id}/data`, the same successor as
 `GET /displays/{type}`, because v1 serves the raw and formatted halves of that
 one fetch together.
+
+### Retirement: 410 Gone (FiestaBoard 11)
+
+Both cohorts reached their `Sunset` on 2026-12-01 and were retired together in
+FiestaBoard 11, as #1941 required — 36 of the 37 routes. `GET /pages` stays
+live, deprecated with no `Sunset`, because the shipped tvOS app reads it for
+FiestaBot when it has no device token; it goes once a tvOS build on
+`/v1/pages` has shipped. Their handlers are gone (a handler `/v1`
+still delegates to stays, undecorated). Each path is still routed, to one
+table-driven handler in `src/api_retired.py`, and answers `410` with
+`{"detail": ..., "successor": ...}` plus the same `Link: rel="successor-version"`
+it sent while deprecated, so a caller that missed the notice learns where to
+go. Three have no successor and send no `Link`: `/transit/cache/status` and
+the two traffic helpers (the traffic plugin declares no options provider).
+The routes are plain Starlette routes, registered after every domain router
+and before `/v1` (a live `GET /pages/drafts` must keep winning over the
+retired `GET /pages/{page_id}`) and absent from both published schemas. Native
+phone tokens may reach them, so an older app build reads the 410 rather than
+a 403.
+`tests/test_retired_routes.py` pins the table by value and over the wire. The
+historical sections above describe the deprecation window and are kept for
+the reasoning.
 
 **A deprecated route keeps its historical status codes until it is removed.**
 `GET /displays/{type}/raw` still answers 503 for an unknown display type where

@@ -95,17 +95,17 @@ test.describe("Home Assistant controls", () => {
     });
 
     // Ensure at least two pages exist for the Active Page select tests
-    const pagesRes = await request.get(`${FB_URL}/api/pages`);
+    const pagesRes = await request.get(`${FB_URL}/api/v1/pages`);
     if (pagesRes.ok()) {
       const pagesData = await pagesRes.json();
       const existing: string[] = (pagesData.pages || []).map((p: { name: string }) => p.name);
       if (!existing.includes("Weather")) {
-        await request.post(`${FB_URL}/api/pages`, {
+        await request.post(`${FB_URL}/api/v1/pages`, {
           data: { name: "Weather", type: "template", template: ["WEATHER"] },
         });
       }
       if (!existing.includes("News")) {
-        await request.post(`${FB_URL}/api/pages`, {
+        await request.post(`${FB_URL}/api/v1/pages`, {
           data: { name: "News", type: "template", template: ["NEWS"] },
         });
       }

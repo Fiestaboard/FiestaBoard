@@ -66,3 +66,10 @@ export function hubLineStatus({
   if (!hubReachable) return "unreachable";
   return hubHostKind(host) === "local" ? "online" : "remote";
 }
+
+/**
+ * The longest hub name (`general.instance_name`) the setup wizard and
+ * Settings › General accept. Both inputs cap it with `maxLength` and show a
+ * count beside it, so a long name is never cut short without a word (A17).
+ */
+export const HUB_NAME_MAX_LENGTH = 80;

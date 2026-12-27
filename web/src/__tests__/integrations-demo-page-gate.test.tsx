@@ -15,9 +15,9 @@
  * The QueryClient here mirrors the production staleTime deliberately — with the
  * library default of 0 every remount refetches and the bug cannot reproduce.
  *
- * Both the legacy (`GET /plugins/{id}`, `PUT /plugins/{id}/config`) and v1
- * (`GET`/`PATCH /v1/plugins/{id}`, issue #1930) routes are mocked, so the same
- * assertions run against either routing generation.
+ * The plugin detail is read and written through `GET`/`PATCH /v1/plugins/{id}`
+ * (issue #1930). The legacy `GET /plugins/{id}` and `PUT /plugins/{id}/config`
+ * routes were retired in v11 and answer 410, so they are not mocked.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -117,18 +117,10 @@ function mockHoroscope() {
     ),
     http.get(`${API_BASE}/plugins/registry`, () => HttpResponse.json({ entries: [] })),
 
-    // v1 routes (next)
     http.get(`${API_BASE}/v1/plugins/horoscope`, () => readDetail()),
     http.patch(`${API_BASE}/v1/plugins/horoscope`, async ({ request }) => {
       await writeConfig(request);
       return HttpResponse.json(detail());
-    }),
-
-    // legacy routes (main)
-    http.get(`${API_BASE}/plugins/horoscope`, () => readDetail()),
-    http.put(`${API_BASE}/plugins/horoscope/config`, async ({ request }) => {
-      await writeConfig(request);
-      return HttpResponse.json({ status: "success", config });
     }),
   );
 
