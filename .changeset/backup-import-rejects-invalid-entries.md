@@ -2,4 +2,4 @@
 "fiestaboard": patch
 ---
 
-Restoring a backup now refuses a page, collection, schedule or panel that FiestaBoard cannot use (for example a page with an unknown type, or a schedule starting at 99:99), naming the store, the entry and the field, and changes nothing. Before, the restore succeeded and wrote the bad entry, where it stayed hidden or misbehaved. Valid backups from older versions still restore.
+Restoring a backup now refuses a page, collection, schedule or panel that FiestaBoard cannot use (for example a page with an unknown type, a schedule starting at 99:99, or two records with the same id), naming the store, the entry and the reason, and changes nothing. Before, the restore succeeded and wrote the bad entry, where it stayed hidden or misbehaved. A backup exported by a newer version of FiestaBoard still restores: entries this version cannot use are kept unchanged and listed as warnings in the result. Valid backups from older versions, update rollback and returning from the beta are unaffected.

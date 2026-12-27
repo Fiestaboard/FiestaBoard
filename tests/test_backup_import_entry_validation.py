@@ -203,3 +203,132 @@ def test_golden_storage_backup_still_imports(tmp_path):
     restored = response.json()["restored_files"]
     for filename in ("pages.json", "collections.json", "schedules.json", "panels.json"):
         assert filename in restored
+
+
+# ── review follow-ups (#2750) ───────────────────────────────────────────
+
+
+def _versioned(data: dict, app_version: str | None) -> dict:
+    document = _doc(data)
+    if app_version is not None:
+        document["app_version"] = app_version
+    return document
+
+
+def _raw_page_on_disk(root: Path, page_id: str) -> dict | None:
+    pages = json.loads((root / "pages.json").read_text(encoding="utf-8"))["pages"]
+    return next((p for p in pages if isinstance(p, dict) and p.get("id") == page_id), None)
+
+
+UNKNOWN_DEVICE_PAGE = {
+    "id": "page-from-the-future",
+    "name": "Future",
+    "type": "template",
+    "template": ["HI"],
+    "device_type": "hologram",
+}
+
+
+def test_rollback_snapshot_with_a_raw_entry_still_restores_and_keeps_it(tmp_path):
+    """The hub's own pre-update snapshot copies raw-preserved entries verbatim;
+    rollback/leave-beta must restore it, not strand the user on the new build."""
+    import asyncio
+
+    from src.system.update_service import _restore_settings_from_snapshot
+
+    raw = {"id": "page-raw", "name": 12345, "type": "not-a-type"}
+    (tmp_path / "pages.json").write_text(
+        json.dumps({"schema_version": PAGES_SCHEMA_VERSION, "pages": [GOOD_PAGE, raw]}), encoding="utf-8"
+    )
+    service = BackupService(tmp_path)
+    snapshot = tmp_path / "snapshot.json"
+    snapshot.write_text(service.export_to_json(strict=True), encoding="utf-8")
+
+    with (
+        patch("src.backup.service.get_backup_service", return_value=service),
+        patch("src.backup.service._reload_services", return_value=[]),
+        patch.object(BackupService, "_owning_lock", side_effect=lambda name: nullcontext()),
+    ):
+        result = asyncio.run(_restore_settings_from_snapshot(snapshot))
+    assert "pages.json" in result["restored_files"]
+    assert _raw_page_on_disk(tmp_path, "page-raw") == raw
+
+
+def test_newer_build_backup_keeps_unusable_entry_raw_and_warns(tmp_path):
+    _seed(tmp_path)
+    body = _versioned(
+        {"pages": {"schema_version": PAGES_SCHEMA_VERSION, "pages": [GOOD_PAGE, UNKNOWN_DEVICE_PAGE]}},
+        "999.0.0",
+    )
+    (response,) = _post(BackupService(tmp_path), body)
+    assert response.status_code == 200, response.text
+    warnings = response.json()["warnings"]
+    assert len(warnings) == 1, warnings
+    assert "'pages'" in warnings[0] and "page-from-the-future" in warnings[0] and "device_type" in warnings[0]
+    assert _raw_page_on_disk(tmp_path, "page-from-the-future") == UNKNOWN_DEVICE_PAGE
+
+
+@pytest.mark.parametrize("app_version", ["current", "1.0.0", None], ids=["current", "older", "unversioned"])
+def test_same_or_older_build_backup_with_an_unusable_entry_is_refused(tmp_path, app_version):
+    from src.system.update_service import running_version
+
+    _seed(tmp_path)
+    before = _snapshot(tmp_path)
+    version = running_version() if app_version == "current" else app_version
+    body = _versioned(
+        {"pages": {"schema_version": PAGES_SCHEMA_VERSION, "pages": [GOOD_PAGE, UNKNOWN_DEVICE_PAGE]}}, version
+    )
+    (response,) = _post(BackupService(tmp_path), body)
+    _assert_refused_and_untouched(tmp_path, before, response, "'pages'", "page-from-the-future", "device_type")
+
+
+@pytest.mark.parametrize(
+    ("backup", "running", "newer"),
+    [
+        ("11.0.0-beta.1", "11.0.0-alpha.20", True),
+        ("11.0.0-alpha.20", "11.0.0-beta.1", False),
+        ("11.0.0-alpha.20", "10.0.0", True),
+        ("10.0.0", "11.0.0-alpha.20", False),
+        ("11.0.0", "11.0.0-beta.1", True),
+        ("11.0.0-alpha.20", "11.0.0-alpha.20", False),
+        (None, "10.0.0", False),
+        ("not-a-version", "10.0.0", False),
+    ],
+)
+def test_backup_from_newer_build_compares_prereleases(backup, running, newer):
+    from src.backup.service import _backup_is_from_newer_build
+
+    with patch("src.system.update_service.running_version", return_value=running):
+        assert _backup_is_from_newer_build({"app_version": backup}) is newer
+
+
+def test_duplicate_schedule_ids_cannot_hide_an_invalid_one(tmp_path):
+    _seed(tmp_path)
+    before = _snapshot(tmp_path)
+    shadowed = {**GOOD_SCHEDULE, "start_time": "99:99"}
+    body = _doc({"schedules": {"schema_version": SCHEDULES_SCHEMA_VERSION, "schedules": [shadowed, GOOD_SCHEDULE]}})
+    (response,) = _post(BackupService(tmp_path), body)
+    _assert_refused_and_untouched(tmp_path, before, response, "'schedules'", "sched-good", "more than once")
+
+
+def test_duplicate_page_ids_are_refused_even_from_a_newer_build(tmp_path):
+    """The loader keeps only the last record per id: the restore would drop data."""
+    _seed(tmp_path)
+    before = _snapshot(tmp_path)
+    body = _versioned(
+        {"pages": {"schema_version": PAGES_SCHEMA_VERSION, "pages": [GOOD_PAGE, {**GOOD_PAGE, "name": "Twin"}]}},
+        "999.0.0",
+    )
+    (response,) = _post(BackupService(tmp_path), body)
+    _assert_refused_and_untouched(tmp_path, before, response, "'pages'", "page-good", "more than once")
+
+
+def test_idless_entry_in_an_older_schema_backup_is_named_by_position(tmp_path):
+    """Migrations add fields (v5 -> v6 adds ``canvases``), so the position must
+    come from the migrated records, not the raw backup."""
+    _seed(tmp_path)
+    before = _snapshot(tmp_path)
+    idless = {"name": 5, "type": "template", "template": ["X"]}
+    body = _doc({"pages": {"schema_version": 5, "pages": [GOOD_PAGE, idless]}})
+    (response,) = _post(BackupService(tmp_path), body)
+    _assert_refused_and_untouched(tmp_path, before, response, "'pages'", "page #2")

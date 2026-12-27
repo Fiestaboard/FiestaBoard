@@ -784,7 +784,9 @@ def test_import_returns_what_was_restored_skipped_and_reinstalled(client):
     assert body["pre_restore_backup_files"] == ["pages.json"]
     assert body["plugins"]["installed"] == ["weather"]
     assert body["reload_errors"] == []
-    svc.import_from_dict.assert_called_once_with({"fiestaboard_backup": True, "data": {}}, reinstall_plugins=True)
+    svc.import_from_dict.assert_called_once_with(
+        {"fiestaboard_backup": True, "data": {}}, reinstall_plugins=True, reject_unusable_entries=True
+    )
 
 
 def test_import_honors_reinstall_plugins_false(client):
@@ -792,7 +794,9 @@ def test_import_honors_reinstall_plugins_false(client):
     svc.import_from_dict.return_value = dict(IMPORT_RESULT)
     with patch("src.backup.get_backup_service", return_value=svc):
         client.post("/backup/import?reinstall_plugins=false", json={"fiestaboard_backup": True})
-    svc.import_from_dict.assert_called_once_with({"fiestaboard_backup": True}, reinstall_plugins=False)
+    svc.import_from_dict.assert_called_once_with(
+        {"fiestaboard_backup": True}, reinstall_plugins=False, reject_unusable_entries=True
+    )
 
 
 def test_import_blames_the_uploaded_file_with_400(client):
@@ -842,4 +846,4 @@ def test_export_and_import_round_trip_through_the_same_document(client):
         exported = client.get("/backup/export").json()
     with patch("src.backup.get_backup_service", return_value=import_svc):
         assert client.post("/backup/import", json=exported).status_code == 200
-    import_svc.import_from_dict.assert_called_once_with(document, reinstall_plugins=True)
+    import_svc.import_from_dict.assert_called_once_with(document, reinstall_plugins=True, reject_unusable_entries=True)
