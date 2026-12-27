@@ -88,6 +88,23 @@ class TestScheduleServiceCRUD:
         assert [s.id for s in service.list_schedules()] == [legacy.id, scoped.id]
         assert [s.id for s in service.list_schedules(board_id="")] == [legacy.id, scoped.id]
 
+    def test_list_schedules_without_a_primary_board_returns_only_legacy_entries(self, service, monkeypatch):
+        """With no primary board configured there is no second key to fold in."""
+        mock_gs = MagicMock()
+        mock_gs.get_primary_board_id.return_value = None
+        monkeypatch.setattr("src.schedules.service.get_settings_service", lambda: mock_gs)
+        legacy = service.create_schedule(
+            ScheduleCreate(page_id="page-a", start_time="06:00", end_time="09:00", day_pattern="all")
+        )
+        service.create_schedule(
+            ScheduleCreate(
+                page_id="page-b", start_time="09:00", end_time="17:00", day_pattern="all", board_id="some-board-uuid"
+            )
+        )
+
+        assert [s.id for s in service.list_schedules()] == [legacy.id]
+        assert [s.id for s in service.list_schedules(board_id="")] == [legacy.id]
+
     def test_create_schedule(self, service):
         """Test creating a schedule."""
         create_data = ScheduleCreate(

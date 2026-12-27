@@ -478,6 +478,24 @@ def test_validate_with_the_legacy_empty_board_id_covers_the_primary_boards_entri
     assert [(g["start_time"], g["end_time"]) for g in omitted["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
 
 
+def test_validate_for_the_primary_board_leaves_out_a_secondary_boards_entries(client, page_id, board_id):
+    """The legacy "" and an omitted board_id mean the primary board, not every
+    board: a secondary's entry covering the primary's morning gap must not
+    close it."""
+    added = client.post("/settings/board/add", json={"device_type": "flagship"})
+    assert added.status_code == 201, added.text
+    secondary = added.json()["boards"][-1]["id"]
+    _create(client, page_id=page_id, start_time="09:00", end_time="17:00", board_id=board_id)
+    _create(client, page_id=page_id, start_time="00:00", end_time="10:00", board_id=secondary)
+
+    legacy = client.post("/schedules/validate", json={"board_id": ""}).json()
+    omitted = client.post("/schedules/validate").json()
+
+    for body in (legacy, omitted):
+        assert [(g["start_time"], g["end_time"]) for g in body["gaps"]] == [("00:00", "09:00"), ("17:00", "23:59")]
+        assert body["overlaps"] == []
+
+
 # ── GET / PUT /schedules/default-page ───────────────────────────────────────
 
 
