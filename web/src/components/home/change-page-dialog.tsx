@@ -27,7 +27,7 @@ import {
 } from "@fiestaboard/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, FileText, GalleryHorizontalEnd } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { HomeConnectionNotice } from "@/components/home/connection-notice";
@@ -88,6 +88,14 @@ export interface ChangePageDialogProps {
    * the library card do. The editor's Show now (`pageScoped`) always does.
    */
   hubClock?: boolean;
+  /**
+   * Hold Show now without closing the dialog: the caller is re-reading the
+   * display's state, or the re-read failed. The pick and duration stay as
+   * they are. Unset (the default) for callers whose state cannot go stale.
+   */
+  sendBlocked?: boolean;
+  /** Shown above the duration step, e.g. why sending is held and a retry. */
+  notice?: ReactNode;
 }
 
 type Kind = "pages" | "collections";
@@ -125,13 +133,15 @@ export function ChangePageDialog({
   onShown,
   now = () => new Date(),
   hubClock = false,
+  sendBlocked = false,
+  notice = null,
 }: ChangePageDialogProps) {
   const t = useTranslations("changePage");
   const onHubClock = hubClock || pageScoped;
   const hubTimezone = useHubTimezone(onHubClock && open);
   const timezone = onHubClock ? hubTimezone : undefined;
   const connection = useHubConnection();
-  const sendsDisabled = !connection.deviceOnline || !connection.hubReachable;
+  const sendsDisabled = !connection.deviceOnline || !connection.hubReachable || sendBlocked;
   const isPhone = useMediaQuery(PHONE_QUERY);
   const coarse = useCoarsePointer();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -473,6 +483,7 @@ export function ChangePageDialog({
               </SheetHeader>
               <Stack gap="4" className="pb-4">
                 <HomeConnectionNotice />
+                {notice}
                 {durationAndPreview}
                 {silenceNotice}
               </Stack>
@@ -497,6 +508,7 @@ export function ChangePageDialog({
           <HomeConnectionNotice />
           {!pageScoped && search}
           {!pageScoped && <Box className="max-h-64 overflow-y-auto">{rows}</Box>}
+          {notice}
           {durationAndPreview}
           {silenceNotice}
         </Stack>

@@ -912,7 +912,10 @@ describe("Pages library card menu", () => {
     await screen.findByText("Alpha");
     await user.click(screen.getByRole("button", { name: "Actions for Alpha" }));
     await user.click(await screen.findByRole("menuitem", { name: "Show now…" }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // The ready dialog, by its name: the loading dialog before it is also a
+    // dialog, and is replaced once the display's state is read.
+    const dialog = await screen.findByRole("dialog", { name: "Show Alpha on Main" });
+    expect(within(dialog).getByRole("button", { name: "Show now" })).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 

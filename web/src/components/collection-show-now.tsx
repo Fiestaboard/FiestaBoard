@@ -6,9 +6,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Stack,
   Text,
 } from "@fiestaboard/ui";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useCurrentBoard } from "@/components/current-board-context";
 import { ChangePageDialog } from "@/components/home/change-page-dialog";
@@ -16,7 +18,7 @@ import { scheduleNextChange } from "@/components/home/home-status";
 import { BOARD_DETAIL_KEY } from "@/components/home/use-home-data";
 import { queryKeys, useBoardSettings, useCollections, usePages } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
-import type { BoardInstance, Collection } from "@/lib/api";
+import type { BoardDetail, BoardInstance, Collection } from "@/lib/api";
 import { api } from "@/lib/api";
 import { silenceEndsAtLabel } from "@/lib/silence-until";
 
@@ -51,6 +53,19 @@ function StateDialog({ failed, retry, onClose }: { failed: boolean; retry: () =>
   );
 }
 
+/** Inside the open dialog: the display's state could not be re-read, so sending waits for a retry. */
+function UnavailableNotice({ retry }: { retry: () => void }) {
+  const t = useTranslations("collections");
+  return (
+    <Stack gap="2" align="start">
+      <Text role="alert">{t("safetyUnavailable")}</Text>
+      <Button variant="outline" size="sm" onClick={retry}>
+        {t("retryButton")}
+      </Button>
+    </Stack>
+  );
+}
+
 /** Show a collection now on the current display (the collection editor's Show now). */
 export function CollectionShowNow({ collection, onClose }: { collection: Collection; onClose: () => void }) {
   return <ShowNow itemId={collection.id} onClose={onClose} />;
@@ -80,10 +95,16 @@ export function ShowNow({ itemId, onClose, pageScoped, pageName, onShown }: Show
   const settings = useBoardSettings();
   const allBoards = settings.data?.boards ?? boards;
   const board = allBoards.find((b) => b.id === (currentBoardId || currentBoard?.id)) ?? allBoards[0];
-  if (isLoading || settings.isPending || settings.isFetching || settings.isError || !settings.data || !board) {
+  // The first ready render needs settled, fresh settings. After that a
+  // background refetch (or its failure) holds sending inside the open dialog
+  // instead of unmounting it, which dropped the user's choice and focus.
+  const settled = !isLoading && !settings.isPending && !settings.isFetching && !settings.isError;
+  const [opened, setOpened] = useState(false);
+  if (settled && settings.data && board && !opened) setOpened(true);
+  if (!(opened || settled) || !settings.data || !board) {
     return (
       <StateDialog
-        failed={settings.isError || (!settings.isPending && !settings.isFetching && !isLoading && !board)}
+        failed={settings.isError || (settled && !board)}
         retry={() => {
           void settings.refetch();
         }}
@@ -100,8 +121,19 @@ export function ShowNow({ itemId, onClose, pageScoped, pageName, onShown }: Show
       pageScoped={pageScoped}
       pageName={pageName}
       onShown={onShown}
+      settingsRefreshing={settings.isFetching}
+      settingsFailed={settings.isError}
+      refetchSettings={() => {
+        void settings.refetch();
+      }}
     />
   );
+}
+
+interface DisplayState {
+  detail: BoardDetail;
+  active: Awaited<ReturnType<typeof api.getActiveSchedule>>;
+  silence: Awaited<ReturnType<typeof api.getSilenceStatus>>;
 }
 
 function ReadyShowNow({
@@ -111,68 +143,82 @@ function ReadyShowNow({
   pageScoped,
   pageName,
   onShown,
-}: ShowNowProps & { board: BoardInstance }) {
+  settingsRefreshing,
+  settingsFailed,
+  refetchSettings,
+}: ShowNowProps & {
+  board: BoardInstance;
+  settingsRefreshing: boolean;
+  settingsFailed: boolean;
+  refetchSettings: () => void;
+}) {
   const tn = useTranslations("home.nowShowing");
   // Entry reads are fresh and explicitly scoped even for the primary board.
   // Unknown override/silence state must never become a guessed false value.
-  const fresh = { retry: false, refetchOnMount: "always", refetchOnWindowFocus: false } as const;
+  const entryRead = { retry: false, refetchOnMount: "always", refetchOnWindowFocus: false } as const;
   const detail = useQuery({
     queryKey: [BOARD_DETAIL_KEY, board.id],
     queryFn: () => api.getBoardDetail(board.id),
-    ...fresh,
+    ...entryRead,
   });
   const active = useQuery({
     queryKey: ["schedules", "active", board.id],
     queryFn: () => api.getActiveSchedule(board.id),
-    ...fresh,
+    ...entryRead,
   });
   const silence = useQuery({
     queryKey: queryKeys.silenceStatus(board.id),
     queryFn: () => api.getSilenceStatus(board.id),
-    ...fresh,
+    ...entryRead,
   });
   const { data: pages } = usePages();
   const { data: collections } = useCollections();
-  const pending = [detail, active, silence].some((q) => q.isPending || q.isFetching);
-  const failed = [detail, active, silence].some((q) => q.isError);
+  const pending = settingsRefreshing || [detail, active, silence].some((q) => q.isPending || q.isFetching);
+  const failed = settingsFailed || [detail, active, silence].some((q) => q.isError);
   const valid =
     detail.data?.id === board.id &&
     typeof active.data?.temporary_override?.active === "boolean" &&
     typeof silence.data?.active === "boolean";
-  if (pending || failed || !valid)
-    return (
-      <StateDialog
-        failed={!pending && (failed || !valid)}
-        retry={() => {
-          void detail.refetch();
-          void active.refetch();
-          void silence.refetch();
-        }}
-        onClose={onClose}
-      />
-    );
+  const fresh = !pending && !failed && valid;
+  // The last fresh, valid state: the open dialog renders from it while a
+  // refetch runs or after one fails, and sending is held until it is fresh
+  // again. It never stands in for an unknown state on the first open.
+  const [shown, setShown] = useState<DisplayState | null>(null);
+  if (fresh && (shown?.detail !== detail.data || shown?.active !== active.data || shown?.silence !== silence.data)) {
+    setShown({ detail: detail.data!, active: active.data!, silence: silence.data! });
+  }
+  const retry = () => {
+    if (settingsFailed) refetchSettings();
+    void detail.refetch();
+    void active.refetch();
+    void silence.refetch();
+  };
+  const state = fresh ? { detail: detail.data!, active: active.data!, silence: silence.data! } : shown;
+  if (!state) return <StateDialog failed={!pending && (failed || !valid)} retry={retry} onClose={onClose} />;
   const nameOf = (id: string | null | undefined) =>
     pages?.pages.find((p) => p.id === id)?.name ?? collections?.collections.find((c) => c.id === id)?.name ?? null;
-  const override = active.data!.temporary_override;
+  const override = state.active.temporary_override;
   return (
     <ChangePageDialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      board={{ ...board, paused: detail.data!.paused }}
+      board={{ ...board, paused: state.detail.paused }}
       boardName={board.name}
-      isPrimary={detail.data!.is_primary}
-      scheduleEnabled={active.data!.schedule_enabled}
-      currentPageId={override.active ? override.page_id : detail.data!.active_page_id}
-      manualPageName={nameOf(detail.data!.active_page_id)}
+      isPrimary={state.detail.is_primary}
+      scheduleEnabled={state.active.schedule_enabled}
+      currentPageId={override.active ? override.page_id : state.detail.active_page_id}
+      manualPageName={nameOf(state.detail.active_page_id)}
       overrideName={override.active ? (nameOf(override.page_id) ?? tn("composedMessage")) : null}
-      nextChange={scheduleNextChange(detail.data, new Date())}
-      silence={silence.data!.active ? { until: silenceEndsAtLabel(silence.data) } : null}
+      nextChange={scheduleNextChange(state.detail, new Date())}
+      silence={state.silence.active ? { until: silenceEndsAtLabel(state.silence) } : null}
       initialPageId={itemId}
       pageScoped={pageScoped}
       pageName={pageName}
       onShown={onShown}
+      sendBlocked={!fresh}
+      notice={!fresh && !pending ? <UnavailableNotice retry={retry} /> : null}
     />
   );
 }
