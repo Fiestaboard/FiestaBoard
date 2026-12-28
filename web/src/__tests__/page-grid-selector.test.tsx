@@ -45,7 +45,8 @@ Object.defineProperty(window, "localStorage", {
 function TestWrapper({ children }: { children: React.ReactNode }) {
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry: false },
+      // usePages sets its own retry; retryDelay 0 keeps that retry instant.
+      queries: { retry: false, retryDelay: 0 },
       mutations: { retry: false },
     },
   });
@@ -301,6 +302,20 @@ describe("PageGridSelector", () => {
 
     // Should not call batch preview for empty list
     expect(api.previewPagesBatch).not.toHaveBeenCalled();
+  });
+
+  it("offers a retry instead of an empty library when the picker's page load fails", async () => {
+    // The picker (Home → Change page) passes no libraryQuery.
+    vi.mocked(api.getPages).mockRejectedValue(new Error("Pages unavailable"));
+
+    render(<PageGridSelector activePageId={null} onSelectPage={vi.fn()} />, { wrapper: TestWrapper });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load pages.");
+    expect(screen.queryByText("No pages created yet.")).not.toBeInTheDocument();
+
+    vi.mocked(api.getPages).mockResolvedValue({ pages: mockPages, total: mockPages.length });
+    await userEvent.click(screen.getByRole("button", { name: "Retry loading pages" }));
+    expect(await screen.findByText("Page 1")).toBeInTheDocument();
   });
 
   it("highlights active page", async () => {

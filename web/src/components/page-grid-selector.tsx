@@ -1052,11 +1052,13 @@ export function PageGridSelector({
     };
   }, [pagesToFetch, pages, previewTargets, requestKeys, previewEpoch]);
 
-  if (libraryQuery && pagesError && !pagesData) {
+  // A failed first load is not an empty library, in the Pages library and in
+  // the Home picker alike: offer a retry instead of "No pages created yet".
+  if (pagesError && !pagesData) {
     return (
       <Stack gap="3" role="alert">
         {/* "Your search is kept" only when there is one (B21). */}
-        <Text>{tPages(libraryQuery.text.trim() ? "loadError" : "loadErrorNoSearch")}</Text>
+        <Text>{tPages(libraryQuery?.text.trim() ? "loadError" : "loadErrorNoSearch")}</Text>
         <Button variant="outline" onClick={() => void retryPages()} disabled={fetchingPages}>
           {tPages("retryLoading")}
         </Button>
