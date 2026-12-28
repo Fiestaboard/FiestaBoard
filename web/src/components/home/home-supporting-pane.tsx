@@ -30,7 +30,7 @@ import { useDisplayConnection } from "@/hooks/use-display-connection";
 import { useHubConnection } from "@/hooks/use-hub-connection";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import { api, type BoardDetail, type BoardInstance, isCollectionId, type NextChangeReason } from "@/lib/api";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 import { displayConnectionTone } from "@/lib/display-connection";
 import { useHubTimezone } from "@/lib/edit-time";
 
@@ -264,6 +264,7 @@ function OtherDisplayRow({ board, nameOf }: { board: BoardInstance; nameOf: Home
             message={state?.message ?? null}
             size="sm"
             boardType={board.board_color}
+            tileColors={boardTileColors(board)}
             deviceType={board.device_type}
             notesWide={board.notes_wide ?? undefined}
             notesTall={board.notes_tall ?? undefined}

@@ -11,9 +11,12 @@ import {
   getBoardColor,
   insertTemplateContent,
   resolveCode62Glyph,
+  shownColorName,
   type TemplateEditorToolbarLabels,
   type TemplateEditorToolbarProps,
   Text,
+  tileColor,
+  type TilePalette,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -209,8 +212,11 @@ function ColorStrip({
   code62Glyph,
   labels,
   hint,
+  tileColors,
 }: {
   onInsert: (value: string) => void;
+  /** How the target display draws its colour codes: swatches are drawn and named as it shows them. */
+  tileColors?: TilePalette;
   deviceType?: TemplateEditorToolbarProps["deviceType"];
   code62Glyph?: TemplateEditorToolbarProps["code62Glyph"];
   labels?: Partial<ColorPickerLabels>;
@@ -227,25 +233,29 @@ function ColorStrip({
       }}
     >
       <Flex role="listbox" aria-label={labels?.colorPickerAriaLabel} gap="1.5" align="center">
-        {AVAILABLE_COLORS.map((color, index) => (
-          <Tooltip key={color}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                role="option"
-                aria-selected={false}
-                aria-label={labels?.colorOptionLabel?.(name(color)) ?? name(color)}
-                onClick={() => onInsert(`{{${color}}}`)}
-                className={colorSwatchClassName(color, "default", "h-9 w-9 focus-ring tabular-nums")}
-              >
-                {index + 1}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <Text>{name(color)}</Text>
-            </TooltipContent>
-          </Tooltip>
-        ))}
+        {AVAILABLE_COLORS.map((color, index) => {
+          // Drawn and named as the display shows it; the token inserted is unchanged.
+          const shown = shownColorName(color, tileColors) as (typeof AVAILABLE_COLORS)[number];
+          return (
+            <Tooltip key={color}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  aria-label={labels?.colorOptionLabel?.(name(shown)) ?? name(shown)}
+                  onClick={() => onInsert(`{{${color}}}`)}
+                  className={colorSwatchClassName(shown, "default", "h-9 w-9 focus-ring tabular-nums")}
+                >
+                  {index + 1}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <Text>{name(shown)}</Text>
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
         <Box aria-hidden className="mx-0.5 h-6 w-px bg-border" />
         <Tooltip>
           <TooltipTrigger asChild>
@@ -293,6 +303,7 @@ export function LabelledTemplateToolbar({
   className,
   deviceType,
   code62Glyph,
+  tileColors,
   onSyncFromBoard,
   syncFromBoardPending = false,
   drawMode = false,
@@ -536,10 +547,12 @@ export function LabelledTemplateToolbar({
           <>
             {AVAILABLE_COLORS.map((color) => {
               const selected = brush.kind === "color" && brush.color === color;
+              // Drawn and named as the display shows it; the brush keeps the token.
+              const shown = shownColorName(color, tileColors) as (typeof AVAILABLE_COLORS)[number];
               return (
                 <Tool
                   key={color}
-                  name={drawColorName(color)}
+                  name={drawColorName(shown)}
                   data-testid={`draw-color-${color}`}
                   aria-pressed={selected}
                   onClick={() => onDrawBrushChange?.({ kind: "color", color })}
@@ -547,7 +560,7 @@ export function LabelledTemplateToolbar({
                     <Text
                       as="span"
                       className="block size-4 rounded-sm border border-border/50"
-                      style={{ backgroundColor: getBoardColor(color) }}
+                      style={{ backgroundColor: tileColor(color, tileColors) }}
                     />
                   }
                   className={cn(TOOL, selected ? "ring-2 ring-primary" : "hover:bg-muted/50")}
@@ -701,6 +714,7 @@ export function LabelledTemplateToolbar({
                     code62Glyph={code62Glyph}
                     labels={colorPickerLabels}
                     hint={strings.colorsHint}
+                    tileColors={tileColors}
                   />
                 </ToolbarDropdown>
               </Box>
@@ -726,6 +740,7 @@ export function LabelledTemplateToolbar({
                   <FormattingPickerContent
                     formatting={templateVariables?.formatting}
                     labels={formattingPickerLabels}
+                    tileColors={tileColors}
                     onInsert={(text) => {
                       insert(text);
                       close();

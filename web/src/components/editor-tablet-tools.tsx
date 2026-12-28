@@ -16,6 +16,7 @@ import {
   resolveCharacterSet,
   SegmentedControl,
   SegmentedControlItem,
+  shownColorName,
   Switch,
   type TemplateEditorToolbarProps,
   VariablePickerContent,
@@ -139,6 +140,7 @@ export function EditorTabletTools(props: TemplateEditorToolbarProps) {
           code62Glyph={props.code62Glyph}
           charset={charset}
           labels={props.colorPickerLabels}
+          tileColors={props.tileColors}
           sections={kind === "icon" ? ["icons"] : kind === "text" ? ["tiles", "textColors", "blockColors"] : undefined}
           onInsert={(value) => {
             insert(value);
@@ -229,7 +231,8 @@ export function EditorTabletTools(props: TemplateEditorToolbarProps) {
                         close();
                       }}
                     >
-                      {labels.drawColors[color]}
+                      {/* Named as the display shows it; the brush keeps the token. */}
+                      {labels.drawColors[shownColorName(color, props.tileColors) as typeof color]}
                     </Button>
                   ))}
                 </Box>
@@ -310,6 +313,7 @@ export function EditorTabletTools(props: TemplateEditorToolbarProps) {
                     <FormattingPickerContent
                       formatting={templateVariables.formatting}
                       labels={props.formattingPickerLabels}
+                      tileColors={props.tileColors}
                       onInsert={(value) => {
                         insert(value);
                         close();

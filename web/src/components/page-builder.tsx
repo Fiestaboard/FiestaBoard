@@ -251,6 +251,7 @@ import {
 import { focusTemplateCell } from "@/lib/complex-editing-dom";
 import {
   boardForShape,
+  boardTileColors,
   isLedModel,
   ledEditorCharacterSet,
   ledTransitionPlays,
@@ -1592,6 +1593,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const newPageEmpty = !pageId && canvases.length === 0 && (initialBlankTemplate || templateLines.join("\n") === "");
   const mirrorDisabled = !selectedBoardId || liveTargetPaused || targetDetail?.paused === true;
   const previewModel = useMemo(() => resolveBoardModel(previewBoard), [previewBoard]);
+  // How the preview display draws its colour codes: its model's palette for the
+  // board colour shown (the Board colour switch, passed through as a setting the
+  // model offers). The editor and preview draw tiles from it.
+  const previewTileColors = useMemo(
+    () => (previewBoard ? boardTileColors({ ...previewBoard, board_color: effectiveBoardColor }) : undefined),
+    [previewBoard, effectiveBoardColor],
+  );
   // An LED target's character set: the rich editor then reads and offers that
   // set's extended markup and keeps its case. null for a split-flap target.
   const editorCharset = useMemo(() => ledEditorCharacterSet(previewBoard, previewModel), [previewBoard, previewModel]);
@@ -5807,6 +5815,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 boardLines={numLines}
                                 deviceType={deviceType}
                                 code62Glyph={effectiveCode62Glyph}
+                                tileColors={previewTileColors}
                                 onSyncFromBoard={() => setImportOpen(true)}
                                 drawMode={drawMode}
                                 onDrawModeToggle={() => setDrawMode((v) => !v)}
@@ -6400,6 +6409,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                       showHint={false}
                                       labelOverrides={viewportLabels}
                                       boardType={effectiveBoardColor}
+                                      tileColors={previewTileColors}
                                       deviceType={deviceType}
                                       code62Glyph={effectiveCode62Glyph}
                                       notesWide={notesWide}
@@ -6445,6 +6455,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                                 board={{
                                   message: shownPreviewMessage,
                                   boardType: effectiveBoardColor,
+                                  tileColors: previewTileColors,
                                   deviceType,
                                   code62Glyph: effectiveCode62Glyph,
                                   notesWide,

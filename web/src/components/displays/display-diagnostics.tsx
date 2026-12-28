@@ -5,6 +5,7 @@ import { useBoardCurrentMessage, useStatus } from "@/hooks/use-board";
 import { useLocale, useTranslations } from "@/i18n/translations";
 import type { BoardInstance } from "@/lib/api";
 import { boardCharactersToTemplate } from "@/lib/board-characters-to-template";
+import { boardTileColors } from "@/lib/device-preview";
 import { isDisplayOffline } from "@/lib/status-banners";
 
 /** H12 evidence from the hub; there is deliberately no manual-probe action. */
@@ -43,6 +44,7 @@ export function DisplayDiagnostics({ board }: { board: BoardInstance }) {
                   isStatic
                   size="sm"
                   boardType={board.board_color}
+                  tileColors={boardTileColors(board)}
                   deviceType={board.device_type}
                   notesWide={board.notes_wide ?? 1}
                   notesTall={board.notes_tall ?? 1}

@@ -8,7 +8,7 @@ import { resolveCode62Glyph } from "@/hooks/use-board";
 import type { BoardInstance, CanvasLayerJson } from "@/lib/api";
 import type { BoardGeometry } from "@/lib/board-characters-to-template";
 import { resolveDimensions } from "@/lib/board-dimensions";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 
 /** 02's display-type name for a page or board device type ("Flagship", "Note"), or null. */
 export function deviceFamilyLabel(deviceType: string | null | undefined): string | null {
@@ -128,6 +128,7 @@ export function HomeBoard({
         size={layout ? undefined : size}
         layout={layout}
         boardType={board?.board_color ?? fallbackColor}
+        tileColors={boardTileColors(board)}
         deviceType={geometry.deviceType}
         notesWide={geometry.notesWide}
         notesTall={geometry.notesTall}
