@@ -9,7 +9,17 @@
  * board (settings-v4 shape: its connection in `output_config`) and unlocks
  * Next.
  */
-import { Alert, AlertDescription, Flex, Stack, Text, ToggleCard, ToggleCardGroup } from "@fiestaboard/ui";
+import {
+  Alert,
+  AlertDescription,
+  Flex,
+  Stack,
+  Swatch,
+  SwatchGroup,
+  Text,
+  ToggleCard,
+  ToggleCardGroup,
+} from "@fiestaboard/ui";
 import { Spinner } from "@fiestaboard/ui/components/feedback/spinner";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle } from "lucide-react";
@@ -22,7 +32,6 @@ import { queryKeys } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
 import type { ActionGeometry, ActionResult, BoardInstance, Code62Glyph } from "@/lib/api";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 /** The board shapes the wizard can set up. */
 type DeviceType = "flagship" | "note";
@@ -188,32 +197,21 @@ export function StepBoardSetup({ config, onConfigChange, onValidChange, setIsLoa
 
         <Stack gap="3">
           <Text weight="medium">{t("boardColor")}</Text>
-          <Flex align="center" gap="3">
-            <button
-              type="button"
-              onClick={() => onConfigChange({ ...config, board_color: "black", connectionVerified: false })}
-              aria-label={tc("black")}
-              aria-pressed={config.board_color === "black"}
-              className={cn(
-                "h-8 w-8 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                config.board_color === "black"
-                  ? "border-primary ring-2 ring-primary/30"
-                  : "border-border hover:border-muted-foreground",
-              )}
-            />
-            <button
-              type="button"
-              onClick={() => onConfigChange({ ...config, board_color: "white", connectionVerified: false })}
-              aria-label={tc("white")}
-              aria-pressed={config.board_color === "white"}
-              className={cn(
-                "h-8 w-8 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                config.board_color === "white"
-                  ? "border-primary ring-2 ring-primary/30"
-                  : "border-border hover:border-muted-foreground",
-              )}
-            />
-          </Flex>
+          <SwatchGroup
+            size="lg"
+            aria-label={t("boardColor")}
+            value={config.board_color}
+            onValueChange={(color) =>
+              onConfigChange({
+                ...config,
+                board_color: color === "white" ? "white" : "black",
+                connectionVerified: false,
+              })
+            }
+          >
+            <Swatch value="black" color="var(--color-board-surface-dark)" label={tc("black")} />
+            <Swatch value="white" color="var(--color-board-surface-light)" label={tc("white")} />
+          </SwatchGroup>
         </Stack>
 
         {/* Code-62 flap (issue #1657). Flagship only: Note hardware has only
@@ -224,28 +222,24 @@ export function StepBoardSetup({ config, onConfigChange, onValidChange, setIsLoa
             <Text size="sm" tone="muted">
               {t("code62Help")}
             </Text>
-            <Flex align="center" gap="3">
+            <SwatchGroup
+              size="lg"
+              aria-label={t("code62Label")}
+              value={config.code62_glyph}
+              onValueChange={(glyph) =>
+                onConfigChange({
+                  ...config,
+                  code62_glyph: glyph === "heart" ? "heart" : "degree",
+                  connectionVerified: false,
+                })
+              }
+            >
               {CODE62_CHOICES.map(({ value, glyph, labelKey }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => onConfigChange({ ...config, code62_glyph: value, connectionVerified: false })}
-                  aria-label={t(labelKey)}
-                  aria-pressed={config.code62_glyph === value}
-                  data-testid={`wizard-code62-${value}`}
-                  className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                    config.code62_glyph === value
-                      ? "border-primary ring-2 ring-primary/30"
-                      : "border-border hover:border-muted-foreground",
-                  )}
-                >
-                  <Text as="span" aria-hidden="true">
-                    {glyph}
-                  </Text>
-                </button>
+                <Swatch key={value} value={value} label={t(labelKey)} data-testid={`wizard-code62-${value}`}>
+                  {glyph}
+                </Swatch>
               ))}
-            </Flex>
+            </SwatchGroup>
           </Stack>
         )}
 

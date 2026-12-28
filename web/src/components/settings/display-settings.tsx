@@ -32,6 +32,8 @@ import {
   SelectTrigger,
   SelectValue,
   Stack,
+  Swatch,
+  SwatchGroup,
   Switch,
   Text,
 } from "@fiestaboard/ui";
@@ -590,28 +592,14 @@ export function BoardEditor({
               <Text as="span" tone="muted" className="text-[11px]">
                 {t("colorLabel")}
               </Text>
-              <Flex gap="2">
-                <button
-                  onClick={() => update({ board_color: "black" })}
-                  aria-label={t("blackAriaLabel")}
-                  aria-pressed={board.board_color === "black"}
-                  className={`h-6 w-6 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                    board.board_color === "black"
-                      ? "border-primary ring-2 ring-primary/30"
-                      : "border-border hover:border-muted-foreground"
-                  }`}
-                />
-                <button
-                  onClick={() => update({ board_color: "white" })}
-                  aria-label={t("whiteAriaLabel")}
-                  aria-pressed={board.board_color === "white"}
-                  className={`h-6 w-6 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                    board.board_color === "white"
-                      ? "border-primary ring-2 ring-primary/30"
-                      : "border-border hover:border-muted-foreground"
-                  }`}
-                />
-              </Flex>
+              <SwatchGroup
+                aria-label={t("colorLabel")}
+                value={board.board_color}
+                onValueChange={(color) => update({ board_color: color === "white" ? "white" : "black" })}
+              >
+                <Swatch value="black" color="var(--color-board-surface-dark)" label={t("blackAriaLabel")} />
+                <Swatch value="white" color="var(--color-board-surface-light)" label={t("whiteAriaLabel")} />
+              </SwatchGroup>
             </Flex>
             {/* Code-62 flap (issue #1657). Flagship only: Note hardware has
                 only ever carried the heart, so there is nothing for its owner
@@ -621,29 +609,17 @@ export function BoardEditor({
                 <Text as="span" tone="muted" className="text-[11px]">
                   {t("code62Label")}
                 </Text>
-                <Flex gap="2">
-                  {CODE62_CHOICES.map(({ value, glyph, labelKey }) => {
-                    const selected = (board.code62_glyph ?? "degree") === value;
-                    return (
-                      <button
-                        key={value}
-                        onClick={() => update({ code62_glyph: value })}
-                        aria-label={t(labelKey)}
-                        aria-pressed={selected}
-                        data-testid={`board-code62-${value}`}
-                        className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                          selected
-                            ? "border-primary ring-2 ring-primary/30"
-                            : "border-border hover:border-muted-foreground"
-                        }`}
-                      >
-                        <Text as="span" aria-hidden="true">
-                          {glyph}
-                        </Text>
-                      </button>
-                    );
-                  })}
-                </Flex>
+                <SwatchGroup
+                  aria-label={t("code62Label")}
+                  value={board.code62_glyph ?? "degree"}
+                  onValueChange={(glyph) => update({ code62_glyph: glyph === "heart" ? "heart" : "degree" })}
+                >
+                  {CODE62_CHOICES.map(({ value, glyph, labelKey }) => (
+                    <Swatch key={value} value={value} label={t(labelKey)} data-testid={`board-code62-${value}`}>
+                      {glyph}
+                    </Swatch>
+                  ))}
+                </SwatchGroup>
               </Flex>
             )}
           </Flex>

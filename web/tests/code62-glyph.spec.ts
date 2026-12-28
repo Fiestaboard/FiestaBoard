@@ -154,9 +154,9 @@ test.describe("Character code 62 — per-board glyph", () => {
     const card = await openBoardCard(page);
 
     const heartSwatch = card.locator("[data-testid=board-code62-heart]");
-    await expect(heartSwatch).toHaveAttribute("aria-pressed", "false");
+    await expect(heartSwatch).not.toBeChecked();
     await heartSwatch.click();
-    await expect(heartSwatch).toHaveAttribute("aria-pressed", "true");
+    await expect(heartSwatch).toBeChecked();
 
     await page.goto(`/pages/edit/${pageId}`);
     await expect(tile(page, GLYPH_COL)).toHaveAttribute("data-target-char", HEART, { timeout: 20_000 });
@@ -166,13 +166,13 @@ test.describe("Character code 62 — per-board glyph", () => {
     await setSingleBoard("flagship", "degree");
     const card = await openBoardCard(page);
     await card.locator("[data-testid=board-code62-heart]").click();
-    await expect(card.locator("[data-testid=board-code62-heart]")).toHaveAttribute("aria-pressed", "true");
+    await expect(card.locator("[data-testid=board-code62-heart]")).toBeChecked();
     // The API is the source of truth the reload reads back from.
     await expect.poll(storedGlyph, { timeout: 10_000 }).toBe("heart");
 
     const reloaded = await openBoardCard(page);
-    await expect(reloaded.locator("[data-testid=board-code62-heart]")).toHaveAttribute("aria-pressed", "true");
-    await expect(reloaded.locator("[data-testid=board-code62-degree]")).toHaveAttribute("aria-pressed", "false");
+    await expect(reloaded.locator("[data-testid=board-code62-heart]")).toBeChecked();
+    await expect(reloaded.locator("[data-testid=board-code62-degree]")).not.toBeChecked();
   });
 
   test("a Note board is offered no code-62 choice", async ({ page }) => {
@@ -256,9 +256,9 @@ test.describe("Character code 62 — setup wizard", () => {
     // Flagship is the default and the only shape this question applies to.
     const heartSwatch = page.locator("[data-testid=wizard-code62-heart]");
     await heartSwatch.scrollIntoViewIfNeeded();
-    await expect(heartSwatch).toHaveAttribute("aria-pressed", "false");
+    await expect(heartSwatch).not.toBeChecked();
     await heartSwatch.click();
-    await expect(heartSwatch).toHaveAttribute("aria-pressed", "true");
+    await expect(heartSwatch).toBeChecked();
 
     const testConnBtn = page.getByRole("button", { name: "Test Connection" });
     await testConnBtn.scrollIntoViewIfNeeded();
