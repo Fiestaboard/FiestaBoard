@@ -7,7 +7,7 @@ keywords: [LED matrix display, Divoom Pixoo 64, Pixoo dashboard, Pixoo 64 Fiesta
 # LED Matrices
 
 :::note Version availability
-These instructions describe FiestaBoard v10 (`next` / beta). The output-plugin setup and Divoom Pixoo 64 support are not available in stable v9. Native Apple TV and Android TV apps are coming soon; use a browser for TV viewing.
+Stable FiestaBoard 10.3.3 bundles the Divoom Pixoo 64 output plugin. You do not need the beta channel to set up a Pixoo 64. For TV viewing, open FiestaPanel in a browser.
 :::
 
 FiestaBoard can draw your pages on an LED matrix: a grid of bright RGB pixels. LED matrices show things a split-flap board can't, like colored text, lowercase letters, icons, and pixel art. Pages change with smooth transitions such as wipe, slide and dissolve.
@@ -106,6 +106,6 @@ Updating FiestaBoard's image does not replace an already-installed Divoom plugin
 
 Installed display plugins are eligible for update checks even before you save your first board. With plugin auto-updates enabled, FiestaBoard checks five minutes after startup and then hourly. Incompatible updates remain held back with an explanation. If the installed FiestaBoard version predates this behavior, a display plugin with no saved board using it may have been skipped.
 
-The cancellation fix is included in the bundled plugin commit `863ab740a23db02e4274e52f23a3b0a815c4526e`. Both the previous bundled copy and this fix declare plugin version `0.6.0`, so that version label alone does not confirm that the fix is installed. Plugin update checks compare repository commits.
+The cancellation fix first appeared in plugin commit `863ab740a23db02e4274e52f23a3b0a815c4526e` and is included in the copy bundled with FiestaBoard 10.3.3. The plugin version label `0.6.0` alone does not confirm that the fix is installed. Plugin update checks compare repository commits.
 
-For the bundled settings and actions, see the [pinned plugin manifest](https://github.com/Fiestaboard/fiestaboard-output--divoom-pixoo/blob/863ab740a23db02e4274e52f23a3b0a815c4526e/manifest.json). The plugin's older setup guide still describes a manual beta installation; v10 bundles the plugin.
+For the bundled settings and actions, see the [pinned plugin manifest](https://github.com/Fiestaboard/fiestaboard-output--divoom-pixoo/blob/bccc3e9772db99a33da051c0a70c624a79413a29/manifest.json). The plugin's older setup guide describes a manual beta installation. Stable FiestaBoard 10.3.3 already bundles the plugin.

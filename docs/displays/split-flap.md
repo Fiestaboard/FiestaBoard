@@ -7,7 +7,7 @@ keywords: [Vestaboard setup, Vestaboard Flagship, Vestaboard Note, Note array, s
 # Split-Flap Boards
 
 :::note Version availability
-These instructions describe FiestaBoard v10 (`next` / beta). The output-plugin setup and Divoom Pixoo 64 support are not available in stable v9. Native Apple TV and Android TV apps are coming soon; use a browser for TV viewing.
+Stable FiestaBoard 10.3.3 bundles the Divoom Pixoo 64 output plugin. You do not need the beta channel to set up a Pixoo 64. For TV viewing, open FiestaPanel in a browser.
 :::
 
 FiestaBoard drives Vestaboard split-flap boards: the Flagship, the Note, and Note arrays made of several Notes. Every page lands on the board with the same mechanical clatter as anything else you send it.
