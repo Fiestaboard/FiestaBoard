@@ -306,19 +306,37 @@ and is not part of the settings backup.
 - No image/vision input.
 - FiestaBot acts through the same tools as the MCP server and shows
   each action as it happens. Creating, editing and configuring apply
-  immediately. Destructive actions — every tool the MCP server marks
-  destructive except the system tier: deleting a page, schedule,
+  immediately. Destructive actions (deleting a page, schedule,
   collection, plugin instance, board or panel, uninstalling a plugin,
-  forgetting or disconnecting Wi-Fi — follow the chat's **approval
-  mode**, the
+  running a display action) follow the chat's **approval mode**, the
   Ask / Auto toggle in the panel header. In **Ask** (the default) each
-  one pauses for your Approve / Deny; in **Auto** they run without
+  one pauses for your Approve / Deny. In **Auto** they run without
   asking and are marked *auto* in the step list. The approval card's
   "Approve and don't ask again in this chat" is the same thing for one
-  conversation, until you start a new chat. Restarting, shutting down
-  and updating the system always ask, in every mode, and FiestaBot
-  cannot change the approval mode itself. **Stop** ends a turn at any
+  conversation, until you start a new chat. **Stop** ends a turn at any
   time.
+- Some actions always ask, in every mode:
+  - restarting, shutting down or updating FiestaBoard, and
+    disconnecting or forgetting Wi-Fi;
+  - installing or updating plugins;
+  - changing the update channel, the update schedule, automatic plugin
+    updates or the TV kiosk;
+  - changing where a stored key is sent: an AI provider's address, a
+    board's host or mode, a display's connection settings, the MQTT
+    broker, or a plugin's address or sign-in settings;
+  - recreating a plugin's demo page, which discards your edits to it.
+- A stored key never follows a new address. If FiestaBot points a
+  plugin, board, display or the MQTT broker somewhere new while a key
+  is saved, the change is refused: make it in Settings and enter the
+  key again. An AI provider moved to a new address is saved without
+  its key, which you then re-enter.
+- FiestaBot can't install a plugin from a Git URL. Use
+  **Integrations → Add from Git**; FiestaBot can still install from
+  the plugin registry.
+- FiestaBot can't change its own approval mode. An approval card is
+  good for 30 minutes and until FiestaBoard restarts. After that,
+  Approve says the approval is no longer valid: ask again for a fresh
+  one.
 - A modest per-process rate limit applies to page generation requests
   to protect against runaway clients (1 second between calls, 2
   concurrent).
