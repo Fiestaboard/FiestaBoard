@@ -628,6 +628,7 @@ function ColorRulesEditor({
 }) {
   const t = useTranslations("integrations");
   const tCommon = useTranslations("common");
+  const tCollections = useTranslations("collections");
   const [newFieldName, setNewFieldName] = useState("");
   const [showAddField, setShowAddField] = useState(false);
 
@@ -776,20 +777,24 @@ function ColorRulesEditor({
                         <Flex key={idx} align="center" gap="2" className="px-3 py-2 text-xs">
                           {/* Reorder buttons */}
                           <Flex direction="col" gap="0.5">
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
                               onClick={() => handleMoveRule(fieldName, idx, "up")}
                               disabled={idx === 0}
-                              className="p-0.5 hover:bg-muted rounded disabled:opacity-50"
+                              aria-label={tCollections("moveRuleUp", { number: idx + 1 })}
                             >
-                              <ArrowUp className="h-3 w-3" />
-                            </button>
-                            <button
+                              <ArrowUp aria-hidden="true" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
                               onClick={() => handleMoveRule(fieldName, idx, "down")}
                               disabled={idx === rules.length - 1}
-                              className="p-0.5 hover:bg-muted rounded disabled:opacity-50"
+                              aria-label={tCollections("moveRuleDown", { number: idx + 1 })}
                             >
-                              <ArrowDown className="h-3 w-3" />
-                            </button>
+                              <ArrowDown aria-hidden="true" />
+                            </Button>
                           </Flex>
 
                           {/* Color picker */}
@@ -868,13 +873,15 @@ function ColorRulesEditor({
 
                   {/* Add rule button */}
                   <Box className="px-3 py-2 border-t bg-muted/20">
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleAddRule(fieldName)}
-                      className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                      className="h-6 gap-1 px-1 text-xs text-muted-foreground has-[>svg]:px-1"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="size-3" aria-hidden="true" />
                       {t("colorRules.addRule")}
-                    </button>
+                    </Button>
                   </Box>
                 </Box>
               );
