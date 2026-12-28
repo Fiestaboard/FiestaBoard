@@ -13,6 +13,7 @@ import {
   Button,
   Checkbox,
   Code,
+  CopyButton,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -29,7 +30,7 @@ import {
   Text,
 } from "@fiestaboard/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Pencil, Trash2, Tv } from "lucide-react";
+import { Pencil, Trash2, Tv } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -369,15 +370,6 @@ export function FiestaPanelSettings({ boardId, onDeleted }: { boardId?: string; 
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const copyUrl = async (panel: Panel) => {
-    try {
-      await navigator.clipboard.writeText(panelViewerUrl(panel));
-      toast.success(t("urlCopied"));
-    } catch {
-      toast.error(t("urlCopyFailed"));
-    }
-  };
-
   if (isLoading) {
     return (
       <PageSection icon={<Tv />} title={t("title")} description={t("description")}>
@@ -418,9 +410,13 @@ export function FiestaPanelSettings({ boardId, onDeleted }: { boardId?: string; 
                 </Text>
                 <Flex gap="2" align="center" className="min-w-0">
                   <Code className="truncate text-xs">{panelViewerUrl(panel)}</Code>
-                  <Button variant="ghost" size="icon-sm" aria-label={t("copyUrl")} onClick={() => void copyUrl(panel)}>
-                    <Copy />
-                  </Button>
+                  <CopyButton
+                    size="icon-sm"
+                    value={panelViewerUrl(panel)}
+                    labels={{ copy: t("copyUrl"), copied: t("urlCopied") }}
+                    onCopied={() => toast.success(t("urlCopied"))}
+                    onCopyError={() => toast.error(t("urlCopyFailed"))}
+                  />
                 </Flex>
                 <Text size="xs" tone="muted">
                   {t("openOnTv")}
