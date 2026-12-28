@@ -7,7 +7,7 @@ keywords: [FiestaBoard getting started, first page, enable plugins, setup walkth
 # Your First 10 Minutes
 
 :::note Version availability
-These instructions describe FiestaBoard v10 (`next` / beta). The output-plugin setup and Divoom Pixoo 64 support are not available in stable v9. Native Apple TV and Android TV apps are coming soon; use a browser for TV viewing.
+Stable FiestaBoard 10.3.3 bundles the Divoom Pixoo 64 output plugin. You do not need the beta channel to set up a Pixoo 64. For TV viewing, open FiestaPanel in a browser.
 :::
 
 You've got FiestaBoard running at **http://localhost:4420** and your display is connected. Now what? This guide walks you through everything you can do in your first 10 minutes to get the most out of it. It works the same for a Vestaboard, a Pixoo, or a TV.

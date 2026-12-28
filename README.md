@@ -26,7 +26,7 @@ Every display is an [output plugin](docs/development/output-plugins.md), so supp
 
 Outputs that support [native page rotation](docs/development/output-plugins.md#native-page-rotation) can optionally let their device rotate a timed collection and use its navigation buttons. Each display opts in through its output settings; ordinary core rotation remains the default.
 
-**Version availability:** Divoom Pixoo 64 support and the output-plugin setup described here target v10 (`next` / beta). Stable v9 does not include them. Native TV apps are coming soon; browser viewing is available.
+**Version availability:** Stable FiestaBoard 10.3.3 bundles the Divoom Pixoo 64 output plugin. You do not need the beta channel to set up a Pixoo 64. For TV viewing, open FiestaPanel in a browser.
 
 You bring the display and the API keys for the services you care about. FiestaBoard handles the rest.
 
