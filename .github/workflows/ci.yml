@@ -1263,7 +1263,12 @@ jobs:
         #   not link it statically or modify it, which is the LGPL's
         #   dynamic-linking case. Listing it records a decision already
         #   made in practice rather than granting anything new.
+        # - recurring-ical-events is LGPL-3.0-or-later and has shipped in
+        #   the image for releases. The registry calendar_sub plugin
+        #   imports it unmodified from its own wheel: the same
+        #   dynamic-linking case as zeroconf. Already accepted on v11.
         allow-dependencies-licenses: >-
+          pkg:pypi/recurring-ical-events,
           pkg:pypi/zeroconf,
           pkg:pypi/regex,
           pkg:npm/caniuse-lite,
