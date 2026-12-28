@@ -32,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Flex,
+  Input,
   Label,
   SegmentedControl,
   SegmentedControlItem,
@@ -2469,13 +2470,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Label htmlFor="page-name" className="text-xs leading-4 sm:text-sm sm:leading-5">
                   {t("pageNameLabel")}
                 </Label>
-                <input
+                <Input
                   id="page-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("pageNamePlaceholder")}
-                  className="w-full h-10 sm:h-9 px-3 text-sm rounded-md border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-10 bg-background sm:h-9"
                 />
               </Stack>
 
