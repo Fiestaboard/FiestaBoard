@@ -98,6 +98,49 @@ describe("ChangePageDialog (desktop)", () => {
     expect(within(dialog).queryByRole("button", { name: /Fridge list/ })).not.toBeInTheDocument();
   });
 
+  it("offers a retry instead of saying no pages fit when the pages cannot load", async () => {
+    setup();
+    let pagesUp = false;
+    server.use(
+      http.get(`${API}/v1/pages`, () =>
+        pagesUp ? HttpResponse.json(pagesResponse()) : HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+
+    // usePages retries once before it reports the failure.
+    expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent("Could not load pages.");
+    expect(screen.queryByText(/No pages fit/i)).not.toBeInTheDocument();
+
+    pagesUp = true;
+    fireEvent.click(screen.getByRole("button", { name: "Retry loading pages" }));
+    expect(await screen.findByText("Taco Tuesday")).toBeInTheDocument();
+  });
+
+  it("offers a retry when the collections cannot load", async () => {
+    setup();
+    let collectionsUp = false;
+    server.use(
+      http.get(`${API}/v1/collections`, () =>
+        collectionsUp
+          ? HttpResponse.json({
+              collections: [{ id: "collection:weekday", name: "Weekday mornings", page_ids: ["taco", "commute"] }],
+              total: 1,
+            })
+          : HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    await screen.findByText("Taco Tuesday");
+    fireEvent.click(screen.getByRole("radio", { name: "Collections" }));
+
+    expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent(
+      "Collections could not be loaded.",
+    );
+
+    collectionsUp = true;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Weekday mornings")).toBeInTheDocument();
+  });
+
   it("filters by the search box and switches to Collections", async () => {
     setup();
     const dialog = await screen.findByRole("dialog");

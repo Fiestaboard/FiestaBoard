@@ -137,6 +137,9 @@ export function ChangePageDialog({
   notice = null,
 }: ChangePageDialogProps) {
   const t = useTranslations("changePage");
+  const tPages = useTranslations("pages");
+  const tCollections = useTranslations("collections");
+  const tOffline = useTranslations("offline");
   const onHubClock = hubClock || pageScoped;
   const hubTimezone = useHubTimezone(onHubClock && open);
   const timezone = onHubClock ? hubTimezone : undefined;
@@ -168,8 +171,13 @@ export function ChangePageDialog({
     setChoice(null);
   }
 
-  const { data: pagesData } = usePages();
-  const { data: collectionsData } = useCollections();
+  const { data: pagesData, isError: pagesFailed, isFetching: pagesFetching, refetch: refetchPages } = usePages();
+  const {
+    data: collectionsData,
+    isError: collectionsFailed,
+    isFetching: collectionsFetching,
+    refetch: refetchCollections,
+  } = useCollections();
 
   const pages = useMemo(() => {
     const all: Page[] = pagesData?.pages ?? [];
@@ -353,39 +361,55 @@ export function ChangePageDialog({
     </Flex>
   );
 
-  const rows =
-    choices.length === 0 ? (
-      <Text size="sm" tone="muted" className="py-4 text-center">
-        {query.trim() ? t("empty", { query: query.trim() }) : t("emptyNone", { board: displayName })}
-      </Text>
-    ) : (
-      // Button rows, not a ListRowGroup: the group is a role="list" of <li>
-      // rows, and a row rendered as a <button> would leave the list with no
-      // list items (axe aria-required-children). FiestaUI gap, see DD-W47.
-      <Stack gap="0" className="divide-y divide-border">
-        {choices.map((c) => {
-          const isCurrent = c.id === currentPageId;
-          const isSelected = !isPhone && c.id === selectedId;
-          const description = [c.description, isCurrent ? t("showingNow") : null].filter(Boolean).join(" · ");
-          const Icon = c.isCollection ? GalleryHorizontalEnd : FileText;
-          return (
-            <ListRow
-              key={c.id}
-              render={<button type="button" aria-pressed={isPhone ? undefined : isSelected} />}
-              size={isPhone ? "touch" : "default"}
-              onClick={() => pick(c.id)}
-              leading={<Icon className="size-4 text-muted-foreground" aria-hidden="true" />}
-              title={c.name}
-              description={description || undefined}
-              trailing={
-                isPhone ? <ListRowChevron /> : isSelected ? <Check className="size-4" aria-hidden="true" /> : null
-              }
-              className={isSelected ? "rounded-lg bg-tint-selected ring-1 ring-foreground/70" : undefined}
-            />
-          );
-        })}
-      </Stack>
-    );
+  // A failed first load is not an empty library: say so and offer a retry
+  // instead of "No pages fit this display yet" (port of #2670).
+  const loadFailed = kind === "collections" ? collectionsFailed && !collectionsData : pagesFailed && !pagesData;
+  const retrying = kind === "collections" ? collectionsFetching : pagesFetching;
+
+  const rows = loadFailed ? (
+    <Stack gap="3" align="center" className="py-4" role="alert">
+      <Text size="sm">{kind === "collections" ? tCollections("loadFailed") : tPages("loadErrorNoSearch")}</Text>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={retrying}
+        onClick={() => void (kind === "collections" ? refetchCollections() : refetchPages())}
+      >
+        {kind === "collections" ? tOffline("tryAgain") : tPages("retryLoading")}
+      </Button>
+    </Stack>
+  ) : choices.length === 0 ? (
+    <Text size="sm" tone="muted" className="py-4 text-center">
+      {query.trim() ? t("empty", { query: query.trim() }) : t("emptyNone", { board: displayName })}
+    </Text>
+  ) : (
+    // Button rows, not a ListRowGroup: the group is a role="list" of <li>
+    // rows, and a row rendered as a <button> would leave the list with no
+    // list items (axe aria-required-children). FiestaUI gap, see DD-W47.
+    <Stack gap="0" className="divide-y divide-border">
+      {choices.map((c) => {
+        const isCurrent = c.id === currentPageId;
+        const isSelected = !isPhone && c.id === selectedId;
+        const description = [c.description, isCurrent ? t("showingNow") : null].filter(Boolean).join(" · ");
+        const Icon = c.isCollection ? GalleryHorizontalEnd : FileText;
+        return (
+          <ListRow
+            key={c.id}
+            render={<button type="button" aria-pressed={isPhone ? undefined : isSelected} />}
+            size={isPhone ? "touch" : "default"}
+            onClick={() => pick(c.id)}
+            leading={<Icon className="size-4 text-muted-foreground" aria-hidden="true" />}
+            title={c.name}
+            description={description || undefined}
+            trailing={
+              isPhone ? <ListRowChevron /> : isSelected ? <Check className="size-4" aria-hidden="true" /> : null
+            }
+            className={isSelected ? "rounded-lg bg-tint-selected ring-1 ring-foreground/70" : undefined}
+          />
+        );
+      })}
+    </Stack>
+  );
 
   const durationAndPreview = selected ? (
     <Stack gap="4">
