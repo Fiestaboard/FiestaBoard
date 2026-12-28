@@ -166,6 +166,18 @@ def mcp_token() -> str | None:
         return None
 
 
+def configured_mcp_token() -> str | None:
+    """:func:`mcp_token`, but an unreadable auth store raises instead of reading as "no token".
+
+    For gates where "no token" opens a door: the AI chat route on an install
+    with sign-in off must stay shut when it cannot tell whether a token is set.
+    """
+    env = os.environ.get("FIESTABOARD_MCP_TOKEN", "").strip()
+    if env:
+        return env
+    return get_auth_service().get_stored_mcp_token()
+
+
 def mcp_token_source() -> str:
     """Where the active MCP token comes from: ``"env"``, ``"stored"``, or ``"none"``.
 

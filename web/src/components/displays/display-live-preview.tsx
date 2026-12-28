@@ -7,7 +7,7 @@ import { DevicePreview } from "@/components/device-preview";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { resolveCode62Glyph, useBoardCurrentMessage } from "@/hooks/use-board";
 import type { BoardInstance } from "@/lib/api";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 
 /**
  * What a display shows right now (plan D21): its last frame from the board
@@ -50,6 +50,7 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
         isLoading={loading}
         size={size}
         boardType={board.board_color}
+        tileColors={boardTileColors(board)}
         deviceType={board.device_type}
         notesWide={board.notes_wide ?? undefined}
         notesTall={board.notes_tall ?? undefined}

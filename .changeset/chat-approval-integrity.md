@@ -1,0 +1,5 @@
+---
+"fiestaboard": patch
+---
+
+FiestaBot now always asks before installing or updating plugins, restarting or updating FiestaBoard, disconnecting Wi-Fi, changing the update channel, update schedule or TV kiosk, recreating a plugin's demo page, or changing where a stored key is sent, whatever the approval mode. It only runs an approved action it actually paused on, and an approval lapses after 30 minutes or a restart. FiestaBot no longer installs plugins from a Git URL (use Integrations → Add from Git). A stored key never follows a new address: pointing a plugin, board, display or the MQTT broker somewhere new through FiestaBot or an MCP client is refused until you make the change in Settings with the key, and an AI provider moved to a new address is saved without its key. External MCP clients now see `install_plugin`, `update_plugin` and `update_all_plugins` as destructive, so they may ask before running them. With sign-in turned off, a configured API token now also protects the AI chat for other apps and websites; FiestaBot in the FiestaBoard web app keeps working.

@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "10.3.3",
+  "version": "10.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -67,7 +67,13 @@
     "uuid": ">=14.0.0",
     "postcss": ">=8.5.10",
     "esbuild": ">=0.28.1",
-    "nanoid": "^3.3.18"
+    "nanoid": "^3.3.18",
+    "domutils@^1": "^4.1.0",
+    "glob@^10": "^14.0.6",
+    "glob@^11": "^14.0.6",
+    "glob@^13": "^14.0.6",
+    "minimatch@^9": "^11.0.8",
+    "minimatch@^10": "^11.0.8"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

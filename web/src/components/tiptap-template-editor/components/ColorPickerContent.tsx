@@ -10,8 +10,10 @@ import { useEffect, useRef, useState } from "react";
 import { resolveCode62Glyph } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
 import type { Code62Glyph, DeviceType } from "@/lib/api";
-import { FIESTABOARD_COLORS } from "@/lib/board-colors";
+import { FIESTABOARD_COLORS, shownColorName } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
+
+import { useEditorTileColors } from "../tile-colors-context";
 
 interface ColorPickerContentProps {
   onInsert: (colorValue: string) => void;
@@ -37,6 +39,7 @@ const COLOR_MAP: Record<string, { bg: string; needsDarkText: boolean }> = {
 const COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "violet", "white", "black"] as const;
 
 export function ColorPickerContent({ onInsert, deviceType, code62Glyph }: ColorPickerContentProps) {
+  const tileColors = useEditorTileColors();
   const t = useTranslations("templateEditor");
   // Character code 62 is one code with two possible flaps, and the button below
   // is offered for every board — a Flagship owner could not reach code 62 from
@@ -174,7 +177,10 @@ export function ColorPickerContent({ onInsert, deviceType, code62Glyph }: ColorP
       >
         <Grid cols="4" gap="2" className="w-64">
           {COLOR_ORDER.map((colorName, index) => {
-            const colorInfo = COLOR_MAP[colorName];
+            // Drawn and named as the board shows it (a white board's model swaps white
+            // and black); the token inserted is unchanged.
+            const shown = shownColorName(colorName, tileColors);
+            const colorInfo = COLOR_MAP[shown] ?? COLOR_MAP[colorName];
             if (!colorInfo) return null;
 
             const isHighlighted = highlightedIndex === index;
@@ -196,15 +202,15 @@ export function ColorPickerContent({ onInsert, deviceType, code62Glyph }: ColorP
                       isHighlighted && "ring-2 ring-offset-2 ring-primary scale-105 shadow-md",
                       colorInfo.needsDarkText ? "text-black/80" : "text-white/90",
                     )}
-                    aria-label={`${colorName} color`}
+                    aria-label={`${shown} color`}
                     role="option"
                     aria-selected={isHighlighted}
                   >
-                    {colorName}
+                    {shown}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <Text>{colorName}</Text>
+                  <Text>{shown}</Text>
                 </TooltipContent>
               </Tooltip>
             );

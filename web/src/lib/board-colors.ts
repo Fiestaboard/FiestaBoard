@@ -23,6 +23,9 @@ import {
   getBoardColor,
   isValidBoardColor,
   resolveColorCode,
+  shownColorName,
+  tileColor,
+  type TilePalette,
 } from "@fiestaboard/ui";
 
 export {
@@ -34,8 +37,10 @@ export {
   getBoardColor,
   isValidBoardColor,
   resolveColorCode,
+  shownColorName,
+  tileColor,
 };
-export type { BoardColorName };
+export type { BoardColorName, TilePalette };
 
 // Backward compatibility aliases (pre-3.0 names, not exported by @fiestaboard/ui).
 export const FIESTABOARD_COLORS = BOARD_COLORS;
