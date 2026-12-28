@@ -168,7 +168,7 @@ test.describe("Schedule Management", () => {
     await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Ensure list view (view can be calendar from prior test)
-    const listBtn = page.getByRole("button", { name: /list/i }).first();
+    const listBtn = page.getByRole("radio", { name: /list/i }).first();
     if (await listBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
       await listBtn.click();
     }
@@ -301,8 +301,8 @@ test.describe("Schedule Management", () => {
     await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Look for view toggle buttons
-    const listBtn = page.getByRole("button", { name: /list/i }).first();
-    const calendarBtn = page.getByRole("button", { name: /calendar/i }).first();
+    const listBtn = page.getByRole("radio", { name: /list/i }).first();
+    const calendarBtn = page.getByRole("radio", { name: /calendar/i }).first();
 
     const hasViewToggle =
       (await listBtn.isVisible({ timeout: 5_000 }).catch(() => false)) &&

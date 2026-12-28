@@ -41,6 +41,8 @@ import {
   PageToolbar,
   PluginCard,
   PluginCategoryBadge,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectItem,
@@ -2128,6 +2130,7 @@ export default function IntegrationsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tOAuth = useTranslations("integrations.oauth");
+  const tPages = useTranslations("pages");
   // An OAuth sign-in lands back here with its outcome in the query string
   // (src/oauth/routes.py). Read once, report it, then clean the URL so a
   // reload does not report it again.
@@ -2522,28 +2525,19 @@ export default function IntegrationsPage() {
             {activeTab === "installed" && <PluginAutoUpdateSwitch className="sm:justify-self-end" />}
             {activeTab === "marketplace" && (
               <Flex align="center" gap="2" className="shrink-0 md:justify-self-end">
-                <Flex className="rounded-md border overflow-hidden">
-                  <Button
-                    variant={marketplaceView === "card" ? "secondary" : "ghost"}
-                    size="icon"
-                    className="h-9 w-9 rounded-none border-0"
-                    onClick={() => setMarketplaceView("card")}
-                    aria-label={t("cardViewAriaLabel")}
-                    aria-pressed={marketplaceView === "card"}
-                  >
-                    <LayoutGrid className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant={marketplaceView === "list" ? "secondary" : "ghost"}
-                    size="icon"
-                    className="h-9 w-9 rounded-none border-0"
-                    onClick={() => setMarketplaceView("list")}
-                    aria-label={t("listViewAriaLabel")}
-                    aria-pressed={marketplaceView === "list"}
-                  >
-                    <LayoutList className="h-4 w-4" />
-                  </Button>
-                </Flex>
+                <SegmentedControl
+                  size="lg"
+                  aria-label={tPages("viewModeLabel")}
+                  value={marketplaceView}
+                  onValueChange={(view) => setMarketplaceView(view === "list" ? "list" : "card")}
+                >
+                  <SegmentedControlItem value="card" aria-label={t("cardViewAriaLabel")}>
+                    <LayoutGrid aria-hidden="true" />
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="list" aria-label={t("listViewAriaLabel")}>
+                    <LayoutList aria-hidden="true" />
+                  </SegmentedControlItem>
+                </SegmentedControl>
                 <Button variant="outline" className="gap-2" onClick={() => setGitDialogOpen(true)}>
                   <GitBranch className="h-4 w-4" />
                   {t("addFromGit")}

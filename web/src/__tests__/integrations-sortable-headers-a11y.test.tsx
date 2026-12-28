@@ -145,7 +145,7 @@ describe("Installed table — sortable headers (#2003)", () => {
 describe("Marketplace list — sortable headers (#2003)", () => {
   async function openList(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("tab", { name: /marketplace/i }));
-    await user.click(await screen.findByRole("button", { name: /list view/i }));
+    await user.click(await screen.findByRole("radio", { name: /list view/i }));
     await screen.findByText("Zulu");
   }
 

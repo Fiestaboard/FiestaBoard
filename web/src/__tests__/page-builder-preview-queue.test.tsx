@@ -143,7 +143,7 @@ it.each(["blank response", "request error"])(
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<PageBuilder pageId="canvas-only" onClose={vi.fn()} onSave={vi.fn()} />, { wrapper: Wrapper });
     await waitFor(() => expect(api.renderTemplate).toHaveBeenCalledTimes(1));
-    await user.click(screen.getByRole("button", { name: "Canvases" }));
+    await user.click(screen.getByRole("radio", { name: "Canvases" }));
     fireEvent.change(screen.getByLabelText("Canvas ID"), { target: { value: "intermediate-sky" } });
     fireEvent.change(screen.getByLabelText("Canvas ID"), { target: { value: "changed-sky" } });
     await settleEditDebounce();

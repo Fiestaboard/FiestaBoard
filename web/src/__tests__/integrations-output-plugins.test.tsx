@@ -125,7 +125,7 @@ describe("Integrations page — output plugins", () => {
     renderWithQuery(<IntegrationsPage />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: /marketplace/i }));
-    await user.click(await screen.findByRole("button", { name: /list view/i }));
+    await user.click(await screen.findByRole("radio", { name: /list view/i }));
 
     const row = await rowFor("Acme Sign");
     expect(within(row).getByText("Output")).toBeInTheDocument();

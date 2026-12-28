@@ -51,12 +51,12 @@ describe("Collections library", () => {
   it("persists list mode across a remount without mounting page previews", async () => {
     const user = userEvent.setup();
     const first = renderLibrary();
-    await user.click(await screen.findByRole("button", { name: "List view" }));
-    expect(screen.getByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(await screen.findByRole("radio", { name: "List view" }));
+    expect(screen.getByRole("radio", { name: "List view" })).toBeChecked();
     first.unmount();
     renderLibrary();
     await screen.findByText("Rotation");
-    expect(screen.getByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "List view" })).toBeChecked();
     expect(screen.queryByTestId("collection-page-stack")).not.toBeInTheDocument();
   });
   it("opens the collection's own detail route", async () => {

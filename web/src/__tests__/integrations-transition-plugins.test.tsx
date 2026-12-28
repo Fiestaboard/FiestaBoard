@@ -92,7 +92,7 @@ function mockRegistry(entries: MockRegistryEntry[]) {
 async function openMarketplaceList() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("tab", { name: /marketplace/i }));
-  await user.click(await screen.findByRole("button", { name: /list view/i }));
+  await user.click(await screen.findByRole("radio", { name: /list view/i }));
 }
 
 function renderPage() {

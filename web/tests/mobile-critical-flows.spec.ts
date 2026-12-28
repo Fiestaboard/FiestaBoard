@@ -307,7 +307,7 @@ test.describe("Mobile — Long names stay inside the viewport", () => {
 
   test("schedule calendar zoom control stays on screen", async ({ page }) => {
     await page.goto("/schedule");
-    await page.getByRole("button", { name: /calendar/i }).click();
+    await page.getByRole("radio", { name: /calendar/i }).click();
 
     const zoomControls = page.locator(".ml-auto.flex.items-center").first();
     await expect(zoomControls).toBeVisible({ timeout: 10_000 });
@@ -326,7 +326,7 @@ test.describe("Mobile — Editor toolbar dropdowns", () => {
     await page.goto("/pages/new?device=flagship");
 
     // The editor persists rich/plain mode per browser — make sure we're in Rich
-    const richTab = page.getByRole("button", { name: /rich/i }).first();
+    const richTab = page.getByRole("radio", { name: /rich/i }).first();
     await expect(richTab).toBeVisible({ timeout: 15_000 });
     await richTab.click();
 

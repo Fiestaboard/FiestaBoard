@@ -229,7 +229,7 @@ test.describe("regression: schedule.form", () => {
 
     // List view renders the row with "- open" suffix (lowercase per i18n).
     // The schedule may render in either list or calendar view — switch to list to be safe.
-    const listBtn = page.getByRole("button", { name: /^list$/i }).first();
+    const listBtn = page.getByRole("radio", { name: /^list$/i }).first();
     if (await listBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
       await listBtn.click();
     }

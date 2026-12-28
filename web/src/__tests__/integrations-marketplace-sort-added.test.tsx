@@ -63,7 +63,7 @@ function renderPage() {
 /** Open Marketplace → list view, where entries render as table rows. */
 async function openMarketplaceList(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("tab", { name: /marketplace/i }));
-  await user.click(await screen.findByRole("button", { name: /list view/i }));
+  await user.click(await screen.findByRole("radio", { name: /list view/i }));
 }
 
 /** Plugin names in the order the table currently renders them. */

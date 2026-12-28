@@ -77,7 +77,7 @@ test.describe("regression: pages.edit", () => {
   test("pages.edit.export-disabled-when-dirty — Export disabled when unsaved changes exist", async ({ page }) => {
     const id = await createPage("Dirty Test", ["A", "", "", "", "", ""]);
     await page.goto(`/pages/edit/${id}`);
-    await page.getByRole("button", { name: "Plain Text" }).click();
+    await page.getByRole("radio", { name: "Plain Text" }).click();
     await page.locator("textarea").first().fill("MODIFIED\n\n\n\n\n");
     const exportBtn = page.getByRole("button", { name: "Export Page" });
     await expect(exportBtn).toBeDisabled({ timeout: 5_000 });
@@ -89,7 +89,7 @@ test.describe("regression: pages.edit", () => {
   test("pages.edit.dirty — modifying content marks Save enabled", async ({ page }) => {
     const id = await createPage("Dirty Mark", ["A", "", "", "", "", ""]);
     await page.goto(`/pages/edit/${id}`);
-    await page.getByRole("button", { name: "Plain Text" }).click();
+    await page.getByRole("radio", { name: "Plain Text" }).click();
     await page.locator("textarea").first().fill("CHANGED\n\n\n\n\n");
     const saveBtn = page.getByRole("button", { name: "Save Page" });
     await expect(saveBtn).toBeEnabled({ timeout: 5_000 });
@@ -108,7 +108,7 @@ test.describe("regression: pages.edit", () => {
       await route.continue();
     });
     await page.goto(`/pages/edit/${id}`);
-    await page.getByRole("button", { name: "Plain Text" }).click();
+    await page.getByRole("radio", { name: "Plain Text" }).click();
     await page.locator("textarea").first().fill("CHANGED\n\n\n\n\n");
     const saveBtn = page.getByRole("button", { name: "Save Page" });
     await saveBtn.click();
@@ -126,7 +126,7 @@ test.describe("regression: pages.edit", () => {
       return route.continue();
     });
     await page.goto(`/pages/edit/${id}`);
-    await page.getByRole("button", { name: "Plain Text" }).click();
+    await page.getByRole("radio", { name: "Plain Text" }).click();
     await page.locator("textarea").first().fill("X\n\n\n\n\n");
     await page.getByRole("button", { name: "Save Page" }).click();
     await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });
@@ -136,7 +136,7 @@ test.describe("regression: pages.edit", () => {
   test("pages.edit.save-success — successful save clears dirty and toasts", async ({ page }) => {
     const id = await createPage("Save Ok", ["A", "", "", "", "", ""]);
     await page.goto(`/pages/edit/${id}`);
-    await page.getByRole("button", { name: "Plain Text" }).click();
+    await page.getByRole("radio", { name: "Plain Text" }).click();
     await page.locator("textarea").first().fill("SAVED\n\n\n\n\n");
     await page.getByRole("button", { name: "Save Page" }).click();
     await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });

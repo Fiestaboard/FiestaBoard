@@ -32,6 +32,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Flex,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectGroup,
@@ -2478,24 +2480,14 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
               <Flex align="center" justify="between" gap="2" className="flex-wrap">
                 {pixelBoard && (
-                  <Flex role="group" aria-label={t("editingSurfaceLabel")} className="rounded-lg border p-1" gap="1">
-                    <Button
-                      size="sm"
-                      variant={editingSurface === "text" ? "secondary" : "ghost"}
-                      aria-pressed={editingSurface === "text"}
-                      onClick={() => setEditingSurface("text")}
-                    >
-                      {t("textMode")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={editingSurface === "canvases" ? "secondary" : "ghost"}
-                      aria-pressed={editingSurface === "canvases"}
-                      onClick={() => setEditingSurface("canvases")}
-                    >
-                      {t("canvasesMode")}
-                    </Button>
-                  </Flex>
+                  <SegmentedControl
+                    aria-label={t("editingSurfaceLabel")}
+                    value={editingSurface}
+                    onValueChange={(surface) => setEditingSurface(surface === "canvases" ? "canvases" : "text")}
+                  >
+                    <SegmentedControlItem value="text">{t("textMode")}</SegmentedControlItem>
+                    <SegmentedControlItem value="canvases">{t("canvasesMode")}</SegmentedControlItem>
+                  </SegmentedControl>
                 )}
                 <Button
                   size="sm"
@@ -2515,33 +2507,19 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                   <Stack gap="3" className="min-w-0">
                     <Flex align="center" justify="between">
                       <label className="text-xs sm:text-sm font-medium">{t("templateLabel")}</label>
-                      <Flex
-                        align="center"
-                        role="group"
+                      <SegmentedControl
+                        size="sm"
                         aria-label={t("editorModeAriaLabel")}
-                        className="border rounded-md overflow-hidden"
+                        value={editorMode}
+                        onValueChange={(mode) => handleEditorModeChange(mode === "plain" ? "plain" : "rich")}
                       >
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleEditorModeChange("rich")}
-                          className={`h-7 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-                          aria-label={t("richEditorAriaLabel")}
-                          aria-pressed={editorMode === "rich"}
-                        >
+                        <SegmentedControlItem value="rich" aria-label={t("richEditorAriaLabel")}>
                           {t("richEditor")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleEditorModeChange("plain")}
-                          className={`h-7 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-                          aria-label={t("plainTextAriaLabel")}
-                          aria-pressed={editorMode === "plain"}
-                        >
+                        </SegmentedControlItem>
+                        <SegmentedControlItem value="plain" aria-label={t("plainTextAriaLabel")}>
                           {t("plainEditor")}
-                        </Button>
-                      </Flex>
+                        </SegmentedControlItem>
+                      </SegmentedControl>
                     </Flex>
                     {editorMode === "rich" ? (
                       <Box {...anchorProps("page-editor.template")}>
