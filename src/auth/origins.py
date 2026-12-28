@@ -36,6 +36,11 @@ def portal_origins(request: Any) -> set[tuple[str, str, int]]:
     allowed.update(
         filter(None, (normalized_origin(x.strip()) for x in os.environ.get("FIESTABOARD_CORS_ORIGINS", "").split(",")))
     )
+    # FIESTABOARD_EXTERNAL_URL is the operator's public origin behind a TLS
+    # terminator; the request-address policy trusts it for the same reason.
+    from .request_boundary import trusted_origins  # lazy: avoids an import cycle
+
+    allowed.update(trusted_origins())
     return allowed
 
 
