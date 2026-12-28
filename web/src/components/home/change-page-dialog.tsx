@@ -362,20 +362,32 @@ export function ChangePageDialog({
   );
 
   // A failed first load is not an empty library: say so and offer a retry
-  // instead of "No pages fit this display yet" (port of #2670).
-  const loadFailed = kind === "collections" ? collectionsFailed && !collectionsData : pagesFailed && !pagesData;
-  const retrying = kind === "collections" ? collectionsFetching : pagesFetching;
+  // instead of "No pages fit this display yet" (port of #2670). With a board,
+  // collections are filtered by the pages that fit, so the Collections tab
+  // also depends on the pages having loaded.
+  const pagesMissing = pagesFailed && !pagesData;
+  const collectionsMissing = collectionsFailed && !collectionsData;
+  const failure: "pages" | "collections" | null =
+    kind === "collections"
+      ? collectionsMissing
+        ? "collections"
+        : board && pagesMissing
+          ? "pages"
+          : null
+      : pagesMissing
+        ? "pages"
+        : null;
 
-  const rows = loadFailed ? (
+  const rows = failure ? (
     <Stack gap="3" align="center" className="py-4" role="alert">
-      <Text size="sm">{kind === "collections" ? tCollections("loadFailed") : tPages("loadErrorNoSearch")}</Text>
+      <Text size="sm">{failure === "collections" ? tCollections("loadFailed") : tPages("loadErrorNoSearch")}</Text>
       <Button
         variant="outline"
         size="sm"
-        disabled={retrying}
-        onClick={() => void (kind === "collections" ? refetchCollections() : refetchPages())}
+        disabled={failure === "collections" ? collectionsFetching : pagesFetching}
+        onClick={() => void (failure === "collections" ? refetchCollections() : refetchPages())}
       >
-        {kind === "collections" ? tOffline("tryAgain") : tPages("retryLoading")}
+        {failure === "collections" ? tOffline("tryAgain") : tPages("retryLoading")}
       </Button>
     </Stack>
   ) : choices.length === 0 ? (

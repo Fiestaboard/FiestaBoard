@@ -33,7 +33,7 @@ function pagesResponse() {
   };
 }
 
-function setup(props: Partial<ChangePageDialogProps> = {}) {
+function setup(props: Partial<ChangePageDialogProps> = {}, overrides: Parameters<typeof server.use> = []) {
   server.use(
     http.get(`${API}/v1/pages`, () => HttpResponse.json(pagesResponse())),
     http.get(`${API}/v1/collections`, () =>
@@ -43,6 +43,8 @@ function setup(props: Partial<ChangePageDialogProps> = {}) {
       }),
     ),
   );
+  // Installed before render, so the first request already sees them.
+  if (overrides.length) server.use(...overrides);
   const onOpenChange = vi.fn();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
@@ -99,13 +101,12 @@ describe("ChangePageDialog (desktop)", () => {
   });
 
   it("offers a retry instead of saying no pages fit when the pages cannot load", async () => {
-    setup();
     let pagesUp = false;
-    server.use(
+    setup({}, [
       http.get(`${API}/v1/pages`, () =>
         pagesUp ? HttpResponse.json(pagesResponse()) : HttpResponse.json({ detail: "down" }, { status: 500 }),
       ),
-    );
+    ]);
 
     // usePages retries once before it reports the failure.
     expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent("Could not load pages.");
@@ -117,9 +118,8 @@ describe("ChangePageDialog (desktop)", () => {
   });
 
   it("offers a retry when the collections cannot load", async () => {
-    setup();
     let collectionsUp = false;
-    server.use(
+    setup({}, [
       http.get(`${API}/v1/collections`, () =>
         collectionsUp
           ? HttpResponse.json({
@@ -128,7 +128,7 @@ describe("ChangePageDialog (desktop)", () => {
             })
           : HttpResponse.json({ detail: "down" }, { status: 500 }),
       ),
-    );
+    ]);
     await screen.findByText("Taco Tuesday");
     fireEvent.click(screen.getByRole("radio", { name: "Collections" }));
 
@@ -139,6 +139,18 @@ describe("ChangePageDialog (desktop)", () => {
     collectionsUp = true;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Weekday mornings")).toBeInTheDocument();
+  });
+
+  it("on Collections, offers the pages retry when only the pages failed", async () => {
+    // Collections are filtered by the pages that fit this display, so with no
+    // pages they would all vanish behind "No pages fit".
+    setup({}, [http.get(`${API}/v1/pages`, () => HttpResponse.json({ detail: "down" }, { status: 500 }))]);
+    await screen.findByRole("alert", {}, { timeout: 4000 });
+    fireEvent.click(screen.getByRole("radio", { name: "Collections" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load pages.");
+    expect(screen.getByRole("button", { name: "Retry loading pages" })).toBeInTheDocument();
+    expect(screen.queryByText(/No pages fit/i)).not.toBeInTheDocument();
   });
 
   it("filters by the search box and switches to Collections", async () => {
