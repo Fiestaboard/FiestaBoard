@@ -58,6 +58,7 @@ def validate_device_model(model: Any, where: str = "device_model") -> list[str]:
     ``charset`` is the built-in set drawn in it), beside the schema's.
     """
     errors = _errors(_validators()[DEVICE_MODEL_SCHEMA_FILE], model, where)
+    errors.extend(_tile_color_membership_errors(model, where))
     layout = model.get("layoutOptions") if isinstance(model, dict) else None
     if isinstance(layout, dict):
         errors.extend(_font_choice_errors(model, layout.get("font"), where))
@@ -70,6 +71,32 @@ def validate_device_model(model: Any, where: str = "device_model") -> list[str]:
                 and not any(type(v) is type(choice["default"]) and v == choice["default"] for v in choice["allowed"])
             ):
                 errors.append(f"{where}.layoutOptions.{name}.default: one of allowed")
+    return errors
+
+
+def _tile_color_membership_errors(model: Any, where: str) -> list[str]:
+    """FiestaUI ``validateDeviceModel``'s ``appearance.tileColors`` rules the
+    schema cannot state, in its words: each option is one ``appearance.options``
+    lists, and each value one that option allows. The schema checks the shape
+    (option -> value -> colour code 63-71 -> ``#rrggbb``).
+    """
+    appearance = model.get("appearance") if isinstance(model, dict) else None
+    if not isinstance(appearance, dict) or not isinstance(appearance.get("tileColors"), dict):
+        return []
+    offered = appearance.get("options") if isinstance(appearance.get("options"), dict) else {}
+    at = f"{where}.appearance.tileColors"
+    errors = []
+    for option, by_value in appearance["tileColors"].items():
+        allowed = offered.get(option)
+        if not isinstance(allowed, list):
+            errors.append(f"{at}.{option}: not an option in appearance.options")
+            continue
+        if isinstance(by_value, dict):
+            errors.extend(
+                f"{at}.{option}.{value}: not a value appearance.options.{option} allows"
+                for value in by_value
+                if value not in allowed
+            )
     return errors
 
 

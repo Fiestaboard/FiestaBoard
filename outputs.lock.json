@@ -10,16 +10,16 @@
     },
     "fiestapanel": {
       "repository": "https://github.com/Fiestaboard/fiestaboard-output--fiestapanel",
-      "commit": "0be90a2ab18f23493e2d5e7355d93d039593d3f5",
+      "commit": "f1e0fc8241175b5ba5606b18a4502fcb0a3de058",
       "output_api": 1,
-      "tree_sha256": "4c0dda81a08d045849f8c17219bee6ca17f302835bb1e9aece4c8577e8fdb913",
+      "tree_sha256": "16a5218819cbefcc343d5129e18975d98e2f837f6895722491f7c2d1254678f9",
       "loadable": true
     },
     "vestaboard": {
       "repository": "https://github.com/Fiestaboard/fiestaboard-output--vestaboard",
-      "commit": "be8272b8c0cb6ef14791a17432ff383a3d78b9c6",
+      "commit": "711e1ea13d324ffb292ba31bdf7e0770cb9fc5dd",
       "output_api": 1,
-      "tree_sha256": "53470c9a2ef1269f396d6195fb29c45ab3776ae1e76765f2bdaf282412f84f17",
+      "tree_sha256": "9a34a2d9591a4caffbcff9719fa193de3502818c0f4415f65abf9b8f34e841c7",
       "loadable": true
     }
   }
