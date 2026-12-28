@@ -24,6 +24,7 @@ import {
   Button,
   Flex,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectGroup,
@@ -110,9 +111,9 @@ function BoardNameField({ board, onRename }: { board: BoardInstance; onRename: (
 
   return (
     <Stack gap="1">
-      <label className="text-xs font-medium" htmlFor={`board-name-${board.id}`}>
+      <Label className="text-xs leading-4" htmlFor={`board-name-${board.id}`}>
         {t("boardNameLabel")}
-      </label>
+      </Label>
       <Input
         id={`board-name-${board.id}`}
         type="text"

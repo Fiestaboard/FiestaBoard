@@ -32,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Flex,
+  Label,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -2465,9 +2466,9 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
               {/* Page name */}
               <Stack gap="1.5">
-                <label htmlFor="page-name" className="text-xs sm:text-sm font-medium">
+                <Label htmlFor="page-name" className="text-xs leading-4 sm:text-sm sm:leading-5">
                   {t("pageNameLabel")}
-                </label>
+                </Label>
                 <input
                   id="page-name"
                   type="text"
@@ -2506,7 +2507,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Box hidden={!!pixelBoard && editingSurface !== "text"} className="order-1 min-w-0">
                   <Stack gap="3" className="min-w-0">
                     <Flex align="center" justify="between">
-                      <label className="text-xs sm:text-sm font-medium">{t("templateLabel")}</label>
+                      <Label className="text-xs leading-4 sm:text-sm sm:leading-5">{t("templateLabel")}</Label>
                       <SegmentedControl
                         size="sm"
                         aria-label={t("editorModeAriaLabel")}
@@ -2691,7 +2692,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 >
                   <Flex align="center" justify="between" className="flex-wrap gap-y-2 mb-2">
                     <Flex align="center" gap="2" className="flex-wrap">
-                      <label className="text-xs sm:text-sm font-medium">{t("previewLabel")}</label>
+                      <Label className="text-xs leading-4 sm:text-sm sm:leading-5">{t("previewLabel")}</Label>
                       <BoardSizeIndicator
                         deviceType={deviceType}
                         notesWide={notesWide}
@@ -2904,15 +2905,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         }}
                         aria-label={t("liveOutputAriaLabel")}
                       />
-                      <label
+                      <Label
                         htmlFor="live-output-toggle"
-                        className="flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer select-none"
+                        className="flex items-center gap-1.5 text-xs leading-4 sm:text-sm sm:leading-5 cursor-pointer select-none"
                       >
                         <Radio
                           className={`h-3.5 w-3.5 ${liveOutputEnabled ? "text-destructive animate-pulse" : "text-muted-foreground"}`}
                         />
                         {t("liveOutput")}
-                      </label>
+                      </Label>
                       {liveSendMutation.isPending && (
                         <Text as="span" size="xs" tone="muted">
                           {tCommon("sending")}
