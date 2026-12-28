@@ -7,7 +7,7 @@ import { ScaledBoardDisplay } from "@/components/scaled-board-display";
 import { resolveCode62Glyph } from "@/hooks/use-board";
 import { useTranslations } from "@/i18n/translations";
 import type { BoardInstance, Code62Glyph } from "@/lib/api";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 import type { LastKnownBoard } from "@/lib/pwa/last-known-board";
 
 /** "2:14 PM" today; "Nov 12, 2:14 PM" on another day. */
@@ -56,6 +56,7 @@ export function LastKnownBoardCard({ record }: { record: LastKnownBoard }) {
             message={record.message}
             size="sm"
             boardType={(board?.board_color ?? undefined) as BoardInstance["board_color"] | undefined}
+            tileColors={boardTileColors(board as Parameters<typeof boardTileColors>[0])}
             deviceType={deviceType}
             notesWide={board?.notes_wide ?? undefined}
             notesTall={board?.notes_tall ?? undefined}

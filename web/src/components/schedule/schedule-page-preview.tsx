@@ -5,7 +5,7 @@ import { BoardViewport } from "@/components/board-viewport";
 import { useCurrentBoard } from "@/components/current-board-context";
 import { DevicePreview } from "@/components/device-preview";
 import { api, isCollectionId, type Page } from "@/lib/api";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 /** Render only the identified page in this evidence context; null means no winner. */
 export function SchedulePagePreview({
   pageId,
@@ -70,6 +70,7 @@ export function SchedulePagePreview({
         <DevicePreview model={model} message={null} ledLayout={target?.led_layout} size="sm" previewLabel={label}>
           <BoardViewport
             boardType={target?.board_color}
+            tileColors={boardTileColors(target)}
             code62Glyph={target?.code62_glyph}
             message=""
             deviceType={resolved?.device_type ?? target?.device_type}
@@ -105,6 +106,7 @@ export function SchedulePagePreview({
     >
       <BoardViewport
         boardType={target?.board_color}
+        tileColors={boardTileColors(target)}
         code62Glyph={target?.code62_glyph}
         message={picture.lines.join("\n")}
         deviceType={resolved.device_type}

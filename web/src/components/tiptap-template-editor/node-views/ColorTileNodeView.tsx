@@ -9,8 +9,10 @@ import { NodeViewWrapper } from "@tiptap/react";
 import React from "react";
 
 import { useTranslations } from "@/i18n/translations";
-import { FIESTABOARD_COLORS, getBoardColor } from "@/lib/board-colors";
+import { shownColorName, tileColor } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
+
+import { useEditorTileColors } from "../tile-colors-context";
 
 /** Attributes ColorTileNode declares (see extensions/color-tile-node.ts). */
 interface ColorTileAttrs {
@@ -21,12 +23,14 @@ interface ColorTileAttrs {
 export function ColorTileNodeView({ node }: ReactNodeViewProps) {
   const t = useTranslations("templateEditor");
   const { color, code } = node.attrs as ColorTileAttrs;
-  const colorKey = color.toLowerCase() as keyof typeof FIESTABOARD_COLORS;
-  // `filled` (code 71) is not a palette key — it has no hex of its own. Resolve
-  // by code so it renders as its closest flap (black) instead of the red
-  // fallback (issue #2359); getBoardColor also returns black for anything else
-  // unrecognized.
-  const bgColor = FIESTABOARD_COLORS[colorKey] || getBoardColor(String(code));
+  // Drawn and named as the target display shows it, from its device model's
+  // palette; the token itself is unchanged. `filled` (code 71) resolves to its
+  // closest flap (black) rather than a red fallback (issue #2359), as does
+  // anything unrecognized.
+  const palette = useEditorTileColors();
+  const token = color.toLowerCase();
+  const bgColor = tileColor(token, palette);
+  const shown = shownColorName(token, palette);
 
   // Match board display styling with 3D effect
   const boxShadow = `
@@ -85,7 +89,7 @@ export function ColorTileNodeView({ node }: ReactNodeViewProps) {
           transparent-until-selected geometry. Correctness over coverage. */}
             {/* eslint-disable-next-line react/forbid-elements -- selection-anchor span in TipTap contentEditable with all-inline styling; Text would inject classes that disturb the transparent-until-selected geometry */}
             <span
-              aria-label={`${color} color tile`}
+              aria-label={`${shown} color tile`}
               style={{
                 position: "absolute",
                 inset: 0,
@@ -101,7 +105,7 @@ export function ColorTileNodeView({ node }: ReactNodeViewProps) {
           </NodeViewWrapper>
         </TooltipTrigger>
         <TooltipContent>
-          <Text>{t("colorTileTooltip", { color, code })}</Text>
+          <Text>{t("colorTileTooltip", { color: shown, code })}</Text>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

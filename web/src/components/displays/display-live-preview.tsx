@@ -9,7 +9,7 @@ import { resolveCode62Glyph, useBoardCurrentMessage } from "@/hooks/use-board";
 import { useBoardAnimationsEnabled } from "@/hooks/use-board-animations";
 import { useTranslations } from "@/i18n/translations";
 import type { BoardInstance } from "@/lib/api";
-import { resolveBoardModel } from "@/lib/device-preview";
+import { boardTileColors, resolveBoardModel } from "@/lib/device-preview";
 
 /**
  * What a display shows right now (plan D21): its last frame from the board
@@ -67,6 +67,7 @@ export const DisplayLivePreview = memo(function DisplayLivePreview({
         size={layout ? undefined : size}
         layout={layout}
         boardType={board.board_color}
+        tileColors={boardTileColors(board)}
         deviceType={board.device_type}
         notesWide={board.notes_wide ?? undefined}
         notesTall={board.notes_tall ?? undefined}

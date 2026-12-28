@@ -21,6 +21,7 @@ import { useTranslations } from "@/i18n/translations";
 import { api } from "@/lib/api";
 import { chordText, EDITOR_SHORTCUTS, primaryChord } from "@/lib/editor-shortcuts";
 
+import { useEditorTileColors } from "../tile-colors-context";
 import type { DrawBrush } from "../utils/draw-mode";
 import { DisabledToolReasons } from "./disabled-tool-reasons";
 import { InlineVariableSuggestion } from "./InlineVariableSuggestion";
@@ -41,6 +42,7 @@ export function TemplateEditorToolbar(
 ) {
   const t = useTranslations("templateEditor");
   const tFormatting = useTranslations("formattingPicker");
+  const contextTileColors = useEditorTileColors();
   const touch = useMediaQuery("(max-width: 767px), (pointer: coarse)");
   const sheets = useMediaQuery("(max-width: 639px)");
   // From 1024 px the header's Export ▾ menu carries Import from board (X-7).
@@ -81,6 +83,8 @@ export function TemplateEditorToolbar(
   };
   const toolbarProps: TemplateEditorToolbarProps = {
     ...props,
+    // How the target display draws its colour codes, from the editor's host.
+    tileColors: props.tileColors ?? contextTileColors,
     drawBrush:
       props.drawBrush?.kind === "color"
         ? { kind: "color", color: props.drawBrush.color === "filled" ? "black" : props.drawBrush.color }

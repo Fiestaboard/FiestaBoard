@@ -56,6 +56,7 @@ import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
 import { WrappedTextNode } from "./extensions/wrapped-text-node";
 import { CHIP_OPENER } from "./node-views/chip-click";
+import { EditorTileColors } from "./tile-colors-context";
 import { BOARD_LINES, BOARD_WIDTH } from "./utils/constants";
 import type { CellPaint, DrawBrush } from "./utils/draw-mode";
 import { brushToCell } from "./utils/draw-mode";
@@ -71,7 +72,16 @@ import {
   templateStart,
 } from "./utils/template-rows";
 export type LineAlignment = "left" | "center" | "right";
-import { Box, Flex, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
+import {
+  Box,
+  Flex,
+  Text,
+  type TilePalette,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@fiestaboard/ui";
 
 import { useWrapLines } from "@/components/complex-editing/use-wrap-lines";
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
@@ -247,6 +257,8 @@ interface TipTapTemplateEditorProps {
   onLineCountChange?: (lineCount: number) => void; // Reports current line count for validation
   deviceType?: DeviceType; // Device type for device-specific features
   code62Glyph?: Code62Glyph; // Which flap the target board's code-62 slot carries (issue #1657)
+  /** How the target display draws its colour codes (`boardTileColors`): tiles and swatches are drawn as it shows them. */
+  tileColors?: TilePalette;
   onSyncFromBoard?: () => void; // Callback to populate template from current board display
   syncFromBoardPending?: boolean; // True while the sync mutation is in flight
   drawMode?: boolean; // True while draw mode is active (dims the card and makes it read-only, X-6)
@@ -375,6 +387,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onLineCountChange,
       deviceType,
       code62Glyph,
+      tileColors,
       onSyncFromBoard,
       syncFromBoardPending = false,
       drawMode = false,
@@ -2063,550 +2076,551 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     return (
       // A flex column: when the host gives the editor a height (the card filling
       // its column down to the IDE row, UX-3-1), the card stretches to it.
-      <Box data-slot="template-editor" className={cn("relative flex h-full min-h-0 flex-col", className)}>
-        {/* Toolbar */}
-        {showToolbar && (
-          <TemplateEditorToolbar
-            editor={editor}
-            currentAlignment={currentAlignment}
-            currentWrapEnabled={currentWrapEnabled}
-            onAlignmentChange={(alignment) => {
-              handleAlignmentClick(alignment);
-            }}
-            onWrapToggle={() => {
-              handleWrapClick();
-            }}
-            deviceType={deviceType}
-            code62Glyph={code62Glyph}
-            onSyncFromBoard={onSyncFromBoard}
-            syncFromBoardPending={syncFromBoardPending}
-            drawMode={drawMode}
-            onDrawModeToggle={onDrawModeToggle}
-            drawBrush={drawBrush}
-            onDrawBrushChange={onDrawBrushChange}
-            trailing={toolbarTrailing}
-            moreContent={toolbarMoreContent}
-            container={toolbarContainer}
-          />
-        )}
+      <EditorTileColors value={tileColors}>
+        <Box data-slot="template-editor" className={cn("relative flex h-full min-h-0 flex-col", className)}>
+          {/* Toolbar */}
+          {showToolbar && (
+            <TemplateEditorToolbar
+              editor={editor}
+              currentAlignment={currentAlignment}
+              currentWrapEnabled={currentWrapEnabled}
+              onAlignmentChange={(alignment) => {
+                handleAlignmentClick(alignment);
+              }}
+              onWrapToggle={() => {
+                handleWrapClick();
+              }}
+              deviceType={deviceType}
+              code62Glyph={code62Glyph}
+              onSyncFromBoard={onSyncFromBoard}
+              syncFromBoardPending={syncFromBoardPending}
+              drawMode={drawMode}
+              onDrawModeToggle={onDrawModeToggle}
+              drawBrush={drawBrush}
+              onDrawBrushChange={onDrawBrushChange}
+              trailing={toolbarTrailing}
+              moreContent={toolbarMoreContent}
+              container={toolbarContainer}
+            />
+          )}
 
-        {/* Editor container - styled like a single textarea. While drawing it
+          {/* Editor container - styled like a single textarea. While drawing it
           keeps its rect (X-6, Figma 437:72076), dimmed and inert: the board is
           where you paint, strokes still land in the live ProseMirror doc, and
           nothing in the workspace moves on the way in or out. */}
-        <Box
-          data-slot="template-card-frame"
-          inert={drawMode}
-          className={cn("flex min-h-0 flex-1 flex-col", drawMode && "opacity-50")}
-        >
           <Box
-            data-slot="template-card"
-            className={cn(
-              "border bg-background relative flex flex-1 flex-col rounded-md transition-[color,box-shadow]",
-              // The field's focus ring, as the kit's Input and Textarea draw it (BB-E-16).
-              "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-              showToolbar ? "rounded-t-none" : "",
-              isOverLineLimit && "border-warning",
-            )}
+            data-slot="template-card-frame"
+            inert={drawMode}
+            className={cn("flex min-h-0 flex-1 flex-col", drawMode && "opacity-50")}
           >
-            {/* The card header (Figma 184:159319): the host's title on the left,
+            <Box
+              data-slot="template-card"
+              className={cn(
+                "border bg-background relative flex flex-1 flex-col rounded-md transition-[color,box-shadow]",
+                // The field's focus ring, as the kit's Input and Textarea draw it (BB-E-16).
+                "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+                showToolbar ? "rounded-t-none" : "",
+                isOverLineLimit && "border-warning",
+              )}
+            >
+              {/* The card header (Figma 184:159319): the host's title on the left,
                 the line count and the caret on the right, Word's status-bar
                 grammar; no caption explains the card (UX-3-2). */}
-            <Flex
-              data-slot="template-card-header"
-              align="center"
-              justify={cardTitle ? "between" : "end"}
-              gap="3"
-              // A size container: the card's Names | Values steps aside on a squeezed card (Z-2).
-              className="@container/card-header min-h-8 px-3 pt-2"
-            >
-              {cardTitle}
-              {/* A drop order, not an ellipsis (W-7): squeezed, the line count goes
+              <Flex
+                data-slot="template-card-header"
+                align="center"
+                justify={cardTitle ? "between" : "end"}
+                gap="3"
+                // A size container: the card's Names | Values steps aside on a squeezed card (Z-2).
+                className="@container/card-header min-h-8 px-3 pt-2"
+              >
+                {cardTitle}
+                {/* A drop order, not an ellipsis (W-7): squeezed, the line count goes
                   first, then the rows past the board; the caret stays. The row is
                   reversed and `order` puts the parts to drop last, so they wrap onto
                   a second line the fixed height clips; the reading order is unchanged. */}
-              <Text
-                as="p"
-                size="xs"
-                data-testid="template-card-meta"
-                className="flex h-4 min-w-0 flex-1 flex-row-reverse flex-wrap overflow-hidden whitespace-pre font-mono leading-4 tabular-nums text-muted-foreground"
-              >
-                {/* Separators trail the part before the caret, so a dropped part takes its
+                <Text
+                  as="p"
+                  size="xs"
+                  data-testid="template-card-meta"
+                  className="flex h-4 min-w-0 flex-1 flex-row-reverse flex-wrap overflow-hidden whitespace-pre font-mono leading-4 tabular-nums text-muted-foreground"
+                >
+                  {/* Separators trail the part before the caret, so a dropped part takes its
                     own; phones have no caret, so there the rows-past part leads with one. */}
-                {/* F6-3: Enter at the end of the last row says so for 4 s, politely: in the
+                  {/* F6-3: Enter at the end of the last row says so for 4 s, politely: in the
                     card's last row when it has one (FABLE-2689 Must-fix 3), else here. */}
-                {!ideBridge && (
-                  <Text
-                    as="span"
-                    size="xs"
-                    aria-live="polite"
-                    data-testid="template-last-row-hint"
-                    className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
-                  >
-                    {lastRowHintText}
-                    {lastRowHint !== null && (
+                  {!ideBridge && (
+                    <Text
+                      as="span"
+                      size="xs"
+                      aria-live="polite"
+                      data-testid="template-last-row-hint"
+                      className={cn("order-3 font-sans font-medium text-warning", lastRowHint === null && "hidden")}
+                    >
+                      {lastRowHintText}
+                      {lastRowHint !== null && (
+                        <Text as="span" size="xs" className="max-md:hidden">
+                          {" · "}
+                        </Text>
+                      )}
+                    </Text>
+                  )}
+                  {/* F7-3: with the card's last row (the page editor) the count is there. */}
+                  {!ideBridge && (
+                    <Text
+                      as="span"
+                      size="xs"
+                      data-testid="template-line-count"
+                      className={cn("order-3", lastRowHint !== null && "hidden")}
+                    >
+                      <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
+                        {lineCountText}
+                      </Text>
+                      <Text as="span" size="xs" className={rowsPastBoard > 0 ? undefined : "max-md:hidden"}>
+                        {" · "}
+                      </Text>
+                    </Text>
+                  )}
+                  {rowsPastBoard > 0 && (
+                    <Text as="span" size="xs" className="order-2">
+                      <Text
+                        as="span"
+                        size="xs"
+                        data-testid="template-rows-past-board"
+                        className={cn(isOverLineLimit ? "text-warning font-medium" : "text-foreground")}
+                      >
+                        {tCard("rowsPastBoard", { rows: totalRows, max: boardLines })}
+                      </Text>
                       <Text as="span" size="xs" className="max-md:hidden">
                         {" · "}
                       </Text>
-                    )}
+                    </Text>
+                  )}
+                  {/* A keyboard readout: phones (57:64661) draw the count alone. */}
+                  <Text as="span" size="xs" data-testid="template-caret" className="order-1 max-md:hidden">
+                    {tCard("caret", { line: caret.line, column: caret.column })}
                   </Text>
-                )}
-                {/* F7-3: with the card's last row (the page editor) the count is there. */}
-                {!ideBridge && (
-                  <Text
-                    as="span"
-                    size="xs"
-                    data-testid="template-line-count"
-                    className={cn("order-3", lastRowHint !== null && "hidden")}
-                  >
-                    <Text as="span" size="xs" className={cn(isOverLineLimit && "text-warning font-medium")}>
-                      {lineCountText}
-                    </Text>
-                    <Text as="span" size="xs" className={rowsPastBoard > 0 ? undefined : "max-md:hidden"}>
-                      {" · "}
-                    </Text>
-                  </Text>
-                )}
-                {rowsPastBoard > 0 && (
-                  <Text as="span" size="xs" className="order-2">
-                    <Text
-                      as="span"
-                      size="xs"
-                      data-testid="template-rows-past-board"
-                      className={cn(isOverLineLimit ? "text-warning font-medium" : "text-foreground")}
-                    >
-                      {tCard("rowsPastBoard", { rows: totalRows, max: boardLines })}
-                    </Text>
-                    <Text as="span" size="xs" className="max-md:hidden">
-                      {" · "}
-                    </Text>
-                  </Text>
-                )}
-                {/* A keyboard readout: phones (57:64661) draw the count alone. */}
-                <Text as="span" size="xs" data-testid="template-caret" className="order-1 max-md:hidden">
-                  {tCard("caret", { line: caret.line, column: caret.column })}
                 </Text>
-              </Text>
-            </Flex>
-            <Box
-              ref={rowsAreaRef}
-              data-slot="template-rows-area"
-              // With a footer the quiet area is the footer's, right under the rows (W-9).
-              className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
-              style={{
-                padding: "0.75rem",
-                paddingTop: "0.5rem",
-                // The caption sits 0.5rem up from the card's edge and is 1rem tall.
-                paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
-                minHeight: `calc(${boardLines * 1.5 + 1.25}rem + ${rulerHeight}px)`,
-              }}
-              // The card fills its column (UX-3-1): a click in the empty stretch under
-              // the last row puts the caret at the end, as Docs and VS Code do.
-              onMouseDown={(event) => {
-                if (event.button !== 0 || event.defaultPrevented || event.target !== event.currentTarget || !editor)
-                  return;
-                const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
-                if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
-                event.preventDefault();
-                // Synchronously: keys typed in the frame focus() waits would be lost.
-                // The end of the last line with content, as Ctrl+End (F6-3).
-                editor.view.focus();
-                editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
-              }}
-            >
-              {/* Rows past the board's height (UX-3-4): tinted so a row made by Enter
-                  on the last line reads as off the board. Blank ones get the quiet
-                  muted tint, content the warning tint (BB-E-18: nothing to warn about). */}
-              {rowsPastBoard > 0 && (
-                <Box
-                  aria-hidden="true"
-                  data-testid="template-overflow-rows"
-                  className={cn(
-                    "pointer-events-none absolute inset-x-1.5 rounded-sm",
-                    isOverLineLimit ? "bg-tint-warning" : "bg-muted",
-                  )}
-                  style={{
-                    top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`,
-                    height: `${pastBoardHeight}px`,
-                  }}
-                />
-              )}
-              {activeLineTop !== null && activeLine !== null && (
-                <Box
-                  aria-hidden="true"
-                  data-testid="template-active-line"
-                  className="pointer-events-none absolute inset-x-1.5 rounded-sm bg-tint-selected"
-                  style={{
-                    top: `calc(0.5rem + ${rulerHeight + activeLineTop}px)`,
-                    height: `${lineHeights[activeLine - 1] ?? 24}px`,
-                  }}
-                />
-              )}
-              {/* Y-4: a board wider than 22 columns gets a ruler over its cells,
-                  1 · 10 · 20 · 30 · 34 (07c 445:69216). */}
-              {pitch !== null && (
-                // Clipped to the text column and moved with its sideways scroll.
-                <Box
-                  aria-hidden="true"
-                  // W8-B (#2691): the row a host caption (Draw) can sit in.
-                  data-slot="template-ruler"
-                  className="relative h-4 select-none overflow-hidden"
-                  style={{
-                    marginLeft: grid.gutter + GUTTER_GAP,
-                    maskImage: clipMask({ ...rowsClip, right: false }),
-                    WebkitMaskImage: clipMask({ ...rowsClip, right: false }),
-                  }}
-                >
-                  {/* While the board's right edge is out of view, its last column is pinned. */}
-                  {rowsClip.right && (
-                    <Text
-                      as="span"
-                      data-testid="template-ruler-end"
-                      className="absolute right-0 z-10 bg-background pl-1 font-mono text-[10px] leading-4 text-muted-foreground"
-                    >
-                      {`${boardWidth} ›`}
-                    </Text>
-                  )}
-                  <Box
-                    data-testid="template-ruler"
-                    className="absolute inset-y-0 left-0 font-mono text-[10px] leading-4 tabular-nums text-muted-foreground"
-                    style={{ width: boardWidth * pitch, transform: `translateX(${-rowsScrollLeft}px)` }}
-                  >
-                    {rulerColumns(boardWidth).map((column) => (
-                      <Text
-                        as="span"
-                        key={column}
-                        className="absolute -translate-x-1/2 text-[10px] text-muted-foreground"
-                        style={{ left: (column - 0.5) * pitch }}
-                      >
-                        {column}
-                      </Text>
-                    ))}
-                  </Box>
-                </Box>
-              )}
-              {/* Positioned, so it paints over the active-line band. */}
-              <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
-                {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
-                <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
-                  {/* Every band label in the lane's type, one per line: the probe is as
-                      wide as the widest (F6-8, FABLE-2689 Must-fix 6). */}
-                  <Text
-                    as="span"
-                    ref={bandLabelProbeRef}
-                    aria-hidden="true"
-                    data-slot="band-label-probe"
-                    className={cn(
-                      "pointer-events-none invisible absolute left-0 top-0 flex flex-col whitespace-pre",
-                      BAND_LABEL_FONT,
-                    )}
-                  >
-                    {bandLabels.map((label) => (
-                      <Text as="span" key={label} className={BAND_LABEL_FONT}>
-                        {label}
-                      </Text>
-                    ))}
-                  </Text>
-                  <Box
-                    data-slot="template-line-numbers"
-                    className="select-none shrink-0 text-right"
-                    style={{
-                      fontSize: "0.75rem",
-                      lineHeight: "1.5rem",
-                      width: GUTTER_NUMBERS,
-                    }}
-                    aria-hidden="true"
-                  >
-                    {Array.from({ length: totalRows }, (_, i) => (
-                      <Box
-                        key={i}
-                        data-past-board={i >= boardLines || undefined}
-                        style={{
-                          position: "relative",
-                          height: `${lineHeights[i] ?? 24}px`,
-                          overflow: "hidden",
-                          lineHeight: "1.5rem",
-                          // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
-                          color:
-                            // F6-3: a line past the board with content has a red number; blank padding stays muted (BB-E-18).
-                            i >= boardLines && isOverLineLimit
-                              ? "var(--destructive)"
-                              : i === currentLineIndex
-                                ? "var(--foreground)"
-                                : "var(--muted-foreground)",
-                        }}
-                      >
-                        {/* Y-7: a row a wrapped line flows into is its line's, not a line: no
-                            number, a 2 px tie to the line above. */}
-                        {continuationRows.has(i) ? (
-                          (lineHeights[i] ?? 24) > 0 && (
-                            <Box
-                              data-slot="template-row-tie"
-                              className="ml-auto mr-1 h-full w-0.5 rounded-b-sm bg-muted-foreground/50"
-                            />
-                          )
-                        ) : (
-                          <Text as="span" className="block text-xs leading-6" style={{ color: "inherit" }}>
-                            {i + 1}
-                          </Text>
-                        )}
-                        {/* A plain line broken into its board rows ties them under its number. */}
-                        {wrapLayout.rows[i] !== undefined && collapsedRows.has(i + 1) && (
-                          // Out of flow, so a soft-wrap glyph under the number still shows.
-                          <Box
-                            data-slot="template-row-tie"
-                            className="absolute bottom-1 right-1 top-6 w-0.5 rounded-b-sm bg-muted-foreground/50"
-                          />
-                        )}
-                        {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6);
-                            never a line that wraps on the board (Y-7). */}
-                        {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
-                        {softWraps(i) && (
-                          // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
-                          <Box
-                            data-testid="template-row-wraps"
-                            title={wrapNote(i)}
-                            className="cursor-help text-muted-foreground"
-                          >
-                            ↪
-                          </Box>
-                        )}
-                      </Box>
-                    ))}
-                  </Box>
-                  {grid.lane !== "none" && (
-                    <TemplateBandLane
-                      bands={bands}
-                      lane={grid.lane}
-                      lineHeights={lineHeights}
-                      state={{ lines: templateLines, alignments: effectiveAlignments, wraps: effectiveWrapEnabled }}
-                      rows={boardLines}
-                      onChange={(next) => rowBands?.onChange(next)}
-                      label={tComplex}
-                    />
-                  )}
-                </Flex>
-
-                {/* Editor content */}
-                {/* A long row soft-wraps at the card's width (W-6, Docs), so the other
-                    rows never scroll out of view; the scroller only guards a chip wider
-                    than the card. Nothing runs under the preview (BB-E-8). */}
-                <Box
-                  ref={rowsRef}
-                  data-slot="template-rows"
-                  data-clipped={
-                    [rowsClip.left && "left", rowsClip.right && "right"].filter(Boolean).join(" ") || undefined
-                  }
-                  onScroll={updateRowsClip}
-                  data-cell-grid={pitch !== null || undefined}
-                  className="relative -m-[3px] min-w-0 flex-1 overflow-x-auto overflow-y-hidden p-[3px]"
-                  style={
-                    pitch !== null
-                      ? ({
-                          maskImage: clipMask(rowsClip),
-                          WebkitMaskImage: clipMask(rowsClip),
-                          "--template-pitch": `${pitch}px`,
-                          "--template-tile": `${pitch - 2}px`,
-                          "--template-tile-h": `${Math.min(pitch - 2, 16)}px`,
-                          "--template-letter-spacing": `${pitch - areaMetrics.advance}px`,
-                          // A row that fits the board never soft-wraps: under columns × 10 px
-                          // the card scrolls sideways instead (445:72720).
-                          "--template-board-width": `${boardWidth * pitch + 1}px`,
-                        } as React.CSSProperties)
-                      : undefined
-                  }
-                >
-                  {/* The board's right edge, a hairline under the ruler's last column (Y-4);
-                      in the scroller, so it moves with the text. */}
-                  {pitch !== null && (
-                    <Box
-                      aria-hidden="true"
-                      data-testid="template-board-edge"
-                      className="pointer-events-none absolute inset-y-0 w-px bg-border"
-                      style={{ left: 3 + boardWidth * pitch }}
-                    />
-                  )}
-                  {/* The template font's advance, measured: ten characters at its size (Y-4). */}
-                  <Text
-                    as="span"
-                    ref={advanceProbeRef}
-                    aria-hidden="true"
-                    className="pointer-events-none invisible absolute left-0 top-0 whitespace-pre"
-                    style={{
-                      fontFamily: '"Courier New", "Courier", monospace',
-                      fontSize: "0.875rem",
-                      letterSpacing: 0,
-                    }}
-                  >
-                    MMMMMMMMMM
-                  </Text>
-                  {/* The empty template's prompt, on row 1 inside the grid (W-4, 306:28127). */}
-                  {empty && (
-                    <Text
-                      aria-hidden
-                      data-testid="template-placeholder"
-                      className="pointer-events-none absolute inset-x-[3px] top-[3px] truncate font-mono text-sm leading-6 text-muted-foreground"
-                    >
-                      {placeholder}
-                    </Text>
-                  )}
-                  <EditorContent editor={editor} />
-                  {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
-                  <Text className="sr-only" data-testid="template-row-wrap-notes">
-                    {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
-                  </Text>
-                </Box>
               </Flex>
-              {/* F6-3 (471:78182): lines past the board are drawn under "End of
-                  Kitchen · 6 rows", dimmed, with red numbers. */}
-              {rowsPastBoard > 0 && (
-                <Box
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-1.5"
-                  style={{ top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`, height: `${pastBoardHeight}px` }}
-                >
-                  <Box className="absolute inset-0 bg-background/45" />
-                  <Flex
-                    align="center"
-                    gap="2"
-                    data-testid="template-end-of-board"
-                    className="absolute inset-x-0 top-0 h-3 -translate-y-1/2 text-[10px] leading-none text-destructive"
-                  >
-                    <Box className="h-px w-6 shrink-0 bg-destructive" />
-                    <Text
-                      as="span"
-                      size="xs"
-                      className="shrink-0 bg-background px-1 font-mono text-[10px] text-destructive"
-                    >
-                      {boardName
-                        ? tCard("endOfBoard", { board: boardName, rows: boardLines })
-                        : tCard("endOfBoardNoBoard", { rows: boardLines })}
-                    </Text>
-                    <Box className="h-px flex-1 bg-destructive" />
-                  </Flex>
-                </Box>
-              )}
-            </Box>
-            {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
-                page's "Or start from" row (306:28127 draws it inside the card). */}
-            {cardFooter && (
               <Box
-                data-slot="template-card-footer"
-                className="flex-1 cursor-text px-3 pb-3"
-                // Its empty stretch behaves as the rows area's: a click starts typing,
-                // on row 1 of an empty template, else at the end (Docs, VS Code).
+                ref={rowsAreaRef}
+                data-slot="template-rows-area"
+                // With a footer the quiet area is the footer's, right under the rows (W-9).
+                className={cn("relative cursor-text", cardFooter ? "flex-none" : "flex-1")}
+                style={{
+                  padding: "0.75rem",
+                  paddingTop: "0.5rem",
+                  // The caption sits 0.5rem up from the card's edge and is 1rem tall.
+                  paddingBottom: reserveCaptionLine ? "1.75rem" : undefined,
+                  minHeight: `calc(${boardLines * 1.5 + 1.25}rem + ${rulerHeight}px)`,
+                }}
+                // The card fills its column (UX-3-1): a click in the empty stretch under
+                // the last row puts the caret at the end, as Docs and VS Code do.
                 onMouseDown={(event) => {
-                  // Anywhere but on the footer's own controls (its label line and the
-                  // space beside the buttons are quiet area too; FABLE-2677).
-                  if (
-                    event.button !== 0 ||
-                    !editor ||
-                    (event.target as Element).closest("button, a, input, select, textarea, [role=button]")
-                  )
+                  if (event.button !== 0 || event.defaultPrevented || event.target !== event.currentTarget || !editor)
                     return;
+                  const rows = event.currentTarget.querySelector('[data-slot="template-rows"]');
+                  if (!rows || event.clientY <= rows.getBoundingClientRect().bottom) return;
                   event.preventDefault();
+                  // Synchronously: keys typed in the frame focus() waits would be lost.
+                  // The end of the last line with content, as Ctrl+End (F6-3).
                   editor.view.focus();
                   editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
                 }}
               >
-                {cardFooter}
-              </Box>
-            )}
-            {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
-            {ideBridge && (
-              <ChipReadout
-                chip={touched}
-                hint={lastRowHintText}
-                count={
-                  <Text
-                    as="span"
-                    tone="muted"
-                    data-testid="template-line-count"
-                    className={cn("text-[11px]", isOverLineLimit && "text-warning font-medium")}
+                {/* Rows past the board's height (UX-3-4): tinted so a row made by Enter
+                  on the last line reads as off the board. Blank ones get the quiet
+                  muted tint, content the warning tint (BB-E-18: nothing to warn about). */}
+                {rowsPastBoard > 0 && (
+                  <Box
+                    aria-hidden="true"
+                    data-testid="template-overflow-rows"
+                    className={cn(
+                      "pointer-events-none absolute inset-x-1.5 rounded-sm",
+                      isOverLineLimit ? "bg-tint-warning" : "bg-muted",
+                    )}
+                    style={{
+                      top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`,
+                      height: `${pastBoardHeight}px`,
+                    }}
+                  />
+                )}
+                {activeLineTop !== null && activeLine !== null && (
+                  <Box
+                    aria-hidden="true"
+                    data-testid="template-active-line"
+                    className="pointer-events-none absolute inset-x-1.5 rounded-sm bg-tint-selected"
+                    style={{
+                      top: `calc(0.5rem + ${rulerHeight + activeLineTop}px)`,
+                      height: `${lineHeights[activeLine - 1] ?? 24}px`,
+                    }}
+                  />
+                )}
+                {/* Y-4: a board wider than 22 columns gets a ruler over its cells,
+                  1 · 10 · 20 · 30 · 34 (07c 445:69216). */}
+                {pitch !== null && (
+                  // Clipped to the text column and moved with its sideways scroll.
+                  <Box
+                    aria-hidden="true"
+                    // W8-B (#2691): the row a host caption (Draw) can sit in.
+                    data-slot="template-ruler"
+                    className="relative h-4 select-none overflow-hidden"
+                    style={{
+                      marginLeft: grid.gutter + GUTTER_GAP,
+                      maskImage: clipMask({ ...rowsClip, right: false }),
+                      WebkitMaskImage: clipMask({ ...rowsClip, right: false }),
+                    }}
                   >
-                    {lineCountText}
+                    {/* While the board's right edge is out of view, its last column is pinned. */}
+                    {rowsClip.right && (
+                      <Text
+                        as="span"
+                        data-testid="template-ruler-end"
+                        className="absolute right-0 z-10 bg-background pl-1 font-mono text-[10px] leading-4 text-muted-foreground"
+                      >
+                        {`${boardWidth} ›`}
+                      </Text>
+                    )}
+                    <Box
+                      data-testid="template-ruler"
+                      className="absolute inset-y-0 left-0 font-mono text-[10px] leading-4 tabular-nums text-muted-foreground"
+                      style={{ width: boardWidth * pitch, transform: `translateX(${-rowsScrollLeft}px)` }}
+                    >
+                      {rulerColumns(boardWidth).map((column) => (
+                        <Text
+                          as="span"
+                          key={column}
+                          className="absolute -translate-x-1/2 text-[10px] text-muted-foreground"
+                          style={{ left: (column - 0.5) * pitch }}
+                        >
+                          {column}
+                        </Text>
+                      ))}
+                    </Box>
+                  </Box>
+                )}
+                {/* Positioned, so it paints over the active-line band. */}
+                <Flex gap="2" className="relative" style={{ minHeight: `${boardLines * 1.5}rem` }}>
+                  {/* The gutter lives inside the card (Y-4): line numbers, then the data bands. */}
+                  <Flex data-slot="template-gutter" className="shrink-0" style={{ width: grid.gutter }}>
+                    {/* Every band label in the lane's type, one per line: the probe is as
+                      wide as the widest (F6-8, FABLE-2689 Must-fix 6). */}
+                    <Text
+                      as="span"
+                      ref={bandLabelProbeRef}
+                      aria-hidden="true"
+                      data-slot="band-label-probe"
+                      className={cn(
+                        "pointer-events-none invisible absolute left-0 top-0 flex flex-col whitespace-pre",
+                        BAND_LABEL_FONT,
+                      )}
+                    >
+                      {bandLabels.map((label) => (
+                        <Text as="span" key={label} className={BAND_LABEL_FONT}>
+                          {label}
+                        </Text>
+                      ))}
+                    </Text>
+                    <Box
+                      data-slot="template-line-numbers"
+                      className="select-none shrink-0 text-right"
+                      style={{
+                        fontSize: "0.75rem",
+                        lineHeight: "1.5rem",
+                        width: GUTTER_NUMBERS,
+                      }}
+                      aria-hidden="true"
+                    >
+                      {Array.from({ length: totalRows }, (_, i) => (
+                        <Box
+                          key={i}
+                          data-past-board={i >= boardLines || undefined}
+                          style={{
+                            position: "relative",
+                            height: `${lineHeights[i] ?? 24}px`,
+                            overflow: "hidden",
+                            lineHeight: "1.5rem",
+                            // Muted, not faded: 40 % opacity failed AA contrast (axe, 2.9).
+                            color:
+                              // F6-3: a line past the board with content has a red number; blank padding stays muted (BB-E-18).
+                              i >= boardLines && isOverLineLimit
+                                ? "var(--destructive)"
+                                : i === currentLineIndex
+                                  ? "var(--foreground)"
+                                  : "var(--muted-foreground)",
+                          }}
+                        >
+                          {/* Y-7: a row a wrapped line flows into is its line's, not a line: no
+                            number, a 2 px tie to the line above. */}
+                          {continuationRows.has(i) ? (
+                            (lineHeights[i] ?? 24) > 0 && (
+                              <Box
+                                data-slot="template-row-tie"
+                                className="ml-auto mr-1 h-full w-0.5 rounded-b-sm bg-muted-foreground/50"
+                              />
+                            )
+                          ) : (
+                            <Text as="span" className="block text-xs leading-6" style={{ color: "inherit" }}>
+                              {i + 1}
+                            </Text>
+                          )}
+                          {/* A plain line broken into its board rows ties them under its number. */}
+                          {wrapLayout.rows[i] !== undefined && collapsedRows.has(i + 1) && (
+                            // Out of flow, so a soft-wrap glyph under the number still shows.
+                            <Box
+                              data-slot="template-row-tie"
+                              className="absolute bottom-1 right-1 top-6 w-0.5 rounded-b-sm bg-muted-foreground/50"
+                            />
+                          )}
+                          {/* A row that soft-wraps carries the wrap glyph on its next visual line (W-6);
+                            never a line that wraps on the board (Y-7). */}
+                          {/* A chip makes a row a pixel or two taller; only a second visual line counts. */}
+                          {softWraps(i) && (
+                            // The wrap is the screen's, not the board's: say which rows still fit (W4-A, FABLE-2660).
+                            <Box
+                              data-testid="template-row-wraps"
+                              title={wrapNote(i)}
+                              className="cursor-help text-muted-foreground"
+                            >
+                              ↪
+                            </Box>
+                          )}
+                        </Box>
+                      ))}
+                    </Box>
+                    {grid.lane !== "none" && (
+                      <TemplateBandLane
+                        bands={bands}
+                        lane={grid.lane}
+                        lineHeights={lineHeights}
+                        state={{ lines: templateLines, alignments: effectiveAlignments, wraps: effectiveWrapEnabled }}
+                        rows={boardLines}
+                        onChange={(next) => rowBands?.onChange(next)}
+                        label={tComplex}
+                      />
+                    )}
+                  </Flex>
+
+                  {/* Editor content */}
+                  {/* A long row soft-wraps at the card's width (W-6, Docs), so the other
+                    rows never scroll out of view; the scroller only guards a chip wider
+                    than the card. Nothing runs under the preview (BB-E-8). */}
+                  <Box
+                    ref={rowsRef}
+                    data-slot="template-rows"
+                    data-clipped={
+                      [rowsClip.left && "left", rowsClip.right && "right"].filter(Boolean).join(" ") || undefined
+                    }
+                    onScroll={updateRowsClip}
+                    data-cell-grid={pitch !== null || undefined}
+                    className="relative -m-[3px] min-w-0 flex-1 overflow-x-auto overflow-y-hidden p-[3px]"
+                    style={
+                      pitch !== null
+                        ? ({
+                            maskImage: clipMask(rowsClip),
+                            WebkitMaskImage: clipMask(rowsClip),
+                            "--template-pitch": `${pitch}px`,
+                            "--template-tile": `${pitch - 2}px`,
+                            "--template-tile-h": `${Math.min(pitch - 2, 16)}px`,
+                            "--template-letter-spacing": `${pitch - areaMetrics.advance}px`,
+                            // A row that fits the board never soft-wraps: under columns × 10 px
+                            // the card scrolls sideways instead (445:72720).
+                            "--template-board-width": `${boardWidth * pitch + 1}px`,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
+                    {/* The board's right edge, a hairline under the ruler's last column (Y-4);
+                      in the scroller, so it moves with the text. */}
+                    {pitch !== null && (
+                      <Box
+                        aria-hidden="true"
+                        data-testid="template-board-edge"
+                        className="pointer-events-none absolute inset-y-0 w-px bg-border"
+                        style={{ left: 3 + boardWidth * pitch }}
+                      />
+                    )}
+                    {/* The template font's advance, measured: ten characters at its size (Y-4). */}
+                    <Text
+                      as="span"
+                      ref={advanceProbeRef}
+                      aria-hidden="true"
+                      className="pointer-events-none invisible absolute left-0 top-0 whitespace-pre"
+                      style={{
+                        fontFamily: '"Courier New", "Courier", monospace',
+                        fontSize: "0.875rem",
+                        letterSpacing: 0,
+                      }}
+                    >
+                      MMMMMMMMMM
+                    </Text>
+                    {/* The empty template's prompt, on row 1 inside the grid (W-4, 306:28127). */}
+                    {empty && (
+                      <Text
+                        aria-hidden
+                        data-testid="template-placeholder"
+                        className="pointer-events-none absolute inset-x-[3px] top-[3px] truncate font-mono text-sm leading-6 text-muted-foreground"
+                      >
+                        {placeholder}
+                      </Text>
+                    )}
+                    <EditorContent editor={editor} />
+                    {/* The gutter is hidden from screen readers; its wrap glyphs are said here (W4-A). */}
+                    <Text className="sr-only" data-testid="template-row-wrap-notes">
+                      {wrappedRows.map((i) => tCard("wrapsRow", { row: i + 1, note: wrapNote(i) })).join(" ")}
+                    </Text>
+                  </Box>
+                </Flex>
+                {/* F6-3 (471:78182): lines past the board are drawn under "End of
+                  Kitchen · 6 rows", dimmed, with red numbers. */}
+                {rowsPastBoard > 0 && (
+                  <Box
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-1.5"
+                    style={{ top: `calc(0.5rem + ${rulerHeight + pastBoardTop}px)`, height: `${pastBoardHeight}px` }}
+                  >
+                    <Box className="absolute inset-0 bg-background/45" />
+                    <Flex
+                      align="center"
+                      gap="2"
+                      data-testid="template-end-of-board"
+                      className="absolute inset-x-0 top-0 h-3 -translate-y-1/2 text-[10px] leading-none text-destructive"
+                    >
+                      <Box className="h-px w-6 shrink-0 bg-destructive" />
+                      <Text
+                        as="span"
+                        size="xs"
+                        className="shrink-0 bg-background px-1 font-mono text-[10px] text-destructive"
+                      >
+                        {boardName
+                          ? tCard("endOfBoard", { board: boardName, rows: boardLines })
+                          : tCard("endOfBoardNoBoard", { rows: boardLines })}
+                      </Text>
+                      <Box className="h-px flex-1 bg-destructive" />
+                    </Flex>
+                  </Box>
+                )}
+              </Box>
+              {/* The card's quiet area under the rows (W-9): the host's footer, e.g. a new
+                page's "Or start from" row (306:28127 draws it inside the card). */}
+              {cardFooter && (
+                <Box
+                  data-slot="template-card-footer"
+                  className="flex-1 cursor-text px-3 pb-3"
+                  // Its empty stretch behaves as the rows area's: a click starts typing,
+                  // on row 1 of an empty template, else at the end (Docs, VS Code).
+                  onMouseDown={(event) => {
+                    // Anywhere but on the footer's own controls (its label line and the
+                    // space beside the buttons are quiet area too; FABLE-2677).
+                    if (
+                      event.button !== 0 ||
+                      !editor ||
+                      (event.target as Element).closest("button, a, input, select, textarea, [role=button]")
+                    )
+                      return;
+                    event.preventDefault();
+                    editor.view.focus();
+                    editor.commands.setTextSelection(lastContentEnd(editor.state.doc));
+                  }}
+                >
+                  {cardFooter}
+                </Box>
+              )}
+              {/* F6-1: the chip the caret touches, read in the card's last row (page editor only). */}
+              {ideBridge && (
+                <ChipReadout
+                  chip={touched}
+                  hint={lastRowHintText}
+                  count={
+                    <Text
+                      as="span"
+                      tone="muted"
+                      data-testid="template-line-count"
+                      className={cn("text-[11px]", isOverLineLimit && "text-warning font-medium")}
+                    >
+                      {lineCountText}
+                    </Text>
+                  }
+                />
+              )}
+            </Box>
+
+            {/* Alignment controls - only show if toolbar is hidden */}
+            {!showToolbar && showAlignmentControls && (
+              <TooltipProvider>
+                <Flex align="center" gap="2" className="mt-2">
+                  <Text as="span" size="xs" tone="muted">
+                    {t("alignment")}
                   </Text>
-                }
-              />
+                  <Flex className="rounded-md border overflow-hidden">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("left")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs transition-colors",
+                            currentAlignment === "left"
+                              ? "bg-primary text-primary-foreground"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignLeft className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignLeft")}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("center")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs border-x transition-colors",
+                            currentAlignment === "center"
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignCenter className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignCenter")}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("right")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs transition-colors",
+                            currentAlignment === "right"
+                              ? "bg-primary text-primary-foreground"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignRight className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignRight")}</TooltipContent>
+                    </Tooltip>
+                  </Flex>
+                  {currentLineIndex !== null && (
+                    <Text as="span" size="xs" tone="muted">
+                      {t("currentLine", { line: currentLineIndex + 1 })}
+                    </Text>
+                  )}
+                </Flex>
+              </TooltipProvider>
             )}
           </Box>
 
-          {/* Alignment controls - only show if toolbar is hidden */}
-          {!showToolbar && showAlignmentControls && (
-            <TooltipProvider>
-              <Flex align="center" gap="2" className="mt-2">
-                <Text as="span" size="xs" tone="muted">
-                  {t("alignment")}
-                </Text>
-                <Flex className="rounded-md border overflow-hidden">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("left")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs transition-colors",
-                          currentAlignment === "left"
-                            ? "bg-primary text-primary-foreground"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignLeft className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignLeft")}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("center")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs border-x transition-colors",
-                          currentAlignment === "center"
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignCenter className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignCenter")}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("right")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs transition-colors",
-                          currentAlignment === "right"
-                            ? "bg-primary text-primary-foreground"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignRight className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignRight")}</TooltipContent>
-                  </Tooltip>
-                </Flex>
-                {currentLineIndex !== null && (
-                  <Text as="span" size="xs" tone="muted">
-                    {t("currentLine", { line: currentLineIndex + 1 })}
-                  </Text>
-                )}
-              </Flex>
-            </TooltipProvider>
-          )}
-        </Box>
-
-        {/* Placeholder styling */}
-        {/* Plain global <style>. The `jsx`/`global` attributes here were a
+          {/* Placeholder styling */}
+          {/* Plain global <style>. The `jsx`/`global` attributes here were a
             styled-jsx (Next.js) leftover: with no styled-jsx compiler in the
             React Router build they reached the DOM as unknown attributes and
             React logged a warning on every render. */}
-        <style>{`
+          <style>{`
           /* Ensure ProseMirror container looks like a single textarea */
           .ProseMirror {
             margin: 0;
@@ -2753,7 +2767,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             border-radius: 3px;
           }
         `}</style>
-      </Box>
+        </Box>
+      </EditorTileColors>
     );
   },
 );
