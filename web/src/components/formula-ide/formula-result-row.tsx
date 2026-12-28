@@ -10,9 +10,10 @@
 import { Flex, Text } from "@fiestaboard/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import { useEditorTileColors } from "@/components/tiptap-template-editor/tile-colors-context";
 import { useTranslations } from "@/i18n/translations";
 import { formulaDebugApi } from "@/lib/api/formula-debug";
-import { getBoardColor } from "@/lib/board-colors";
+import { tileColor } from "@/lib/board-colors";
 import { lineTiles } from "@/lib/complex-editing";
 import { errorTag } from "@/lib/formula-ide/hints";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ export interface FormulaResultRowProps {
 
 /** The value as the board draws it: text, and a colour code (`{66}`) as its tile. */
 function BoardValue({ tiles }: { tiles: readonly string[] }) {
+  // Drawn as the display shows each colour (the page's preview board).
+  const palette = useEditorTileColors();
   return (
     <>
       {tiles.map((tile, i) => {
@@ -51,7 +54,7 @@ function BoardValue({ tiles }: { tiles: readonly string[] }) {
             data-slot="result-tile"
             aria-label={tile}
             className="mx-px inline-block size-3 rounded-[2px] align-middle"
-            style={{ backgroundColor: getBoardColor(code) }}
+            style={{ backgroundColor: tileColor(code, palette) }}
           />
         ) : (
           tile

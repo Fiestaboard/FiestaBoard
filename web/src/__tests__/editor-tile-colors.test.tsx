@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TemplateEditorToolbar } from "@/components/tiptap-template-editor/components/TemplateEditorToolbar";
+import { ChipValue } from "@/components/tiptap-template-editor/node-views/ChipValue";
 import { EditorTileColors } from "@/components/tiptap-template-editor/tile-colors-context";
 import { TipTapTemplateEditor } from "@/components/tiptap-template-editor/TipTapTemplateEditor";
 import { boardTileColors } from "@/lib/device-preview";
@@ -149,5 +150,24 @@ describe("the toolbar names each swatch as the display shows it, and inserts its
     expect(white).toHaveAccessibleName(/black/i);
     fireEvent.click(white);
     expect(onDrawBrushChange).toHaveBeenCalledWith({ kind: "color", color: "white" });
+  });
+});
+
+describe("a chip's value is drawn as the display shows it", () => {
+  it("a white value on a white board is a black tile, like the colour tile beside it", () => {
+    const { container } = render(
+      <EditorTileColors value={WHITE_BOARD}>
+        <ChipValue kind="variable" text="{69}" testId="chip" />
+      </EditorTileColors>,
+    );
+    const tile = container.querySelector<HTMLElement>("[data-board-color]")!;
+    expect(tile.style.backgroundColor).toBe("rgb(26, 26, 26)");
+  });
+
+  it("without a palette, it is its own colour", () => {
+    const { container } = render(<ChipValue kind="variable" text="{69}" testId="chip" />);
+    expect(container.querySelector<HTMLElement>("[data-board-color]")!.style.backgroundColor).toBe(
+      "rgb(255, 255, 255)",
+    );
   });
 });

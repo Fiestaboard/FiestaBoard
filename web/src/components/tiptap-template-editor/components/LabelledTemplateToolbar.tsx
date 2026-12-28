@@ -8,7 +8,6 @@ import {
   DrawCharPickerContent,
   Flex,
   FormattingPickerContent,
-  getBoardColor,
   insertTemplateContent,
   resolveCode62Glyph,
   shownColorName,

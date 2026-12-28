@@ -9,8 +9,10 @@
  */
 import { Text } from "@fiestaboard/ui";
 
-import { getBoardColor } from "@/lib/board-colors";
+import { tileColor } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
+
+import { useEditorTileColors } from "../tile-colors-context";
 
 const COLOUR_RESULT = /^\{\s*([a-z]+|\d+)\s*\}$/i;
 
@@ -47,6 +49,8 @@ export function ChipValue({
 }) {
   const colour = error ? null : valueColour(text);
   const missing = error || text === MISSING_VALUE;
+  // A colour value is drawn as the display shows it, like a colour tile.
+  const palette = useEditorTileColors();
   return (
     <Text
       as="span"
@@ -76,7 +80,7 @@ export function ChipValue({
           data-board-color={colour}
           className="inline-block rounded-[3px]"
           style={{
-            backgroundColor: getBoardColor(colour),
+            backgroundColor: tileColor(colour, palette),
             width: "var(--template-tile, 1.5ch)",
             height: "var(--template-tile-h, 1rem)",
             verticalAlign: "middle",

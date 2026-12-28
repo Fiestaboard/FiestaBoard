@@ -14,10 +14,11 @@ import type { ReactNode } from "react";
 
 import { useFormulaIdeBridge } from "@/components/formula-ide/formula-ide-context";
 import { useTranslations } from "@/i18n/translations";
-import { BOARD_COLORS, COLOR_CODE_MAP, getBoardColor } from "@/lib/board-colors";
+import { BOARD_COLORS, COLOR_CODE_MAP, shownColorName, tileColor } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
 
 import { MISSING_VALUE, valueColour } from "../node-views/ChipValue";
+import { useEditorTileColors } from "../tile-colors-context";
 
 /** What the touched chip is: a variable's `plugin.field` path and source, or a formula's expression. */
 export type TouchedChipInfo = { kind: "variable"; path: string; source: string } | { kind: "formula"; source: string };
@@ -35,6 +36,7 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
   const t = useTranslations("templateCard");
   const tColour = useTranslations("templateEditor");
   const bridge = useFormulaIdeBridge();
+  const palette = useEditorTileColors();
   const hint = chip.kind === "variable" ? bridge?.variableHint?.(chip.path) : bridge?.hint(chip.source);
   if (!hint) return null;
   if (hint.value.kind === "error") {
@@ -56,7 +58,9 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
   }
   if (hint.value.kind === "rows") return <>{` = ${hint.value.shown} / ${hint.value.wanted}`}</>;
   const code = valueColour(hint.value.text);
-  const name = code ? colourName(code) : null;
+  // Named and drawn as the display shows it (a white board shows white as black).
+  const shown = code ? shownColorName(code, palette) : null;
+  const name = shown && shown in BOARD_COLORS ? shown : code ? colourName(code) : null;
   if (code) {
     return (
       <>
@@ -66,7 +70,7 @@ function ReadoutValue({ chip }: { chip: TouchedChipInfo }) {
           aria-hidden
           data-board-color={code}
           className="inline-block h-3 w-1.5 rounded-[1px] align-middle"
-          style={{ backgroundColor: getBoardColor(code) }}
+          style={{ backgroundColor: tileColor(code, palette) }}
         />{" "}
         {name ? tColour(`drawColors.${name}`) : hint.value.text}
       </>
