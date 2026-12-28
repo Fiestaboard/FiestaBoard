@@ -25,6 +25,13 @@ updates:
       # Remove once both support TS 7, then migrate deliberately.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Storybook 11 removes @storybook/react, which the stories import, and
+      # @storybook/test-runner (the accessibility job) supports only 10.
+      # Remove once the test runner supports 11, then migrate deliberately.
+      - dependency-name: "storybook"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@storybook/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
