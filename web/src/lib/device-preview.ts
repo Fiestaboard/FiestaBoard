@@ -16,6 +16,8 @@ import {
   type DeviceModel,
   type DisplayPreview,
   type LedLetterCase,
+  resolveTilePalette,
+  type TilePalette,
   tryResolveCharacterSet,
   tryResolveDeviceModel,
 } from "@fiestaboard/ui";
@@ -62,6 +64,21 @@ export function resolveBoardModel(board: BoardModelFields | null | undefined): D
     if (resolved.model) return resolved.model;
   }
   return null;
+}
+
+/**
+ * How the board's display draws its colour codes: its device model's palette
+ * (`appearance.tileColors`) for the board's settings. The app passes the
+ * board's settings through and never decides what a setting means (a white
+ * Vestaboard's model says it swaps white and black). `undefined` when the
+ * board's model is unknown.
+ */
+export function boardTileColors(
+  board: (BoardModelFields & { board_color?: string | null }) | null | undefined,
+): TilePalette | undefined {
+  const model = resolveBoardModel(board);
+  if (!model) return undefined;
+  return resolveTilePalette(model, board?.board_color ? { board_color: board.board_color } : undefined);
 }
 
 /** True when the model is an LED matrix — the boards a split-flap renderer cannot draw. */

@@ -34,9 +34,10 @@ import { useDepsChanged } from "@/hooks/use-deps-changed";
 import { useTranslations } from "@/i18n/translations";
 import type { Code62Glyph, DeviceType } from "@/lib/api";
 import { api } from "@/lib/api";
-import { AVAILABLE_COLORS, getBoardColor } from "@/lib/board-colors";
+import { AVAILABLE_COLORS, type BoardColorName, shownColorName, tileColor } from "@/lib/board-colors";
 import { cn } from "@/lib/utils";
 
+import { useEditorTileColors } from "../tile-colors-context";
 import type { LineAlignment } from "../TipTapTemplateEditor";
 import type { DrawBrush } from "../utils/draw-mode";
 import { insertTemplateContent } from "../utils/insertion";
@@ -88,6 +89,7 @@ export function TemplateEditorToolbar({
   onDrawBrushChange,
 }: TemplateEditorToolbarProps) {
   const t = useTranslations("templateEditor");
+  const tileColors = useEditorTileColors();
   const effectiveBrush: DrawBrush = drawBrush ?? { kind: "color", color: "red" };
   const { data: templateVars } = useQuery({
     queryKey: ["template-variables"],
@@ -392,6 +394,8 @@ export function TemplateEditorToolbar({
             <Flex align="center" gap="0.5">
               {AVAILABLE_COLORS.map((name) => {
                 const selected = effectiveBrush.kind === "color" && effectiveBrush.color === name;
+                // Drawn and named as the board shows it; each still paints its own token.
+                const shown = shownColorName(name, tileColors) as BoardColorName;
                 return (
                   <Tooltip key={name}>
                     <TooltipTrigger asChild>
@@ -399,7 +403,7 @@ export function TemplateEditorToolbar({
                         type="button"
                         data-testid={`draw-color-${name}`}
                         aria-pressed={selected}
-                        aria-label={t(`drawColors.${name}`)}
+                        aria-label={t(`drawColors.${shown}`)}
                         onClick={() => onDrawBrushChange?.({ kind: "color", color: name })}
                         className={cn(
                           "flex items-center justify-center p-1.5 rounded-md transition-colors",
@@ -410,12 +414,12 @@ export function TemplateEditorToolbar({
                         <Text
                           as="span"
                           className="block h-4 w-4 rounded border border-border/50"
-                          style={{ backgroundColor: getBoardColor(name) }}
+                          style={{ backgroundColor: tileColor(name, tileColors) }}
                         />
                       </button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <Text>{t(`drawColors.${name}`)}</Text>
+                      <Text>{t(`drawColors.${shown}`)}</Text>
                     </TooltipContent>
                   </Tooltip>
                 );

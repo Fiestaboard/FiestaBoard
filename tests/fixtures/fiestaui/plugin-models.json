@@ -80,7 +80,11 @@
       "color": { "kind": "tiles" },
       "charset": "vestaboard_v2",
       "animation": { "delivery": "stream", "maxFps": 0.5 },
-      "appearance": { "boardColors": ["black", "white"], "options": { "board_color": ["black", "white"] } }
+      "appearance": {
+        "boardColors": ["black", "white"],
+        "options": { "board_color": ["black", "white"] },
+        "tileColors": { "board_color": { "white": { "69": "#1a1a1a", "70": "#ffffff" } } }
+      }
     },
     {
       "id": "fiestapanel_led_matrix",

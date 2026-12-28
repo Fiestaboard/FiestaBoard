@@ -242,6 +242,18 @@
           "type": "object",
           "description": "The fields a board may override, each with its allowed values, e.g. { \"board_color\": [\"black\", \"white\"] }. Keys are the board setting names.",
           "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        },
+        "tileColors": {
+          "type": "object",
+          "description": "How the device draws its colour codes under a board setting it offers: option → value → colour code (\"63\"–\"71\") → #rrggbb. A code left out is drawn as named. The option must be one `options` lists and the value one it allows (checked beside the schema, as validateDeviceModel does). E.g. a white Vestaboard: { \"board_color\": { \"white\": { \"69\": \"#1a1a1a\", \"70\": \"#ffffff\" } } }.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": { "pattern": "^(6[3-9]|7[01])$" },
+              "additionalProperties": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+            }
+          }
         }
       }
     },
