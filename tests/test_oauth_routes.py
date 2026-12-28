@@ -255,11 +255,22 @@ def test_a_provider_that_fails_to_start_a_device_flow_is_a_502(client, provider)
 # ── The callback ────────────────────────────────────────────────────────────
 
 
-def test_a_valid_callback_connects_and_returns_to_the_integrations_page(client, provider, service):
+CROSS_SITE_RETURN = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate"}
+
+
+@pytest.mark.parametrize("policy", ["off", "warn", "enforce"])
+@pytest.mark.parametrize("navigation_headers", [{}, CROSS_SITE_RETURN], ids=["plain", "cross-site-return"])
+def test_a_valid_callback_connects_and_returns_to_the_integrations_page(
+    client, provider, service, monkeypatch, policy, navigation_headers
+):
+    """The relay returns by cross-site navigation; no request-address mode may break it."""
+    monkeypatch.setenv("FIESTABOARD_REQUEST_ADDRESS_POLICY", policy)
+    # TestClient's synthetic "testserver" host is not a real hub address.
+    monkeypatch.setenv("FIESTABOARD_ALLOWED_HOSTS", "testserver")
     state = _state_from(client.post("/oauth/connections/music/authorize", json=BOARD))
     provider.replies.append((200, TOKENS))
 
-    response = client.get("/oauth/callback", params={"code": "code-1", "state": state})
+    response = client.get("/oauth/callback", params={"code": "code-1", "state": state}, headers=navigation_headers)
 
     assert response.status_code == 302
     assert response.headers["location"] == "../../integrations?tab=installed&oauth=connected&plugin=music"
