@@ -252,11 +252,12 @@ def evaluate(scope: Scope) -> Rejection | None:
                 "the browser page's origin is not listed",
                 f"add {_shown(origins[0].strip().rstrip('/'))} to FIESTABOARD_CORS_ORIGINS",
             )
-    elif any(k.lower() == b"sec-fetch-site" and v == b"cross-site" for k, v in scope.get("headers", [])):
+    elif any(k.lower() == b"sec-fetch-site" and v == b"cross-site" for k, v in scope.get("headers", [])) and not (
         # The OAuth relay returns by cross-site navigation. Its handler
         # authenticates the signed, single-use state; Host is still checked.
-        if not (is_get and path in {"/oauth/callback", "/api/oauth/callback"}):
-            origin_problem = ("a cross-site browser request carried no Origin", _CROSS_SITE_HINT)
+        is_get and path in {"/oauth/callback", "/api/oauth/callback"}
+    ):
+        origin_problem = ("a cross-site browser request carried no Origin", _CROSS_SITE_HINT)
 
     problems = [p for p in (host_problem, origin_problem) if p is not None]
     if not problems:
