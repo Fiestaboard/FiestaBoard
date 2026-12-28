@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# strona} few {# strony} many {# stron} other {# stron}}"
   },
   "pageGridSelector": {
+    "loadFailed": "Nie można wczytać stron.",
     "selectPageLabel": "WYBIERZ STRONĘ",
     "loadingPreviewAriaLabel": "Ładowanie podglądu",
     "loadingPreviewsAriaLabel": "Ładowanie podglądów",

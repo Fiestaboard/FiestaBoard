@@ -74,6 +74,7 @@ import { LiveOutputSilenceStrip } from "@/components/live-output-silence-strip";
 import { PanelFitNote } from "@/components/panel-fit-note";
 import { PlainTextEditor } from "@/components/plain-text-editor";
 import { ScaledBoardDisplay } from "@/components/scaled-board-display";
+import { EditorTileColors } from "@/components/tiptap-template-editor/tile-colors-context";
 import type {
   DrawHistoryEvent,
   TipTapTemplateEditorHandle,
@@ -121,7 +122,7 @@ import { api } from "@/lib/api";
 import { MAX_NOTES_PER_AXIS, resolveDimensions } from "@/lib/board-dimensions";
 import { canvasMarkers, pixelBoardOf } from "@/lib/canvas-editing";
 import { charsetTokenText } from "@/lib/charset-issues";
-import { boardForShape, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
+import { boardForShape, boardTileColors, ledEditorCharacterSet, resolveBoardModel } from "@/lib/device-preview";
 import { applyLineOpInPlace } from "@/lib/line-ops";
 import { onLiveOutputMessageChange, writeLiveOutputMessage } from "@/lib/live-output-channel";
 import { getDraftKey } from "@/lib/page-draft";
@@ -929,6 +930,13 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const selectedBoardId = chosenLiveBoardId || previewBoardId || "";
   const liveTargetPaused = boardSettings?.boards?.find((board) => board.id === selectedBoardId)?.paused === true;
   const previewModel = useMemo(() => resolveBoardModel(previewBoard), [previewBoard]);
+  // How the preview display draws its colour codes: its model's palette for the
+  // board colour shown (the Board colour switch, passed through as a setting the
+  // model offers). The editor and preview draw tiles from it.
+  const previewTileColors = useMemo(
+    () => (previewBoard ? boardTileColors({ ...previewBoard, board_color: effectiveBoardColor }) : undefined),
+    [previewBoard, effectiveBoardColor],
+  );
   // An LED target's character set: the rich editor then reads and offers that
   // set's extended markup and keeps its case. null for a split-flap target.
   const editorCharset = useMemo(() => ledEditorCharacterSet(previewBoard, previewModel), [previewBoard, previewModel]);
@@ -2222,7 +2230,10 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
       })();
 
   return (
-    <>
+    // Every editor surface on the page (the toolbar's pickers and draw
+    // swatches, the colour tiles) draws colour tiles as the preview display
+    // shows them.
+    <EditorTileColors value={previewTileColors}>
       <Box className="min-w-0 w-full max-w-full overflow-x-clip">
         {/* Main Editor */}
         <Card
@@ -2585,6 +2596,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           ) : (
                             <TipTapTemplateEditor
                               ref={tipTapRef}
+                              tileColors={previewTileColors}
                               value={templateLines.join("\n")}
                               onChange={handleRichEditorChange}
                               lineAlignments={lineAlignments}
@@ -2899,6 +2911,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                           isStatic={drawMode}
                           size="md"
                           boardType={effectiveBoardColor}
+                          tileColors={previewTileColors}
                           deviceType={deviceType}
                           code62Glyph={effectiveCode62Glyph}
                           notesWide={notesWide}
@@ -3062,7 +3075,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </EditorTileColors>
   );
 });
 PageBuilder.displayName = "PageBuilder";

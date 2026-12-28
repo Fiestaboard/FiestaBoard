@@ -962,6 +962,32 @@
       "icon": "film",
       "category": "entertainment",
       "added": "2026-11-01"
+    },
+    {
+      "id": "busy_bar",
+      "name": "BUSY Bar",
+      "description": "Show your FiestaBoard pages on a BUSY Bar over your local network. 3 rows of 18 in the 3x5 font, colors and animated canvases. Optionally the bar's scroll wheel switches between a collection's pages.",
+      "repository": "https://github.com/omarpr/fiestaboard-output--busy-bar",
+      "author": "omarpr",
+      "fiestaboard_version": ">=10.3.0",
+      "icon": "rectangle-horizontal",
+      "category": "output",
+      "plugin_type": "output",
+      "display": {
+        "category": "LED matrices",
+        "manufacturer": "BUSY",
+        "models": [
+          "BUSY Bar"
+        ],
+        "keywords": [
+          "BUSY Bar",
+          "busy light",
+          "focus timer",
+          "LED matrix",
+          "desk"
+        ]
+      },
+      "added": "2026-12-25"
     }
   ]
 }

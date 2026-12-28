@@ -1753,6 +1753,7 @@
     "pageCount": "{count, plural, one {# ページ} other {# ページ}}"
   },
   "pageGridSelector": {
+    "loadFailed": "ページを読み込めませんでした。",
     "selectPageLabel": "ページを選択",
     "loadingPreviewAriaLabel": "プレビューを読み込み中",
     "loadingPreviewsAriaLabel": "プレビューを読み込み中",

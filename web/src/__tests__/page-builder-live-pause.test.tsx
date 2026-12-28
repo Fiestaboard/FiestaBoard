@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -87,7 +87,13 @@ describe("PageBuilder paused Live Output target", () => {
     vi.mocked(api.forceRefresh).mockResolvedValue({ message: "ok", sent: true });
   });
 
-  afterEach(() => server.resetHandlers());
+  afterEach(async () => {
+    cleanup();
+    // Tiptap destroys the editor on a 1 ms timer after unmount. Let that
+    // timer run before Vitest disposes the jsdom window its plugins use.
+    await new Promise<void>((resolve) => setTimeout(resolve, 1));
+    server.resetHandlers();
+  });
 
   function setup(boards: BoardInstance[]) {
     vi.mocked(api.getBoardSettings).mockResolvedValue({ board_type: "black", boards, devices: ["flagship"] });
