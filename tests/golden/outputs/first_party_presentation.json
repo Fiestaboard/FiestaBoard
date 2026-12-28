@@ -7,7 +7,7 @@
     "builtin": true,
     "beta_gated": false,
     "available": true,
-    "version": "1.5.0",
+    "version": "1.6.0",
     "output_api": 1,
     "capabilities": {
       "technology": "split_flap",
@@ -64,6 +64,14 @@
               "black",
               "white"
             ]
+          },
+          "tileColors": {
+            "board_color": {
+              "white": {
+                "69": "#1a1a1a",
+                "70": "#ffffff"
+              }
+            }
           }
         },
         "legacy": {
@@ -102,6 +110,14 @@
               "black",
               "white"
             ]
+          },
+          "tileColors": {
+            "board_color": {
+              "white": {
+                "69": "#1a1a1a",
+                "70": "#ffffff"
+              }
+            }
           }
         },
         "legacy": {
@@ -138,6 +154,14 @@
               "black",
               "white"
             ]
+          },
+          "tileColors": {
+            "board_color": {
+              "white": {
+                "69": "#1a1a1a",
+                "70": "#ffffff"
+              }
+            }
           }
         },
         "legacy": {
@@ -505,7 +529,7 @@
         "auto_apply": false
       }
     ],
-    "declaration_revision": "a227b1e42cffa636783c68a3630d1eb62db624f631a811209ce3e7d48f9b3c50"
+    "declaration_revision": "66d50c61709b7d22d2baabb56fd79585c8a942350ca46e1240566b102de45683"
   },
   {
     "id": "fiestapanel",
@@ -515,7 +539,7 @@
     "builtin": true,
     "beta_gated": false,
     "available": true,
-    "version": "1.0.1",
+    "version": "1.1.0",
     "output_api": 1,
     "capabilities": {
       "technology": "screen",
@@ -559,6 +583,14 @@
               "black",
               "white"
             ]
+          },
+          "tileColors": {
+            "board_color": {
+              "white": {
+                "69": "#1a1a1a",
+                "70": "#ffffff"
+              }
+            }
           }
         },
         "legacy": {
@@ -583,6 +615,6 @@
         "auto_apply": false
       }
     ],
-    "declaration_revision": "a72e9e9d6f0db8988e89bbb89953c09c877510852772c990e79a570698095eff"
+    "declaration_revision": "c85d0dee1e6f55f306b6a02ecfff4455de3b10066a21e3321c7a9a6ea5da80c4"
   }
 ]

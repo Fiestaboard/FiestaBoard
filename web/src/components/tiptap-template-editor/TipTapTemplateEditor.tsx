@@ -25,13 +25,24 @@ import { SingleParagraphDoc } from "./extensions/single-paragraph-doc";
 import { TrailingNewline } from "./extensions/trailing-newline";
 import { VariableNode } from "./extensions/variable-node";
 import { WrappedTextNode } from "./extensions/wrapped-text-node";
+import { EditorTileColors, useEditorTileColors } from "./tile-colors-context";
 import { BOARD_LINES, BOARD_WIDTH } from "./utils/constants";
 import type { CellPaint, DrawBrush } from "./utils/draw-mode";
 import { brushToCell } from "./utils/draw-mode";
 import { parseLineContent, parseTemplateSimple, serializeTemplateSimple } from "./utils/serialization";
 import { buildStrokeTransaction } from "./utils/stroke-transaction";
 export type LineAlignment = "left" | "center" | "right";
-import { Box, Flex, Stack, Text, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@fiestaboard/ui";
+import {
+  Box,
+  Flex,
+  Stack,
+  Text,
+  type TilePalette,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@fiestaboard/ui";
 
 import { useTranslations } from "@/i18n/translations";
 
@@ -140,6 +151,12 @@ interface TipTapTemplateEditorProps {
   onLineCountChange?: (lineCount: number) => void; // Reports current line count for validation
   deviceType?: DeviceType; // Device type for device-specific features
   code62Glyph?: Code62Glyph; // Which flap the target board's code-62 slot carries (issue #1657)
+  /**
+   * How the target display draws its colour codes (`boardTileColors`): tiles
+   * and swatches are drawn as it shows them. Omitted, the editor uses the
+   * palette an enclosing `EditorTileColors` provides.
+   */
+  tileColors?: TilePalette;
   onSyncFromBoard?: () => void; // Callback to populate template from current board display
   syncFromBoardPending?: boolean; // True while the sync mutation is in flight
   drawMode?: boolean; // True while draw mode is active (collapses the editor, keeps toolbar)
@@ -171,6 +188,7 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
       onLineCountChange,
       deviceType,
       code62Glyph,
+      tileColors,
       onSyncFromBoard,
       syncFromBoardPending = false,
       drawMode = false,
@@ -182,6 +200,9 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     ref,
   ) {
     const t = useTranslations("templateEditor");
+    // The palette given, or the one an enclosing EditorTileColors provides.
+    const inheritedTileColors = useEditorTileColors();
+    const editorTileColors = tileColors ?? inheritedTileColors;
     // Use device-aware defaults when props not provided
     const effectiveAlignments = lineAlignments || Array.from({ length: boardLines }, () => "left" as LineAlignment);
     const effectiveWrapEnabled = lineWrapEnabled || Array.from({ length: boardLines }, () => false);
@@ -1240,164 +1261,165 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
     const isOverLineLimit = editorLineCount > boardLines;
 
     return (
-      <Box className={cn("relative", className)}>
-        {/* Toolbar */}
-        {showToolbar && (
-          <TemplateEditorToolbar
-            editor={editor}
-            currentAlignment={currentAlignment}
-            currentWrapEnabled={currentWrapEnabled}
-            onAlignmentChange={(alignment) => {
-              handleAlignmentClick(alignment);
-            }}
-            onWrapToggle={() => {
-              handleWrapClick();
-            }}
-            deviceType={deviceType}
-            code62Glyph={code62Glyph}
-            onSyncFromBoard={onSyncFromBoard}
-            syncFromBoardPending={syncFromBoardPending}
-            drawMode={drawMode}
-            onDrawModeToggle={onDrawModeToggle}
-            drawBrush={drawBrush}
-            onDrawBrushChange={onDrawBrushChange}
-          />
-        )}
+      <EditorTileColors value={editorTileColors}>
+        <Box className={cn("relative", className)}>
+          {/* Toolbar */}
+          {showToolbar && (
+            <TemplateEditorToolbar
+              editor={editor}
+              currentAlignment={currentAlignment}
+              currentWrapEnabled={currentWrapEnabled}
+              onAlignmentChange={(alignment) => {
+                handleAlignmentClick(alignment);
+              }}
+              onWrapToggle={() => {
+                handleWrapClick();
+              }}
+              deviceType={deviceType}
+              code62Glyph={code62Glyph}
+              onSyncFromBoard={onSyncFromBoard}
+              syncFromBoardPending={syncFromBoardPending}
+              drawMode={drawMode}
+              onDrawModeToggle={onDrawModeToggle}
+              drawBrush={drawBrush}
+              onDrawBrushChange={onDrawBrushChange}
+            />
+          )}
 
-        {/* Editor container - styled like a single textarea. Hidden (but kept
+          {/* Editor container - styled like a single textarea. Hidden (but kept
           mounted) while draw mode is active so applyStroke can keep
           operating on the live ProseMirror doc without the user seeing the
           rich-text view underneath the drawing canvas. */}
-        <Box className={cn("flex-1", drawMode && "hidden")}>
-          <Box
-            className={cn(
-              "border bg-background relative rounded-md",
-              showToolbar ? "rounded-t-none" : "",
-              isOverLineLimit && "border-warning",
-            )}
-            style={{
-              padding: "0.75rem",
-              minHeight: `${boardLines * 1.5 + 1.5}rem`,
-            }}
-          >
-            <Flex gap="2" style={{ minHeight: `${boardLines * 1.5}rem` }}>
-              {/* Line numbers gutter */}
-              <Box
-                className="select-none shrink-0 text-right"
-                style={{
-                  fontSize: "0.75rem",
-                  lineHeight: "1.5rem",
-                  minWidth: "1.25rem",
-                }}
-                aria-hidden="true"
-              >
-                {Array.from({ length: Math.max(editorLineCount, boardLines) }, (_, i) => (
-                  <Box
-                    key={i}
-                    style={{
-                      height: `${lineHeights[i] ?? 24}px`,
-                      lineHeight: "1.5rem",
-                      color: i === currentLineIndex ? "var(--foreground)" : "var(--muted-foreground)",
-                      opacity: i === currentLineIndex ? 0.7 : 0.4,
-                    }}
-                  >
-                    {i + 1}
-                  </Box>
-                ))}
-              </Box>
+          <Box className={cn("flex-1", drawMode && "hidden")}>
+            <Box
+              className={cn(
+                "border bg-background relative rounded-md",
+                showToolbar ? "rounded-t-none" : "",
+                isOverLineLimit && "border-warning",
+              )}
+              style={{
+                padding: "0.75rem",
+                minHeight: `${boardLines * 1.5 + 1.5}rem`,
+              }}
+            >
+              <Flex gap="2" style={{ minHeight: `${boardLines * 1.5}rem` }}>
+                {/* Line numbers gutter */}
+                <Box
+                  className="select-none shrink-0 text-right"
+                  style={{
+                    fontSize: "0.75rem",
+                    lineHeight: "1.5rem",
+                    minWidth: "1.25rem",
+                  }}
+                  aria-hidden="true"
+                >
+                  {Array.from({ length: Math.max(editorLineCount, boardLines) }, (_, i) => (
+                    <Box
+                      key={i}
+                      style={{
+                        height: `${lineHeights[i] ?? 24}px`,
+                        lineHeight: "1.5rem",
+                        color: i === currentLineIndex ? "var(--foreground)" : "var(--muted-foreground)",
+                        opacity: i === currentLineIndex ? 0.7 : 0.4,
+                      }}
+                    >
+                      {i + 1}
+                    </Box>
+                  ))}
+                </Box>
 
-              {/* Editor content */}
-              <Box className="relative flex-1 min-w-0">
-                <EditorContent editor={editor} />
-              </Box>
-            </Flex>
+                {/* Editor content */}
+                <Box className="relative flex-1 min-w-0">
+                  <EditorContent editor={editor} />
+                </Box>
+              </Flex>
+            </Box>
+
+            {/* Line counter */}
+            <Text
+              size="xs"
+              className={cn("mt-1", isOverLineLimit ? "text-warning font-medium" : "text-muted-foreground")}
+            >
+              {t("lineCount", { used: editorLineCount, max: boardLines })}
+              {isOverLineLimit && t("overLineLimit", { max: boardLines })}
+            </Text>
+
+            {/* Alignment controls - only show if toolbar is hidden */}
+            {!showToolbar && showAlignmentControls && (
+              <TooltipProvider>
+                <Flex align="center" gap="2" className="mt-2">
+                  <Text as="span" size="xs" tone="muted">
+                    {t("alignment")}
+                  </Text>
+                  <Flex className="rounded-md border overflow-hidden">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("left")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs transition-colors",
+                            currentAlignment === "left"
+                              ? "bg-primary text-primary-foreground"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignLeft className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignLeft")}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("center")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs border-x transition-colors",
+                            currentAlignment === "center"
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignCenter className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignCenter")}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => handleAlignmentClick("right")}
+                          className={cn(
+                            "px-3 py-1.5 text-xs transition-colors",
+                            currentAlignment === "right"
+                              ? "bg-primary text-primary-foreground"
+                              : "hover:bg-muted text-muted-foreground",
+                          )}
+                        >
+                          <AlignRight className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("alignRight")}</TooltipContent>
+                    </Tooltip>
+                  </Flex>
+                  {currentLineIndex !== null && (
+                    <Text as="span" size="xs" tone="muted">
+                      {t("currentLine", { line: currentLineIndex + 1 })}
+                    </Text>
+                  )}
+                </Flex>
+              </TooltipProvider>
+            )}
           </Box>
 
-          {/* Line counter */}
-          <Text
-            size="xs"
-            className={cn("mt-1", isOverLineLimit ? "text-warning font-medium" : "text-muted-foreground")}
-          >
-            {t("lineCount", { used: editorLineCount, max: boardLines })}
-            {isOverLineLimit && t("overLineLimit", { max: boardLines })}
-          </Text>
-
-          {/* Alignment controls - only show if toolbar is hidden */}
-          {!showToolbar && showAlignmentControls && (
-            <TooltipProvider>
-              <Flex align="center" gap="2" className="mt-2">
-                <Text as="span" size="xs" tone="muted">
-                  {t("alignment")}
-                </Text>
-                <Flex className="rounded-md border overflow-hidden">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("left")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs transition-colors",
-                          currentAlignment === "left"
-                            ? "bg-primary text-primary-foreground"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignLeft className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignLeft")}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("center")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs border-x transition-colors",
-                          currentAlignment === "center"
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignCenter className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignCenter")}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleAlignmentClick("right")}
-                        className={cn(
-                          "px-3 py-1.5 text-xs transition-colors",
-                          currentAlignment === "right"
-                            ? "bg-primary text-primary-foreground"
-                            : "hover:bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <AlignRight className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("alignRight")}</TooltipContent>
-                  </Tooltip>
-                </Flex>
-                {currentLineIndex !== null && (
-                  <Text as="span" size="xs" tone="muted">
-                    {t("currentLine", { line: currentLineIndex + 1 })}
-                  </Text>
-                )}
-              </Flex>
-            </TooltipProvider>
-          )}
-        </Box>
-
-        {/* Placeholder styling */}
-        {/* Plain global <style>. The `jsx`/`global` attributes here were a
+          {/* Placeholder styling */}
+          {/* Plain global <style>. The `jsx`/`global` attributes here were a
             styled-jsx (Next.js) leftover: with no styled-jsx compiler in the
             React Router build they reached the DOM as unknown attributes and
             React logged a warning on every render. */}
-        <style>{`
+          <style>{`
           /* Ensure ProseMirror container looks like a single textarea */
           .ProseMirror {
             margin: 0;
@@ -1539,7 +1561,8 @@ export const TipTapTemplateEditor = forwardRef<TipTapTemplateEditorHandle, TipTa
             border-radius: 3px;
           }
         `}</style>
-      </Box>
+        </Box>
+      </EditorTileColors>
     );
   },
 );

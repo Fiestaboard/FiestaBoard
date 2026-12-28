@@ -14,7 +14,11 @@
       "notes": "Frames are written by FiestaBoard one at a time (transition plugins step frame-by-frame); the board's own flap cascade animates each write. ~1 frame/s is the practical ceiling for legible flap motion on the local API. Cloud connections are additionally floored by FiestaBoard at one write per 15 s (transport policy, not device capability).",
       "sources": ["FiestaBoard core transition runner and send floor (fiestaboard#2190)"]
     },
-    "appearance": { "boardColors": ["black", "white"], "options": { "board_color": ["black", "white"] } },
+    "appearance": {
+      "boardColors": ["black", "white"],
+      "options": { "board_color": ["black", "white"] },
+      "tileColors": { "board_color": { "white": { "69": "#1a1a1a", "70": "#ffffff" } } }
+    },
     "legacy": { "deviceType": "flagship" }
   },
   "vestaboard_note": {
@@ -31,7 +35,11 @@
       "notes": "Frames are written by FiestaBoard one at a time (transition plugins step frame-by-frame); the board's own flap cascade animates each write. ~1 frame/s is the practical ceiling for legible flap motion on the local API. Cloud connections are additionally floored by FiestaBoard at one write per 15 s (transport policy, not device capability).",
       "sources": ["FiestaBoard core transition runner and send floor (fiestaboard#2190)"]
     },
-    "appearance": { "boardColors": ["black", "white"], "options": { "board_color": ["black", "white"] } },
+    "appearance": {
+      "boardColors": ["black", "white"],
+      "options": { "board_color": ["black", "white"] },
+      "tileColors": { "board_color": { "white": { "69": "#1a1a1a", "70": "#ffffff" } } }
+    },
     "legacy": { "deviceType": "note" }
   },
   "vestaboard_note_array": {
@@ -48,7 +56,11 @@
       "notes": "Frames are written by FiestaBoard one at a time (transition plugins step frame-by-frame); the board's own flap cascade animates each write. ~1 frame/s is the practical ceiling for legible flap motion on the local API. Cloud connections are additionally floored by FiestaBoard at one write per 15 s (transport policy, not device capability).",
       "sources": ["FiestaBoard core transition runner and send floor (fiestaboard#2190)"]
     },
-    "appearance": { "boardColors": ["black", "white"], "options": { "board_color": ["black", "white"] } },
+    "appearance": {
+      "boardColors": ["black", "white"],
+      "options": { "board_color": ["black", "white"] },
+      "tileColors": { "board_color": { "white": { "69": "#1a1a1a", "70": "#ffffff" } } }
+    },
     "legacy": { "deviceType": "note_array" }
   },
   "vestaboard_panel": {
@@ -65,7 +77,11 @@
       "notes": "Virtual board shown by a browser or TV app that polls frames every ~2 s. A client sends one message at a time; the virtual flaps cascade each change.",
       "sources": ["FiestaBoard core transition runner and send floor (fiestaboard#2190)"]
     },
-    "appearance": { "boardColors": ["black", "white"], "options": { "board_color": ["black", "white"] } },
+    "appearance": {
+      "boardColors": ["black", "white"],
+      "options": { "board_color": ["black", "white"] },
+      "tileColors": { "board_color": { "white": { "69": "#1a1a1a", "70": "#ffffff" } } }
+    },
     "legacy": { "deviceType": "panel" }
   },
   "divoom_pixoo64": {

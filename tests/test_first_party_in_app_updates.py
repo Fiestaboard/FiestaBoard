@@ -82,6 +82,8 @@ def edit_manifest(plugin_dir: Path, **changes) -> None:
     for key, value in changes.items():
         if key == "output_api":
             manifest["output"]["output_api"] = value
+        elif value is None:
+            manifest.pop(key, None)
         else:
             manifest[key] = value
     path.write_text(json.dumps(manifest, indent=2), "utf-8")
@@ -147,9 +149,20 @@ def origin(tmp_path, monkeypatch) -> Path:
     return repo
 
 
-def release(origin: Path, version: str, *, output_api: int = 1, init: str | None = None) -> str:
-    """Publish a release of the stand-in repository; its commit sha."""
-    edit_manifest(origin, version=version, output_api=output_api)
+def release(
+    origin: Path,
+    version: str,
+    *,
+    output_api: int = 1,
+    fiestaboard_version: str | None = None,
+    init: str | None = None,
+) -> str:
+    """Publish a release of the stand-in repository; its commit sha.
+
+    It needs no particular FiestaBoard unless `fiestaboard_version` says so: the
+    seed's own requirement may name a release newer than this checkout.
+    """
+    edit_manifest(origin, version=version, output_api=output_api, fiestaboard_version=fiestaboard_version)
     if init is not None:
         (origin / "__init__.py").write_text(init, "utf-8")
     return commit_all(origin, f"release {version}")
@@ -314,6 +327,11 @@ class TestIntegrations:
         assert registry.check_for_updates()[VESTABOARD] is True
         (row,) = [p for p in registry.list_plugins() if p["id"] == VESTABOARD]
         assert row["update_available"] is True
+
+    def test_a_release_needing_a_newer_fiestaboard_is_held_back(self, tmp_path, monkeypatch, origin):
+        registry = make_registry(tmp_path, monkeypatch)
+        release(origin, "99.0.0", fiestaboard_version=">=999.0.0")
+        assert registry.check_for_updates()[VESTABOARD] is False
 
     def test_a_release_needing_another_output_api_is_held_back(self, tmp_path, monkeypatch, origin):
         registry = make_registry(tmp_path, monkeypatch)
