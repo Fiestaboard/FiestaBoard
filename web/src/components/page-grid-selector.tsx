@@ -484,6 +484,15 @@ const MAX_STACK_CARDS = 5;
 const STACK_OFFSET_X = 18;
 const STACK_OFFSET_Y = 10;
 
+/** What a page previews as: the board it fits, reduced to how that board draws. */
+interface PreviewTarget {
+  model: DeviceModel | null;
+  /** Set when the preview must be rendered for that board (an LED one). */
+  richBoardId: string | null;
+  ledLayout: BoardLedLayout | null;
+  boardColor: "black" | "white";
+}
+
 // Collection button component with cascading stack of board previews
 const CollectionButton = memo(
   function CollectionButton({
@@ -495,7 +504,7 @@ const CollectionButton = memo(
     isPending,
     onSelect,
     showActiveIndicator = true,
-    boardType = "black",
+    previewTargets,
   }: {
     collection: Collection;
     pages: Page[];
@@ -505,7 +514,7 @@ const CollectionButton = memo(
     isPending: boolean;
     onSelect: (collectionId: string) => void;
     showActiveIndicator?: boolean;
-    boardType?: "black" | "white" | null;
+    previewTargets: Record<string, PreviewTarget>;
   }) {
     const t = useTranslations("pageGridSelector");
     const tCommon = useTranslations("common");
@@ -592,7 +601,7 @@ const CollectionButton = memo(
                     <StaticBoardDisplay
                       message={preview?.message || null}
                       size="sm"
-                      boardType={boardType ?? "black"}
+                      boardType={previewTargets[pageId]?.boardColor ?? "black"}
                       deviceType={deviceType}
                       notesWide={page?.notes_wide}
                       notesTall={page?.notes_tall}
@@ -618,7 +627,7 @@ const CollectionButton = memo(
       prevProps.isActive === nextProps.isActive &&
       prevProps.isPending === nextProps.isPending &&
       prevProps.showActiveIndicator === nextProps.showActiveIndicator &&
-      prevProps.boardType === nextProps.boardType &&
+      prevProps.previewTargets === nextProps.previewTargets &&
       prevProps.previews === nextProps.previews &&
       prevProps.loadingPreviews === nextProps.loadingPreviews &&
       prevProps.collection.updated_at === nextProps.collection.updated_at
@@ -709,11 +718,9 @@ export function PageGridSelector({
   // LED display (an output plugin's, such as a Pixoo) shows as LED in the
   // library even while another board is selected.
   const previewTargets = useMemo(() => {
-    const out: Record<
-      string,
-      { model: DeviceModel | null; richBoardId: string | null; ledLayout: BoardLedLayout | null }
-    > = {};
-    for (const page of pages) {
+    const out: Record<string, PreviewTarget> = {};
+    // Every page, not only the listed ones: a collection's cards may hold others.
+    for (const page of allPages) {
       const board =
         compatibleBoard ??
         (currentBoard && pagesCompatibleWithBoard(page, currentBoard) ? currentBoard : boardForShape(boards, [], page));
@@ -722,10 +729,11 @@ export function PageGridSelector({
         model,
         richBoardId: board && isLedModel(model) ? board.id : null,
         ledLayout: board?.led_layout ?? null,
+        boardColor: board?.board_color ?? getEffectiveBoardColor(boardSettings),
       };
     }
     return out;
-  }, [pages, currentBoard, currentBoardModel, boards, compatibleBoard]);
+  }, [allPages, currentBoard, currentBoardModel, boards, boardSettings, compatibleBoard]);
 
   // State for batch preview data — only what the network produced. Both
   // outcomes are kept: a failed entry is still an answer for that page, and
@@ -991,7 +999,7 @@ export function PageGridSelector({
             isPending={isPending}
             onSelect={onSelectPage}
             showActiveIndicator={showActiveIndicator}
-            boardType={getEffectiveBoardColor(boardSettings)}
+            boardType={previewTargets[page.id]?.boardColor}
             model={previewTargets[page.id]?.model ?? null}
             ledLayout={previewTargets[page.id]?.ledLayout ?? null}
           />
@@ -1012,7 +1020,7 @@ export function PageGridSelector({
           isPending={isPending}
           onSelect={onSelectPage}
           showActiveIndicator={showActiveIndicator}
-          boardType={getEffectiveBoardColor(boardSettings)}
+          previewTargets={previewTargets}
         />
       ))}
     </Grid>

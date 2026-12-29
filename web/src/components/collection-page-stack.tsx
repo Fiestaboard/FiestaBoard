@@ -74,7 +74,7 @@ export function CollectionPageStack({ collection, pages }: { collection: Collect
                 <ScaledBoardDisplay
                   isStatic
                   message={preview?.message ?? null}
-                  boardType={getEffectiveBoardColor(settings)}
+                  boardType={board?.board_color ?? getEffectiveBoardColor(settings)}
                   deviceType={page.device_type ?? "flagship"}
                   notesWide={page.notes_wide}
                   notesTall={page.notes_tall}
