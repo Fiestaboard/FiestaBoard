@@ -417,7 +417,7 @@ jobs:
       - name: Generate AI summary with Claude
         if: needs.version.outputs.prerelease != 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-base-action@298ebba052ef5001fd3417bbc6f2cb23788c1df0
+        uses: anthropics/claude-code-base-action@8bef198e5ad689332a161dfc2848a934a6d45c6f
         env:
           NODE_VERSION: '24'
         with:
