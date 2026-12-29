@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, PageSection, Skeleton, Switch, Text } from "@fiestaboard/ui";
+import { Box, Flex, Label, PageSection, Skeleton, Switch, Text } from "@fiestaboard/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Accessibility } from "lucide-react";
 import { useState } from "react";
@@ -53,9 +53,9 @@ export function AccessibilitySettings() {
             disabled={updateDisplayMutation.isPending}
           />
           <Box>
-            <label htmlFor="reduce-motion" className="text-sm font-medium cursor-pointer">
+            <Label htmlFor="reduce-motion" className="cursor-pointer leading-5">
               {t("reduceMotion")}
-            </label>
+            </Label>
             <Text size="xs" tone="muted" className="mt-0.5">
               {t("reduceMotionHint")}
             </Text>

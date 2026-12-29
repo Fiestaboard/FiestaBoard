@@ -221,7 +221,7 @@ describe("the Vestaboard path", () => {
     expect(legacy).toEqual([]);
 
     // Appearance edits after the test must not leave Next claiming they were saved.
-    await userEvent.click(screen.getByRole("button", { name: "White" }));
+    await userEvent.click(screen.getByRole("radio", { name: "White" }));
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     expect(screen.queryByTestId("wizard-board-saved")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Test Connection" }));
@@ -250,7 +250,7 @@ describe("the Vestaboard path", () => {
     await userEvent.type(screen.getByLabelText(/Board IP Address/), "192.168.0.50");
     await userEvent.type(screen.getByLabelText(/Local API Key/), "test-local-key");
     await userEvent.click(screen.getByTestId("wizard-code62-heart"));
-    await userEvent.click(screen.getByRole("button", { name: "White" }));
+    await userEvent.click(screen.getByRole("radio", { name: "White" }));
     await userEvent.click(screen.getByRole("button", { name: "Test Connection" }));
     await waitFor(() => expect(boards).toHaveLength(1));
 

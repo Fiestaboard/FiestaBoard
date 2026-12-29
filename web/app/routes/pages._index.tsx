@@ -10,6 +10,8 @@ import {
   Grid,
   PageSection,
   PageToolbar,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectItem,
@@ -199,28 +201,18 @@ export default function PagesPage() {
         }
         right={
           <Flex align="center" gap="2" wrap>
-            <Flex align="center" className="rounded-md bg-muted/50 p-0.5" role="group" aria-label={t("viewModeLabel")}>
-              <Button
-                size="sm"
-                variant={viewMode === "grid" ? "secondary" : "ghost"}
-                onClick={() => handleViewModeChange("grid")}
-                className="h-8 w-8 p-0"
-                aria-label={t("gridView")}
-                aria-pressed={viewMode === "grid"}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant={viewMode === "list" ? "secondary" : "ghost"}
-                onClick={() => handleViewModeChange("list")}
-                className="h-8 w-8 p-0"
-                aria-label={t("listView")}
-                aria-pressed={viewMode === "list"}
-              >
-                <List className="h-4 w-4" />
-              </Button>
-            </Flex>
+            <SegmentedControl
+              aria-label={t("viewModeLabel")}
+              value={viewMode}
+              onValueChange={(mode) => handleViewModeChange(mode === "list" ? "list" : "grid")}
+            >
+              <SegmentedControlItem value="grid" aria-label={t("gridView")}>
+                <LayoutGrid aria-hidden="true" />
+              </SegmentedControlItem>
+              <SegmentedControlItem value="list" aria-label={t("listView")}>
+                <List aria-hidden="true" />
+              </SegmentedControlItem>
+            </SegmentedControl>
             <Button variant="ghost" size="sm" onClick={() => setImportOpen(true)} className="h-9 px-3">
               <Download className="h-4 w-4 mr-1" />
               {t("importPage")}

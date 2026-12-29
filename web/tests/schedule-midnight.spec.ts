@@ -130,7 +130,7 @@ test.describe("Schedule — Midnight Rollover", () => {
 
     // Switch to calendar view if possible
     const calendarViewBtn = page
-      .getByRole("button", { name: /calendar/i })
+      .getByRole("radio", { name: /calendar/i })
       .or(page.getByTitle(/calendar/i))
       .first();
 

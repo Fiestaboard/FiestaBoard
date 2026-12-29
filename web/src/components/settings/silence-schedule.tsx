@@ -240,9 +240,9 @@ export function SilenceSchedule({ boardId }: { boardId?: string } = {}) {
       ) : (
         <>
           <Flex align="center" justify="between" gap="3">
-            <label htmlFor="silence-enabled" className="text-sm font-medium cursor-pointer">
+            <Label htmlFor="silence-enabled" className="cursor-pointer leading-5">
               {t("silenceScheduleLabel")}
-            </label>
+            </Label>
             <Switch
               checked={silenceEnabled}
               onCheckedChange={handleSilenceToggle}
@@ -389,9 +389,9 @@ export function SilenceSchedule({ boardId }: { boardId?: string } = {}) {
                   disabled={isSaving}
                 />
                 <Box>
-                  <label htmlFor="silence-show-held" className="text-sm font-medium cursor-pointer">
+                  <Label htmlFor="silence-show-held" className="cursor-pointer leading-5">
                     {t("silenceShowHeldLabel")}
-                  </label>
+                  </Label>
                   <Text size="xs" tone="muted" className="mt-0.5">
                     {t("silenceShowHeldHelp")}
                   </Text>

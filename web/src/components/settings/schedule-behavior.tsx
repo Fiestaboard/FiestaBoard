@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, PageSection, Switch, Text } from "@fiestaboard/ui";
+import { Box, Flex, Label, PageSection, Switch, Text } from "@fiestaboard/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
 import { useState } from "react";
@@ -70,9 +70,9 @@ function BoardScheduleBehavior({ board }: { board: BoardInstance }) {
           disabled={updateMutation.isPending}
         />
         <Box>
-          <label htmlFor="schedule-defer-on-reenable" className="text-sm font-medium cursor-pointer">
+          <Label htmlFor="schedule-defer-on-reenable" className="cursor-pointer leading-5">
             {t("deferOnReenable")}
-          </label>
+          </Label>
           <Text size="xs" tone="muted" className="mt-0.5">
             {t("deferOnReenableHint")}
           </Text>

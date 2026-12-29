@@ -23,6 +23,8 @@ import {
   PageLayout,
   PageSection,
   PageToolbar,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectItem,
@@ -140,6 +142,7 @@ const NO_DEFAULT_PAGE = "__none__";
 export default function SchedulePage() {
   const t = useTranslations("schedule");
   const tCommon = useTranslations("common");
+  const tPages = useTranslations("pages");
   const queryClient = useQueryClient();
 
   // Initialize viewMode from localStorage if available
@@ -558,26 +561,20 @@ export default function SchedulePage() {
             className="flex-shrink-0"
             left={
               /* View toggle */
-              <Flex align="center" gap="1" className="bg-muted p-1 rounded-md">
-                <Button
-                  variant={viewMode === "list" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  className="px-3"
-                >
-                  <List className="h-4 w-4 mr-1.5" />
+              <SegmentedControl
+                aria-label={tPages("viewModeLabel")}
+                value={viewMode}
+                onValueChange={(mode) => setViewMode(mode === "calendar" ? "calendar" : "list")}
+              >
+                <SegmentedControlItem value="list">
+                  <List aria-hidden="true" />
                   {t("listView")}
-                </Button>
-                <Button
-                  variant={viewMode === "calendar" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("calendar")}
-                  className="px-3"
-                >
-                  <CalendarDays className="h-4 w-4 mr-1.5" />
+                </SegmentedControlItem>
+                <SegmentedControlItem value="calendar">
+                  <CalendarDays aria-hidden="true" />
                   {t("calendarView")}
-                </Button>
-              </Flex>
+                </SegmentedControlItem>
+              </SegmentedControl>
             }
             right={
               <Flex align="center" justify="end" gap="2" wrap>

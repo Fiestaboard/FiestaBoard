@@ -242,7 +242,7 @@ async function createSchedule(pageId: string, startTime: string, endTime: string
 // The calendar opens at midnight; `scrollToHour` brings the day into frame
 // (the DOM capture bakes the offset in, so the docs site shows it too).
 async function showScheduleCalendar(page: Page, scrollToHour = 0) {
-  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.getByRole("radio", { name: "Calendar", exact: true }).click();
   await page.waitForTimeout(1000);
   if (scrollToHour) {
     await page.evaluate((hour) => {
@@ -1227,7 +1227,7 @@ test.describe("Web UI Full-Page Screenshots", () => {
     await page.goto("/schedule");
     await page.waitForTimeout(3000);
 
-    const listBtn = page.getByRole("button", { name: /list/i });
+    const listBtn = page.getByRole("radio", { name: /list/i });
     if (await listBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await listBtn.click();
       await page.waitForTimeout(1000);

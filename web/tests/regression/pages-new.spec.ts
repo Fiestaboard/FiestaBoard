@@ -21,7 +21,7 @@ test.describe("regression: pages.new", () => {
   /** UX node: pages.new.line-count-warning */
   test("pages.new.line-count-warning — over-line-count entry surfaces banner", async ({ page }) => {
     await page.goto("/pages/new?device=note");
-    await page.getByRole("button", { name: "Plain Text", exact: true }).click();
+    await page.getByRole("radio", { name: "Plain Text", exact: true }).click();
     const textarea = page.locator("textarea").first();
     await textarea.fill("L1\nL2\nL3\nL4\nL5\nL6\nL7");
     await expect(page.getByText(/Template has \d+ lines but the board only displays \d+/)).toBeVisible({
@@ -36,7 +36,7 @@ test.describe("regression: pages.new", () => {
   /** UX node: pages.new.wrap-budget-warning */
   test("pages.new.wrap-budget-warning — editor renders without crashing for long content", async ({ page }) => {
     await page.goto("/pages/new");
-    await page.getByRole("button", { name: "Plain Text", exact: true }).click();
+    await page.getByRole("radio", { name: "Plain Text", exact: true }).click();
     const textarea = page.locator("textarea").first();
     // Fill with content that would trip wrap-budget heuristics — saturated text
     // on every line with no empty/wrap line below.
@@ -50,9 +50,9 @@ test.describe("regression: pages.new", () => {
   /** UX node: pages.new.editor-plain */
   test("pages.new.editor-plain — Plain toggle persists and surfaces textarea", async ({ page }) => {
     await page.goto("/pages/new");
-    const plainBtn = page.getByRole("button", { name: "Plain Text", exact: true });
+    const plainBtn = page.getByRole("radio", { name: "Plain Text", exact: true });
     await plainBtn.click();
-    await expect(plainBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(plainBtn).toBeChecked();
     await expect(page.locator("textarea").first()).toBeVisible();
     const stored = await page.evaluate(() => localStorage.getItem("fiestaboard_editor_mode"));
     expect(stored).toBe("plain");

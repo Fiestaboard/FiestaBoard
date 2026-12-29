@@ -254,7 +254,7 @@ test.describe("Displays – Board Instance CRUD", () => {
     });
 
     // Click the White swatch
-    await page.getByRole("button", { name: "White", exact: true }).first().click();
+    await page.getByRole("radio", { name: "White", exact: true }).first().click();
     await page.waitForTimeout(1_500);
 
     const res = await fetch(`${API_URL}/settings/board`);
@@ -262,7 +262,7 @@ test.describe("Displays – Board Instance CRUD", () => {
     expect(data.boards[0].board_color).toBe("white");
 
     // Click Black swatch to revert
-    await page.getByRole("button", { name: "Black", exact: true }).first().click();
+    await page.getByRole("radio", { name: "Black", exact: true }).first().click();
     await page.waitForTimeout(1_500);
 
     const res2 = await fetch(`${API_URL}/settings/board`);
@@ -393,8 +393,8 @@ test.describe("Setup Wizard – Board Configuration", () => {
     await expect(page.getByText("Board Color")).toBeVisible({
       timeout: 5_000,
     });
-    await expect(page.getByRole("button", { name: "Black" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "White" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Black" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "White" })).toBeVisible();
   });
 
   test("wizard creates BoardInstance with correct name, type, color, and credentials", async ({ page }) => {
@@ -423,9 +423,9 @@ test.describe("Setup Wizard – Board Configuration", () => {
       timeout: 2_000,
     });
 
-    const whiteBtn = page.getByRole("button", { name: "White" });
+    const whiteBtn = page.getByRole("radio", { name: "White" });
     await whiteBtn.click();
-    await expect(whiteBtn).toHaveClass(/ring-2/, { timeout: 2_000 });
+    await expect(whiteBtn).toBeChecked({ timeout: 2_000 });
 
     // Allow React to fully settle all state updates
     await page.waitForTimeout(500);
@@ -500,9 +500,9 @@ test.describe("Setup Wizard – Board Configuration", () => {
     });
 
     // Select White color
-    const whiteBtn = page.getByRole("button", { name: "White" });
+    const whiteBtn = page.getByRole("radio", { name: "White" });
     await whiteBtn.click();
-    await expect(whiteBtn).toHaveClass(/ring-2/, { timeout: 2_000 });
+    await expect(whiteBtn).toBeChecked({ timeout: 2_000 });
 
     // Fill Local API credentials (scrolls up)
     await page.getByRole("radio", { name: /Local API/ }).click();

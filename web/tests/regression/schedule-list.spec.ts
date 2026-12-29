@@ -165,7 +165,7 @@ test.describe("regression: schedule.list", () => {
   test("schedule.viewmode.persistence — view mode toggle persists to localStorage", async ({ page }) => {
     await page.goto("/schedule");
     // Look for a view-mode toggle (list/calendar)
-    const calendarBtn = page.getByRole("button", { name: /Calendar/i }).first();
+    const calendarBtn = page.getByRole("radio", { name: /Calendar/i }).first();
     if (await calendarBtn.isVisible().catch(() => false)) {
       await calendarBtn.click();
       const stored = await page.evaluate(() => localStorage.getItem("schedule-view-mode"));

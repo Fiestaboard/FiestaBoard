@@ -8,6 +8,8 @@ import {
   Grid,
   PageSection,
   PageToolbar,
+  SegmentedControl,
+  SegmentedControlItem,
   Skeleton,
   Text,
 } from "@fiestaboard/ui";
@@ -49,28 +51,18 @@ export default function CollectionsIndex() {
         className="!py-3 px-4 sm:px-6"
         left={
           <Flex align="center" gap="3">
-            <Flex className="rounded-md border" role="group" aria-label={t("viewModeLabel")}>
-              <Button
-                size="sm"
-                variant={viewMode === "grid" ? "secondary" : "ghost"}
-                className="h-8 w-8 p-0 rounded-r-none"
-                aria-label={t("gridView")}
-                aria-pressed={viewMode === "grid"}
-                onClick={() => changeView("grid")}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant={viewMode === "list" ? "secondary" : "ghost"}
-                className="h-8 w-8 p-0 rounded-l-none"
-                aria-label={t("listView")}
-                aria-pressed={viewMode === "list"}
-                onClick={() => changeView("list")}
-              >
-                <List className="h-4 w-4" />
-              </Button>
-            </Flex>
+            <SegmentedControl
+              aria-label={t("viewModeLabel")}
+              value={viewMode}
+              onValueChange={(mode) => changeView(mode === "list" ? "list" : "grid")}
+            >
+              <SegmentedControlItem value="grid" aria-label={t("gridView")}>
+                <LayoutGrid aria-hidden="true" />
+              </SegmentedControlItem>
+              <SegmentedControlItem value="list" aria-label={t("listView")}>
+                <List aria-hidden="true" />
+              </SegmentedControlItem>
+            </SegmentedControl>
             <Text size="xs" tone="muted">
               {t("libraryCount", { count: collections.length })}
             </Text>

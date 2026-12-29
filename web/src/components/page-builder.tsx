@@ -32,6 +32,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Flex,
+  Input,
+  Label,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectGroup,
@@ -41,6 +45,8 @@ import {
   SelectValue,
   Skeleton,
   Stack,
+  Swatch,
+  SwatchGroup,
   Switch,
   Text,
   Textarea,
@@ -2472,39 +2478,29 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
 
               {/* Page name */}
               <Stack gap="1.5">
-                <label htmlFor="page-name" className="text-xs sm:text-sm font-medium">
+                <Label htmlFor="page-name" className="text-xs leading-4 sm:text-sm sm:leading-5">
                   {t("pageNameLabel")}
-                </label>
-                <input
+                </Label>
+                <Input
                   id="page-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("pageNamePlaceholder")}
-                  className="w-full h-10 sm:h-9 px-3 text-sm rounded-md border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-10 bg-background sm:h-9"
                 />
               </Stack>
 
               <Flex align="center" justify="between" gap="2" className="flex-wrap">
                 {pixelBoard && (
-                  <Flex role="group" aria-label={t("editingSurfaceLabel")} className="rounded-lg border p-1" gap="1">
-                    <Button
-                      size="sm"
-                      variant={editingSurface === "text" ? "secondary" : "ghost"}
-                      aria-pressed={editingSurface === "text"}
-                      onClick={() => setEditingSurface("text")}
-                    >
-                      {t("textMode")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={editingSurface === "canvases" ? "secondary" : "ghost"}
-                      aria-pressed={editingSurface === "canvases"}
-                      onClick={() => setEditingSurface("canvases")}
-                    >
-                      {t("canvasesMode")}
-                    </Button>
-                  </Flex>
+                  <SegmentedControl
+                    aria-label={t("editingSurfaceLabel")}
+                    value={editingSurface}
+                    onValueChange={(surface) => setEditingSurface(surface === "canvases" ? "canvases" : "text")}
+                  >
+                    <SegmentedControlItem value="text">{t("textMode")}</SegmentedControlItem>
+                    <SegmentedControlItem value="canvases">{t("canvasesMode")}</SegmentedControlItem>
+                  </SegmentedControl>
                 )}
                 <Button
                   size="sm"
@@ -2523,34 +2519,20 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 <Box hidden={!!pixelBoard && editingSurface !== "text"} className="order-1 min-w-0">
                   <Stack gap="3" className="min-w-0">
                     <Flex align="center" justify="between">
-                      <label className="text-xs sm:text-sm font-medium">{t("templateLabel")}</label>
-                      <Flex
-                        align="center"
-                        role="group"
+                      <Label className="text-xs leading-4 sm:text-sm sm:leading-5">{t("templateLabel")}</Label>
+                      <SegmentedControl
+                        size="sm"
                         aria-label={t("editorModeAriaLabel")}
-                        className="border rounded-md overflow-hidden"
+                        value={editorMode}
+                        onValueChange={(mode) => handleEditorModeChange(mode === "plain" ? "plain" : "rich")}
                       >
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleEditorModeChange("rich")}
-                          className={`h-7 px-3 text-[11px] rounded-none ${editorMode === "rich" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-                          aria-label={t("richEditorAriaLabel")}
-                          aria-pressed={editorMode === "rich"}
-                        >
+                        <SegmentedControlItem value="rich" aria-label={t("richEditorAriaLabel")}>
                           {t("richEditor")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleEditorModeChange("plain")}
-                          className={`h-7 px-3 text-[11px] rounded-none ${editorMode === "plain" ? "bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" : ""}`}
-                          aria-label={t("plainTextAriaLabel")}
-                          aria-pressed={editorMode === "plain"}
-                        >
+                        </SegmentedControlItem>
+                        <SegmentedControlItem value="plain" aria-label={t("plainTextAriaLabel")}>
                           {t("plainEditor")}
-                        </Button>
-                      </Flex>
+                        </SegmentedControlItem>
+                      </SegmentedControl>
                     </Flex>
                     {editorMode === "rich" ? (
                       <Box {...anchorProps("page-editor.template")}>
@@ -2723,7 +2705,7 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                 >
                   <Flex align="center" justify="between" className="flex-wrap gap-y-2 mb-2">
                     <Flex align="center" gap="2" className="flex-wrap">
-                      <label className="text-xs sm:text-sm font-medium">{t("previewLabel")}</label>
+                      <Label className="text-xs leading-4 sm:text-sm sm:leading-5">{t("previewLabel")}</Label>
                       <BoardSizeIndicator
                         deviceType={deviceType}
                         notesWide={notesWide}
@@ -2854,26 +2836,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                       <Text as="span" size="xs" tone="muted" className="mr-0.5">
                         {t("boardColorLabel")}
                       </Text>
-                      <button
-                        onClick={() => setPreviewBoardColor("black")}
-                        aria-label={t("previewAsBlack")}
-                        aria-pressed={effectiveBoardColor === "black"}
-                        className={`h-5 w-5 rounded-full border-2 bg-board-surface-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                          effectiveBoardColor === "black"
-                            ? "border-primary ring-1 ring-primary/30"
-                            : "border-border hover:border-muted-foreground"
-                        }`}
-                      />
-                      <button
-                        onClick={() => setPreviewBoardColor("white")}
-                        aria-label={t("previewAsWhite")}
-                        aria-pressed={effectiveBoardColor === "white"}
-                        className={`h-5 w-5 rounded-full border-2 bg-board-surface-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                          effectiveBoardColor === "white"
-                            ? "border-primary ring-1 ring-primary/30"
-                            : "border-border hover:border-muted-foreground"
-                        }`}
-                      />
+                      <SwatchGroup
+                        size="sm"
+                        aria-label={t("boardColorLabel")}
+                        value={effectiveBoardColor}
+                        onValueChange={(color) => setPreviewBoardColor(color === "white" ? "white" : "black")}
+                      >
+                        <Swatch value="black" color="var(--color-board-surface-dark)" label={t("previewAsBlack")} />
+                        <Swatch value="white" color="var(--color-board-surface-light)" label={t("previewAsWhite")} />
+                      </SwatchGroup>
                     </Flex>
                   </Flex>
                   <Flex justify="center">
@@ -2948,15 +2919,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
                         }}
                         aria-label={t("liveOutputAriaLabel")}
                       />
-                      <label
+                      <Label
                         htmlFor="live-output-toggle"
-                        className="flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer select-none"
+                        className="flex items-center gap-1.5 text-xs leading-4 sm:text-sm sm:leading-5 cursor-pointer select-none"
                       >
                         <Radio
                           className={`h-3.5 w-3.5 ${liveOutputEnabled ? "text-destructive animate-pulse" : "text-muted-foreground"}`}
                         />
                         {t("liveOutput")}
-                      </label>
+                      </Label>
                       {liveSendMutation.isPending && (
                         <Text as="span" size="xs" tone="muted">
                           {tCommon("sending")}
