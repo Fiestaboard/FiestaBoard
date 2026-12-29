@@ -386,16 +386,6 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const numLinesRef = useRef(numLines);
   numLinesRef.current = numLines;
 
-  // Preview board color - defaults to the user's configured board color
-  const defaultBoardColor = getEffectiveBoardColor(boardSettings);
-  const [previewBoardColor, setPreviewBoardColor] = useState<"black" | "white" | null>(null);
-  const effectiveBoardColor = previewBoardColor ?? defaultBoardColor;
-
-  // Which glyph code 62 draws in this preview (issue #1657). A page belongs to
-  // a device shape rather than to one board, so this reads the same first board
-  // `defaultBoardColor` does; a Note-shaped page always draws the heart.
-  const effectiveCode62Glyph = resolveCode62Glyph(deviceType, getEffectiveCode62Glyph(boardSettings));
-
   // Helper to create arrays of the correct length
   const emptyLines = () => Array.from({ length: numLines }, () => "");
   const defaultAlignments = () => Array.from({ length: numLines }, () => "left" as LineAlignment);
@@ -936,6 +926,15 @@ export const PageBuilder = forwardRef<PageBuilderHandle, PageBuilderProps>(funct
   const selectedBoardId = chosenLiveBoardId || previewBoardId || "";
   const liveTargetPaused = boardSettings?.boards?.find((board) => board.id === selectedBoardId)?.paused === true;
   const previewModel = useMemo(() => resolveBoardModel(previewBoard), [previewBoard]);
+  // The Board colour switch, which starts on the preview board's own colour.
+  const [previewBoardColor, setPreviewBoardColor] = useState<"black" | "white" | null>(null);
+  const effectiveBoardColor = previewBoardColor ?? previewBoard?.board_color ?? getEffectiveBoardColor(boardSettings);
+  // Which glyph code 62 draws in this preview (issue #1657): the preview
+  // board's; a Note-shaped page always draws the heart.
+  const effectiveCode62Glyph = resolveCode62Glyph(
+    deviceType,
+    previewBoard ? previewBoard.code62_glyph : getEffectiveCode62Glyph(boardSettings),
+  );
   // How the preview display draws its colour codes: its model's palette for the
   // board colour shown (the Board colour switch, passed through as a setting the
   // model offers). The editor and preview draw tiles from it.
