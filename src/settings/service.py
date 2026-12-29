@@ -2400,6 +2400,47 @@ class SettingsService:
         logger.info(f"Configured devices set to: {valid_devices}")
         return self._board
 
+    def _validated_board(self, b: dict, existing: dict | None) -> dict:
+        """The board to store for the write *b* over *existing* (``None`` for
+        a new board). Raises ``ValueError`` when a value is refused."""
+        from src.devices import BoardInstance
+        from src.settings.board_shape import merge_board_write
+
+        if existing is not None:
+            # Pre-v8 clients do not know these fields. Omitting them
+            # must not undo preferences they previously never touched.
+            b = {
+                **{
+                    key: existing[key]
+                    for key in (
+                        "polling_interval_seconds",
+                        "board_read_interval_local",
+                        "board_read_interval_cloud",
+                        "schedule_defer_on_reenable",
+                    )
+                    if key in existing
+                },
+                **b,
+            }
+        restore_masked_board_secrets(b, existing or {})
+        if existing is None:
+            # A new display owns its transition from the start (settings v6).
+            b = self._with_default_transition(b)
+        # Either shape, or both (an echoed GET): plan D8's bidirectional
+        # projection, resolved against the stored board.
+        # An LED plugin board's grid follows its text size, whatever grid was echoed.
+        merged = _with_derived_grid(merge_board_write(b, existing))
+        self._check_board_write(merged, existing)
+        normalized = BoardInstance.from_dict(merged).to_dict()
+        _check_grid_floor(normalized, existing)
+        return normalized
+
+    def _sync_board_type(self) -> None:
+        """Keep board_type in sync with the first board's color."""
+        first_color = self._board.boards[0].get("board_color") if self._board.boards else None
+        if first_color in ("black", "white"):
+            self._board.board_type = first_color
+
     @_locked
     def set_boards(self, boards: list[dict]) -> BoardSettings:
         """Set the configured board instances.
@@ -2414,57 +2455,44 @@ class SettingsService:
         Returns:
             Updated BoardSettings
         """
-        from src.devices import BoardInstance
-
         if not boards:
             raise ValueError("At least one board instance is required")
 
         existing_by_id = {b.get("id"): b for b in self._board.boards}
 
-        from src.settings.board_shape import merge_board_write
-
         validated = []
         for b in boards:
-            existing = existing_by_id.get(b.get("id"))
-            if existing is not None:
-                # Pre-v8 clients do not know these fields. Omitting them
-                # must not undo preferences they previously never touched.
-                b = {
-                    **{
-                        key: existing[key]
-                        for key in (
-                            "polling_interval_seconds",
-                            "board_read_interval_local",
-                            "board_read_interval_cloud",
-                            "schedule_defer_on_reenable",
-                        )
-                        if key in existing
-                    },
-                    **b,
-                }
-            restore_masked_board_secrets(b, existing or {})
-            if existing is None:
-                # A new display owns its transition from the start (settings v6).
-                b = self._with_default_transition(b)
-            # Either shape, or both (an echoed GET): plan D8's bidirectional
-            # projection, resolved against the stored board.
-            # An LED plugin board's grid follows its text size, whatever grid was echoed.
-            merged = _with_derived_grid(merge_board_write(b, existing))
-            self._check_board_write(merged, existing)
-            normalized = BoardInstance.from_dict(merged).to_dict()
-            _check_grid_floor(normalized, existing)
-            validated.append(normalized)
+            validated.append(self._validated_board(b, existing_by_id.get(b.get("id"))))
 
         for board in validated:
             if board.get("id") not in existing_by_id:
                 self._seed_board_silence_defaults(board["id"])
         self._board.boards = validated
-        # Keep board_type in sync with the first board's color
-        first_color = validated[0].get("board_color") if validated else None
-        if first_color in ("black", "white"):
-            self._board.board_type = first_color
+        self._sync_board_type()
         self._save_to_file()
         logger.info(f"Configured boards set to: {[b.get('name') for b in validated]}")
+        return self._board
+
+    @_locked
+    def update_board(self, board_id: str, updates: dict) -> BoardSettings:
+        """Change *updates* on one stored board, leaving every other board
+        and field as stored.
+
+        Unlike :meth:`set_boards` with a client's copy of the list, a client
+        whose copy is out of date cannot undo what another one saved.
+
+        Raises:
+            ValueError: If there is no such board, or a value is refused
+        """
+        boards = self._board.boards or []
+        if not any(b.get("id") == board_id for b in boards):
+            raise ValueError(f"Board with ID '{board_id}' not found")
+        self._board.boards = [
+            self._validated_board({**b, **updates, "id": board_id}, b) if b.get("id") == board_id else b for b in boards
+        ]
+        self._sync_board_type()
+        self._save_to_file()
+        logger.info(f"Updated board {board_id}: {sorted(updates)}")
         return self._board
 
     @_locked

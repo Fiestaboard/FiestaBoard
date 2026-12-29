@@ -428,6 +428,22 @@ class BoardSettingsUpdate(BaseModel):
     boards: list[dict[str, Any]] | None = None
 
 
+class BoardPatch(BaseModel):
+    """Change some fields of one board; every field left out keeps its value.
+
+    ``extra="allow"``, as for :class:`AddBoardRequest`: any other board field
+    (``output_config``, ``transition``, ``auto_restore``, ...) is forwarded to
+    ``BoardInstance.from_dict``. The fields declared here are the ones it
+    would coerce to a default instead of refusing.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    device_type: HardwareDeviceType | None = None
+    board_color: Literal["black", "white"] | None = None
+    code62_glyph: Literal["degree", "heart"] | None = None
+
+
 class AddBoardRequest(BaseModel):
     """Add a board instance. Only ``device_type`` is required.
 

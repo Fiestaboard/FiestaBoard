@@ -32,6 +32,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import logging
+from collections.abc import Callable
 from datetime import UTC
 
 import requests
@@ -65,6 +66,7 @@ from .models import (
     BetaSettingsUpdate,
     BoardIdentifyRequest,
     BoardIdentifyResponse,
+    BoardPatch,
     BoardPauseRequest,
     BoardPauseResponse,
     BoardSettingsResponse,
@@ -103,7 +105,7 @@ from .models import (
     TransitionSettingsUpdate,
     WizardStateBody,
 )
-from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, page_transition
+from .service import VALID_OUTPUT_TARGETS, VALID_STRATEGIES, BoardSettings, page_transition
 from .service import temporary_override_payload as _temporary_override_payload
 
 logger = logging.getLogger(__name__)
@@ -1153,16 +1155,7 @@ async def update_board_settings(request: BoardSettingsUpdate):
             reinitialize_board_clients()
             return board.to_dict()
         if "boards" in provided:
-            before = [dict(b) for b in (settings_service.get_board_settings().boards or []) if isinstance(b, dict)]
-            board = settings_service.set_boards(provided["boards"])
-            resized = _resized_boards(before, board.boards)
-            # Drop each resized board's old-shape frames BEFORE rebuilding
-            # its client (as PATCH /panels does on a re-fit): the stale frame
-            # must never be drawn, or transitioned from, on the new grid.
-            for _old, new in resized:
-                release_board_frames(new.get("id"))
-            reinitialize_board_clients()
-            return {**board.to_dict(), **_follow_resized_boards(resized, board.boards)}
+            return _save_boards(lambda: settings_service.set_boards(provided["boards"]))
         if "board_type" in provided:
             board = settings_service.set_board_type(provided["board_type"])
             return board.to_dict()
@@ -1173,6 +1166,21 @@ async def update_board_settings(request: BoardSettingsUpdate):
         status_code=400,
         detail="One of board_type, devices, or boards is required",
     )
+
+
+def _save_boards(save: Callable[[], BoardSettings]) -> dict:
+    """Run *save*, rebuild the board clients, and answer with the settings
+    plus what a resize moved."""
+    before = [dict(b) for b in (get_settings_service().get_board_settings().boards or []) if isinstance(b, dict)]
+    board = save()
+    resized = _resized_boards(before, board.boards)
+    # Drop each resized board's old-shape frames BEFORE rebuilding
+    # its client (as PATCH /panels does on a re-fit): the stale frame
+    # must never be drawn, or transitioned from, on the new grid.
+    for _old, new in resized:
+        release_board_frames(new.get("id"))
+    reinitialize_board_clients()
+    return {**board.to_dict(), **_follow_resized_boards(resized, board.boards)}
 
 
 def _resized_boards(before: list[dict], after: list[dict]) -> list[tuple[dict, dict]]:
@@ -1233,6 +1241,28 @@ async def add_board_instance(request: AddBoardRequest):
         board = settings_service.add_board(request.model_dump(exclude_unset=True))
         reinitialize_board_clients()
         return board.to_dict()
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.patch(
+    "/settings/board/{board_id}",
+    response_model=BoardSettingsUpdateResponse,
+    responses={**ERROR_400, **ERROR_404},
+    dependencies=[flat_board_fields_notice()],
+)
+async def update_board_instance(board_id: str, request: BoardPatch):
+    """Change some fields of one board, leaving the rest as stored.
+
+    Use this rather than `PUT /settings/board` to edit one board: that
+    replaces the whole list, so a copy that is out of date undoes other
+    changes. `output_config` is replaced whole; a `"***"` secret in it keeps
+    the stored one. Answers as a `boards` save does.
+    """
+    _require_board(board_id)
+    updates = request.model_dump(exclude_unset=True)
+    try:
+        return _save_boards(lambda: get_settings_service().update_board(board_id, updates))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 

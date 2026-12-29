@@ -378,10 +378,10 @@ export interface BoardInstance {
   /**
    * The board's output settings, shaped by its output's settings schema
    * (`GET /outputs`); every secret reads back as `"***"`, and echoing `"***"`
-   * on a PUT keeps the stored value. A Vestaboard's is its connection (the
+   * on a save keeps the stored value. A Vestaboard's is its connection (the
    * same fields as the flat `api_mode`/`host`/... above, which the API still
-   * returns for other clients); this app reads and writes only this half
-   * (`toV4Write`), though the API accepts either. A FiestaPanel's is `{}`.
+   * returns for other clients); this app reads and writes only this half,
+   * though the API accepts either. A FiestaPanel's is `{}`.
    */
   output_config?: Record<string, unknown>;
   /**
@@ -631,6 +631,13 @@ export const boardsApi = {
   }) =>
     fetchApi<BoardSettingsUpdateResult>("/settings/board", {
       method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }),
+  /** Change some fields of one board; the server keeps every other field and board as stored. */
+  patchBoard: (boardId: string, updates: Partial<BoardInstance>) =>
+    fetchApi<BoardSettingsUpdateResult>(`/settings/board/${encodeURIComponent(boardId)}`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updates),
     }),
