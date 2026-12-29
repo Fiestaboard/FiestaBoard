@@ -94,6 +94,8 @@ Mounted the Pixoo sideways or upside down? Set **Orientation** in the display's 
 
 If **Find my Pixoo** reports a container network such as `172.18.0.0/24`, open FiestaBoard using the Pi's LAN IP address, or enter your LAN network in **Network to search**. Opening FiestaBoard through a hostname such as `fiestapi.local` makes FiestaBoard fall back to the address your browser connected from. That address is not used when the browser runs on the same machine as Docker, under Docker Desktop, or through Home Assistant ingress.
 
+If your home network uses public IPv4 addresses, enter the Pixoo's IP address or your own subnet in **Network to search**. Starting with Pixoo plugin 0.7.1, you can search up to a `/24` (256 addresses) this way. Automatic discovery still skips public addresses.
+
 You can also choose **Enter address manually**, enter the Pixoo's address, complete **Test connection**, and save the display. Entering an address in **Network to search** runs discovery against that address; it does not complete manual setup.
 
 Local discovery probes HTTP port 80 at `/post`. Seeing `:80` in its error does not by itself indicate a browser cache problem. If your device uses a different API endpoint, discovery will not find it: enter the complete address in **Device address**, including its port and path (for example `http://192.168.1.50:9000/divoom_api`), then use **Test connection**. Use the endpoint appropriate to your device; the example is not a guarantee for every Pixoo firmware. Current plugin versions preserve explicit endpoints, while older installed copies may discard the path. Check for a Divoom plugin update if manual setup still contacts the wrong endpoint.
@@ -108,4 +110,4 @@ Installed display plugins are eligible for update checks even before you save yo
 
 The cancellation fix first appeared in plugin commit `863ab740a23db02e4274e52f23a3b0a815c4526e` and is included in the copy bundled with FiestaBoard 10.3.3. The plugin version label `0.6.0` alone does not confirm that the fix is installed. Plugin update checks compare repository commits.
 
-For the bundled settings and actions, see the [pinned plugin manifest](https://github.com/Fiestaboard/fiestaboard-output--divoom-pixoo/blob/bccc3e9772db99a33da051c0a70c624a79413a29/manifest.json). The plugin's older setup guide describes a manual beta installation. Stable FiestaBoard 10.3.3 already bundles the plugin.
+For the bundled settings and actions, see the [pinned plugin manifest](https://github.com/Fiestaboard/fiestaboard-output--divoom-pixoo/blob/9f36272ae16abc7196baf46af1895fb6b8d84791/manifest.json).
