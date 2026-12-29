@@ -7,12 +7,12 @@ every output this install could drive — not only the installed ones:
 - :func:`list_available_outputs` (``GET /outputs/available``): the installed
   outputs (:func:`~src.outputs.actions.list_outputs`: built-ins first), then
   the seed's **loadable** outputs (:mod:`src.outputs.seed`; they
-  install with no network), then plugin-registry entries whose
+  can install offline), then plugin-registry entries whose
   ``plugin_type`` is ``output``. Each id once, in that precedence. The
   registry is read best-effort: when it cannot be read the list is the
   installed and seeded outputs, never an error.
 - :func:`install_output` (``POST /outputs/{output_id}/install``): installs
-  the chosen output from the seed (offline) or, failing that, from the
+  the chosen output from the seed with an optional immediate update, or from the
   registry through the normal install path — which is where the
   ``output_api`` gate refuses a plugin this core cannot run (plan D8).
   Idempotent: an installed output is answered as it is. No opt-in gates
@@ -225,6 +225,19 @@ def install_output(output_id: str) -> tuple[dict[str, Any], bool]:
         if not from_seed and any(e.startswith(_FETCH_FAILURES) for e in errors):
             raise OutputSourceUnreachableError(f"Could not download '{output_id}': {reason}")
         raise OutputInstallRefusedError(reason)
+
+    if from_seed:
+        from src.plugins.service import reload_installed_copy
+        from src.settings.service import get_settings_service
+
+        # Only an explicit first install may wait for GitHub. Boot, recovery
+        # and repeated setup requests must keep working entirely offline.
+        if get_settings_service().get_plugin_settings().auto_update:
+            outcome = sources.update_external_plugin(
+                output_id, fresh_seed=True, reload=lambda: reload_installed_copy(registry, output_id)
+            )
+            if not outcome.ok:
+                logger.info("Using bundled output %s after update attempt: %s", output_id, outcome.error)
 
     definition = output_registry().get(output_id)
     if definition is None:

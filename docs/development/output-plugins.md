@@ -819,7 +819,11 @@ Once it is in the registry, your display shows up in the **Displays → Marketpl
 
 The Vestaboard and FiestaPanel are output plugins too, written against the same API as yours, each in its own repository: [fiestaboard-output--vestaboard](https://github.com/Fiestaboard/fiestaboard-output--vestaboard) and [fiestaboard-output--fiestapanel](https://github.com/Fiestaboard/fiestaboard-output--fiestapanel). Either is a good place to read a complete output, with its tests.
 
-These outputs are pinned in FiestaBoard's `outputs.lock.json` (repository, commit, `output_api` and a digest of the files) and baked into the image at build time, so they need no network, which matters on a Raspberry Pi or in the Home Assistant add-on. FiestaBoard installs each one from that copy, and from then on it updates from **Integrations** like any plugin, through the same three `output_api` gates. If an installed copy cannot run, FiestaBoard falls back to the copy it shipped with and shows the error, so a board never goes dark because of its plugin.
+When you install a bundled display plugin such as Pixoo from setup, FiestaBoard starts with the verified copy in the image. With plugin auto-updates enabled (the default), it gives Git five seconds to fetch the repository's default branch before setup continues. If the latest commit is incompatible, unavailable or fails to load, setup keeps the bundled version. With auto-updates off, installation works entirely from the bundle. Startup and recovery never wait for this check.
+
+The daily **Scheduled: Maintenance** workflow proposes compatible changes to `outputs.lock.json` in a pull request. To preview the changes locally, run `python scripts/seed_outputs.py refresh` and inspect the diff. The image build still uses the reviewed commits and verifies their file digests.
+
+Installed plugins also receive updates through **Integrations**. If an installed copy stops working, FiestaBoard can load the bundled copy and report the error.
 
 The Vestaboard and FiestaPanel follow three extra rules:
 

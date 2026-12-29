@@ -135,6 +135,33 @@ def write_lock(path: Path, data: dict) -> Path:
     return path
 
 
+@pytest.mark.parametrize("change", ["compatible", "core", "api", "data"])
+def test_refresh_only_proposes_compatible_output_pins(tmp_path, monkeypatch, change):
+    from scripts.seed_outputs import refresh_lock
+
+    repo, head = output_repo(tmp_path / "origin")
+    lock = write_lock(tmp_path / LOCKFILE, lock_for(repo, head, loadable=change != "data"))
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{repo.as_uri()}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", FAKE_REPO_URL)
+    if change == "api":
+        set_output_api(repo, 999)
+    if change == "core":
+        path = repo / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["fiestaboard_version"] = ">=999.0.0"
+        path.write_text(json.dumps(manifest))
+    (repo / "README.md").write_text("changed")
+    latest = commit_all(repo, "new release")
+    refresh_lock(lock)
+    pin = json.loads(lock.read_text())["outputs"][PLUGIN_ID]
+    assert pin["commit"] == (latest if change == "compatible" else head)
+    build_seed(lock, tmp_path / "rebuilt", repositories={PLUGIN_ID: repo.as_uri()})
+    before = lock.read_bytes()
+    refresh_lock(lock)
+    assert lock.read_bytes() == before
+
+
 @pytest.fixture
 def seed(tmp_path) -> Path:
     """A built seed holding the recording output (loadable)."""
