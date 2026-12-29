@@ -2,7 +2,7 @@
  * Saving a board that resizes it in place (an LED board's text size: a Pixoo
  * is 10x16 in the small face and 8x10 in the large one) moves the pages sized
  * for its old grid with it, and leaves warn-only references to pages that
- * still do not fit. `PUT /settings/board` reports both; the settings screen
+ * still do not fit. `PATCH /settings/board/{id}` reports both; the settings screen
  * says so in a toast, as the FiestaPanel screen does after a TV-size re-fit.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,7 +43,7 @@ function respondWith(extra: Record<string, unknown>) {
     http.get(`${API_BASE}/settings/board`, () =>
       HttpResponse.json({ board_type: "black", boards: [PIXOO], devices: ["panel"] }),
     ),
-    http.put(`${API_BASE}/settings/board`, () => {
+    http.patch(`${API_BASE}/settings/board/pixoo-1`, () => {
       put.count += 1;
       return HttpResponse.json({ board_type: "black", boards: [PIXOO], devices: ["panel"], ...extra });
     }),

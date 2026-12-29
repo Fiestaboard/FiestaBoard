@@ -108,7 +108,7 @@ Settings v4 moved a board's connection into `output_config` (plan D8). Responses
 
 | Surface | Deprecated fields | Read instead |
 |---------|-------------------|--------------|
-| `GET/PUT /settings/board`, `POST /settings/board/add`, `DELETE /settings/board/{board_id}` (each `boards[]` entry) | `api_mode`, `host`, `port`, `local_api_key`, `cloud_key`, `note_array_token`, `tiles` | The entry's `output` and `output_config` |
+| `GET/PUT /settings/board`, `POST /settings/board/add`, `PATCH/DELETE /settings/board/{board_id}` (each `boards[]` entry) | `api_mode`, `host`, `port`, `local_api_key`, `cloud_key`, `note_array_token`, `tiles` | The entry's `output` and `output_config` |
 | `GET /board/current-message` | `api_mode` | The board's `output` / `output_config` (`GET /settings/board`) |
 | `GET /config` | `board_api_mode`, `board_host`, `board_key_set` | The primary board's `output_config` |
 | MQTT | `board_api_mode` entity | The board's `output` (the entity's value already comes from the driver's `connection_label`) |

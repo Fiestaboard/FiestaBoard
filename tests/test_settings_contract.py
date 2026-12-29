@@ -506,6 +506,65 @@ class TestBoardSettings:
         # hand-rolled 400 {"detail": "device_type is required"}.
         assert response.status_code == 422
 
+    def test_patch_changes_one_field_of_one_board(self, client):
+        client.post("/settings/board/add", json={"device_type": "note", "name": "Desk"})
+        first, second = client.get("/settings/board").json()["boards"]
+        response = client.patch(f"/settings/board/{second['id']}", json={"board_color": "white"})
+        assert response.status_code == 200
+        saved_first, saved_second = response.json()["boards"]
+        assert saved_first == first
+        assert {k: v for k, v in saved_second.items() if second.get(k) != v} == {"board_color": "white"}
+        assert client.get("/settings/board").json()["boards"] == response.json()["boards"]
+
+    def test_patches_to_two_boards_from_stale_clients_both_stick(self, client):
+        """Two tabs that both loaded black boards each turn a different one white."""
+        client.post("/settings/board/add", json={"device_type": "note"})
+        first, second = (b["id"] for b in client.get("/settings/board").json()["boards"])
+        client.patch(f"/settings/board/{first}", json={"board_color": "white"})
+        client.patch(f"/settings/board/{second}", json={"board_color": "white"})
+        boards = client.get("/settings/board").json()["boards"]
+        assert [b["board_color"] for b in boards] == ["white", "white"]
+
+    def test_patch_keeps_every_boards_stored_keys(self, client):
+        from src.settings.service import get_settings_service
+
+        first = _primary_board_id(client)
+        client.patch(
+            f"/settings/board/{first}",
+            json={"output_config": {"api_mode": "local", "host": "192.0.2.10", "local_api_key": "test_first"}},
+        )
+        client.post("/settings/board/add", json={"device_type": "note", "cloud_key": "test_second"})
+        second = client.get("/settings/board").json()["boards"][1]["id"]
+        client.patch(f"/settings/board/{second}", json={"name": "Desk"})
+        # The masked echo the settings form sends back keeps the key too.
+        client.patch(
+            f"/settings/board/{first}",
+            json={"output_config": {"api_mode": "local", "host": "192.0.2.10", "local_api_key": "***"}},
+        )
+        configs = [b["output_config"] for b in get_settings_service().get_board_settings().boards]
+        assert configs[0]["local_api_key"] == "test_first"
+        assert configs[1]["cloud_key"] == "test_second"
+
+    def test_patch_never_changes_a_boards_id(self, client):
+        board_id = _primary_board_id(client)
+        response = client.patch(f"/settings/board/{board_id}", json={"id": "other", "name": "Hall"})
+        assert [(b["id"], b["name"]) for b in response.json()["boards"]] == [(board_id, "Hall")]
+
+    def test_patch_404s_for_an_unknown_board(self, client):
+        response = client.patch("/settings/board/nope", json={"board_color": "white"})
+        assert response.status_code == 404
+
+    def test_patch_400s_on_a_value_the_board_refuses(self, client):
+        board_id = _primary_board_id(client)
+        response = client.patch(f"/settings/board/{board_id}", json={"transition": "nonsense"})
+        assert response.status_code == 400
+        assert "Invalid transition" in response.json()["detail"]
+
+    def test_patch_rejects_an_unknown_color(self, client):
+        board_id = _primary_board_id(client)
+        assert client.patch(f"/settings/board/{board_id}", json={"board_color": "red"}).status_code == 422
+        assert client.get("/settings/board").json()["boards"][0]["board_color"] == "black"
+
     def test_delete_removes_the_board_and_returns_the_remaining_settings(self, client):
         added = client.post("/settings/board/add", json={"device_type": "note"}).json()
         board_id = added["boards"][1]["id"]

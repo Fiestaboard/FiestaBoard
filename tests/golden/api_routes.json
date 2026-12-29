@@ -1509,6 +1509,14 @@
       "kind": "APIRoute"
     },
     {
+      "path": "/settings/board/{board_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_board_instance",
+      "kind": "APIRoute"
+    },
+    {
       "path": "/settings/board/{board_id}/detect-size",
       "methods": [
         "POST"

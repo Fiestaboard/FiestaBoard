@@ -43,28 +43,6 @@ export function isVirtualBoard(board: Pick<BoardInstance, "output" | "api_mode">
   return board.output ? board.output === "fiestapanel" : board.api_mode === "virtual";
 }
 
-/**
- * The settings-v3 flat connection fields every board still *reads* back with
- * (a compatibility view for other clients). Settings v4 stores them in the
- * board's `output_config`, which is what this app writes.
- */
-const FLAT_CONNECTION_FIELDS = [
-  "api_mode",
-  "host",
-  "port",
-  "local_api_key",
-  "cloud_key",
-  "note_array_token",
-  "tiles",
-] as const;
-
-/** *board* as this app writes it: the settings-v4 shape, its connection in `output_config` only. */
-export function toV4Write(board: BoardInstance): BoardInstance {
-  const out = { ...board } as Record<string, unknown>;
-  for (const field of FLAT_CONNECTION_FIELDS) delete out[field];
-  return out as unknown as BoardInstance;
-}
-
 /** What a board's settings screen reads as `@device_type` / `@device_model`. */
 export function boardFacts(board: Pick<BoardInstance, "device_type" | "device_model">): BoardFacts {
   return { device_type: board.device_type ?? null, device_model: board.device_model ?? null };

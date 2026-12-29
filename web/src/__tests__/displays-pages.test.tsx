@@ -86,10 +86,10 @@ function setup(boards: Record<string, unknown>[], status: Record<string, unknown
   let stored = boards;
   server.use(
     http.get(`${API}/settings/board`, () => HttpResponse.json({ board_type: "black", boards: stored, devices: [] })),
-    http.put(`${API}/settings/board`, async ({ request }) => {
-      const body = (await request.json()) as { boards: Record<string, unknown>[] };
-      calls.put.push(body);
-      stored = body.boards;
+    http.patch(`${API}/settings/board/:board`, async ({ request, params: p }) => {
+      const updates = (await request.json()) as Record<string, unknown>;
+      stored = stored.map((b) => (b.id === p.board ? { ...b, ...updates } : b));
+      calls.put.push({ boards: stored });
       return HttpResponse.json({ board_type: "black", boards: stored, devices: [] });
     }),
     http.get(`${API}/outputs`, () => HttpResponse.json([...mockOutputs, PIXOO_OUTPUT])),

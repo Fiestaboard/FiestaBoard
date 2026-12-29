@@ -32,6 +32,7 @@ SERVING_FLAT_FIELDS = {
     "GET /settings/board",
     "PUT /settings/board",
     "POST /settings/board/add",
+    "PATCH /settings/board/{board_id}",
     "DELETE /settings/board/{board_id}",
     "GET /board/current-message",
     "GET /config",

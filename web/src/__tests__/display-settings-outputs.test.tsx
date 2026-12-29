@@ -61,7 +61,7 @@ function setup(boards: Record<string, unknown>[], outputs: OutputSummary[] = [..
   server.use(
     http.get(`${API}/outputs`, () => HttpResponse.json(outputs)),
     http.get(`${API}/settings/board`, () => HttpResponse.json({ board_type: "black", boards, devices: [] })),
-    http.put(`${API}/settings/board`, async ({ request }) => {
+    http.patch(`${API}/settings/board/sign`, async ({ request }) => {
       calls.put.push(await request.json());
       return HttpResponse.json({ board_type: "black", boards, devices: [] });
     }),
@@ -110,7 +110,7 @@ describe("a display an output plugin drives", () => {
     await userEvent.type(host, "192.0.2.51");
     await userEvent.click(within(card).getByRole("button", { name: "Save settings" }));
     await waitFor(() => expect(calls.put).toHaveLength(1));
-    const saved = (calls.put[0] as { boards: Record<string, unknown>[] }).boards.find((b) => b.id === "sign");
+    const saved = calls.put[0] as Record<string, unknown>;
     expect(saved?.output_config).toEqual({ host: "192.0.2.51", token: "***" });
   });
 
@@ -163,7 +163,7 @@ describe("an LED board's resolved font", () => {
     await userEvent.type(host, "192.0.2.51");
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() => expect(calls.put).toHaveLength(1));
-    const saved = (calls.put[0] as { boards: Record<string, unknown>[] }).boards[0];
+    const saved = calls.put[0] as Record<string, unknown>;
     expect(saved.output_config).toEqual({ host: "192.0.2.51", token: "***" });
   });
 
@@ -175,7 +175,7 @@ describe("an LED board's resolved font", () => {
     expect(save).toBeEnabled();
     await userEvent.click(save);
     await waitFor(() => expect(calls.put).toHaveLength(1));
-    const saved = (calls.put[0] as { boards: Record<string, unknown>[] }).boards[0];
+    const saved = calls.put[0] as Record<string, unknown>;
     expect(saved.output_config).toEqual({ ...SIGN.output_config, font: "5x7" });
   });
 
@@ -186,7 +186,7 @@ describe("an LED board's resolved font", () => {
     await userEvent.click(font);
     await userEvent.click(await screen.findByRole("option", { name: "Large" }));
     await waitFor(() => expect(calls.put).toHaveLength(1));
-    const saved = (calls.put[0] as { boards: Record<string, unknown>[] }).boards[0];
+    const saved = calls.put[0] as Record<string, unknown>;
     expect(saved.output_config).toEqual({ ...SIGN.output_config, font: "5x7" });
   });
 });

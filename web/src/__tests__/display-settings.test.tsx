@@ -50,20 +50,6 @@ function normalizeBoardName(name: unknown): string {
   return trimmed || "My Board";
 }
 
-/**
- * Stateful board fixture. GET returns the current board; PUT persists the
- * incoming boards and records the request body — mirroring the real backend
- * so the component's invalidate→refetch cycle reflects each save (the
- * controlled Select and the name input read from the refetched query data,
- * not local state).
- *
- * The PUT handler applies the backend's own name normalization, so saving
- * "" (or whitespace) reads back as "My Board" and the clear→reset round-trip
- * is actually exercised rather than echoed verbatim (issue #1792).
- *
- * `put.body` is `null` until a PUT fires and `put.count` counts them; both are
- * only meaningful after awaiting the request, since the handler is async.
- */
 const FLAT = ["api_mode", "host", "port", "local_api_key", "cloud_key", "note_array_token", "tiles"] as const;
 const SECRETS = ["local_api_key", "cloud_key", "note_array_token"] as const;
 
@@ -108,20 +94,22 @@ function storeWrite(incoming: BoardRecord, before: BoardRecord | undefined): Boa
 /**
  * Stateful board fixture, a stand-in for the settings-v4 backend. GET returns
  * the current board (its connection in `output_config`, secrets masked, plus
- * the flat compatibility view); PUT stores the incoming boards (echoed `"***"`
- * secrets restored) and records the request body — so the component's
+ * the flat compatibility view); PATCH merges the change into the stored board
+ * (echoed `"***"` secrets restored) and records it — so the component's
  * invalidate→refetch cycle reflects each save (the controlled Select and the
  * name input read from the refetched query data, not local state).
  *
- * The PUT handler applies the backend's own name normalization, so saving
+ * The PATCH handler applies the backend's own name normalization, so saving
  * "" (or whitespace) reads back as "My Board" and the clear→reset round-trip
  * is actually exercised rather than echoed verbatim (issue #1792).
  *
  * `board` may give the connection in the flat shape (as a v3 file held it):
  * it is moved into `output_config`, as the v4 migration does.
  *
- * `put.body` is `null` until a PUT fires and `put.count` counts them; both are
- * only meaningful after awaiting the request, since the handler is async.
+ * `put.patch` is the last request: the board it names and exactly what it
+ * sent. `put.body` is the boards that change makes. Both are `null` until a
+ * save fires and `put.count` counts the saves; they are only meaningful after
+ * awaiting the request, since the handler is async.
  */
 type StatusFor = (stored: BoardRecord) => { state: "connected" | "not_configured"; message: string } | null;
 
@@ -152,7 +140,11 @@ function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?
   const state: { boards: BoardRecord[] } = {
     boards: [storedBoard(board), ...(options.others ?? []).map(storedBoard)],
   };
-  const put: { body: { boards?: BoardRecord[] } | null; count: number } = { body: null, count: 0 };
+  const put: {
+    body: { boards?: BoardRecord[] } | null;
+    patch: { id: string; updates: BoardRecord } | null;
+    count: number;
+  } = { body: null, patch: null, count: 0 };
 
   const settings = () => ({
     board_type: "black",
@@ -179,20 +171,17 @@ function setupBoard(board: BoardOverride, options: { status?: StatusFor; others?
         ),
       }),
     ),
-    http.put(`${API_BASE}/settings/board`, async ({ request }) => {
-      const body = (await request.json()) as { boards?: BoardRecord[] };
-      put.body = body;
+    http.patch(`${API_BASE}/settings/board/:id`, async ({ request, params }) => {
+      const updates = (await request.json()) as BoardRecord;
+      put.patch = { id: String(params.id), updates };
       put.count += 1;
-      if (body.boards) {
-        state.boards = body.boards.map((b) => ({
-          ...storeWrite(
-            b,
-            state.boards.find((old) => old.id === b.id),
-          ),
-          name: normalizeBoardName(b.name),
-        }));
-      }
-      return HttpResponse.json({ status: "success", settings: settings() });
+      put.body = { boards: state.boards.map((b) => (b.id === params.id ? { ...b, ...updates } : b)) };
+      state.boards = state.boards.map((b) =>
+        b.id === params.id
+          ? { ...storeWrite({ ...b, ...updates }, b), name: normalizeBoardName(updates.name ?? b.name) }
+          : b,
+      );
+      return HttpResponse.json(settings());
     }),
   );
 
@@ -530,10 +519,10 @@ async function savedAtOnce(put: { count: number }, before: number) {
 }
 
 /** The settings-v4 write of the first board: its connection in output_config, no flat fields. */
-function savedConfig(put: { body: { boards?: BoardRecord[] } | null }): Record<string, unknown> {
-  const board = put.body!.boards![0];
-  for (const field of FLAT) expect(board, `flat ${field} written`).not.toHaveProperty(field);
-  return board.output_config as Record<string, unknown>;
+function savedConfig(put: { patch: { updates: BoardRecord } | null }): Record<string, unknown> {
+  const { updates } = put.patch!;
+  for (const field of FLAT) expect(updates, `flat ${field} written`).not.toHaveProperty(field);
+  return updates.output_config as Record<string, unknown>;
 }
 
 function result(overrides: Record<string, unknown> = {}) {
@@ -1234,7 +1223,7 @@ describe("DisplaySettings — restore automatically (#2354)", () => {
     expect(put.body!.boards![0]).toMatchObject({ id: "default", auto_restore: true });
   });
 
-  it("toggling one board writes only that board's auto_restore and keeps the other board as it was", async () => {
+  it("toggling one board sends only that board's auto_restore, never this screen's copy of the others", async () => {
     const user = userEvent.setup();
     const put = setupBoard(
       { device_type: "flagship" },
@@ -1258,17 +1247,9 @@ describe("DisplaySettings — restore automatically (#2354)", () => {
     await user.click(autoRestoreSwitch(card));
 
     await waitFor(() => expect(put.count).toBe(1));
-    const boards = put.body!.boards!;
-    expect(boards.map((b) => b.id)).toEqual(["default", "kitchen"]);
-    expect(boards[0]).toMatchObject({ id: "default", auto_restore: false });
-    expect(boards[1]).toMatchObject({
-      id: "kitchen",
-      name: "Kitchen",
-      device_type: "note",
-      board_color: "white",
-      auto_restore: false,
-      output_config: { api_mode: "local", host: "192.168.0.40" },
-    });
+    // The copy may be out of date (another tab, a save still on its way), and
+    // sending it back would undo those changes.
+    expect(put.patch).toEqual({ id: "default", updates: { auto_restore: false } });
   });
 
   it("describes the switch with its help text", async () => {

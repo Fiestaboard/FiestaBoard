@@ -62,7 +62,7 @@ import type { ActionGeometry, BoardInstance, BoardStatus, Code62Glyph, DeviceTyp
 import { api } from "@/lib/api";
 import { MAX_BOARD_NAME_LENGTH, MAX_NOTES_PER_AXIS, NOTE_ARRAY_PRESETS } from "@/lib/board-dimensions";
 
-import { isPluginOutputBoard, isVirtualBoard, OutputBoardSettings, toV4Write } from "./output-boards";
+import { isPluginOutputBoard, isVirtualBoard, OutputBoardSettings } from "./output-boards";
 
 /**
  * The two flaps a Flagship's character-code-62 slot can physically carry
@@ -154,8 +154,8 @@ export function useDisplayBoards() {
   };
 
   const updateMutation = useMutation({
-    mutationFn: (updates: { board_type?: "black" | "white" | null; boards?: BoardInstance[] }) =>
-      api.updateBoardSettings(updates),
+    mutationFn: ({ boardId, updates }: { boardId: string; updates: Partial<BoardInstance> }) =>
+      api.patchBoard(boardId, updates),
     onSuccess: (result) => {
       invalidate();
       // A save that resized a board in place (an LED board's text size)
@@ -213,14 +213,12 @@ export function useDisplayBoards() {
     panelNameByBoardId,
     saving: updateMutation.isPending,
     /**
-     * Writes in the settings-v4 shape: each board's connection travels in its
-     * `output_config` only (the flat fields the API still answers with are a
-     * compatibility view for other clients).
+     * Sends only what changed, never this screen's copy of the boards: that
+     * copy may be out of date, and saving it would undo other changes. A
+     * board's connection travels in its `output_config`, as settings v4
+     * stores it.
      */
-    updateBoard: (boardId: string, updates: Partial<BoardInstance>) => {
-      const updated = boards.map((b) => toV4Write(b.id === boardId ? { ...b, ...updates } : b));
-      updateMutation.mutate({ boards: updated });
-    },
+    updateBoard: (boardId: string, updates: Partial<BoardInstance>) => updateMutation.mutate({ boardId, updates }),
     /** Remove a board; the last one stays. Resolves true once it is gone. */
     removeBoard: async (boardId: string): Promise<boolean> => {
       if (boards.length <= 1) {
