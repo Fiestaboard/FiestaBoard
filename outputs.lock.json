@@ -3,9 +3,9 @@
   "outputs": {
     "divoom_pixoo": {
       "repository": "https://github.com/Fiestaboard/fiestaboard-output--divoom-pixoo",
-      "commit": "bccc3e9772db99a33da051c0a70c624a79413a29",
+      "commit": "9f36272ae16abc7196baf46af1895fb6b8d84791",
       "output_api": 1,
-      "tree_sha256": "a98ceaeeea15b91768d77ba503ba3f12a4d04cb0beb1ded310d377a1576cc948",
+      "tree_sha256": "1041b965846515cd979561ae6228d5579ab9344ce345f49ded748d82da330d72",
       "loadable": true
     },
     "fiestapanel": {
