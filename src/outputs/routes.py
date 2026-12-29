@@ -128,7 +128,7 @@ async def get_outputs() -> list[OutputSummary]:
     summary="List the outputs that can be picked, installed or not",
     description=(
         "What the setup wizard's first step and the Displays marketplace offer: the installed outputs (built-ins "
-        "first), then the outputs bundled with this image (`source: seed`, installed with no network), then output plugins listed in "
+        "first), then the outputs bundled with this image (`source: seed`, available offline), then output plugins listed in "
         "the plugin registry (`source: registry`). Each id once. When the registry cannot be read, the installed "
         "and bundled outputs are listed alone."
     ),
@@ -155,7 +155,7 @@ async def get_output_catalog() -> OutputCatalog:
     summary="Install an output so a board can use it",
     description=(
         "Installs an output listed by `GET /outputs/available`: from the image's bundled seed when it holds it "
-        "(no network), otherwise from the plugin registry through the normal install path, which refuses a plugin "
+        "(checks upstream when auto-update is enabled, works offline), otherwise from the plugin registry through the normal install path, which refuses a plugin "
         "whose `output_api` this FiestaBoard does not support (400). 201 with the installed output; 200 with it "
         "when it was already installed. 503 when the repository could not be downloaded."
     ),

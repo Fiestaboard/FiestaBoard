@@ -739,6 +739,13 @@ def check_plugin_update_available(dest_dir: Path) -> PluginUpdateCheck:
         # manifest we have on disk.
         return PluginUpdateCheck(available=False)
 
+    return _check_incoming(dest_dir, remote, lambda: _read_remote_manifest(dest_dir))
+
+
+def _check_incoming(
+    dest_dir: Path, remote: str, read_manifest: Callable[[], dict[str, Any] | None]
+) -> PluginUpdateCheck:
+    """Apply the same refusal and compatibility rules during setup and regular updates."""
     # A release that was already applied and refused (rolled back: it failed
     # verification or did not load) is not offered again; any other commit
     # is a newer release, and clears the memory (src/plugins/update_refusals.py).
@@ -756,7 +763,7 @@ def check_plugin_update_available(dest_dir: Path) -> PluginUpdateCheck:
             )
         forget_refused_update(dest_dir.name)
 
-    incoming = _read_remote_manifest(dest_dir)
+    incoming = read_manifest()
 
     # Output plugins drive a board, so their contract major is a hard gate
     # (plan D8, gate 1 of 3): an incoming output_api this core does not
@@ -768,7 +775,14 @@ def check_plugin_update_available(dest_dir: Path) -> PluginUpdateCheck:
             logger.info("Holding back output plugin update in %s: %s", dest_dir, refusal)
             return PluginUpdateCheck(available=False, blocked_reason=refusal)
 
+    return check_core_compatibility(incoming)
+
+
+def check_core_compatibility(incoming: dict[str, Any] | None) -> PluginUpdateCheck:
+    """Check the incoming version floor for both in-app updates and bundled pins."""
     constraint = _manifest_version_constraint(incoming)
+    if not isinstance(constraint, str):
+        return PluginUpdateCheck(False, "Invalid fiestaboard_version")
     if not constraint:
         return PluginUpdateCheck(available=True)
 
@@ -783,7 +797,7 @@ def check_plugin_update_available(dest_dir: Path) -> PluginUpdateCheck:
         # reports those as satisfied, and failing open is deliberate.
         return PluginUpdateCheck(available=True)
 
-    logger.info("Holding back plugin update in %s: %s", dest_dir, reason)
+    logger.info("Holding back plugin update: %s", reason)
     return PluginUpdateCheck(available=False, blocked_reason=reason)
 
 
@@ -868,11 +882,52 @@ class UpdateOutcome:
     stage: str = ""
 
 
+def _fetch_seed_update(plugin_dir: Path, previous: str) -> UpdateOutcome | None:
+    """Return early on an unchanged or unavailable HEAD. Otherwise check out the exact
+    commit we inspected and let the normal update verification and rollback run.
+    """
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args],
+            cwd=plugin_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        ).stdout.strip()
+
+    with _dir_lock(plugin_dir.name):
+        try:
+            git("fetch", "--quiet", "--depth=1", "origin", "HEAD")
+            sha = git("rev-parse", "FETCH_HEAD")
+            if sha == previous:
+                return UpdateOutcome(True)
+            if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                return UpdateOutcome(False, "Invalid upstream commit", "fetch")
+            manifest = json.loads(git("show", f"{sha}:manifest.json"))
+            if not isinstance(manifest, dict) or manifest.get("id") != plugin_dir.name:
+                return UpdateOutcome(False, "Unexpected output manifest", "fetch")
+            check = _check_incoming(plugin_dir, sha, lambda: manifest)
+            if not check.available:
+                return UpdateOutcome(False, check.blocked_reason, "fetch")
+            try:
+                git("reset", "--hard", sha)
+            except (OSError, subprocess.SubprocessError):
+                _rollback_checkout(plugin_dir, previous)
+                raise
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            return UpdateOutcome(False, str(exc), "fetch")
+    return None
+
+
 def update_external_plugin(
     plugin_id: str,
     external_dir: Path | None = None,
     *,
     reload: Callable[[], str | None] | None = None,
+    fresh_seed: bool = False,
 ) -> UpdateOutcome:
     """Pull an installed plugin's upstream head, verify it, and reload it.
 
@@ -905,9 +960,16 @@ def update_external_plugin(
     previous = get_local_head_sha(plugin_dir)
     was_output = _local_plugin_type(plugin_dir) == "output"
 
-    ok, err = clone_or_update_repo("", _safe_id, external_dir=_ext_dir)
-    if not ok:
-        return UpdateOutcome(False, err, "fetch")
+    if fresh_seed:
+        if not previous or not was_output:
+            return UpdateOutcome(False, "Expected a bundled output checkout", "fetch")
+        result = _fetch_seed_update(plugin_dir, previous)
+        if result is not None:
+            return result
+    else:
+        ok, err = clone_or_update_repo("", _safe_id, external_dir=_ext_dir)
+        if not ok:
+            return UpdateOutcome(False, err, "fetch")
 
     is_output = was_output or _local_plugin_type(plugin_dir) == "output"
     verified, reason = verify_installed_plugin(_safe_id, plugin_dir)

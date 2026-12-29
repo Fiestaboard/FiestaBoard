@@ -8,8 +8,8 @@ one not installed yet — and installs the chosen one. Pinned here:
   entries whose ``plugin_type`` is ``output``; never the same id twice, never
   a data-only seed entry or a data plugin; an unreadable registry leaves the
   installed and seeded ones;
-- **install** ``POST /outputs/{output_id}/install``: from the seed with no
-  network at all, from the registry through the normal install path (so the
+- **install** ``POST /outputs/{output_id}/install``: from the seed with an
+  optional upstream refresh, from the registry through the normal install path (so the
   ``output_api`` gate refuses a plugin this core cannot run), idempotent
   (200 with the same entry once installed), 404 for an id nothing offers,
   503 when the registry's repository cannot be fetched;
@@ -229,6 +229,11 @@ def seeded(plugins, tmp_path, monkeypatch):
     root = _build_seed(tmp_path)
     monkeypatch.setenv("FIESTABOARD_OUTPUT_SEED_DIR", str(root))
     monkeypatch.setattr(plugins._loader, "seed_dir", root)
+    # Resolve even the real git fetch against the local fixture, never GitHub.
+    repo = tmp_path / "origin" / "fiestaboard-output--recording-output"
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{repo.as_uri()}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", REPO_URL)
     return root
 
 
@@ -239,6 +244,12 @@ def no_network(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("the seed install reached for the network")
 
+    from src.settings.service import PluginSettings
+
+    monkeypatch.setattr(
+        "src.settings.service.SettingsService.get_plugin_settings", lambda self: PluginSettings(auto_update=False)
+    )
+    monkeypatch.setattr(sources, "update_external_plugin", refuse)
     monkeypatch.setattr(sources, "clone_or_update_repo", refuse)
 
 
@@ -344,7 +355,52 @@ class TestListing:
 
 
 class TestInstallFromSeed:
-    def test_installs_offline_and_answers_the_output(self, client, seeded, no_network):
+    @pytest.mark.parametrize("change", ["compatible", "api", "core", "broken", "offline", "unchanged"])
+    def test_first_install_checks_head_and_keeps_a_working_copy(self, client, seeded, plugins, tmp_path, change):
+        repo = tmp_path / "origin" / "fiestaboard-output--recording-output"
+        seed_sha = _git(repo, "rev-parse", "HEAD")
+        manifest = repo / "manifest.json"
+        data = json.loads(manifest.read_text())
+        data["version"] = "0.2.0"
+        if change == "api":
+            data["output"]["output_api"] = 999
+        elif change == "core":
+            data["fiestaboard_version"] = ">=999.0.0"
+        elif change == "broken":
+            (repo / "__init__.py").write_text("raise RuntimeError('broken output')")
+        if change != "unchanged":
+            manifest.write_text(json.dumps(data))
+            _git(repo, "commit", "-qam", "new release")
+        head = _git(repo, "rev-parse", "HEAD")
+        if change == "offline":
+            shutil.rmtree(repo)
+
+        response = client.post(f"/outputs/{PLUGIN_ID}/install")
+        assert response.status_code == 201, response.text
+        assert response.json()["available"]
+        installed = sources.get_external_plugins_dir() / PLUGIN_ID
+        assert _git(installed, "rev-parse", "HEAD") == (head if change == "compatible" else seed_sha)
+        assert plugins.get_manifest(PLUGIN_ID).version == ("0.2.0" if change == "compatible" else "0.1.0")
+        assert _git(seeded / PLUGIN_ID, "rev-parse", "HEAD") == seed_sha
+
+    def test_timeout_uses_bundle_and_repeated_install_skips_fetch(self, client, seeded, monkeypatch):
+        run = subprocess.run
+        timeouts = []
+
+        def timeout_fetch(args, *a, **kw):
+            if args[:2] == ["git", "fetch"]:
+                timeouts.append(kw["timeout"])
+                raise subprocess.TimeoutExpired(args, kw["timeout"])
+            return run(args, *a, **kw)
+
+        monkeypatch.setattr(subprocess, "run", timeout_fetch)
+        first = client.post(f"/outputs/{PLUGIN_ID}/install")
+        second = client.post(f"/outputs/{PLUGIN_ID}/install")
+        assert (first.status_code, second.status_code) == (201, 200)
+        assert first.json()["available"]
+        assert timeouts == [5]
+
+    def test_auto_updates_off_installs_without_fetching(self, client, seeded, no_network):
         resp = client.post(f"/outputs/{PLUGIN_ID}/install")
         assert resp.status_code == 201, resp.text
         body = resp.json()

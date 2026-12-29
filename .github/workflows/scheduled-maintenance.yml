@@ -6,6 +6,7 @@ name: 'Scheduled: Maintenance'
 # stays scannable.
 #
 # Jobs:
+#   - output-pins     : daily PR refreshing compatible offline display plugins
 #   - plugin-previews : daily refresh of plugin-previews.json (manifest
 #                       teaser/previews win, seed entries are the fallback).
 #                       Consumed by the in-app marketplace; a push touching
@@ -36,12 +37,68 @@ on:
         required: true
         default: 'all'
         type: choice
-        options: [all, plugin-previews, security-scan, plugin-health]
+        options: [all, output-pins, plugin-previews, security-scan, plugin-health]
 
 permissions:
   contents: read
 
 jobs:
+  output-pins:
+    name: Propose bundled output updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: |
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && github.event.schedule == '0 4 * * *') ||
+       (github.event_name == 'workflow_dispatch' && (inputs.job == 'all' || inputs.job == 'output-pins')))
+    concurrency: refresh-output-pins
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.RELEASE_PAT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/seed_outputs.py refresh
+      - name: Open or refresh one review PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
+        run: |
+          if git diff --quiet -- outputs.lock.json; then
+            echo "No compatible updates."
+            exit 0
+          fi
+          branch=chore/refresh-output-pins
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+          existing=$(gh api "$pulls?head=${GITHUB_REPOSITORY%%/*}:$branch&base=main&state=open" --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            git fetch --depth=1 origin "$branch"
+            if git diff --quiet FETCH_HEAD -- outputs.lock.json; then
+              echo "PR #$existing already proposes these pins."
+              exit 0
+            fi
+          fi
+
+          python scripts/seed_outputs.py build --dest "$RUNNER_TEMP/output-seed"
+          changeset=".changeset/output-pins-$(git hash-object outputs.lock.json | cut -c1-12).md"
+          printf '%s\n' '---' '"fiestaboard": patch' '---' '' \
+            'Refresh the bundled display plugins used for offline setup and recovery.' > "$changeset"
+          git config user.name "FiestaBoard CI"
+          git config user.email "ci@fiestaboard.app"
+          git add outputs.lock.json "$changeset"
+          git commit -m "chore(outputs): refresh bundled display plugins"
+          # Dedicated bot branch. Rebuild from main so old proposals never accumulate.
+          git push --force origin "HEAD:refs/heads/$branch"
+          if [ -z "$existing" ]; then
+            gh api -X POST "$pulls" -f head="$branch" -f base=main \
+              -f title="chore(outputs): refresh bundled display plugins" \
+              -f body="Refresh compatible offline copies. The seed build verified each digest and output API. Review the upstream commits and CI results before merging." \
+              --jq .html_url
+          fi
+
   plugin-previews:
     name: Refresh plugin previews
     runs-on: ubuntu-latest
